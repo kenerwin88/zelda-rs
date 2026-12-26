@@ -605,9 +605,9 @@ impl ZeldaState {
                 self.water_hdma_window_mut()
                     .set_window_position(hdma0, hdma1);
                 if self.game_state.dungeon.savegame_state.savegame_state_bits() & 0x0800 != 0 {
-                    self.dungeon_header_mut().clear_header_tag(1);
-                    self.dungeon_room_load_mut().clear_bg2_properties();
-                    self.dungeon_stair_lists_mut()
+                    self.game_state.dungeon.header.clear_header_tag(1);
+                    self.game_state.dungeon.room_load.clear_bg2_properties();
+                    self.game_state.dungeon.stair_lists
                         .promote_water_stairs_to_active();
                     let water_dsto = dsto
                         .wrapping_add((count_x - 1) << 1)
@@ -638,10 +638,10 @@ impl ZeldaState {
                 self.water_hdma_window_mut()
                     .set_window_position(hdma0, hdma1);
                 if self.game_state.dungeon.savegame_state.savegame_state_bits() & 0x0800 != 0 {
-                    self.dungeon_header_mut().clear_header_tag(1);
+                    self.game_state.dungeon.header.clear_header_tag(1);
                 } else {
-                    self.dungeon_room_load_mut().clear_bg2_properties();
-                    self.dungeon_stair_lists_mut()
+                    self.game_state.dungeon.room_load.clear_bg2_properties();
+                    self.game_state.dungeon.stair_lists
                         .promote_water_stairs_to_active();
                 }
                 let mut dst = dsto;
@@ -833,7 +833,7 @@ impl ZeldaState {
                     self.room_draw_water_holding_object(5, 0x162c, dsto);
                     return;
                 }
-                self.dungeon_room_items_mut()
+                self.game_state.dungeon.room_items
                     .set_replacement_tile_source_x2(dsto * 2);
                 self.room_draw_water_holding_object(3, src, dsto);
             }
@@ -901,7 +901,7 @@ impl ZeldaState {
             0x18 => self.room_draw_cell_lock(dsto),
             0x19 => self.room_draw_chest(dsto),
             0x1b => {
-                self.dungeon_stair_lists_mut()
+                self.game_state.dungeon.stair_lists
                     .append_stair_table_position(DungeonStairList::Stairs1, dsto);
                 self.object_draw_nx4_both_bgs(4, src, dsto);
             }
@@ -914,21 +914,21 @@ impl ZeldaState {
 
                 }
 
-                self.dungeon_stair_lists_mut()
+                self.game_state.dungeon.stair_lists
                     .append_stair_table_position(DungeonStairList::Stairs2, dsto);
                 self.object_draw_nx4_both_bgs(4, src, dsto);
             }
             0x1d => {
-                self.dungeon_stair_lists_mut()
+                self.game_state.dungeon.stair_lists
                     .append_stair_table_position(DungeonStairList::WetStairs, dsto);
                 // RoomDraw_AutoStairs_South_MultiLayer_C $01A37D: JMP RoomDraw_4x4.
                 self.room_draw_4x4_by_jump(src, dsto);
             }
             0x1e => {
                 let next = self
-                    .dungeon_stair_lists_mut()
+                    .game_state.dungeon.stair_lists
                     .append_interroom_staircase(DungeonStairList::InterRoomUpNorthStraight, dsto);
-                self.dungeon_stair_lists_mut().sync_stair_list_counts(
+                self.game_state.dungeon.stair_lists.sync_stair_list_counts(
                     &[
                         DungeonStairList::InterRoomUpNorthStraight,
                         DungeonStairList::InterRoomUpSouthStraight,
@@ -944,9 +944,9 @@ impl ZeldaState {
             }
             0x1f => {
                 let next = self
-                    .dungeon_stair_lists_mut()
+                    .game_state.dungeon.stair_lists
                     .append_interroom_staircase(DungeonStairList::InterRoomDownNorthStraight, dsto);
-                self.dungeon_stair_lists_mut().sync_stair_list_counts(
+                self.game_state.dungeon.stair_lists.sync_stair_list_counts(
                     &[
                         DungeonStairList::InterRoomDownNorthStraight,
                         DungeonStairList::InterRoomDownSouthStraight,
@@ -957,9 +957,9 @@ impl ZeldaState {
             }
             0x20 => {
                 let next = self
-                    .dungeon_stair_lists_mut()
+                    .game_state.dungeon.stair_lists
                     .append_interroom_staircase(DungeonStairList::InterRoomUpSouthStraight, dsto);
-                self.dungeon_stair_lists_mut().sync_stair_list_counts(
+                self.game_state.dungeon.stair_lists.sync_stair_list_counts(
                     &[
                         DungeonStairList::InterRoomUpSouthStraight,
                         DungeonStairList::InterRoomSouthDown,
@@ -974,9 +974,9 @@ impl ZeldaState {
             }
             0x21 => {
                 let next = self
-                    .dungeon_stair_lists_mut()
+                    .game_state.dungeon.stair_lists
                     .append_interroom_staircase(DungeonStairList::InterRoomDownSouthStraight, dsto);
-                self.dungeon_stair_lists_mut()
+                self.game_state.dungeon.stair_lists
                     .set_stair_list_count(DungeonStairList::InterRoomDownSouthStraight, next);
                 self.room_draw_object_nx4_tiles(src, dsto, 4); // the ROM inlines its own 4-column loop at $01A634 (no Nx4 entry)
             }
@@ -1027,14 +1027,14 @@ impl ZeldaState {
             0x31 => {
                 let loc = (dsto * 2) | 0x8000 | self.room_plane_tilemap_bit();
                 let chest = self
-                    .dungeon_room_items_mut()
+                    .game_state.dungeon.room_items
                     .append_chest_location_and_sync_big_key_count(loc);
                 if chest < DUNGEON_CHEST_OPEN_MASKS.len()
                     && self.game_state.dungeon.savegame_state.savegame_state_bits()
                         & DUNGEON_CHEST_OPEN_MASKS[chest]
                         != 0
                 {
-                    self.dungeon_room_items_mut().clear_chest_location(chest);
+                    self.game_state.dungeon.room_items.clear_chest_location(chest);
                     self.room_draw_1x3_rightwards(0x14c4, dsto, 4);
                 } else {
                     self.room_draw_1x3_rightwards(0x14ac, dsto, 4);
@@ -1045,19 +1045,19 @@ impl ZeldaState {
                 if self.game_state.dungeon.header.header_tag(1) == 27 {
                     let room = self.game_state.world.location.dungeon_room() as usize;
                     if self.saved_room_flags(room) & 0x0100 == 0 {
-                        self.dungeon_room_load_mut().clear_bg2_properties();
-                        self.dungeon_stair_lists_mut()
+                        self.game_state.dungeon.room_load.clear_bg2_properties();
+                        self.game_state.dungeon.stair_lists
                             .append_stair_table_position(DungeonStairList::WetStairs, dsto);
                     } else {
                         self.set_color_window_selection(2);
                         self.set_color_math_control(0x62);
-                        self.dungeon_stair_lists_mut().append_stair_table_position(
+                        self.game_state.dungeon.stair_lists.append_stair_table_position(
                             DungeonStairList::InRoomUpSouthWater,
                             dsto,
                         );
                     }
                 } else {
-                    self.dungeon_stair_lists_mut()
+                    self.game_state.dungeon.stair_lists
                         .append_stair_table_position(DungeonStairList::InRoomUpSouthWater, dsto);
                 }
                 // RoomDraw_AutoStairs_South_MergedLayer $01A3AB: JMP RoomDraw_4x4.
@@ -1214,16 +1214,16 @@ impl ZeldaState {
             0x22 | 0x28 => self.object_draw_5x4(src, dsto),
             0x23 => self.room_draw_1x3_rightwards(src, dsto, 4),
             0x2a => {
-                self.dungeon_room_load_mut().set_draw_width_indicator(1);
+                self.game_state.dungeon.room_load.set_draw_width_indicator(1);
                 self.room_draw_downwards4x2_variable_spacing(1, src, dsto, 1);
             }
             0x2c => self.room_draw_1x3_rightwards(src, dsto, 6),
             0x2d => {
                 let plane = self.room_plane_offset();
                 let next = self
-                    .dungeon_stair_lists_mut()
+                    .game_state.dungeon.stair_lists
                     .append_interroom_staircase(DungeonStairList::InterRoomUpNorth, dsto | plane);
-                self.dungeon_stair_lists_mut().sync_stair_list_counts(
+                self.game_state.dungeon.stair_lists.sync_stair_list_counts(
                     &[
                         DungeonStairList::InterRoomUpNorth,
                         DungeonStairList::WallUpNorthSpiral,
@@ -1244,9 +1244,9 @@ impl ZeldaState {
             0x2e | 0x2f => {
                 let plane = self.room_plane_offset();
                 let next = self
-                    .dungeon_stair_lists_mut()
+                    .game_state.dungeon.stair_lists
                     .append_interroom_staircase(DungeonStairList::InterRoomSouthDown, dsto | plane);
-                self.dungeon_stair_lists_mut().sync_stair_list_counts(
+                self.game_state.dungeon.stair_lists.sync_stair_list_counts(
                     &[
                         DungeonStairList::InterRoomSouthDown,
                         DungeonStairList::WallDownNorthSpiral,
@@ -1264,9 +1264,9 @@ impl ZeldaState {
             }
             0x31 => {
                 let next = self
-                    .dungeon_stair_lists_mut()
+                    .game_state.dungeon.stair_lists
                     .append_bg1_stair_table_position(DungeonStairList::InRoomSouthDown, dsto);
-                self.dungeon_stair_lists_mut().sync_stair_list_counts(
+                self.game_state.dungeon.stair_lists.sync_stair_list_counts(
                     &[
                         DungeonStairList::WaterLadders,
                         DungeonStairList::WaterSideStepSwitch,
@@ -1277,9 +1277,9 @@ impl ZeldaState {
             }
             0x32 => {
                 let next = self
-                    .dungeon_stair_lists_mut()
+                    .game_state.dungeon.stair_lists
                     .append_bg1_stair_table_position(DungeonStairList::InterPseudoUpNorth, dsto);
-                self.dungeon_stair_lists_mut().sync_stair_list_counts(
+                self.game_state.dungeon.stair_lists.sync_stair_list_counts(
                     &[
                         DungeonStairList::WaterLadders,
                         DungeonStairList::WaterSideStepSwitch,
@@ -1293,14 +1293,14 @@ impl ZeldaState {
                 if self.game_state.dungeon.header.header_tag(1) == 27
                     && self.saved_room_flags(room) & 0x0100 == 0
                 {
-                    self.dungeon_room_load_mut().clear_bg2_properties();
+                    self.game_state.dungeon.room_load.clear_bg2_properties();
                     let next = self
-                        .dungeon_stair_lists_mut()
+                        .game_state.dungeon.stair_lists
                         .append_bg1_stair_table_position(
                             DungeonStairList::InterPseudoUpNorth,
                             dsto,
                         );
-                    self.dungeon_stair_lists_mut().sync_stair_list_counts(
+                    self.game_state.dungeon.stair_lists.sync_stair_list_counts(
                         &[
                             DungeonStairList::WaterLadders,
                             DungeonStairList::WaterSideStepSwitch,
@@ -1311,12 +1311,12 @@ impl ZeldaState {
                     self.room_draw_4x4_by_jump(0x10c8, dsto);
                 } else {
                     let next = self
-                        .dungeon_stair_lists_mut()
+                        .game_state.dungeon.stair_lists
                         .append_bg1_stair_table_position(
                             DungeonStairList::InRoomUpNorthWater,
                             dsto,
                         );
-                    self.dungeon_stair_lists_mut()
+                    self.game_state.dungeon.stair_lists
                         .set_stair_list_count(DungeonStairList::ActivatedWaterLadders, next);
                     // RoomDraw_AutoStairs_North_MergedLayer_B $01A309: JMP RoomDraw_4x4.
                     self.room_draw_4x4_by_jump(0x10c8, dsto);
@@ -1328,26 +1328,26 @@ impl ZeldaState {
                     && self.saved_room_flags(room) & 0x0100 == 0
                 {
                     let next = self
-                        .dungeon_stair_lists_mut()
+                        .game_state.dungeon.stair_lists
                         .append_bg1_stair_table_position(DungeonStairList::WaterLadders, dsto);
-                    self.dungeon_stair_lists_mut()
+                    self.game_state.dungeon.stair_lists
                         .set_stair_list_count(DungeonStairList::WaterSideStepSwitch, next);
                     self.object_draw_4x2_both_bgs(0x1108, dsto);
                 } else {
-                    self.dungeon_stair_lists_mut()
+                    self.game_state.dungeon.stair_lists
                         .append_bg1_stair_table_position(
                             DungeonStairList::ActivatedWaterLadders,
                             dsto,
                         );
-                    self.dungeon_room_load_mut().set_draw_width_indicator(1);
+                    self.game_state.dungeon.room_load.set_draw_width_indicator(1);
                     self.room_draw_downwards4x2_variable_spacing(1, 0x1108, dsto, 1);
                 }
             }
             0x36 => {
                 let next = self
-                    .dungeon_stair_lists_mut()
+                    .game_state.dungeon.stair_lists
                     .append_bg1_stair_table_position(DungeonStairList::WaterLadders, dsto);
-                self.dungeon_stair_lists_mut()
+                self.game_state.dungeon.stair_lists
                     .set_stair_list_count(DungeonStairList::WaterSideStepSwitch, next);
                 self.object_draw_4x2_both_bgs(0x1108, dsto);
             }
@@ -1367,11 +1367,11 @@ impl ZeldaState {
                         .door_setup
                         .active_room_load_ptr_bank();
                     self.room_tag_operate_water_flooring();
-                    self.dungeon_room_doors_mut()
+                    self.game_state.dungeon.door_setup
                         .set_active_room_load_ptr_bank(load_ptr_bank);
-                    self.dungeon_room_load_mut()
+                    self.game_state.dungeon.room_load
                         .set_load_ptr_offset(load_ptr_offs);
-                    self.dungeon_room_doors_mut()
+                    self.game_state.dungeon.door_setup
                         .set_active_room_load_ptr(load_ptr);
                 }
             }
@@ -1380,11 +1380,11 @@ impl ZeldaState {
                 // $01:A4B4..A4F4: actual plane branch and list stores.
 
 
-                let next = self.dungeon_stair_lists_mut().append_interroom_staircase(
+                let next = self.game_state.dungeon.stair_lists.append_interroom_staircase(
                     DungeonStairList::WallUpNorthSpiral,
                     dsto.wrapping_sub(0x40) | plane,
                 );
-                self.dungeon_stair_lists_mut().sync_stair_list_counts(
+                self.game_state.dungeon.stair_lists.sync_stair_list_counts(
                     &[
                         DungeonStairList::WallUpNorthSpiral,
                         DungeonStairList::WallUpNorthSpiralBg1,
@@ -1409,11 +1409,11 @@ impl ZeldaState {
             }
             0x39 => {
                 let plane = self.room_plane_offset();
-                let next = self.dungeon_stair_lists_mut().append_interroom_staircase(
+                let next = self.game_state.dungeon.stair_lists.append_interroom_staircase(
                     DungeonStairList::WallDownNorthSpiral,
                     dsto.wrapping_sub(0x40) | plane,
                 );
-                self.dungeon_stair_lists_mut().sync_stair_list_counts(
+                self.game_state.dungeon.stair_lists.sync_stair_list_counts(
                     &[
                         DungeonStairList::WallDownNorthSpiral,
                         DungeonStairList::WallDownNorthSpiralBg1,
@@ -1430,11 +1430,11 @@ impl ZeldaState {
             }
             0x3a => {
                 let plane = self.room_plane_offset();
-                let next = self.dungeon_stair_lists_mut().append_interroom_staircase(
+                let next = self.game_state.dungeon.stair_lists.append_interroom_staircase(
                     DungeonStairList::WallUpNorthSpiralBg1,
                     dsto.wrapping_sub(0x40) | plane,
                 );
-                self.dungeon_stair_lists_mut().sync_stair_list_counts(
+                self.game_state.dungeon.stair_lists.sync_stair_list_counts(
                     &[
                         DungeonStairList::WallUpNorthSpiralBg1,
                         DungeonStairList::InterRoomUpNorthStraight,
@@ -1458,11 +1458,11 @@ impl ZeldaState {
                 // $01:A584..A5D1: plane branch, list stores, child, edge flags.
 
 
-                let next = self.dungeon_stair_lists_mut().append_interroom_staircase(
+                let next = self.game_state.dungeon.stair_lists.append_interroom_staircase(
                     DungeonStairList::WallDownNorthSpiralBg1,
                     dsto.wrapping_sub(0x40) | plane,
                 );
-                self.dungeon_stair_lists_mut().sync_stair_list_counts(
+                self.game_state.dungeon.stair_lists.sync_stair_list_counts(
                     &[
                         DungeonStairList::WallDownNorthSpiralBg1,
                         DungeonStairList::InterRoomDownNorthStraight,

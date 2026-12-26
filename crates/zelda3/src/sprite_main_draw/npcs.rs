@@ -46,7 +46,7 @@ impl ZeldaState {
     // void Sprite_Aginah(int k) {  // 85f0ea
     pub(super) fn sprite_aginah(&mut self, k: usize) {
         let msg = if (self.game_state.inventory.save_progress.progress_flags() & 0x20) == 0 {
-            self.save_progress_mut().or_progress_flags(0x20);
+            self.game_state.inventory.save_progress.or_progress_flags(0x20);
             0x125
         } else if self.game_state.inventory.items.sword_type() >= 2 {
             0x128
@@ -57,7 +57,7 @@ impl ZeldaState {
         } else if self.game_state.inventory.items.book() != 0 {
             0x127
         } else {
-            self.save_progress_mut().or_progress_flags(0x20);
+            self.game_state.inventory.save_progress.or_progress_flags(0x20);
             0x125
         };
         self.sprite_show_solicited_message(k, msg);
@@ -74,7 +74,7 @@ impl ZeldaState {
                 self.sprite_show_message_unconditional(0x33);
                 let value = 0;
                 self.sprite_slot_view_mut(k).set_ai_state(value);
-                self.save_progress_mut().set_map_icons_indicator(3);
+                self.game_state.inventory.save_progress.set_map_icons_indicator(3);
             }
             2 => {
                 self.follower_link_state_mut().set_item_receipt_method(0);
@@ -97,7 +97,7 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn complete_sahasrahla_boots_item_receipt(&mut self, k: usize) {
         let value = 3;
         self.sprite_slot_view_mut(k).set_ai_state(value);
-        self.save_progress_mut().set_map_icons_indicator(3);
+        self.game_state.inventory.save_progress.set_map_icons_indicator(3);
     }
 
     // -----------------------------------------------------------------------
@@ -321,7 +321,7 @@ impl ZeldaState {
             return;
         }
         if self.sprite_slot_view(k).delay_main() == 1 {
-            self.dialogue_message_index_mut().set_value(0x17d);
+            self.game_state.messaging.dialogue_message_index.set_value(0x17d);
             self.sprite_show_message_minimal_c();
         }
         let value = (self.game_state.frame.frame_counter >> 4) & 1;
@@ -886,7 +886,7 @@ impl ZeldaState {
     /// Source suffix after Sprite_Hobo_Bum's `Link_ReceiveItem(0x16, 0)`
     /// (ROM `$86bdd0` case 2): only the progress-indicator bit remains.
     pub(in crate::zelda_rtl) fn complete_hobo_bottle_item_receipt(&mut self, _k: usize) {
-        self.save_progress_mut().or_progress_indicator_3(1);
+        self.game_state.inventory.save_progress.or_progress_indicator_3(1);
     }
 
     // -----------------------------------------------------------------------
@@ -1318,7 +1318,7 @@ impl ZeldaState {
     // -----------------------------------------------------------------------
     // void Witch_AcceptShroom(int k) {  // 85e4cf
     pub(super) fn witch_accept_shroom(&mut self, k: usize) {
-        self.inventory_items_mut().set_mushroom(0);
+        self.game_state.inventory.items.set_mushroom(0);
         let dung_info = self.saved_room_flags(0x109) | 0x80;
         self.set_saved_room_flags(0x109, dung_info);
         self.set_sound_effect_1(0);
@@ -1673,7 +1673,7 @@ impl ZeldaState {
                 }
                 let j = FORTUNE_TELLER_LIGHT_OR_DARK_WORLD_PRICES
                     [usize::from(self.sprite_slot_view(k).a() >> 1)];
-                self.dialogue_number_mut()
+                self.game_state.messaging.dialogue_number
                     .set_packed_digits((j / 10) | ((j % 10) << 4), 0);
                 self.sprite_show_message_unconditional(0x00f4);
                 self.sprite_slot_view_mut(k).add_ai_state(1);
@@ -1689,9 +1689,9 @@ impl ZeldaState {
                     .player_resources
                     .rupees_goal()
                     .wrapping_sub(price);
-                self.player_resources_mut().set_rupees_goal(rupees);
+                self.game_state.inventory.player_resources.set_rupees_goal(rupees);
                 self.sprite_slot_view_mut(k).add_ai_state(1);
-                self.player_resources_mut().set_heart_filler(160);
+                self.game_state.inventory.player_resources.set_heart_filler(160);
                 self.follower_link_state_mut().clear_immobilized();
             }
             7 => {}
@@ -1795,7 +1795,7 @@ impl ZeldaState {
             }
         }
 
-        self.save_progress_mut().xor_progress_flags(0x40);
+        self.game_state.inventory.save_progress.xor_progress_flags(0x40);
         let j = usize::from((self.game_state.inventory.save_progress.progress_flags() & 0x40) != 0);
         self.sprite_show_message_unconditional(u16::from(
             FORTUNE_TELLER_PERFORM_PSEUDO_SCIENCE_READINGS[usize::from(slots[j])],
@@ -1834,7 +1834,7 @@ impl ZeldaState {
                         self.sprite_slot_view_mut(k).set_head_direction(value);
                         let value = 1;
                         self.sprite_slot_view_mut(k).set_ai_state(value);
-                        self.maze_game_timer_mut().clear_elapsed();
+                        self.game_state.sprites.maze_game_timer.clear_elapsed();
                         let value = 0;
                         self.sprite_slot_view_mut(k).set_a(value);
                         self.clear_flag_overworld_area_changed();
@@ -1853,9 +1853,9 @@ impl ZeldaState {
                 if self.sprite_slot_view(k).a() == 63 {
                     let value = 0;
                     self.sprite_slot_view_mut(k).set_a(value);
-                    let t = self.maze_game_timer_mut().increment_elapsed_low();
+                    let t = self.game_state.sprites.maze_game_timer.increment_elapsed_low();
                     if t == 0 {
-                        self.maze_game_timer_mut().increment_elapsed_high();
+                        self.game_state.sprites.maze_game_timer.increment_elapsed_high();
                     }
                 }
             }
@@ -1883,7 +1883,7 @@ impl ZeldaState {
         match self.sprite_slot_view(k).ai_state() {
             0 => {
                 let elapsed = self.game_state.sprites.maze_game_timer.elapsed_low();
-                self.maze_game_timer_mut().capture_snapshot();
+                self.game_state.sprites.maze_game_timer.capture_snapshot();
                 let mut t = elapsed % 6000;
                 let a = t / 600;
                 t %= 600;
@@ -1891,7 +1891,7 @@ impl ZeldaState {
                 t %= 60;
                 let c = t / 10;
                 t %= 10;
-                self.dialogue_number_mut()
+                self.game_state.messaging.dialogue_number
                     .set_packed_digits((t | (c << 4)) as u8, (b | (a << 4)) as u8);
                 let j = self.sprite_show_message_on_contact(k, 0x00cb);
                 if j & 0x100 != 0 {
@@ -2496,7 +2496,7 @@ impl ZeldaState {
 
             if shown {
 
-                self.save_progress_mut().set_map_icons_indicator(2);
+                self.game_state.inventory.save_progress.set_map_icons_indicator(2);
             }
 
         } else {

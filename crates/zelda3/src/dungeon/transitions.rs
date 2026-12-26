@@ -1,7 +1,6 @@
 //! Room scrolling, edge transitions, warps, and graphics handoffs.
 
 use super::*;
-use crate::game_state::constants::{COMPOSITE_OF_LAYOUT_AND_QUADRANT, DUNG_BLASTWALL_FLAG_Y, LINK_QUADRANT_X, LINK_QUADRANT_Y, QUADRANT_FULLSIZE_X, QUADRANT_FULLSIZE_Y};
 
 impl ZeldaState {
 
@@ -18,7 +17,7 @@ impl ZeldaState {
         self.set_darkening_or_lightening_screen(0);
         self.set_countdown(0);
         self.set_mosaic_target_level(31);
-        self.dungeon_room_runtime_mut().clear_reserved_gfx_config();
+        self.game_state.dungeon.room_runtime.clear_reserved_gfx_config();
         self.dungeon_torch_mut().clear_lit_torches();
         if self.game_state.dungeon.torch.dungeon_dark_with_lantern() {
 
@@ -120,7 +119,7 @@ impl ZeldaState {
             .dungeon
             .room_parser
             .room_layout_and_starting_quadrant() as u8;
-        self.dungeon_room_load_mut()
+        self.game_state.dungeon.room_load
             .update_layout_quadrant_key(layout, quadrant_y, quadrant_x);
     }
 
@@ -149,21 +148,18 @@ impl ZeldaState {
         self.apply_reset_xy_quadrant_overrides(reset_xy_flags);
         if crate::debug_env::var_os!("ZELDA3_DEBUG_QUADRANT").is_some() {
             eprintln!(
-                "[QUADRANT-LAYOUT] host={} room={:#x} key={:#x} ram_aa={:#x} flags={:#x} x_mask={:#x} y_mask={:#x} ram_a8={:#x} ram_a9={:#x} blast=({},{}) reset_xy={:#x} -> fullsize=({},{})",
+                "[QUADRANT-LAYOUT] host={} room={:#x} key={:#x} quad_y={:#x} flags={:#x} x_mask={:#x} y_mask={:#x} quad_x={:#x} blast=({},{}) reset_xy={:#x}",
                 self.frame_ctr_dbg,
                 self.game_state.world.location.dungeon_room(),
                 self.game_state.dungeon.room_load.layout_quadrant_key(),
-                self.ram[LINK_QUADRANT_Y],
+                self.game_state.player.follower_link.quadrant_y(),
                 flags,
                 horizontal_mask,
                 vertical_mask,
-                self.ram[COMPOSITE_OF_LAYOUT_AND_QUADRANT],
-                self.ram[LINK_QUADRANT_X],
+                self.game_state.player.follower_link.quadrant_x(),
                 blast_wall_x_open,
                 blast_wall_y_open,
                 reset_xy_flags,
-                self.ram[QUADRANT_FULLSIZE_X],
-                self.ram[QUADRANT_FULLSIZE_Y],
             );
         }
     }
@@ -204,7 +200,7 @@ impl ZeldaState {
             .world
             .transient
             .dungeon_quadrant_visit_index(player_quadrant_y, player_quadrant_x);
-        self.dungeon_room_load_mut()
+        self.game_state.dungeon.room_load
             .or_quadrants_visited(DUNGEON_QUADRANT_VISITING_FLAGS[index]);
         self.dung_save_data_for_current_room();
     }
@@ -282,7 +278,7 @@ impl ZeldaState {
         if self.game_state.player.follower_link.quadrant_x() != 0 {
             self.room_bounds_sub_x_b();
             let previous_room = self.game_state.world.location.dungeon_room_index();
-            self.dungeon_room_tracking_mut()
+            self.game_state.dungeon.room_tracking
                 .set_room_index_prev(previous_room);
             if self.game_state.player.follower_link.tile_below() & 0xcf == 0x89 {
                 let room = self.game_state.dungeon.header.travel_destination(3);
@@ -300,7 +296,7 @@ impl ZeldaState {
                     != self.game_state.dungeon.room_tracking.room_index2()
                 {
                     let previous_room = self.game_state.dungeon.room_tracking.room_index2();
-                    self.dungeon_room_tracking_mut()
+                    self.game_state.dungeon.room_tracking
                         .set_room_index_prev(previous_room);
                     self.dungeon_adjust_after_spiral_stairs();
                 }
@@ -332,7 +328,7 @@ impl ZeldaState {
         if self.game_state.player.follower_link.quadrant_x() == 0 {
             self.room_bounds_add_x_b();
             let previous_room = self.game_state.world.location.dungeon_room_index();
-            self.dungeon_room_tracking_mut()
+            self.game_state.dungeon.room_tracking
                 .set_room_index_prev(previous_room);
             if self.game_state.player.follower_link.tile_below() & 0xcf == 0x89 {
                 let room = self.game_state.dungeon.header.travel_destination(4);
@@ -350,7 +346,7 @@ impl ZeldaState {
                     != self.game_state.dungeon.room_tracking.room_index2()
                 {
                     let previous_room = self.game_state.dungeon.room_tracking.room_index2();
-                    self.dungeon_room_tracking_mut()
+                    self.game_state.dungeon.room_tracking
                         .set_room_index_prev(previous_room);
                     self.dungeon_adjust_after_spiral_stairs();
                 }
@@ -375,7 +371,7 @@ impl ZeldaState {
         if self.game_state.player.follower_link.quadrant_y() != 0 {
             self.room_bounds_sub_y_b();
             let previous_room = self.game_state.world.location.dungeon_room_index();
-            self.dungeon_room_tracking_mut()
+            self.game_state.dungeon.room_tracking
                 .set_room_index_prev(previous_room);
             if self.game_state.player.follower_link.tile_below() == 0x8e {
                 self.dung_handle_exit_to_overworld();
@@ -394,7 +390,7 @@ impl ZeldaState {
                 != self.game_state.world.location.dungeon_room_index()
             {
                 let previous_room = self.game_state.dungeon.room_tracking.room_index2();
-                self.dungeon_room_tracking_mut()
+                self.game_state.dungeon.room_tracking
                     .set_room_index_prev(previous_room);
                 self.dungeon_adjust_after_spiral_stairs();
             }
@@ -418,7 +414,7 @@ impl ZeldaState {
         if self.game_state.player.follower_link.quadrant_y() == 0 {
             self.room_bounds_add_y_b();
             let previous_room = self.game_state.world.location.dungeon_room_index();
-            self.dungeon_room_tracking_mut()
+            self.game_state.dungeon.room_tracking
                 .set_room_index_prev(previous_room);
             if self.game_state.player.follower_link.tile_below() == 0x8e {
                 self.dung_handle_exit_to_overworld();
@@ -428,7 +424,7 @@ impl ZeldaState {
                 != self.game_state.dungeon.room_tracking.room_index2()
             {
                 let previous_room = self.game_state.dungeon.room_tracking.room_index2();
-                self.dungeon_room_tracking_mut()
+                self.game_state.dungeon.room_tracking
                     .set_room_index_prev(previous_room);
                 self.dungeon_adjust_after_spiral_stairs();
             }
@@ -446,7 +442,7 @@ impl ZeldaState {
             self.follower_link_state_mut().mirror_lower_level_state();
         }
         if self.game_state.world.transient.room_transitioning_flags() & 2 != 0 {
-            self.save_progress_mut().xor_palace_index_x2(2);
+            self.game_state.inventory.save_progress.xor_palace_index_x2(2);
         }
     }
 
@@ -465,16 +461,15 @@ impl ZeldaState {
         let blast_wall_y_open = self.game_state.dungeon.room_effects.blast_wall_y_open();
         if crate::debug_env::var_os!("ZELDA3_DEBUG_QUADRANT").is_some() {
             eprintln!(
-                "[QUADRANT] host={} room={:#x} key={:#x} ram_aa={:#x} flags={:#x} y_mask={:#x} ram_a9={:#x} blast_y={} ram_453={:#x} -> fullsize_y={}",
+                "[QUADRANT] host={} room={:#x} key={:#x} quad_y={:#x} flags={:#x} y_mask={:#x} quad_x={:#x} blast_y={} -> fullsize_y={}",
                 self.frame_ctr_dbg,
                 self.game_state.world.location.dungeon_room(),
                 self.game_state.dungeon.room_load.layout_quadrant_key(),
-                self.ram[LINK_QUADRANT_Y],
+                self.game_state.player.follower_link.quadrant_y(),
                 flags,
                 mask,
-                self.ram[LINK_QUADRANT_X],
+                self.game_state.player.follower_link.quadrant_x(),
                 blast_wall_y_open,
-                self.ram[DUNG_BLASTWALL_FLAG_Y],
                 u8::from(blast_wall_y_open || flags & mask == 0) * 2,
             );
         }
@@ -525,8 +520,8 @@ impl ZeldaState {
     pub(super) fn dung_tag_routine_trapdoors_up(&mut self) {
         if self.game_state.dungeon.environment.trapdoors_down() != 0 {
             self.dungeon_environment_mut().clear_trapdoors_down();
-            self.dungeon_doors_mut().clear_current_door_pos();
-            self.dungeon_doors_mut().clear_door_animation_step();
+            self.game_state.dungeon.doors.clear_current_door_pos();
+            self.game_state.dungeon.doors.clear_door_animation_step();
             self.set_sound_effect_2(0x1b);
             self.set_submodule(5);
         }
@@ -547,7 +542,7 @@ impl ZeldaState {
             .bg2_attributes
             .bg2_tile(pos as usize);
         let result = tile.transition_landing();
-        self.dungeon_room_runtime_mut().set_landing_class(result);
+        self.game_state.dungeon.room_runtime.set_landing_class(result);
         result
     }
 
@@ -636,7 +631,7 @@ impl ZeldaState {
         self.increment_subsubmodule();
         self.set_overworld_map_state(0);
         let dungeon_room_index = self.game_state.world.location.dungeon_room_index();
-        self.dungeon_room_tracking_mut()
+        self.game_state.dungeon.room_tracking
             .set_room_index2(dungeon_room_index);
         self.dungeon_reset_sprites();
         if !self.game_state.dungeon.torch.dungeon_dark_with_lantern() {
@@ -804,7 +799,7 @@ impl ZeldaState {
         }
         self.follower_link_state_mut()
             .set_force_move_any_direction(0);
-        self.dungeon_room_runtime_mut().clear_landing_class();
+        self.game_state.dungeon.room_runtime.clear_landing_class();
         self.clear_screen_transition();
         self.increment_subsubmodule();
     }
@@ -849,7 +844,7 @@ impl ZeldaState {
         self.set_darkening_or_lightening_screen_word(0);
         self.set_countdown_word(0);
         self.set_mosaic_target_level(31);
-        self.dungeon_room_runtime_mut().clear_reserved_gfx_config();
+        self.game_state.dungeon.room_runtime.clear_reserved_gfx_config();
         self.dungeon_environment_mut()
             .clear_somaria_block_switch_counter();
         self.dungeon_environment_mut()
@@ -872,7 +867,7 @@ impl ZeldaState {
     /// ROM: `DungeonTransition_Subtile_ResetShutters`
     pub(super) fn dungeon_transition_subtile_reset_shutters(&mut self) {
         self.dungeon_environment_mut().set_trapdoors_down_low(0);
-        self.dungeon_doors_mut().set_door_animation_step_low(7);
+        self.game_state.dungeon.doors.set_door_animation_step_low(7);
         let bak = self.game_state.frame.submodule;
         self.OperateShutterDoors();
         self.set_submodule(bak);
@@ -886,8 +881,8 @@ impl ZeldaState {
         self.ResetThenCacheRoomEntryProperties();
         if self.game_state.dungeon.environment.trapdoors_down_low() == 0 {
             self.dungeon_environment_mut().set_trapdoors_down_low(1);
-            self.dungeon_doors_mut().clear_current_door_pos();
-            self.dungeon_doors_mut().clear_door_animation_step();
+            self.game_state.dungeon.doors.clear_current_door_pos();
+            self.game_state.dungeon.doors.clear_door_animation_step();
             self.set_submodule(5);
         }
     }
@@ -932,9 +927,9 @@ impl ZeldaState {
             self.dungeon_environment_mut().set_trapdoors_down_low(1);
             // C writes `ram[DUNG_CUR_DOOR_POS_DUNGEON] = 0` as a byte here (0x68e only),
             // leaving the high byte 0x68f intact (a stale leftover).
-            self.dungeon_doors_mut().clear_current_door_pos_low_byte();
+            self.game_state.dungeon.doors.clear_current_door_pos_low_byte();
             // $02:8BD0 is also an 8-bit STZ; $0691 remains live scratch.
-            self.dungeon_doors_mut().set_door_animation_step_low(0);
+            self.game_state.dungeon.doors.set_door_animation_step_low(0);
             self.set_submodule(5);
         }
         self.dungeon_play_music_if_defeated();
@@ -968,11 +963,11 @@ impl ZeldaState {
         let overlay = &overlay_data[overlay_offs..];
         if self.game_state.dungeon.room_load.load_ptr_offset() == 0 {
 
-            self.dungeon_room_load_mut().set_draw_height_indicator_word(0);
+            self.game_state.dungeon.room_load.set_draw_height_indicator_word(0);
             self.dungeon_draw_room_overlay(overlay);
 
-            self.dungeon_room_load_mut().set_load_ptr_offset(0);
-            self.dungeon_room_load_mut().set_draw_height_indicator_word(0);
+            self.game_state.dungeon.room_load.set_load_ptr_offset(0);
+            self.game_state.dungeon.room_load.set_draw_height_indicator_word(0);
         }
 
         let mut dst_pos = 0usize;
@@ -988,7 +983,7 @@ impl ZeldaState {
             let p =
                 ((overlay[offset] as u16 >> 2) | ((overlay[offset + 1] as u16 >> 2) << 6)) as usize;
             offset += 3;
-            self.dungeon_room_load_mut().set_load_ptr_offset(offset as u16);
+            self.game_state.dungeon.room_load.set_load_ptr_offset(offset as u16);
             dst_pos = self.dungeon_prep_overlay_dma_next_prep(dst_pos, (p * 2) as u16);
 
             self.dungeon_draw_room_overlay_apply(p);
@@ -1031,7 +1026,7 @@ impl ZeldaState {
             {
                 self.follower_link_state_mut().set_speed_modifier(2);
             }
-            self.dungeon_stair_movement_mut()
+            self.game_state.dungeon.stair_movement
                 .decrement_staircase_move_counter();
             let direction = if self.game_state.dungeon.stair_movement.staircase_index() & 4 != 0 {
                 4
@@ -1096,7 +1091,7 @@ impl ZeldaState {
         self.LoadTransAuxGFX();
         self.dungeon_load_custom_tile_attr();
         let dungeon_room_index = self.game_state.world.location.dungeon_room_index();
-        self.dungeon_room_tracking_mut()
+        self.game_state.dungeon.room_tracking
             .set_room_index2(dungeon_room_index);
         self.follower_initialize();
         self.increment_subsubmodule();
@@ -1118,13 +1113,13 @@ impl ZeldaState {
 
         self.follower_link_state_mut().set_speed_modifier(1);
         if self.game_state.dungeon.stair_movement.staircase_index() & 4 != 0 {
-            self.dungeon_stair_movement_mut().decrement_current_floor();
-            self.dungeon_stair_movement_mut()
+            self.game_state.dungeon.stair_movement.decrement_current_floor();
+            self.game_state.dungeon.stair_movement
                 .set_staircase_move_counter(32);
             self.set_sound_effect_1(0x19);
         } else {
-            self.dungeon_stair_movement_mut().increment_current_floor();
-            self.dungeon_stair_movement_mut()
+            self.game_state.dungeon.stair_movement.increment_current_floor();
+            self.game_state.dungeon.stair_movement
                 .set_staircase_move_counter(48);
             self.set_sound_effect_1(0x17);
         }
@@ -1307,9 +1302,9 @@ impl ZeldaState {
 
     /// ROM: `Dungeon_AdjustForTeleportDoors`
     pub(super) fn dungeon_adjust_for_teleport_doors(&mut self, room: u8, flag: u8) {
-        self.dungeon_room_tracking_mut()
+        self.game_state.dungeon.room_tracking
             .set_room_index2_word(room as u16);
-        self.dungeon_room_tracking_mut()
+        self.game_state.dungeon.room_tracking
             .set_previous_room_index_word(room as u16);
 
         let link_x_hi = self.game_state.player.follower_link.x() >> 8;

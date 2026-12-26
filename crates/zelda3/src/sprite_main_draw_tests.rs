@@ -328,8 +328,8 @@ fn thrown_item_gigantic_writes_oam_flags_from_table() {
 fn witch_accept_shroom_sets_room_word_powder_bit() {
     let mut s = fresh_state();
     let k = 2;
-    s.inventory_items_mut().set_mushroom(1);
-    s.save_progress_mut().set_dungeon_info_word(0x109, 0x0002);
+    s.game_state.inventory.items.set_mushroom(1);
+    s.game_state.inventory.save_progress.set_dungeon_info_word(0x109, 0x0002);
 
     s.witch_accept_shroom(k);
 
@@ -355,7 +355,7 @@ fn movable_statue_far_from_link_does_not_touch_direction_tmp_counter() {
     s.follower_link_state_mut().set_y(0x08d8);
     s.follower_link_state_mut().clear_lower_level();
     s.follower_link_state_mut().set_facing(8);
-    s.temp_counter_mut().set(0x02);
+    s.game_state.scratch_counter.set(0x02);
 
     s.sprite_1_c_statue(k);
 

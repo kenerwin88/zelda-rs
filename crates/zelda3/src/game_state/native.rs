@@ -40,7 +40,6 @@ mod oam;
 mod overlord;
 mod player;
 mod player_magic;
-pub(crate) use player_magic::NativePlayerMagicBridgeMut;
 mod poly;
 mod save_progress;
 mod sprites;
@@ -52,23 +51,16 @@ pub(crate) use display::{
     palette_provenance_check_mode, DisplayState, GraphicsDecompressionScratch, HudStateRead,
     HudTilemapState, LinkDmaSourceSlot, NativeAttractVramDestinationBridgeMut,
     NativeDisplayStateBridgeMut, NativeHudInventoryOrderBridgeMut, NativeHudStateBridgeMut,
-    NativeOverworldPaletteBackupBridgeMut, NativePaletteBufferBridgeMut,
+    NativePaletteBufferBridgeMut,
     NativePaletteFilterBridgeMut, NativePpuScrollCopyBridgeMut, NativeSpotlightHdmaBridgeMut,
     NativeTrinexxPaletteBridgeMut, NativeVramUploadBufferBridgeMut, NativeWaterHdmaWindowBridgeMut,
     PaletteSliceSource, PaletteTransform, PpuScrollCopyState, ProvenanceCheckMode,
     SpotlightHdmaState,
 };
 pub(crate) use dungeon::{
-    DungeonStairList, DungeonState, NativeDungeonBg2AttributeBridgeMut, NativeDungeonDoorBridgeMut,
-    NativeDungeonEntranceBackupBridgeMut, NativeDungeonEnvironmentBridgeMut,
-    NativeDungeonHeaderBridgeMut, NativeDungeonMovableBlockBridgeMut,
-    NativeDungeonMovingFloorBridgeMut, NativeDungeonObjectTrackingBridgeMut,
-    NativeDungeonRoomDoorSetupBridgeMut, NativeDungeonRoomEffectsBridgeMut,
-    NativeDungeonRoomItemBridgeMut, NativeDungeonRoomLoadBridgeMut,
-    NativeDungeonRoomParserBridgeMut, NativeDungeonRoomRuntimeBridgeMut,
-    NativeDungeonRoomTilemapBridgeMut, NativeDungeonRoomTrackingBridgeMut,
-    NativeDungeonSavegameBridgeMut, NativeDungeonScratchWordBridgeMut,
-    NativeDungeonStairListsBridgeMut, NativeDungeonStairMovementBridgeMut,
+    DungeonStairList, DungeonState, NativeDungeonBg2AttributeBridgeMut, NativeDungeonEnvironmentBridgeMut,
+    NativeDungeonRoomEffectsBridgeMut,
+    NativeDungeonRoomParserBridgeMut, NativeDungeonRoomTilemapBridgeMut, NativeDungeonScratchWordBridgeMut,
     NativeDungeonTorchBridgeMut, ObjectRecord,
 };
 pub(crate) use effects::{
@@ -76,7 +68,7 @@ pub(crate) use effects::{
     LanmolaFlatTrailEntry, NativeBeamosLaserHistoryBridgeMut, NativeBlastWallBridgeMut,
     NativeBlastWallExplosionBridgeMut, NativeBlastWallFireballBridgeMut,
     NativeBlastWallFragmentBridgeMut, NativeBombosBlastBridgeMut, NativeBombosFireColumnBridgeMut,
-    NativeBombosSpellBridgeMut, NativeDiggingGamePrizeBridgeMut, NativeDoorDebrisBridgeMut,
+    NativeBombosSpellBridgeMut, NativeDoorDebrisBridgeMut,
     NativeEffectAngleScratchBridgeMut, NativeHappinessPondRupeeBridgeMut,
     NativeLanmolaSegmentMotionBridgeMut, NativeMoldormHistoryBridgeMut, NativeQuakeBoltBridgeMut,
     NativeQuakeSpellBridgeMut, NativeSkullWoodsFireBridgeMut, NativeSkullWoodsFireSlotBridgeMut,
@@ -86,29 +78,20 @@ pub(crate) use effects::{
 };
 pub(crate) use ending::{
     EndingState, IntroActorRead, IntroActorState, NativeAttractSceneBridgeMut,
-    NativeEndingCreditBridgeMut, NativeIntroActorBridgeMut, NativeIntroSceneBridgeMut,
-};
+    NativeIntroActorBridgeMut, };
 pub(crate) use frame::FrameState;
-pub(crate) use inventory::{
-    DungeonItem, EquipmentItem, InventoryState, NativeDungeonKeySlotsBridgeMut,
-    NativeInventoryItemsBridgeMut, NativeMirrorWarpBridgeMut, NativePlayerResourcesBridgeMut,
-};
+pub(crate) use inventory::{DungeonItem, EquipmentItem, InventoryState};
 #[cfg(test)]
 pub(crate) use messaging::{MessagingRenderBufferState, SelectFileMenuState, VwfRenderState};
 pub(crate) use messaging::{
     MessagingState, MultiselectChoiceRead, NativeDecodedMessageTextBridgeMut,
-    NativeDialogueMessageIndexBridgeMut, NativeDialogueNumberBridgeMut,
-    NativeDialogueSourceOffsetBridgeMut, NativeMessagingRenderBufferBridgeMut,
-    NativeMessagingRuntimeBridgeMut, NativeMultiselectChoiceBridgeMut,
-    NativeSelectFileMenuBridgeMut, NativeSharedMessageTimerBridgeMut, NativeVwfRenderBridgeMut,
+    NativeMessagingRenderBufferBridgeMut,
+    NativeMessagingRuntimeBridgeMut, NativeSelectFileMenuBridgeMut, NativeVwfRenderBridgeMut,
 };
 pub(crate) use misc::{
     ArcheryGameState, DungeonMapDisplayState, DungeonSecretState, EnhancedFeaturesState,
-    IntroSwordState, MemorizedTileState, MinigameState, NativeArcheryGameBridgeMut,
-    NativeDungeonMapDisplayBridgeMut, NativeDungeonSecretBridgeMut,
-    NativeEnhancedFeaturesBridgeMut, NativeIntroSwordBridgeMut, NativeMemorizedTileBridgeMut,
-    NativeMinigameBridgeMut, NativeSaveLoadTransferBridgeMut, NativeScratchCounterBridgeMut,
-    NativeSpriteBattleBridgeMut, SaveLoadTransferState, ScratchCounterState, SpriteBattleState,
+    IntroSwordState, MemorizedTileState, MinigameState, NativeDungeonMapDisplayBridgeMut, NativeIntroSwordBridgeMut, NativeMemorizedTileBridgeMut,
+    NativeSaveLoadTransferBridgeMut, SaveLoadTransferState, ScratchCounterState, SpriteBattleState,
 };
 pub(crate) use oam::{NativeOamStateBridgeMut, OamState};
 #[cfg(test)]
@@ -116,28 +99,22 @@ pub(crate) use player::Bg1MovementAccumulatorState;
 pub(crate) use player::TileResult;
 pub(crate) use player::{
     CollisionAxis, CollisionDirection, CollisionOrder, FollowerLinkState, MovementProbe,
-    MovementProbeKind, NativeBg1MovementAccumulatorBridgeMut, NativeFollowerLinkBridgeMut,
-    NativePushedBlockBridgeMut, NativeSpecialExitPositionBridgeMut,
-    NativeSwimAccelerationBridgeMut, NativeTileDetectionBridgeMut, PlayerAxis, PlayerFootprint,
+    MovementProbeKind, NativeFollowerLinkBridgeMut,
+    NativeSpecialExitPositionBridgeMut,
+    NativeTileDetectionBridgeMut, PlayerAxis, PlayerFootprint,
     PlayerState,
 };
 pub(crate) use poly::{
-    NativePolyFaceCoordsBridgeMut, NativePolyProjectedVerticesBridgeMut,
-    NativePolyRasterEdgeBridgeMut, NativePolyRuntimeBridgeMut, PolyState,
+    NativePolyRuntimeBridgeMut, PolyState,
 };
-pub(crate) use save_progress::{
-    NativeSaveProgressBridgeMut, SaveProgressState, DUNGEON_ROOM_COUNT,
-};
+pub(crate) use save_progress::{SaveProgressState, DUNGEON_ROOM_COUNT};
 pub use sprites::CachedSpriteCacheField;
 pub(crate) use sprites::{
     ArmosKnightHomePositionMut, BossHomePositionRead, CachedSpriteRead, GarnishSlotMut,
     GarnishSlotView, NativeAncillaSlotBridgeMut, NativeAncillaSlotView,
-    NativeCachedSpriteBridgeMut, NativeChainChompHistoryBridgeMut,
-    NativeDualLayerTileCacheBridgeMut, NativeEnemyDamageSubclassTableBridgeMut,
+    NativeCachedSpriteBridgeMut, NativeEnemyDamageSubclassTableBridgeMut,
     NativeEtherOrbitBridgeMut, NativeFailedSpinSparkleSpawnBridgeMut,
-    NativeFollowerRuntimeBridgeMut, NativeGarnishRuntimeBridgeMut, NativeMazeGameTimerBridgeMut,
-    NativeOverworldSpriteLoadedBridgeMut, NativeOverworldSpritePresenceBridgeMut,
-    NativePrizeDropCycleBridgeMut, NativeSpriteDrawWorkPositionBridgeMut,
+    NativeFollowerRuntimeBridgeMut, NativeOverworldSpriteLoadedBridgeMut, NativeSpriteDrawWorkPositionBridgeMut,
     NativeSpriteHitboxWorkOffsetBridgeMut, NativeSpriteSlotBridgeMut, NativeSpriteSlotView,
     NativeSpriteSystemBridgeMut, NativeSpriteWorkspaceBridgeMut, NativeTagalongSlotBridgeMut,
     OverlordSlotMut, OverlordSlotView, SpriteState, TagalongSlotRead,
@@ -150,14 +127,7 @@ pub(crate) use system::{
 #[cfg(test)]
 pub(crate) use world::BirdTravelDestinationState;
 pub(crate) use world::{
-    NativeBirdTravelDestinationBridgeMut, NativeOverworldConfigTableBridgeMut,
-    NativeOverworldEntranceBridgeMut, NativeOverworldEventInfoBridgeMut,
-    NativeOverworldExitBridgeMut, NativeOverworldMap16BridgeMut, NativeOverworldMapUiBridgeMut,
-    NativeOverworldMapZoomBridgeMut, NativeOverworldScreenSizeBridgeMut,
-    NativeOverworldScrollDeltaBridgeMut, NativeOverworldTransitionBridgeMut,
-    NativeRoomBoundsBridgeMut, NativeWeatherVaneBridgeMut, NativeWorldCameraBoundariesBridgeMut,
-    NativeWorldLocationBridgeMut, NativeWorldPaletteThemeBridgeMut, NativeWorldRegionBridgeMut,
-    NativeWorldScrollBridgeMut, NativeWorldTransientBridgeMut, OverworldConfigTableRead,
+    NativeBirdTravelDestinationBridgeMut, NativeOverworldEntranceBridgeMut, NativeOverworldMap16BridgeMut, NativeOverworldScrollDeltaBridgeMut, NativeRoomBoundsBridgeMut, NativeWorldLocationBridgeMut, NativeWorldScrollBridgeMut, NativeWorldTransientBridgeMut, OverworldConfigTableRead,
     OverworldMap16Decode, OverworldMap16DecodeScratch, OverworldMap16SourcePage,
     WorldLocationState, WorldState,
 };

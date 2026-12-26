@@ -4,11 +4,11 @@ use super::*;
 
 impl ZeldaState {
     pub(crate) fn reset_intro_sprite_oam_cursor(&mut self) {
-        self.intro_scene_bridge_mut().set_sprite_oam_cursor(0x0800);
+        self.game_state.ending.intro_scene.set_sprite_oam_cursor(0x0800);
     }
 
     pub(crate) fn allocate_intro_sprite_oam_entries(&mut self, entry_count: usize) -> usize {
-        self.intro_scene_bridge_mut()
+        self.game_state.ending.intro_scene
             .allocate_oam_entries(entry_count)
     }
 
@@ -17,11 +17,11 @@ impl ZeldaState {
     }
 
     pub(crate) fn reset_weather_vane_oam_offset(&mut self) {
-        self.weather_vane_bridge_mut().reset_oam_offset();
+        self.game_state.world.overworld.weather_vane.reset_oam_offset();
     }
 
     pub(crate) fn advance_weather_vane_oam_offset(&mut self, value: u8) {
-        self.weather_vane_bridge_mut().advance_oam_offset(value);
+        self.game_state.world.overworld.weather_vane.advance_oam_offset(value);
     }
 
     pub(crate) fn cached_sprite_slot(&self, slot: usize) -> CachedSpriteRead {

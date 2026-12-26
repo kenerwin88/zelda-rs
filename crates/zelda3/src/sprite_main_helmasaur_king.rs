@@ -469,7 +469,7 @@ impl ZeldaState {
 
         }
 
-        self.temp_counter_mut().set(0xff);
+        self.game_state.scratch_counter.set(0xff);
     }
 
     // void HelmasaurFireball_QuadSplit(int k) {  // sprite_main.c:18692
@@ -519,7 +519,7 @@ impl ZeldaState {
 
         }
 
-        self.temp_counter_mut().set(0xff);
+        self.game_state.scratch_counter.set(0xff);
     }
 
     // void HelmasaurKing_SwingTail(int k) {  // sprite_main.c:19444
@@ -715,7 +715,7 @@ impl ZeldaState {
                 .set_actual_velocity_xy(pt.x, pt.y);
             self.follower_link_state_mut().set_incapacitated_timer(8);
             if self.game_state.sprites.garnish_runtime.repulsespark_timer() == 0 {
-                let mut garnish = self.garnish_state_mut();
+                let garnish = &mut self.game_state.sprites.garnish_runtime;
                 garnish.set_repulsespark_x_lo(pt.y);
                 garnish.set_repulsespark_y_lo(pt.x);
                 garnish.set_repulsespark_timer(5);
@@ -752,7 +752,7 @@ impl ZeldaState {
     // }
     pub(super) fn helmasaur_king_chip_away_at_mask(&mut self, k: usize) {
         let counter = self.sprite_slot_view(k).c().wrapping_add(7);
-        self.temp_counter_mut().set(counter);
+        self.game_state.scratch_counter.set(counter);
         self.helmasaur_king_spawn_mask_debris(k);
         self.sprite_sfx_queue_sfx2_with_pan(k, 0x1f);
     }
@@ -770,10 +770,10 @@ impl ZeldaState {
         for j in 1..16 {
             self.sprite_slot_view_mut(j).clear();
         }
-        self.temp_counter_mut().set(7);
+        self.game_state.scratch_counter.set(7);
         loop {
             self.helmasaur_king_spawn_mask_debris(k);
-            self.temp_counter_mut().decrement();
+            self.game_state.scratch_counter.decrement();
             if (self.game_state.scratch_counter.value() as i8) < 0 {
                 break;
             }

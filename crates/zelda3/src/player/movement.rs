@@ -32,13 +32,13 @@ impl ZeldaState {
                         .copied()
                         .find(|value| *value >= acceleration)
                         .unwrap_or(384);
-                    self.swim_acceleration_mut().set_max_speed(offset, target);
+                    self.game_state.player.swim_acceleration.set_max_speed(offset, target);
                 } else if max_speed != 0 {
                     let target = max_speed.wrapping_add(160).min(384);
-                    self.swim_acceleration_mut().set_max_speed(offset, target);
+                    self.game_state.player.swim_acceleration.set_max_speed(offset, target);
                 } else {
-                    self.swim_acceleration_mut().set_acceleration(offset, 1);
-                    self.swim_acceleration_mut().set_max_speed(offset, 240);
+                    self.game_state.player.swim_acceleration.set_acceleration(offset, 1);
+                    self.game_state.player.swim_acceleration.set_max_speed(offset, 240);
                 }
             }
             mask >>= 2;
@@ -57,9 +57,9 @@ impl ZeldaState {
                 .swim_acceleration
                 .acceleration(offset);
             if acceleration != 0 {
-                self.swim_acceleration_mut()
+                self.game_state.player.swim_acceleration
                     .set_max_speed(offset, acceleration);
-                self.swim_acceleration_mut().set_mode(offset, 1);
+                self.game_state.player.swim_acceleration.set_mode(offset, 1);
             }
         }
     }
@@ -68,8 +68,8 @@ impl ZeldaState {
         if self.game_state.player.follower_link.flag_moving() == 0 {
             return;
         }
-        self.swim_acceleration_mut().set_max_speed(0, 0x0180);
-        self.swim_acceleration_mut().set_max_speed(2, 0x0180);
+        self.game_state.player.swim_acceleration.set_max_speed(0, 0x0180);
+        self.game_state.player.swim_acceleration.set_max_speed(2, 0x0180);
     }
 
     pub(in crate::zelda_rtl) fn link_set_momentum(&mut self) {
@@ -92,16 +92,16 @@ impl ZeldaState {
                     & mask
                     == mask
                 {
-                    self.swim_acceleration_mut().set_mode(offset, 2);
+                    self.game_state.player.swim_acceleration.set_mode(offset, 2);
                 } else {
                     let direction = if joy & bit != 0 { 0 } else { 1 };
-                    self.swim_acceleration_mut()
+                    self.game_state.player.swim_acceleration
                         .set_acceleration_direction(offset, direction);
-                    self.swim_acceleration_mut().set_mode(offset, 0);
+                    self.game_state.player.swim_acceleration.set_mode(offset, 0);
                 }
 
                 if self.game_state.player.swim_acceleration.max_speed(offset) == 0 {
-                    self.swim_acceleration_mut().set_max_speed(offset, 240);
+                    self.game_state.player.swim_acceleration.set_max_speed(offset, 240);
                 }
             }
             mask >>= 2;
@@ -258,20 +258,20 @@ impl ZeldaState {
                     .acceleration(offset);
                 let max_speed = self.game_state.player.swim_acceleration.max_speed(offset);
                 if speed_active != 0 || (acceleration >= 240 && acceleration >= max_speed) {
-                    self.swim_acceleration_mut().set_mode(offset, 0);
+                    self.game_state.player.swim_acceleration.set_mode(offset, 0);
                     if acceleration >= 240 {
-                        self.swim_acceleration_mut()
+                        self.game_state.player.swim_acceleration
                             .set_speed_active_flag(offset, 1);
-                        self.swim_acceleration_mut().set_mode(offset, 1);
+                        self.game_state.player.swim_acceleration.set_mode(offset, 1);
                     } else {
-                        self.swim_acceleration_mut().set_max_speed(offset, 240);
-                        self.swim_acceleration_mut()
+                        self.game_state.player.swim_acceleration.set_max_speed(offset, 240);
+                        self.game_state.player.swim_acceleration
                             .set_speed_active_flag(offset, 0);
                     }
                 }
             } else {
-                self.swim_acceleration_mut().set_max_speed(offset, 240);
-                self.swim_acceleration_mut()
+                self.game_state.player.swim_acceleration.set_max_speed(offset, 240);
+                self.game_state.player.swim_acceleration
                     .set_speed_active_flag(offset, 0);
             }
             mask >>= 2;
@@ -325,7 +325,7 @@ impl ZeldaState {
         }
 
         self.follower_link_state_mut().cancel_dash_state();
-        self.swim_acceleration_mut().clear_mode_low_axis();
+        self.game_state.player.swim_acceleration.clear_mode_low_axis();
 
     }
 
@@ -401,20 +401,20 @@ impl ZeldaState {
             self.follower_link_state_mut().set_direction_and_swim_flags(
                 LINK_APPLY_TILE_REBOUND_DIRECTION_BITS_BY_FACING[dir],
             );
-            self.swim_acceleration_mut().set_acceleration_direction(
+            self.game_state.player.swim_acceleration.set_acceleration_direction(
                 0,
                 LINK_APPLY_TILE_REBOUND_DASH_REBOUND_SWIM_Y_DIRECTIONS[dir] as u16,
             );
-            self.swim_acceleration_mut().set_acceleration_direction(
+            self.game_state.player.swim_acceleration.set_acceleration_direction(
                 2,
                 LINK_APPLY_TILE_REBOUND_DASH_REBOUND_SWIM_X_DIRECTIONS[dir] as u16,
             );
             let i = (self.game_state.player.follower_link.flag_moving() - 1) as usize * 4 + dir;
-            self.swim_acceleration_mut().set_acceleration(
+            self.game_state.player.swim_acceleration.set_acceleration(
                 0,
                 LINK_APPLY_TILE_REBOUND_DASH_REBOUND_SWIM_Y_ACCELERATIONS[i],
             );
-            self.swim_acceleration_mut().set_acceleration(
+            self.game_state.player.swim_acceleration.set_acceleration(
                 2,
                 LINK_APPLY_TILE_REBOUND_DASH_REBOUND_SWIM_X_ACCELERATIONS[i],
             );
@@ -775,12 +775,12 @@ impl ZeldaState {
         let y = ((self.game_state.player.follower_link.y() as u32) << 8
             | self.game_state.player.bg1_movement_accumulator.y_subpixel() as u32)
             .wrapping_add(((LINK_APPLY_CONVEYOR_MOVING_BELT_Y[j] as i32) << 4) as u32);
-        self.bg1_move_calc_mut().set_y_subpixel(y as u8);
+        self.game_state.player.bg1_movement_accumulator.set_y_subpixel(y as u8);
         self.follower_link_state_mut().set_y((y >> 8) as u16);
         let x = ((self.game_state.player.follower_link.x() as u32) << 8
             | self.game_state.player.bg1_movement_accumulator.x_subpixel() as u32)
             .wrapping_add(((LINK_APPLY_CONVEYOR_MOVING_BELT_X[j] as i32) << 4) as u32);
-        self.bg1_move_calc_mut().set_x_subpixel(x as u8);
+        self.game_state.player.bg1_movement_accumulator.set_x_subpixel(x as u8);
         self.follower_link_state_mut().set_x((x >> 8) as u16);
     }
 
@@ -1580,10 +1580,10 @@ impl ZeldaState {
                         && self.game_state.player.tile_detection.spike_cactus_tiles() & 3 == 0
                         && self.game_state.player.follower_link.direction() & 3 != 0
                     {
-                        self.swim_acceleration_mut().set_speed_active_flag(0, 0);
-                        self.swim_acceleration_mut().set_mode(0, 0);
-                        self.swim_acceleration_mut().set_acceleration(0, 0);
-                        self.swim_acceleration_mut().set_max_speed(0, 0);
+                        self.game_state.player.swim_acceleration.set_speed_active_flag(0, 0);
+                        self.game_state.player.swim_acceleration.set_mode(0, 0);
+                        self.game_state.player.swim_acceleration.set_acceleration(0, 0);
+                        self.game_state.player.swim_acceleration.set_max_speed(0, 0);
                     }
                     set_thingy = true;
                 }
@@ -1659,10 +1659,10 @@ impl ZeldaState {
                         && self.game_state.player.tile_detection.spike_cactus_tiles() & 3 == 0
                         && self.game_state.player.follower_link.direction() & 0x0c != 0
                     {
-                        self.swim_acceleration_mut().set_speed_active_flag(2, 0);
-                        self.swim_acceleration_mut().set_mode(2, 0);
-                        self.swim_acceleration_mut().set_acceleration(2, 0);
-                        self.swim_acceleration_mut().set_max_speed(2, 0);
+                        self.game_state.player.swim_acceleration.set_speed_active_flag(2, 0);
+                        self.game_state.player.swim_acceleration.set_mode(2, 0);
+                        self.game_state.player.swim_acceleration.set_acceleration(2, 0);
+                        self.game_state.player.swim_acceleration.set_max_speed(2, 0);
                     }
                     set_thingy_b = true;
                 }
@@ -1930,7 +1930,7 @@ impl ZeldaState {
             if (stroke_timer as i16) < 0 {
                 self.follower_link_state_mut()
                     .set_swim_stroke_frame_counter(offset, 0);
-                self.swim_acceleration_mut().set_mode(offset, 1);
+                self.game_state.player.swim_acceleration.set_mode(offset, 1);
             }
 
             let mut table_index = self.game_state.player.swim_acceleration.mode(offset);
@@ -1955,13 +1955,13 @@ impl ZeldaState {
                 self.follower_link_state_mut()
                     .set_last_direction_from_current_direction();
                 if self.game_state.player.swim_acceleration.mode(offset) == 2 {
-                    self.swim_acceleration_mut().set_mode(offset, 0);
-                    self.swim_acceleration_mut().set_max_speed(offset, 240);
-                    self.swim_acceleration_mut().set_acceleration(offset, 2);
+                    self.game_state.player.swim_acceleration.set_mode(offset, 0);
+                    self.game_state.player.swim_acceleration.set_max_speed(offset, 240);
+                    self.game_state.player.swim_acceleration.set_acceleration(offset, 2);
                 } else {
-                    self.swim_acceleration_mut().set_mode(offset, 0);
-                    self.swim_acceleration_mut().set_max_speed(offset, 0);
-                    self.swim_acceleration_mut().set_acceleration(offset, 0);
+                    self.game_state.player.swim_acceleration.set_mode(offset, 0);
+                    self.game_state.player.swim_acceleration.set_max_speed(offset, 0);
+                    self.game_state.player.swim_acceleration.set_acceleration(offset, 0);
                 }
             } else {
                 let dir_index = self
@@ -1977,7 +1977,7 @@ impl ZeldaState {
                 if sum >= max_sum {
                     sum = max_sum;
                 }
-                self.swim_acceleration_mut().set_acceleration(offset, sum);
+                self.game_state.player.swim_acceleration.set_acceleration(offset, sum);
             }
 
             stroke[i] = self

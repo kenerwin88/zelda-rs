@@ -41,10 +41,8 @@ fn native_dungeon_door_bridge_loads_room_tilemap_addresses_from_door_info() {
     let mut doors = DungeonDoorState::default();
     let door_info = [0x34, 0x12, 0x78, 0x56, 0xff, 0xff, 0xaa, 0xaa];
 
-    {
-        let mut bridge = NativeDungeonDoorBridgeMut::new(&mut doors, &mut ram);
-        bridge.load_room_door_tilemap_addresses_from_info(&door_info);
-    }
+    doors.load_room_door_tilemap_addresses_from_info(&door_info);
+    doors.write_to_ram(&mut ram);
 
     assert_eq!(doors.door_tilemap_address(0), 0x1234);
     assert_eq!(doors.door_tilemap_address(1), 0x5678);
@@ -60,10 +58,8 @@ fn native_dungeon_room_door_setup_bridge_loads_adjacent_doors_from_door_info() {
     let mut setup = DungeonRoomDoorSetupState::default();
     let door_info = [0x10, 0x00, 0x01, 0x40, 0x00, 0x02, 0xff, 0xff, 0xaa, 0xaa];
 
-    {
-        let mut bridge = NativeDungeonRoomDoorSetupBridgeMut::new(&mut setup, &mut ram);
-        bridge.load_adjacent_doors_from_room_info(&door_info);
-    }
+    setup.load_adjacent_doors_from_room_info(&door_info);
+    setup.write_to_ram(&mut ram);
 
     assert_eq!(setup.adjacent_door(0), 0x0010);
     assert_eq!(setup.adjacent_door(1), 0x4001);
@@ -86,10 +82,8 @@ fn native_dungeon_room_door_setup_projects_adjacent_door_sentinel_slot() {
         0x0c, 0xff, 0xff,
     ];
 
-    {
-        let mut bridge = NativeDungeonRoomDoorSetupBridgeMut::new(&mut setup, &mut ram);
-        bridge.load_adjacent_doors_from_room_info(&door_info);
-    }
+    setup.load_adjacent_doors_from_room_info(&door_info);
+    setup.write_to_ram(&mut ram);
 
     assert_eq!(setup.adjacent_door(7), 0x0cce);
     assert_eq!(read_le_u16(&ram, ADJACENT_DOORS + 16), 0xffff);
@@ -149,15 +143,14 @@ fn native_dungeon_secret_bridge_syncs_seeded_ram_and_dual_writes_changes() {
     ram[OVERWORLD_SECRET_SUBST_CTR] = 0xff;
 
     let mut secret = DungeonSecretState::load_from_ram(&ram);
-    {
-        let mut bridge = NativeDungeonSecretBridgeMut::new(&mut secret, &mut ram);
-        bridge.clear_pending_kind();
-        bridge.set_pending_kind(2);
-        bridge.or_pending_kind(4);
-        bridge.mark_graphics_kind();
-        bridge.increment_overworld_subst_counter();
-        bridge.set_powder_pending_kind();
-    }
+    secret.clear_pending_kind();
+        secret.set_pending_kind(2);
+        secret.or_pending_kind(4);
+        secret.mark_graphics_kind();
+        secret.increment_overworld_subst_counter();
+        secret.set_powder_pending_kind();
+    
+    secret.write_to_ram(&mut ram);
 
     assert_eq!(secret.pending_kind(), 4);
     assert_eq!(secret.graphics_kind(), None);
@@ -333,10 +326,9 @@ fn native_dungeon_header_bridge_syncs_seeded_ram_and_dual_writes_changes() {
     ram[DUNGEON_HEADER_HOLE_TELEPORTER_PLANE] = 3;
 
     let mut header = DungeonHeaderState::default();
-    {
-        let mut bridge = NativeDungeonHeaderBridgeMut::new(&mut header, &mut ram);
-        bridge.set_hole_teleporter_planes(0b00_11_10_01, 2);
-    }
+    header.set_hole_teleporter_planes(0b00_11_10_01, 2);
+    
+    header.write_to_ram(&mut ram);
 
     assert_eq!(header.hole_teleporter_plane(0), 1);
     assert_eq!(header.hole_teleporter_plane(1), 2);
@@ -435,10 +427,13 @@ fn native_dungeon_entrance_backup_bridge_does_not_project_world_owned_words() {
     ram[OVERLAY_INDEX + 1] = 0xbb;
 
     let mut backup = DungeonEntranceBackupState::default();
-    {
-        let mut bridge = NativeDungeonEntranceBackupBridgeMut::new(&mut backup, &mut ram);
-        bridge.cache_exit_tile_themes();
-    }
+    backup.cache_exit_tile_themes(
+        ram[OVERWORLD_TILE_THEME_INDEX],
+        ram[MAIN_TILE_THEME_INDEX],
+        ram[AUX_TILE_THEME_INDEX],
+        ram[SPRITE_GRAPHICS_INDEX],
+    );
+    backup.write_to_ram(&mut ram);
 
     assert_eq!(backup.exit_tile_theme(0), 0x11);
     assert_eq!(backup.exit_tile_theme(1), 0x22);

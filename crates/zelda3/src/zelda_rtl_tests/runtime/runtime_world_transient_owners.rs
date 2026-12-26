@@ -6,7 +6,7 @@ use crate::game_state::constants::{
 #[test]
 fn hud_item_slot_survives_the_master_projection() {
     let mut state = ZeldaState::new();
-    state.save_progress_mut().set_hud_current_item_slot(1, 0x2b);
+    state.game_state.inventory.save_progress.set_hud_current_item_slot(1, 0x2b);
     assert_eq!(state.read_wram_byte(HUD_CUR_ITEM_X), 0x2b);
     state.project_native_game_state_to_ram();
     assert_eq!(
@@ -48,13 +48,14 @@ fn travel_bird_and_layer_masks_have_one_owner() {
 fn ending_entrance_word_writes_both_owners() {
     let mut state = ZeldaState::new();
     state.set_which_entrance_word(0x0342);
-    assert_eq!(state.read_wram_byte(WHICH_ENTRANCE), 0x42);
-    assert_eq!(state.read_wram_byte(OVERWORLD_HOLE_SCAN_STEP), 0x03);
     assert_eq!(state.game_state.world.region.which_entrance(), 0x42);
     assert_eq!(
         state.game_state.world.transient.overworld_hole_scan_step,
         0x03
     );
+    let image = state.wram_image();
+    assert_eq!(image[WHICH_ENTRANCE], 0x42);
+    assert_eq!(image[OVERWORLD_HOLE_SCAN_STEP], 0x03);
     state.project_native_game_state_to_ram();
     assert_eq!(state.read_wram_byte(WHICH_ENTRANCE), 0x42);
     assert_eq!(state.read_wram_byte(OVERWORLD_HOLE_SCAN_STEP), 0x03);

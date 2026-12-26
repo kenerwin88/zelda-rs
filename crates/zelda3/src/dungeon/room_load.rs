@@ -1,11 +1,7 @@
 //! Room headers, floor and object loading, and tilemap uploads.
 
 use super::*;
-use crate::game_state::constants::{
-    ALT_SPRITE_STATE, ALT_SPRITE_TYPE, ANCILLA_TYPE, DIALOGUE_MESSAGE_INDEX, GARNISH_TYPE,
-    MAIN_MODULE, MESSAGING_MODULE, OVERLORD_TYPE, SUBMODULE, SUBSUBMODULE, TEXT_INCREMENTAL_STATE,
-    TEXT_RENDER_STATE,
-};
+use crate::game_state::constants::{ALT_SPRITE_STATE, ALT_SPRITE_TYPE};
 
 impl ZeldaState {
     pub fn parity_probe_direct_entrance(&mut self, entrance_index: u16) -> u16 {
@@ -17,36 +13,41 @@ impl ZeldaState {
     pub fn parity_probe_dungeon_room(&mut self, room: u16) -> u16 {
         self.set_indoor_flag(1);
         self.set_dungeon_room(room);
-        self.dungeon_room_tracking_mut().set_room_index2_word(room);
+        self.game_state.dungeon.room_tracking.set_room_index2_word(room);
         self.game_state.dungeon.room_tracking.room_index2_word()
     }
 
     pub fn developer_prepare_synthetic_room(&mut self, room: u16) {
         self.set_indoor_flag(1);
         self.set_dungeon_room(room);
-        self.dungeon_room_tracking_mut().set_room_index2_word(room);
-        self.write_wram_byte(MAIN_MODULE, 0x07);
-        self.write_wram_byte(SUBMODULE, 0x00);
-        self.write_wram_byte(SUBSUBMODULE, 0x00);
+        self.game_state.dungeon.room_tracking.set_room_index2_word(room);
+        self.set_main_module(0x07);
+        self.set_submodule(0x00);
+        self.set_subsubmodule(0x00);
 
-        self.ram[SPRITE_STATE..SPRITE_STATE + 16].fill(0);
-        self.ram[SPRITE_TYPE..SPRITE_TYPE + 16].fill(0);
-        self.ram[ANCILLA_TYPE..ANCILLA_TYPE + 10].fill(0);
-        self.ram[OVERLORD_TYPE..OVERLORD_TYPE + 8].fill(0);
-        self.ram[GARNISH_TYPE..GARNISH_TYPE + 0x1e].fill(0);
+        for slot in 0..16 {
+            self.sprite_slot_view_mut(slot).set_state(0);
+            self.sprite_slot_view_mut(slot).set_sprite_type(0);
+        }
+        for slot in 0..crate::game_state::ANCILLA_SLOT_COUNT {
+            self.ancilla_slot_view_mut(slot).set_ancilla_type(0);
+        }
+        for slot in 0..8 {
+            self.overlord_slot_view_mut(slot).set_overlord_type(0);
+        }
+        for slot in 0..0x1e {
+            self.garnish_slot_view_mut(slot).set_garnish_type(0);
+        }
         self.ram[ALT_SPRITE_STATE..ALT_SPRITE_STATE + 16].fill(0);
         self.ram[ALT_SPRITE_TYPE..ALT_SPRITE_TYPE + 16].fill(0);
         self.ram[ALT_SPRITES_FLAG] = 0;
 
-        self.ram[TEXT_RENDER_STATE] = 0;
-        self.ram[TEXT_INCREMENTAL_STATE] = 0;
-        self.ram[MESSAGING_MODULE] = 0;
-        self.ram[DIALOGUE_MESSAGE_INDEX] = 0;
-        self.ram[DIALOGUE_MESSAGE_INDEX + 1] = 0;
-        self.ram[SHARED_MESSAGE_TIMER] = 0;
-        self.ram[SHARED_MESSAGE_TIMER + 1] = 0;
-        self.ram[MESSAGE_OR_SPRITE_STATE_CACHE] = 0;
-
+        self.messaging_state_mut().set_text_render_state(0);
+        self.messaging_state_mut().set_text_incremental_state(0);
+        self.messaging_state_mut().clear_module();
+        self.game_state.messaging.dialogue_message_index.set_value(0);
+        self.clear_shared_message_timer();
+        self.messaging_state_mut().clear_message_or_sprite_state_cache();
         self.sync_native_game_state_from_ram();
     }
 
@@ -118,7 +119,7 @@ impl ZeldaState {
             idx = 0;
         }
         let keys = self.game_state.inventory.player_resources.keys();
-        self.dungeon_key_slots_mut().set_keys_earned(idx, keys);
+        self.game_state.inventory.dungeon_key_slots.set_keys_earned(idx, keys);
     }
 
     /// ROM: `Dungeon_LoadRoom`
@@ -200,7 +201,7 @@ impl ZeldaState {
                 break;
             }
         }
-        self.dungeon_room_load_mut().set_load_ptr_offset(0x0120);
+        self.game_state.dungeon.room_load.set_load_ptr_offset(0x0120);
         if room == 0x51 {
             self.room_prioritize_throne_room_door_edge();
         }
@@ -212,13 +213,13 @@ impl ZeldaState {
             .clear_somaria_block_bg_check_flag();
         self.dungeon_environment_mut()
             .clear_somaria_block_switch_counter();
-        self.dungeon_room_load_mut()
+        self.game_state.dungeon.room_load
             .copy_header_collision_2_to_mirror();
         let primary_header_tag = self.game_state.dungeon.header.primary_header_tag();
-        self.dungeon_room_load_mut()
+        self.game_state.dungeon.room_load
             .set_header_collision_2_mirror_high(primary_header_tag);
-        self.bg1_move_calc_mut().set_buffer(0x30);
-        self.bg1_move_calc_mut().set_x_subpixel(0xff);
+        self.game_state.player.bg1_movement_accumulator.set_buffer(0x30);
+        self.game_state.player.bg1_movement_accumulator.set_x_subpixel(0xff);
         for &offset in &[
             0x41a, 0x420, 0x422, 0x424, 0x436, 0x452, 0x453, 0x454, 0x456, 0x44e, 0x450, 0x0fc,
             0x45c, 0x438, 0x43a, 0x43c, 0x43e, 0x440, 0x442, 0x4ae, 0x444, 0x446, 0x448, 0x49a,
@@ -230,35 +231,37 @@ impl ZeldaState {
         }
         self.water_hdma_window_mut().set_window_y_radius_alt(0);
         self.dungeon_room_effects_mut().clear_blast_wall_state();
-        self.dungeon_room_doors_mut().clear_invisible_door_marker();
-        self.dungeon_room_doors_mut().clear_reset_xy_check_flags();
+        self.game_state.dungeon.door_setup.clear_invisible_door_marker();
+        self.game_state.dungeon.door_setup.clear_reset_xy_check_flags();
         self.dungeon_torch_mut().clear_torch_indices();
         self.dungeon_torch_mut().clear_timers();
-        self.dungeon_object_tracking_mut()
+        self.game_state.dungeon.object_tracking
             .clear_replacement_tile_states();
-        self.dungeon_object_tracking_mut()
+        self.game_state.dungeon.object_tracking
             .clear_object_data_positions();
-        self.dungeon_object_tracking_mut().clear_misc_object_index();
-        self.dungeon_room_items_mut().clear_item_counts();
-        self.dungeon_doors_mut().set_current_door_index(0);
-        self.dungeon_stair_lists_mut().clear_all_counts();
-        self.dungeon_room_load_mut().clear_quadrant_upload_index();
-        self.dungeon_moving_floor_mut().clear_floor_move_flags();
-        self.dungeon_moving_floor_mut().clear_floor_offsets();
+        self.game_state.dungeon.object_tracking.clear_misc_object_index();
+        self.game_state.dungeon.room_items.clear_item_counts();
+        self.game_state.dungeon.doors.set_current_door_index(0);
+        self.game_state.dungeon.stair_lists.clear_all_counts();
+        self.game_state.dungeon.room_load.clear_quadrant_upload_index();
+        self.game_state.dungeon.moving_floor.clear_floor_move_flags();
+        self.game_state.dungeon.moving_floor.clear_floor_offsets();
         for i in 0..16 {
-            self.dungeon_object_tracking_mut()
+            self.game_state.dungeon.object_tracking
                 .set_object_tilemap_pos(i, 0);
         }
-        self.dungeon_doors_mut().clear_door_tilemap_addresses();
-        self.dungeon_doors_mut().clear_door_tables();
-        self.dungeon_room_doors_mut()
+        self.game_state.dungeon.doors.clear_door_tilemap_addresses();
+        self.game_state.dungeon.doors.clear_door_tables();
+        self.game_state.dungeon.doors.clear_door_switch_triggered();
+        self.game_state.dungeon.door_setup
             .clear_exit_door_count_and_flags();
-        self.dungeon_room_load_mut().set_load_ptr_offset(0);
+        self.game_state.dungeon.door_setup.clear_width_road_address();
+        self.game_state.dungeon.room_load.set_load_ptr_offset(0);
     }
 
     pub(super) fn dungeon_load_room_reset_floor_velocity(&mut self) {
-        self.dungeon_moving_floor_mut().set_floor_y_velocity(0);
-        self.dungeon_moving_floor_mut().set_floor_x_velocity(0);
+        self.game_state.dungeon.moving_floor.set_floor_y_velocity(0);
+        self.game_state.dungeon.moving_floor.set_floor_x_velocity(0);
     }
 
     /// ROM: `Dungeon_LoadHeader`
@@ -296,7 +299,7 @@ impl ZeldaState {
                 ) & !0x01ff,
             )
         };
-        self.dungeon_room_load_mut()
+        self.game_state.dungeon.room_load
             .set_loading_bg_offsets(load_h, load_v);
 
         let room = self.game_state.world.location.dungeon_room() as usize;
@@ -306,11 +309,11 @@ impl ZeldaState {
             .to_vec();
 
         let bg2_properties = self.game_state.dungeon.room_load.bg2_properties();
-        self.dungeon_room_load_mut()
+        self.game_state.dungeon.room_load
             .set_bg2_properties_backup(bg2_properties);
-        self.dungeon_room_load_mut()
+        self.game_state.dungeon.room_load
             .set_bg2_properties(header[0] >> 5);
-        self.dungeon_room_load_mut()
+        self.game_state.dungeon.room_load
             .set_header_collision((header[0] >> 2) & 7);
         self.dungeon_torch_mut().copy_lights_out_request();
         self.dungeon_torch_mut()
@@ -320,30 +323,30 @@ impl ZeldaState {
         self.set_sp0l(pal[1]);
         self.set_sp5l(pal[2]);
         self.set_sp6l(pal[3]);
-        self.world_palette_theme_mut()
+        self.game_state.world.palette_theme
             .set_aux_tile_theme_index(header[2]);
         self.sprite_system_mut()
             .set_graphics_index(header[3].wrapping_add(0x40));
-        self.dungeon_room_load_mut()
+        self.game_state.dungeon.room_load
             .set_header_collision_2(header[4]);
-        self.dungeon_header_mut().set_header_tag(0, header[5]);
-        self.dungeon_header_mut().set_header_tag(1, header[6]);
-        self.dungeon_header_mut()
+        self.game_state.dungeon.header.set_header_tag(0, header[5]);
+        self.game_state.dungeon.header.set_header_tag(1, header[6]);
+        self.game_state.dungeon.header
             .set_hole_teleporter_planes(header[7], header[8]);
-        self.dungeon_header_mut()
+        self.game_state.dungeon.header
             .copy_travel_destinations_from_header(&header);
         self.dungeon_environment_mut().set_trapdoors_down(1);
-        self.dungeon_room_load_mut().clear_overlay_to_load();
-        self.dungeon_room_runtime_mut()
+        self.game_state.dungeon.room_load.clear_overlay_to_load();
+        self.game_state.dungeon.room_runtime
             .set_room_index_x3((room as u16).wrapping_mul(3));
 
         let saved = self.saved_room_flags(room);
-        self.dungeon_doors_mut().set_opened_doors(saved & 0xf000);
-        self.dungeon_doors_mut()
+        self.game_state.dungeon.doors.set_opened_doors(saved & 0xf000);
+        self.game_state.dungeon.doors
             .set_opened_doors_including_adjacent((saved & 0xf000) | 0x0f00);
-        self.dungeon_savegame_state_mut()
+        self.game_state.dungeon.savegame_state
             .set_savegame_state_bits((saved & 0x0ff0) << 4);
-        self.dungeon_room_load_mut()
+        self.game_state.dungeon.room_load
             .set_quadrants_visited(saved & 0x000f);
 
         self.load_current_room_door_tilemap_addresses(room);
@@ -367,7 +370,7 @@ impl ZeldaState {
             .GetRoomDoorInfo(room)
             .expect("dungeon room must have door info")
             .to_vec();
-        self.dungeon_doors_mut()
+        self.game_state.dungeon.doors
             .load_room_door_tilemap_addresses_from_info(&doors);
     }
 
@@ -411,7 +414,7 @@ impl ZeldaState {
                                 .doors
                                 .opened_doors_including_adjacent()
                                 | upper_bitmask(door);
-                            self.dungeon_doors_mut()
+                            self.game_state.dungeon.doors
                                 .set_opened_doors_including_adjacent(opened);
                             break;
                         }
@@ -425,12 +428,12 @@ impl ZeldaState {
 
     fn load_adjacent_room_doors(&mut self, room: usize) {
         let flags = (self.saved_room_flags(room) & 0xf000) | 0x0f00;
-        self.dungeon_room_doors_mut().set_adjacent_door_flags(flags);
+        self.game_state.dungeon.door_setup.set_adjacent_door_flags(flags);
         let Some(doors) = self.GetRoomDoorInfo(room).map(Vec::from) else {
-            self.dungeon_room_doors_mut().mark_no_adjacent_doors();
+            self.game_state.dungeon.door_setup.mark_no_adjacent_doors();
             return;
         };
-        self.dungeon_room_doors_mut()
+        self.game_state.dungeon.door_setup
             .load_adjacent_doors_from_room_info(&doors);
     }
 
@@ -463,7 +466,7 @@ impl ZeldaState {
             .set_floor_2_filler_low((floor_types & 0x0f) << 4);
         self.dungeon_room_parser_mut().set_floor_2_filler_high(0);
         self.room_draw_floor_chunks_body(0x2000, ((floor_types & 0x0f) << 4) as usize);
-        self.dungeon_room_load_mut().set_load_ptr_offset(1);
+        self.game_state.dungeon.room_load.set_load_ptr_offset(1);
     }
 
     /// ROM: `RoomDraw_DrawAllObjectsCurrentRoom`
@@ -477,11 +480,11 @@ impl ZeldaState {
         self.dungeon_room_parser_mut()
             .set_room_layout_and_starting_quadrant(layout as u16);
         if let Some(default_layout) = self.default_room_layout(layout >> 2).map(Vec::from) {
-            self.dungeon_room_load_mut().set_load_ptr_offset(0);
+            self.game_state.dungeon.room_load.set_load_ptr_offset(0);
             self.room_data_draw_objects_from(&default_layout);
         }
 
-        self.dungeon_room_load_mut()
+        self.game_state.dungeon.room_load
             .set_load_ptr_offset(old_offs.saturating_add(1) as u16);
         self.room_data_draw_objects_from(&room_layout);
         let pos = self
@@ -490,7 +493,7 @@ impl ZeldaState {
             .room_load
             .load_ptr_offset()
             .wrapping_add(2);
-        self.dungeon_room_load_mut().set_load_ptr_offset(pos);
+        self.game_state.dungeon.room_load.set_load_ptr_offset(pos);
         self.dungeon_room_tilemaps_mut()
             .copy_bg2_draw_line_offsets();
         self.room_data_draw_objects_from(&room_layout);
@@ -500,19 +503,19 @@ impl ZeldaState {
             .room_load
             .load_ptr_offset()
             .wrapping_add(2);
-        self.dungeon_room_load_mut().set_load_ptr_offset(pos);
+        self.game_state.dungeon.room_load.set_load_ptr_offset(pos);
         self.dungeon_room_tilemaps_mut()
             .copy_bg1_draw_line_offsets();
         self.room_data_draw_objects_from(&room_layout);
-        self.dungeon_room_load_mut().set_load_ptr_offset(0x0120);
+        self.game_state.dungeon.room_load.set_load_ptr_offset(0x0120);
     }
 
     /// ROM: `RoomData_DrawObjects_from`
     pub(super) fn room_data_draw_objects_from(&mut self, layout: &[u8]) {
         loop {
-            self.dungeon_room_load_mut()
+            self.game_state.dungeon.room_load
                 .set_draw_width_indicator_word(0);
-            self.dungeon_room_load_mut()
+            self.game_state.dungeon.room_load
                 .set_draw_height_indicator_word(0);
             let pos = self.game_state.dungeon.room_load.load_ptr_offset() as usize;
             let raw = read_word_from_slice(layout, pos);
@@ -523,7 +526,7 @@ impl ZeldaState {
                 break;
             }
             let idx = layout[pos + 2];
-            self.dungeon_room_load_mut()
+            self.game_state.dungeon.room_load
                 .set_load_ptr_offset(pos.wrapping_add(3) as u16);
             self.room_data_draw_object(raw, idx);
         }
@@ -534,7 +537,7 @@ impl ZeldaState {
                 .room_load
                 .load_ptr_offset()
                 .wrapping_add(2) as usize;
-            self.dungeon_room_load_mut().set_load_ptr_offset(pos as u16);
+            self.game_state.dungeon.room_load.set_load_ptr_offset(pos as u16);
             let raw = read_word_from_slice(layout, pos);
             if raw == 0xffff {
                 return;
@@ -548,7 +551,7 @@ impl ZeldaState {
         if raw & 0xfc != 0xfc {
             let width = (raw & 3) as u8;
             let height = ((raw >> 8) & 3) as u8;
-            self.dungeon_room_load_mut()
+            self.game_state.dungeon.room_load
                 .set_draw_dimensions_words(u16::from(width), u16::from(height));
             let x = (raw as u8 >> 2) as u16;
             let y = raw >> 10;
@@ -569,7 +572,7 @@ impl ZeldaState {
 
     /// ROM: `Dungeon_UploadRoomQuadrants`
     pub(super) fn dungeon_upload_room_quadrants(&mut self) {
-        self.dungeon_room_load_mut().clear_quadrant_upload_index();
+        self.game_state.dungeon.room_load.clear_quadrant_upload_index();
         self.set_overworld_map_state(0);
         for _ in 0..4 {
             self.tile_map_prep_not_water_on_tag();
@@ -586,7 +589,7 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn dungeon_prepare_next_room_quadrant_upload(&mut self) {
         let quadrant = self.game_state.dungeon.room_load.quadrant_upload_index() as usize;
         self.copy_dungeon_quadrant_to_upload_buffer(ROOM_BG2_TILEMAP_BASE, quadrant);
-        self.dungeon_room_load_mut()
+        self.game_state.dungeon.room_load
             .advance_quadrant_upload_index_by(4);
         let table_index = ((self.screen_transition() as usize & 0x0f) + quadrant)
             & ROOM_QUADRANT_UPLOAD_TABLE_MASK;
@@ -640,10 +643,10 @@ impl ZeldaState {
             .inventory
             .save_progress
             .pending_death_save_counter();
-        self.save_progress_mut()
+        self.game_state.inventory.save_progress
             .set_death_count_for_palace(j >> 1, deaths);
         if j != 8 {
-            self.save_progress_mut().clear_pending_death_save_counter();
+            self.game_state.inventory.save_progress.clear_pending_death_save_counter();
         }
     }
 
@@ -687,7 +690,7 @@ impl ZeldaState {
             .transient
             .dungeon_quadrant_visit_index(player_quadrant_y, player_quadrant_x);
         let flag = DUNGEON_QUADRANT_VISITING_FLAGS[index];
-        let visited = self.dungeon_room_load_mut().or_quadrants_visited(flag);
+        let visited = self.game_state.dungeon.room_load.or_quadrants_visited(flag);
 
         let room = self.game_state.world.location.dungeon_room() as usize;
         let saved = self.saved_room_flags(room) | visited;

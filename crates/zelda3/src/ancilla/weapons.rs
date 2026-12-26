@@ -85,7 +85,7 @@ impl ZeldaState {
 
     fn boomerang_terminate(&mut self, k: usize) {
         self.ancilla_slot_view_mut(k).clear();
-        self.minigame_state_mut().clear_flag_boomerang_in_place();
+        self.game_state.minigame.clear_flag_boomerang_in_place();
         if self.game_state.player.follower_link.item_in_hand_has(0x80) {
             self.follower_link_state_mut().clear_item_in_hand();
             self.follower_link_state_mut()
@@ -469,7 +469,7 @@ impl ZeldaState {
         for i in 1..=5 {
             self.ancilla_slot_view_mut(i).clear();
         }
-        self.minigame_state_mut().clear_flag_boomerang_in_place();
+        self.game_state.minigame.clear_flag_boomerang_in_place();
         self.ancilla_slot_view_mut(0)
             .set_num_sprites(ANCILLA_DRAW_SPRITE_COUNTS[0x34]);
         self.skull_woods_fire_mut(0).set_phase(253);
@@ -582,7 +582,7 @@ impl ZeldaState {
                     self.sprite_slot_view_mut(sprite).set_delay_aux2(value);
                     self.sprite_slot_view_mut(0).set_delay_aux4(128);
                     if self.game_state.archery_game.hit_counter() < 9 {
-                        self.archery_game_mut().increment_hit_counter();
+                        self.game_state.archery_game.increment_hit_counter();
                     }
                     let value = self.game_state.archery_game.hit_counter();
                     self.sprite_slot_view_mut(sprite).set_b(value);
@@ -591,10 +591,10 @@ impl ZeldaState {
                 } else {
                     let value = 4;
                     self.sprite_slot_view_mut(sprite).set_delay_aux3(value);
-                    self.archery_game_mut().clear_hit_counter();
+                    self.game_state.archery_game.clear_hit_counter();
                 }
             } else {
-                self.archery_game_mut().clear_hit_counter();
+                self.game_state.archery_game.clear_hit_counter();
             }
         } else {
             let coll = self.ancilla_check_tile_collision(k);
@@ -609,7 +609,7 @@ impl ZeldaState {
                     self.ancilla_get_y(k)
                         .wrapping_add(ANCILLA09_ARROW_ARROW_Y[dir] as i16 as u16),
                 );
-                self.archery_game_mut().clear_hit_counter();
+                self.game_state.archery_game.clear_hit_counter();
                 j = dir;
             } else {
                 self.arrow_draw(k);

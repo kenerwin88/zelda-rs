@@ -254,16 +254,16 @@ impl ZeldaState {
             * ((pos >> 1).wrapping_add(
                 SMASH_ROCK_PILE_FROM_LIFT_IMPL_BIG_ROCK_MAP16_QUADRANT_OFFSETS[quadrant] as u16,
             ));
-        self.dungeon_object_tracking_mut()
+        self.game_state.dungeon.object_tracking
             .set_big_rock_starting_address(pos);
-        self.dungeon_doors_mut().set_door_open_counter(40);
+        self.game_state.dungeon.doors.set_door_open_counter(40);
         let secret = self.overworld_reveal_secret(pos);
         if secret == 0xffff {
             let screen =
                 u16::from(self.game_state.world.location.overworld_screen_index()) as usize;
             self.set_overworld_event_bits(screen, 0x20);
             self.set_sound_effect_2(27);
-            self.dungeon_doors_mut().set_door_open_counter(80);
+            self.game_state.dungeon.doors.set_door_open_counter(80);
         }
         let x = x.wrapping_add(
             (SMASH_ROCK_PILE_FROM_LIFT_IMPL_BIG_ROCK_QUADRANT_X_OFFSETS[quadrant] * 2) as u16,
@@ -408,7 +408,7 @@ impl ZeldaState {
                             self.follower_link_state_mut().clear_position_mode();
                             self.link_reset_boomerang_y_stuff();
 
-                            self.minigame_state_mut().clear_flag_boomerang_in_place();
+                            self.game_state.minigame.clear_flag_boomerang_in_place();
                             if self.ancilla_slot_view(0).ancilla_type() == 5 {
 
                                 self.ancilla_slot_view_mut(0).set_ancilla_type(0);
@@ -551,7 +551,7 @@ impl ZeldaState {
                 u16::from(self.game_state.world.location.overworld_screen_index()) as usize,
             )
         };
-        self.dialogue_message_index_mut().set_value(message);
+        self.game_state.messaging.dialogue_message_index.set_value(message);
         self.main_show_text_message();
         self.follower_link_state_mut().set_y_button_action_flags(0);
     }
@@ -700,7 +700,7 @@ impl ZeldaState {
                     LINK_A_PRESS_LIFT_CARRY_THROW_LIFT_THROW_ACTION_STEPS[timer],
                 );
                 if self.game_state.player.follower_link.action_handler_timer() == 6 {
-                    self.dungeon_secret_scratch_mut().clear_pending_kind();
+                    self.game_state.dungeon_secret.clear_pending_kind();
                     let (what, x, y) = if self.game_state.world.location.is_indoors() {
                         let mut pt = Point16U { x: 0, y: 0 };
                         let what = self.dungeon_lift_and_replace_liftable(&mut pt);
@@ -851,14 +851,14 @@ impl ZeldaState {
             .player
             .tile_detection
             .interaction_scratch_y();
-        self.dungeon_object_tracking_mut()
+        self.game_state.dungeon.object_tracking
             .set_big_rock_starting_address(big_rock);
         let counter = match big_rock {
             0x0532 => 0x48,
             0x0488 => 0x60,
             _ => 0x40,
         };
-        self.dungeon_doors_mut().set_door_open_counter(counter);
+        self.game_state.dungeon.doors.set_door_open_counter(counter);
         self.overworld_do_map_update32x32_b();
     }
 
@@ -1058,7 +1058,7 @@ impl ZeldaState {
             .changeable_object_index(1)
             == 0
         {
-            self.dungeon_object_tracking_mut()
+            self.game_state.dungeon.object_tracking
                 .set_changeable_object_index(1, x.wrapping_add(1));
             return 1;
         }
@@ -1069,7 +1069,7 @@ impl ZeldaState {
             .changeable_object_index(0)
             == 0
         {
-            self.dungeon_object_tracking_mut()
+            self.game_state.dungeon.object_tracking
                 .set_changeable_object_index(0, x.wrapping_add(1));
             return 0;
         }
@@ -1089,7 +1089,7 @@ impl ZeldaState {
         x = x.wrapping_add(self.game_state.dungeon.room_load.loading_bg_offset_h() & 0xff00);
         y = y.wrapping_add(self.game_state.dungeon.room_load.loading_bg_offset_v() & 0xff00);
 
-        self.pushed_block_mut().init_slot(slot, x, y);
+        self.game_state.player.pushed_block.init_slot(slot, x, y);
 
         if self.game_state.dungeon.header.primary_header_tag() != 38
             && self
@@ -1101,12 +1101,12 @@ impl ZeldaState {
             && !self.push_block_attempt_to_push_the_block(0, x, y)
         {
             self.ancilla_sfx2_near(0x22);
-            self.dungeon_object_tracking_mut()
+            self.game_state.dungeon.object_tracking
                 .set_object_record(idx_word, crate::game_state::ObjectRecord::PUSHED);
             return false;
         }
 
-        self.dungeon_object_tracking_mut()
+        self.game_state.dungeon.object_tracking
             .clear_changeable_object_index(slot);
         true
     }
@@ -1256,7 +1256,7 @@ impl ZeldaState {
     }
 
     pub(super) fn digging_game_guy_attempt_prize_spawn(&mut self) {
-        self.digging_game_prize_mut().increment_attempts();
+        self.game_state.effects.digging_game_prize.increment_attempts();
         if self.game_state.player.follower_link.y() >= 0x0b18 {
             return;
         }
@@ -1270,7 +1270,7 @@ impl ZeldaState {
                 {
                     return;
                 }
-                self.digging_game_prize_mut().mark_spawned();
+                self.game_state.effects.digging_game_prize.mark_spawned();
                 0xeb
             }
             _ => return,

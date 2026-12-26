@@ -437,7 +437,7 @@ impl ZeldaState {
         let j = j as usize;
         let value = 6;
         self.garnish_slot_view_mut(j).set_garnish_type(value);
-        self.garnish_state_mut().set_active_type(6);
+        self.game_state.sprites.garnish_runtime.set_active_type(6);
         self.garnish_set_x(j, self.sprite_get_x(k));
         self.garnish_set_y(j, self.sprite_get_y(k).wrapping_add(16));
         let value = 10;

@@ -69,7 +69,7 @@ impl ZeldaState {
                 self.room_write_bg(base, dst, self.tile_word(src, usize::from(field)));
             }
         }
-        self.dungeon_room_load_mut().set_draw_width_indicator(0);
+        self.game_state.dungeon.room_load.set_draw_width_indicator(0);
     }
 
     /// ROM: `Object_Table_Helper`
@@ -91,8 +91,8 @@ impl ZeldaState {
 
     /// ROM: `RoomDraw_CheckIfWallIsMoved`
     pub(super) fn room_draw_check_if_wall_is_moved(&mut self) -> bool {
-        self.bg1_move_calc_mut().set_buffer(0);
-        self.dungeon_moving_floor_mut().clear_floor_move_flags();
+        self.game_state.player.bg1_movement_accumulator.set_buffer(0);
+        self.game_state.dungeon.moving_floor.clear_floor_move_flags();
 
         let tag0 = self.game_state.dungeon.header.primary_header_tag();
         let tag1 = self.game_state.dungeon.header.header_tag(1);
@@ -106,9 +106,9 @@ impl ZeldaState {
 
         if let Some(i) = i {
             if self.game_state.dungeon.savegame_state.savegame_state_bits() & (0x1000 >> i) != 0 {
-                self.dungeon_room_load_mut().set_header_collision(0);
-                self.dungeon_header_mut().clear_header_tag(i);
-                self.dungeon_room_load_mut().clear_bg2_properties();
+                self.game_state.dungeon.room_load.set_header_collision(0);
+                self.game_state.dungeon.header.clear_header_tag(i);
+                self.game_state.dungeon.room_load.clear_bg2_properties();
                 return false;
             }
         }
@@ -131,7 +131,7 @@ impl ZeldaState {
             return;
         }
 
-        self.dungeon_room_load_mut()
+        self.game_state.dungeon.room_load
             .increment_header_collision_2_mirror();
         let size0 = MOVING_WALL_SIZE_TABLE0[width as usize];
         let size1 = MOVING_WALL_SIZE_TABLE1[height as usize];
@@ -171,7 +171,7 @@ impl ZeldaState {
         if !self.room_draw_check_if_wall_is_moved() {
             return;
         }
-        self.dungeon_room_load_mut()
+        self.game_state.dungeon.room_load
             .increment_header_collision_2_mirror();
         let size1 = MOVING_WALL_SIZE_TABLE1[height as usize];
         let size0 = MOVING_WALL_SIZE_TABLE0[width as usize];
@@ -233,7 +233,7 @@ impl ZeldaState {
                     if self.game_state.world.location.dungeon_room() == 0x65 {
                         let bits =
                             self.game_state.dungeon.savegame_state.savegame_state_bits() | 0x1000;
-                        self.dungeon_savegame_state_mut()
+                        self.game_state.dungeon.savegame_state
                             .set_savegame_state_bits(bits);
                     }
                     let mut pt = Point16U { x: 0, y: 0 };
@@ -246,7 +246,7 @@ impl ZeldaState {
                     if ty != DOOR_TYPE_BREAKABLE_WALL && ty != 0x2a && ty != 0x2e {
                         return;
                     }
-                    self.dungeon_doors_mut().set_current_door_pos(k as u16);
+                    self.game_state.dungeon.doors.set_current_door_pos(k as u16);
                     let addr = self.game_state.dungeon.doors.door_tilemap_address(j);
                     let door_x = ((addr & 0x007e) << 2)
                         .wrapping_add(self.game_state.dungeon.room_load.loading_bg_offset_h());
@@ -273,7 +273,7 @@ impl ZeldaState {
         self.SavePalaceDeaths();
         self.save_dungeon_keys_misc();
         let bits = self.game_state.dungeon.savegame_state.savegame_state_bits() | 0x8000;
-        self.dungeon_savegame_state_mut()
+        self.game_state.dungeon.savegame_state
             .set_savegame_state_bits(bits);
         self.dungeon_flag_room_data_quadrants();
 
@@ -284,9 +284,9 @@ impl ZeldaState {
             .expect("dungeon room must have a boss-exit mapping");
         self.set_dungeon_room_index(DUNGEON_EXIT_TARGET_ROOMS[j]);
         if self.game_state.world.location.dungeon_room_index() == 0x20 {
-            self.save_progress_mut().set_progress_indicator(3);
+            self.game_state.inventory.save_progress.set_progress_indicator(3);
             self.set_overworld_event_bits(2, 0x20);
-            self.save_progress_mut().xor_dark_world_state(0x40);
+            self.game_state.inventory.save_progress.xor_dark_world_state(0x40);
             self.sprite_load_graphics_properties_light_world_only();
             self.ancilla_terminate_select_interactives(0);
             self.follower_link_state_mut()
@@ -327,7 +327,7 @@ impl ZeldaState {
         dsto: u16,
     ) {
         let index = self.game_state.dungeon.object_tracking.misc_object_index() as usize >> 1;
-        self.dungeon_object_tracking_mut()
+        self.game_state.dungeon.object_tracking
             .set_object_record(index, record);
         let next = self
             .game_state
@@ -335,10 +335,10 @@ impl ZeldaState {
             .object_tracking
             .misc_object_index()
             .wrapping_add(2);
-        self.dungeon_object_tracking_mut()
+        self.game_state.dungeon.object_tracking
             .set_misc_object_index(next);
         let load_ptr = self.game_state.dungeon.room_load.load_ptr_offset();
-        self.dungeon_object_tracking_mut()
+        self.game_state.dungeon.object_tracking
             .set_object_data_pos(index, load_ptr);
         let tilemap_pos = (dsto * 2) | self.room_plane_tilemap_bit();
         let below = [
@@ -347,9 +347,9 @@ impl ZeldaState {
             self.tile_word(src_below, 2),
             self.tile_word(src_below, 3),
         ];
-        self.dungeon_object_tracking_mut()
+        self.game_state.dungeon.object_tracking
             .set_object_tilemap_pos(index, tilemap_pos);
-        self.dungeon_room_items_mut()
+        self.game_state.dungeon.room_items
             .set_replacement_tilemap_quad(index, below);
         self.room_draw_rightwards2x2(src, dsto);
     }
@@ -359,8 +359,8 @@ impl ZeldaState {
         if self.game_state.world.location.dungeon_room() == 101
             && self.game_state.dungeon.savegame_state.savegame_state_bits() & 0x1000 != 0
         {
-            self.dungeon_room_load_mut().set_draw_width_indicator(0);
-            self.dungeon_room_load_mut().set_draw_height_indicator(0);
+            self.game_state.dungeon.room_load.set_draw_width_indicator(0);
+            self.game_state.dungeon.room_load.set_draw_height_indicator(0);
             self.object_hole(0x05aa, dsto, 0, 0);
             return;
         }
@@ -402,12 +402,12 @@ impl ZeldaState {
             .object_tracking
             .misc_object_index()
             .wrapping_add(2);
-        self.dungeon_object_tracking_mut()
+        self.game_state.dungeon.object_tracking
             .set_misc_object_index(next);
-        self.dungeon_object_tracking_mut()
+        self.game_state.dungeon.object_tracking
             .set_object_record(index, ObjectRecord::HAMMER_PEG);
         let load_ptr = self.game_state.dungeon.room_load.load_ptr_offset();
-        self.dungeon_object_tracking_mut()
+        self.game_state.dungeon.object_tracking
             .set_object_data_pos(index, load_ptr);
         let plane = if self
             .game_state
@@ -420,9 +420,9 @@ impl ZeldaState {
         } else {
             0x2000
         };
-        self.dungeon_object_tracking_mut()
+        self.game_state.dungeon.object_tracking
             .set_object_tilemap_pos(index, (dsto * 2) | plane);
-        self.dungeon_room_items_mut()
+        self.game_state.dungeon.room_items
             .set_replacement_tilemap_quad(index, [0x19d8, 0x19d9, 0x59d8, 0x59d9]);
         self.room_draw_rightwards2x2(src, dsto);
     }
@@ -432,9 +432,9 @@ impl ZeldaState {
         let draw_width = (self.game_state.dungeon.room_load.draw_width_indicator() << 2
             | self.game_state.dungeon.room_load.draw_height_indicator())
         .wrapping_add(a);
-        self.dungeon_room_load_mut()
+        self.game_state.dungeon.room_load
             .set_draw_width_indicator(draw_width);
-        self.dungeon_room_load_mut().set_draw_height_indicator(0);
+        self.game_state.dungeon.room_load.set_draw_height_indicator(0);
     }
 
     pub(super) fn DrawWaterThing(&mut self, dsto: u16, src: usize) {
@@ -561,17 +561,17 @@ impl ZeldaState {
 
     /// ROM: `RoomDraw_CellLock`
     pub(super) fn room_draw_cell_lock(&mut self, dsto: u16) {
-        let index = self.dungeon_room_items_mut().advance_big_key_lock_count();
+        let index = self.game_state.dungeon.room_items.advance_big_key_lock_count();
         if index < DUNGEON_CHEST_OPEN_MASKS.len()
             && self.game_state.dungeon.savegame_state.savegame_state_bits()
                 & DUNGEON_CHEST_OPEN_MASKS[index]
                 == 0
         {
-            self.dungeon_room_items_mut()
+            self.game_state.dungeon.room_items
                 .set_chest_location(index, dsto * 2);
             self.room_draw_rightwards2x2(0x1494, dsto);
         } else if index < 6 {
-            self.dungeon_room_items_mut().clear_chest_location(index);
+            self.game_state.dungeon.room_items.clear_chest_location(index);
         }
     }
 
@@ -589,10 +589,10 @@ impl ZeldaState {
         };
         let plane = self.room_plane_offset();
         let next = self
-            .dungeon_stair_lists_mut()
+            .game_state.dungeon.stair_lists
             .append_interroom_staircase(stair_list, dsto | plane);
         if from_upnorth {
-            self.dungeon_stair_lists_mut().sync_stair_list_counts(
+            self.game_state.dungeon.stair_lists.sync_stair_list_counts(
                 &[
                     DungeonStairList::InterRoomUpNorthStraight,
                     DungeonStairList::InterRoomUpSouthStraight,
@@ -605,7 +605,7 @@ impl ZeldaState {
                 next,
             );
         } else {
-            self.dungeon_stair_lists_mut().sync_stair_list_counts(
+            self.game_state.dungeon.stair_lists.sync_stair_list_counts(
                 &[
                     DungeonStairList::InterRoomDownNorthStraight,
                     DungeonStairList::InterRoomDownSouthStraight,
@@ -641,10 +641,10 @@ impl ZeldaState {
         };
         let plane = self.room_plane_offset();
         let next = self
-            .dungeon_stair_lists_mut()
+            .game_state.dungeon.stair_lists
             .append_interroom_staircase(stair_list, dsto | plane);
         if from_upsouth {
-            self.dungeon_stair_lists_mut().sync_stair_list_counts(
+            self.game_state.dungeon.stair_lists.sync_stair_list_counts(
                 &[
                     DungeonStairList::InterRoomUpSouthStraight,
                     DungeonStairList::InterRoomSouthDown,
@@ -656,7 +656,7 @@ impl ZeldaState {
                 next,
             );
         } else {
-            self.dungeon_stair_lists_mut()
+            self.game_state.dungeon.stair_lists
                 .set_stair_list_count(DungeonStairList::InterRoomDownSouthStraight, next);
         }
 
@@ -688,13 +688,13 @@ impl ZeldaState {
             return;
         }
         let index = self
-            .dungeon_room_items_mut()
+            .game_state.dungeon.room_items
             .advance_chest_and_big_key_counts();
         if index >= DUNGEON_CHEST_OPEN_MASKS.len() {
             return;
         }
         let location = 2 * (dsto | self.room_plane_offset());
-        self.dungeon_room_items_mut()
+        self.game_state.dungeon.room_items
             .set_chest_location(index, location);
         let tag_slot = self.chest_tag_gate_slot();
         if self.game_state.dungeon.savegame_state.savegame_state_bits()
@@ -708,13 +708,13 @@ impl ZeldaState {
                 {
                     return;
                 }
-                self.dungeon_header_mut().clear_header_tag(slot);
+                self.game_state.dungeon.header.clear_header_tag(slot);
             }
             self.room_draw_rightwards2x2(0x149c, dsto);
         } else {
-            self.dungeon_room_items_mut().clear_chest_location(index);
+            self.game_state.dungeon.room_items.clear_chest_location(index);
             if let Some(slot) = tag_slot {
-                self.dungeon_header_mut().clear_header_tag(slot);
+                self.game_state.dungeon.header.clear_header_tag(slot);
             }
             self.room_draw_rightwards2x2(0x14a4, dsto);
         }
@@ -733,17 +733,17 @@ impl ZeldaState {
     /// ROM: `RoomDraw_SinglePot`
     pub(super) fn room_draw_single_pot(&mut self, src: usize, dsto: u16) {
         let index = self.game_state.dungeon.object_tracking.misc_object_index() as usize >> 1;
-        self.dungeon_object_tracking_mut()
+        self.game_state.dungeon.object_tracking
             .set_misc_object_index(((index + 1) * 2) as u16);
-        self.dungeon_object_tracking_mut()
+        self.game_state.dungeon.object_tracking
             .set_object_record(index, ObjectRecord::POT);
         let load_ptr = self.game_state.dungeon.room_load.load_ptr_offset();
-        self.dungeon_object_tracking_mut()
+        self.game_state.dungeon.object_tracking
             .set_object_data_pos(index, load_ptr);
         let plane_bit = self.room_plane_tilemap_bit();
-        self.dungeon_object_tracking_mut()
+        self.game_state.dungeon.object_tracking
             .set_object_tilemap_pos(index, (dsto * 2) | plane_bit);
-        self.dungeon_room_items_mut()
+        self.game_state.dungeon.room_items
             .set_replacement_tilemap_quad(index, [0x0d0e, 0x0d1e, 0x4d0e, 0x4d1e]);
         let src = if self.game_state.inventory.save_progress.dark_world_state() != 0 {
             0x0e92
@@ -1139,7 +1139,7 @@ impl ZeldaState {
         dsto: u16,
     ) {
         let index = self.game_state.dungeon.object_tracking.misc_object_index() as usize >> 1;
-        self.dungeon_object_tracking_mut()
+        self.game_state.dungeon.object_tracking
             .set_object_record(index, record);
         let next = self
             .game_state
@@ -1147,10 +1147,10 @@ impl ZeldaState {
             .object_tracking
             .misc_object_index()
             .wrapping_add(2);
-        self.dungeon_object_tracking_mut()
+        self.game_state.dungeon.object_tracking
             .set_misc_object_index(next);
         let load_ptr = self.game_state.dungeon.room_load.load_ptr_offset();
-        self.dungeon_object_tracking_mut()
+        self.game_state.dungeon.object_tracking
             .set_object_data_pos(index, load_ptr);
         let plane = if self
             .game_state
@@ -1163,13 +1163,13 @@ impl ZeldaState {
         } else {
             0x2000
         };
-        self.dungeon_object_tracking_mut()
+        self.game_state.dungeon.object_tracking
             .set_object_tilemap_pos(index, dsto.wrapping_mul(2) | plane);
         let ul = self.room_read_current(dsto);
         let ll = self.room_read_current(dsto + 64);
         let ur = self.room_read_current(dsto + 1);
         let lr = self.room_read_current(dsto + 65);
-        self.dungeon_room_items_mut()
+        self.game_state.dungeon.room_items
             .set_replacement_tilemap_quad(index, [ul, ll, ur, lr]);
         self.room_draw_rightwards2x2(src, dsto);
     }
@@ -1187,20 +1187,20 @@ impl ZeldaState {
             .object_tracking
             .misc_object_index()
             .wrapping_add(2);
-        self.dungeon_object_tracking_mut()
+        self.game_state.dungeon.object_tracking
             .set_misc_object_index(next);
-        self.dungeon_object_tracking_mut()
+        self.game_state.dungeon.object_tracking
             .set_object_record(x, ObjectRecord::IDLE_PUSH_BLOCK);
-        self.dungeon_object_tracking_mut()
+        self.game_state.dungeon.object_tracking
             .set_object_data_pos(x, slot);
-        self.dungeon_object_tracking_mut()
+        self.game_state.dungeon.object_tracking
             .set_object_tilemap_pos(x, dsto_x2);
         let dsto = (dsto_x2 >> 1) & 0x1fff;
         let ul = self.room_read_current(dsto);
         let ll = self.room_read_current(dsto + 64);
         let ur = self.room_read_current(dsto + 1);
         let lr = self.room_read_current(dsto + 65);
-        self.dungeon_room_items_mut()
+        self.game_state.dungeon.room_items
             .set_replacement_tilemap_quad(x, [ul, ll, ur, lr]);
         self.room_draw_rightwards2x2(0x0e52, dsto);
     }
@@ -1210,9 +1210,9 @@ impl ZeldaState {
         let x = self.game_state.dungeon.torch.torch_index() as usize >> 1;
         let next = self.game_state.dungeon.torch.torch_index().wrapping_add(2);
         self.dungeon_torch_mut().set_torch_index(next);
-        self.dungeon_object_tracking_mut()
+        self.game_state.dungeon.object_tracking
             .set_object_tilemap_pos(x, dsto_x2);
-        self.dungeon_object_tracking_mut()
+        self.game_state.dungeon.object_tracking
             .set_object_data_pos(x, slot);
         let mut src_img = 0x0ec2;
         let dsto = (dsto_x2 >> 1) & 0x1fff;
@@ -1274,8 +1274,8 @@ impl ZeldaState {
         // Price the complete square/edge builder, excluding real size/fill JSRs.
 
 
-        self.dungeon_room_load_mut().set_draw_width_indicator(width);
-        self.dungeon_room_load_mut()
+        self.game_state.dungeon.room_load.set_draw_width_indicator(width);
+        self.game_state.dungeon.room_load
             .set_draw_height_indicator(height);
         self.object_size_ato_aplus15(4);
         let width = self.game_state.dungeon.room_load.draw_width_indicator() as u16;
@@ -1486,9 +1486,9 @@ impl ZeldaState {
         let mut offset = usize::from(self.game_state.dungeon.room_load.load_ptr_offset());
         loop {
 
-            self.dungeon_room_load_mut()
+            self.game_state.dungeon.room_load
                 .set_draw_width_indicator_word(0);
-            self.dungeon_room_load_mut()
+            self.game_state.dungeon.room_load
                 .set_draw_height_indicator_word(0);
             let marker = src[offset] as u16 | ((src[offset + 1] as u16) << 8);
             if marker == 0xffff {
@@ -1499,7 +1499,7 @@ impl ZeldaState {
 
             self.dungeon_draw_overlay_one(&src[offset..]);
             offset += 3;
-            self.dungeon_room_load_mut().set_load_ptr_offset(offset as u16);
+            self.game_state.dungeon.room_load.set_load_ptr_offset(offset as u16);
 
         }
     }

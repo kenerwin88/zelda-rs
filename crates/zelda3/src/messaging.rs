@@ -181,12 +181,12 @@ impl ZeldaState {
                 self.set_ambient_sound_effect(15);
                 self.set_main_module(23);
                 self.set_submodule(1);
-                self.dungeon_object_tracking_mut()
+                self.game_state.dungeon.object_tracking
                     .clear_changeable_object_index(0);
-                self.dungeon_object_tracking_mut()
+                self.game_state.dungeon.object_tracking
                     .clear_changeable_object_index(1);
             } else {
-                self.multiselect_choice_mut().restore_backup();
+                self.game_state.messaging.multiselect_choice.restore_backup();
             }
         }
     }
@@ -206,11 +206,11 @@ impl ZeldaState {
             .save_progress
             .which_starting_point();
         let choice = self.multiselect_choice().value();
-        self.save_progress_mut()
+        self.game_state.inventory.save_progress
             .set_which_starting_point(LOCATION_MENU_START_POSITIONS[choice as usize]);
         self.set_subsubmodule(0);
         self.load_dungeon_room_rebuild_hud();
-        self.save_progress_mut().set_which_starting_point(bak);
+        self.game_state.inventory.save_progress.set_which_starting_point(bak);
     }
 
     pub(super) fn CleanUpAndPrepDesertPrayerHDMA(&mut self) {
@@ -443,7 +443,7 @@ impl ZeldaState {
         save.copy_to_sram(&mut self.sram, offs);
         let sum = save.sum_words(0..0x4fe / 2, 0);
         let checksum = crate::game_state::save_format::LiveSave::checksum(sum);
-        self.save_progress_mut().set_dungeon_info_checksum(checksum);
+        self.game_state.inventory.save_progress.set_dungeon_info_checksum(checksum);
         crate::game_state::save_format::write_sram_checksum(&mut self.sram, offs, checksum);
         self.zelda_write_sram();
     }
@@ -469,10 +469,10 @@ impl ZeldaState {
             self.ancilla_slot_view_mut(k)
                 .set_x_low(GAME_OVER_SWEEP_LEFT_X_TARGETS[k]);
             k += 1;
-            self.minigame_state_mut()
+            self.game_state.minigame
                 .set_flag_boomerang_in_place(k as u8);
             if k == 8 {
-                self.minigame_state_mut().set_flag_boomerang_in_place(7);
+                self.game_state.minigame.set_flag_boomerang_in_place(7);
                 self.ancilla_slot_view_mut(0).increment_ancilla_type();
                 self.messaging_state_mut().clear_game_over_letter_cursor();
                 self.set_sound_effect_2(38);
@@ -689,7 +689,7 @@ impl ZeldaState {
         self.set_mosaic_copy(3);
         for i in 0..4 {
             if self.game_state.inventory.items.bottle(i) == 6 {
-                self.inventory_items_mut().set_bottle(i, 2);
+                self.game_state.inventory.items.set_bottle(i, 2);
                 self.messaging_state_mut().set_menu_animation_timer(12);
                 self.set_chr_halfslot_request(15);
                 self.graphics_load_chr_half_slot();
@@ -698,9 +698,9 @@ impl ZeldaState {
                 return;
             }
         }
-        self.dungeon_object_tracking_mut()
+        self.game_state.dungeon.object_tracking
             .clear_changeable_object_index(0);
-        self.dungeon_object_tracking_mut()
+        self.game_state.dungeon.object_tracking
             .clear_changeable_object_index(1);
         self.set_pending_nmi_subroutine(22);
         self.set_core_update_disable_flag(22);
@@ -798,7 +798,7 @@ impl ZeldaState {
         }
         self.AdjustLinkBunnyStatus();
         if self.game_state.inventory.save_progress.progress_indicator() < 3 {
-            self.save_progress_mut().set_dark_world_state(0);
+            self.game_state.inventory.save_progress.set_dark_world_state(0);
             if !self.game_state.inventory.items.has_moon_pearl() {
                 self.ForceNonbunnyStatus();
             }
@@ -818,12 +818,12 @@ impl ZeldaState {
         let health = POST_DEATH_HEALTH_BY_CAPACITY
             [(self.game_state.inventory.player_resources.health_capacity() >> 3) as usize];
         self.set_restart_check_flag(health);
-        self.player_resources_mut().set_current_health(health);
+        self.game_state.inventory.player_resources.set_current_health(health);
         let palace = self.game_state.inventory.save_progress.palace_index_x2();
         if palace != 0xff {
             let slot = if palace == 2 { 0 } else { palace } >> 1;
             let keys = self.game_state.inventory.player_resources.keys();
-            self.dungeon_key_slots_mut()
+            self.game_state.inventory.dungeon_key_slots
                 .set_keys_earned_slot(slot as usize, keys);
         }
 
@@ -835,7 +835,7 @@ impl ZeldaState {
             .total_death_save_counter_is_uninitialized()
             && (!self.game_state.enhanced_features.has(4096) || count_as_death)
         {
-            self.save_progress_mut()
+            self.game_state.inventory.save_progress
                 .increment_pending_death_save_counter();
         }
         self.increment_game_over_check_flag();
@@ -911,7 +911,7 @@ impl ZeldaState {
     /// ROM: `GameOver_InitializeRevivalFairy`
     pub(super) fn game_over_initialize_revival_fairy(&mut self) {
         self.configure_revival_ancillae();
-        self.player_resources_mut().set_heart_filler(56);
+        self.game_state.inventory.player_resources.set_heart_filler(56);
         self.increment_submodule();
         self.set_overworld_map_state(0);
     }
@@ -1120,7 +1120,7 @@ impl ZeldaState {
         self.set_hud_palette(0);
         self.InitializeTilesets();
         self.increment_overworld_map_state();
-        self.dungeon_room_load_mut().set_draw_width_indicator(0);
+        self.game_state.dungeon.room_load.set_draw_width_indicator(0);
         self.overworld_load_overlays2();
         self.decrement_submodule();
         self.set_sound_effect_2(16);
@@ -1289,13 +1289,13 @@ impl ZeldaState {
                 .room_load
                 .draw_width_indicator()
                 .wrapping_sub(1);
-            self.dungeon_room_load_mut()
+            self.game_state.dungeon.room_load
                 .set_draw_width_indicator(draw_width);
         } else if self.game_state.player.follower_link.filtered_joypad_l() & 0x30 != 0
             || self.DidPressButtonForMap()
         {
             self.set_sound_effect_2(36);
-            self.dungeon_room_load_mut().set_draw_width_indicator(8);
+            self.game_state.dungeon.room_load.set_draw_width_indicator(8);
             let t = (self.overworld_map_flags() ^ 1) & 1;
             self.set_overworld_map_flags(t | 0x80);
             self.set_mode7_zoom_timer(OVERWORLD_MAP_ZOOM_TIMERS[t as usize]);
@@ -1412,7 +1412,7 @@ impl ZeldaState {
         self.set_hud_palette(0);
         self.InitializeTilesets();
         self.increment_cgram_update_flag();
-        self.dungeon_room_load_mut().set_draw_width_indicator(0);
+        self.game_state.dungeon.room_load.set_draw_width_indicator(0);
         self.set_overworld_map_state(0);
         self.set_subsubmodule(0);
         let saved_module = self.game_state.frame.saved_module_for_menu;
@@ -1737,11 +1737,11 @@ impl ZeldaState {
         self.set_mapbak_aux_tile_theme_index(aux_tile_theme);
         self.set_mapbak_tm(main_layers);
         self.set_mapbak_ts(sub_layers);
-        self.world_palette_theme_mut().set_main_tile_theme_index(32);
+        self.game_state.world.palette_theme.set_main_tile_theme_index(32);
         let graphics_index =
             0x80 | (self.game_state.inventory.save_progress.palace_index_x2() >> 1);
         self.sprite_system_mut().set_graphics_index(graphics_index);
-        self.world_palette_theme_mut().set_aux_tile_theme_index(64);
+        self.game_state.world.palette_theme.set_aux_tile_theme_index(64);
         self.set_main_screen_layers(0x16);
         self.set_sub_screen_layers(1);
         self.erase_tile_maps_dungeonmap();
@@ -2598,7 +2598,7 @@ impl ZeldaState {
             .display
             .ppu_scroll_copy
             .mapbak_main_tile_theme_index();
-        self.world_palette_theme_mut()
+        self.game_state.world.palette_theme
             .set_main_tile_theme_index(main_tile_theme);
         let graphics_index = self
             .game_state
@@ -2611,7 +2611,7 @@ impl ZeldaState {
             .display
             .ppu_scroll_copy
             .mapbak_aux_tile_theme_index();
-        self.world_palette_theme_mut()
+        self.game_state.world.palette_theme
             .set_aux_tile_theme_index(aux_tile_theme);
 
         self.InitializeTilesets();
@@ -2620,7 +2620,7 @@ impl ZeldaState {
         self.hud_rebuild();
 
         self.clear_screen_transition();
-        self.dungeon_room_load_mut().clear_quadrant_upload_index();
+        self.game_state.dungeon.room_load.clear_quadrant_upload_index();
         for _ in 0..4 {
             self.water_flood_build_one_quadrant_for_vram();
             self.upload_tilemap_now();
@@ -2822,7 +2822,7 @@ impl ZeldaState {
 
     /// ROM: `Death_InitializeGameOverLetters`
     pub(super) fn death_initialize_game_over_letters(&mut self) {
-        self.minigame_state_mut().set_flag_boomerang_in_place(0);
+        self.game_state.minigame.set_flag_boomerang_in_place(0);
         for i in 0..8 {
             self.ancilla_slot_view_mut(i).set_x(0xb0);
         }
@@ -2856,7 +2856,7 @@ impl ZeldaState {
             self.clear_mosaic_level();
         }
 
-        self.save_progress_mut().request_post_message_refresh();
+        self.game_state.inventory.save_progress.request_post_message_refresh();
         self.set_main_module(5);
         self.set_submodule(0);
         self.set_which_entrance(0);
@@ -2875,7 +2875,7 @@ impl ZeldaState {
 
     /// ROM: `RenderText_PostDeathSaveOptions`
     pub(super) fn render_text_post_death_save_options(&mut self) {
-        self.dialogue_message_index_mut().set_value(3);
+        self.game_state.messaging.dialogue_message_index.set_value(3);
         self.text_initialize_init_module_state_loop();
         self.messaging_state_mut().set_text_msgbox_topleft(0x61e8);
         self.messaging_state_mut().set_text_render_state(2);
@@ -3387,9 +3387,9 @@ impl ZeldaState {
             self.messaging_state_mut().set_text_render_state(4);
         } else {
             if self.game_state.player.follower_link.filtered_joypad_h() & 5 != 0 {
-                self.multiselect_choice_mut().increment_value();
+                self.game_state.messaging.multiselect_choice.increment_value();
             } else if self.game_state.player.follower_link.filtered_joypad_h() & 10 != 0 {
-                self.multiselect_choice_mut().decrement_value();
+                self.game_state.messaging.multiselect_choice.decrement_value();
                 self.render_text_find_y_button_item_previous();
                 self.render_text_refresh();
                 return;
@@ -3404,7 +3404,7 @@ impl ZeldaState {
         loop {
             let mut x = self.multiselect_choice().value();
             if (x as i8) < 0 {
-                self.multiselect_choice_mut().set_value(31);
+                self.game_state.messaging.multiselect_choice.set_value(31);
                 x = 31;
             }
             if x != 15
@@ -3413,7 +3413,7 @@ impl ZeldaState {
             {
                 break;
             }
-            self.multiselect_choice_mut().decrement_value();
+            self.game_state.messaging.multiselect_choice.decrement_value();
         }
         self.render_text_draw_selected_y_button_item();
     }
@@ -3423,7 +3423,7 @@ impl ZeldaState {
         loop {
             let mut x = self.multiselect_choice().value();
             if x >= 32 {
-                self.multiselect_choice_mut().set_value(0);
+                self.game_state.messaging.multiselect_choice.set_value(0);
                 x = 0;
             }
             if x != 15
@@ -3432,7 +3432,7 @@ impl ZeldaState {
             {
                 break;
             }
-            self.multiselect_choice_mut().increment_value();
+            self.game_state.messaging.multiselect_choice.increment_value();
         }
         self.render_text_draw_selected_y_button_item();
     }
@@ -3480,9 +3480,9 @@ impl ZeldaState {
             if self.multiselect_choice().value() == t {
                 return;
             }
-            self.multiselect_choice_mut().set_value(t);
+            self.game_state.messaging.multiselect_choice.set_value(t);
             self.set_sound_effect_2(32);
-            self.dialogue_message_index_mut()
+            self.game_state.messaging.dialogue_message_index
                 .set_value(message_base + u16::from(t));
             self.text_load_character_buffer();
             self.reset_choice_text_cursors();
@@ -3517,9 +3517,9 @@ impl ZeldaState {
             } else {
                 choice + 1
             };
-            self.multiselect_choice_mut().set_value(choice);
+            self.game_state.messaging.multiselect_choice.set_value(choice);
             self.set_sound_effect_2(32);
-            self.dialogue_message_index_mut()
+            self.game_state.messaging.dialogue_message_index
                 .set_value(u16::from(choice) + 6);
             self.text_load_character_buffer();
             self.reset_choice_text_cursors();
@@ -3546,9 +3546,9 @@ impl ZeldaState {
             if self.multiselect_choice().value() == t {
                 return;
             }
-            self.multiselect_choice_mut().set_value(t);
+            self.game_state.messaging.multiselect_choice.set_value(t);
             self.set_sound_effect_2(32);
-            self.dialogue_message_index_mut()
+            self.game_state.messaging.dialogue_message_index
                 .set_value(u16::from(t) + 9);
             self.text_load_character_buffer();
             self.reset_choice_text_cursors();
@@ -3579,7 +3579,7 @@ impl ZeldaState {
             }
             self.scroll_bg3_vwf_glyph_runs_up_one_pixel();
             let source_bank_offset = self
-                .dialogue_source_offset_mut()
+                .game_state.messaging.dialogue_source_offset
                 .increment_bank_offset_low_nibble();
             if source_bank_offset & 0x0f == 0 {
                 self.set_vwf_current_line(4);
@@ -3737,7 +3737,7 @@ impl ZeldaState {
         self.follower_link_state_mut().set_y_button_action_step(0);
         self.follower_link_state_mut().set_y_button_action_timer(5);
         {
-            let mut resources = self.player_resources_mut();
+            let resources = &mut self.game_state.inventory.player_resources;
             resources.set_heart_filler(0);
             resources.set_current_health(0);
         }
@@ -3773,15 +3773,15 @@ impl ZeldaState {
                 return;
             }
         }
-        self.dungeon_object_tracking_mut()
+        self.game_state.dungeon.object_tracking
             .clear_changeable_object_index(0);
-        self.dungeon_object_tracking_mut()
+        self.game_state.dungeon.object_tracking
             .clear_changeable_object_index(1);
     }
 
     pub(super) fn DisplaySelectMenu(&mut self) {
-        self.multiselect_choice_mut().save_backup();
-        self.dialogue_message_index_mut().set_value(0x0186);
+        self.game_state.messaging.multiselect_choice.save_backup();
+        self.game_state.messaging.dialogue_message_index.set_value(0x0186);
         let bak = self.game_state.frame.main_module;
         self.main_show_text_message();
         self.set_main_module(bak);

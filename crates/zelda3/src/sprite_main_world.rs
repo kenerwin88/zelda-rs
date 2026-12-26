@@ -770,7 +770,7 @@ impl ZeldaState {
 
     /// Source suffix after Sprite_MasterSword's `Link_ReceiveItem(1, 0)`.
     pub(super) fn complete_master_sword_item_receipt(&mut self, k: usize) {
-        self.save_progress_mut().set_map_icons_indicator(5);
+        self.game_state.inventory.save_progress.set_map_icons_indicator(5);
         self.follower_link_state_mut().set_pull_action_state(0);
         self.sprite_slot_view_mut(k).set_ai_state(5);
     }
@@ -1223,7 +1223,7 @@ impl ZeldaState {
                 if self.game_state.inventory.items.flute() >= 2 || close {
                     self.sprite_slot_view_mut(k).set_ai_state(1);
                     self.sprite_slot_view_mut(k).increment_direction();
-                    self.garnish_state_mut()
+                    self.game_state.sprites.garnish_runtime
                         .increment_haunted_grove_flute_event_latch();
                     self.sprite_slot_view_mut(k).set_delay_main(176);
                     self.follower_link_state_mut().immobilize();
@@ -1345,7 +1345,7 @@ impl ZeldaState {
             5 => {
                 // done
                 self.sprite_slot_view_mut(k).set_graphics(3);
-                self.save_progress_mut().or_progress_indicator_3(8);
+                self.game_state.inventory.save_progress.or_progress_indicator_3(8);
             }
             _ => {}
         }

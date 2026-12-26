@@ -622,12 +622,6 @@ impl PolyProjectedVerticesState {
     }
 }
 
-adopting_bridge!(NativePolyProjectedVerticesBridgeMut, state: PolyProjectedVerticesState);
-
-impl<'a> NativePolyProjectedVerticesBridgeMut<'a> {
-    forward_synced! { state; fn set_position(vertex: usize, x: u8, y: u8); }
-}
-
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub(crate) struct PolyFaceCoordsState {
     coords: [u8; POLY_FACE_COORD_COUNT],
@@ -673,16 +667,6 @@ impl PolyFaceCoordsState {
 
     pub(crate) fn set_xy_coords_count(&mut self, value: u8) {
         self.coords[0] = value;
-    }
-}
-
-adopting_bridge!(NativePolyFaceCoordsBridgeMut, state: PolyFaceCoordsState);
-
-impl<'a> NativePolyFaceCoordsBridgeMut<'a> {
-    forward_synced! {
-        state;
-        fn set_coord(offset: usize, value: u8);
-        fn set_xy_coords_count(value: u8);
     }
 }
 
@@ -832,27 +816,6 @@ impl PolyRasterEdgeState {
 
     pub(crate) fn increment_y1_cur(&mut self) {
         self.y1_current = self.y1_current.wrapping_add(1);
-    }
-}
-
-adopting_bridge!(NativePolyRasterEdgeBridgeMut, state: PolyRasterEdgeState);
-
-impl<'a> NativePolyRasterEdgeBridgeMut<'a> {
-    forward_synced! {
-        state;
-        fn set_left_current(x: u8, y: u8);
-        fn set_right_current(x: u8, y: u8);
-        fn set_left_target(x: u8, y: u8);
-        fn set_right_target(x: u8, y: u8);
-        fn set_left_current_x(x: u8);
-        fn set_right_current_x(x: u8);
-        fn set_total_num_steps(value: u8);
-        fn decrement_total_num_steps() -> i8;
-        fn set_both_cur_vertex_idx(value: u8);
-        fn set_cur_vertex_idx0(value: u8);
-        fn set_cur_vertex_idx1(value: u8);
-        fn increment_y0_cur();
-        fn increment_y1_cur();
     }
 }
 

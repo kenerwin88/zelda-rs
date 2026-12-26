@@ -2,8 +2,6 @@
 // Methods ported from zelda3/src/dungeon.c and included inside ZeldaState.
 
 use super::*;
-#[cfg(test)]
-use crate::tile_definition::NativeTile;
 
 #[path = "dungeon/entrance.rs"]
 mod entrance;

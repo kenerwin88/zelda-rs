@@ -45,7 +45,13 @@ fn player_collision_matches_frozen_runtime_effects() {
                 _ => unreachable!(),
             }
             let mut digest = Sha256::new();
-            digest.update(&state.wram_image());
+            let mut wram = state.wram_image().into_owned();
+            // `collision_test_state` clears `enhanced_features` after seeding `ram`
+            // so legacy frozen hashes retain the seeded `ENHANCED_FEATURE_FLAGS` bytes.
+            let ef = crate::game_state::constants::ENHANCED_FEATURE_FLAGS;
+            assert_eq!(wram[ef..ef + 4], [0; 4]);
+            wram[ef..ef + 4].copy_from_slice(&state.ram[ef..ef + 4]);
+            digest.update(&wram);
             let mut projected = vec![0xa5; WRAM_SIZE];
             state.game_state.write_to_ram(&mut projected);
         state.game_state.frame.encode_into_image(&mut projected);

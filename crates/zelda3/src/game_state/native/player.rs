@@ -1784,56 +1784,6 @@ fn write_pushed_block_bank_word(bank: &mut [u8; PUSHED_BLOCK_BANK_LEN], slot: us
     }
 }
 
-adopting_bridge!(NativeBg1MovementAccumulatorBridgeMut, state: Bg1MovementAccumulatorState);
-
-impl<'a> NativeBg1MovementAccumulatorBridgeMut<'a> {
-    forward_synced! {
-        state;
-        fn set_buffer(value: u16);
-        fn set_y_subpixel(value: u8);
-        fn set_x_subpixel(value: u8);
-        fn advance_x_subpixel(delta: u16) -> u16;
-    }
-}
-
-adopting_bridge!(NativePushedBlockBridgeMut, state: PushedBlockState);
-
-impl<'a> NativePushedBlockBridgeMut<'a> {
-    pub(crate) fn set_facing_player(&mut self, slot: usize, value: u8) {
-        if self.state.set_facing_player(slot, value) {
-            self.sync();
-        }
-    }
-
-    pub(crate) fn set_target_low(&mut self, slot: usize, value: u8) {
-        if self.state.set_target_low(slot, value) {
-            self.sync();
-        }
-    }
-
-    forward_synced! {
-        state;
-        fn set_animation_mode(value: u8);
-        fn reset_animation_timer();
-        fn decrement_animation_timer() -> u8;
-        fn advance_animation_mode() -> u8;
-        fn init_slot(slot: usize, x: u16, y: u16);
-        fn set_push_direction(value: u8);
-    }
-
-    pub(crate) fn set_x_fixed24(&mut self, slot: usize, value: u32) {
-        if self.state.set_x_fixed24(slot, value) {
-            self.sync();
-        }
-    }
-
-    pub(crate) fn set_y_fixed24(&mut self, slot: usize, value: u32) {
-        if self.state.set_y_fixed24(slot, value) {
-            self.sync();
-        }
-    }
-}
-
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub(crate) struct SwimAccelerationState {
     mode: [u16; SWIM_AXIS_COUNT],
@@ -1983,50 +1933,6 @@ fn axis_word(values: [u16; SWIM_AXIS_COUNT], offset: usize) -> u16 {
     swim_axis_index(offset)
         .and_then(|axis| values.get(axis).copied())
         .unwrap_or(0)
-}
-
-adopting_bridge!(NativeSwimAccelerationBridgeMut, state: SwimAccelerationState);
-
-impl<'a> NativeSwimAccelerationBridgeMut<'a> {
-    pub(crate) fn set_mode(&mut self, offset: usize, value: u16) {
-        if self.state.set_mode(offset, value) {
-            self.sync();
-        }
-    }
-
-    forward_synced! { state; fn clear_mode_low_axis(); }
-
-    pub(crate) fn set_speed_active_flag(&mut self, offset: usize, value: u16) {
-        if self.state.set_speed_active_flag(offset, value) {
-            self.sync();
-        }
-    }
-
-    pub(crate) fn set_max_speed(&mut self, offset: usize, value: u16) {
-        if self.state.set_max_speed(offset, value) {
-            self.sync();
-        }
-    }
-
-    forward_synced! { state; fn set_max_speed_both_axes(value: u16); }
-
-    pub(crate) fn set_acceleration_direction(&mut self, offset: usize, value: u16) {
-        if self.state.set_acceleration_direction(offset, value) {
-            self.sync();
-        }
-    }
-
-    pub(crate) fn set_acceleration(&mut self, offset: usize, value: u16) {
-        if self.state.set_acceleration(offset, value) {
-            self.sync();
-        }
-    }
-
-    pub(crate) fn clear_axis_motion(&mut self, offset: usize) {
-        if self.state.clear_axis_motion(offset) {
-            self.sync();
-        }
-    }
 }
 
 adopting_bridge!(NativeSpecialExitPositionBridgeMut, state: SpecialExitPositionState);

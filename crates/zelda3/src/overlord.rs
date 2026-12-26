@@ -55,7 +55,7 @@ impl ZeldaState {
 
     pub(super) fn overlord_spawn_boulder_after_guard(&mut self) {
 
-        let timer = self.garnish_state_mut().increment_boulder_trap_timer();
+        let timer = self.game_state.sprites.garnish_runtime.increment_boulder_trap_timer();
         // $09:B724-B72C INC $0ffe LDA AND #$3f BNE (110), taken (+6) to the
         // RTS (42) unless the counter wrapped.
         if timer & 63 != 0 {
@@ -279,7 +279,7 @@ impl ZeldaState {
         }
         let value = 0;
         self.overlord_slot_view_mut(k).set_overlord_type(value);
-        self.temp_counter_mut().set(3);
+        self.game_state.scratch_counter.set(3);
         loop {
             let i = self.game_state.scratch_counter.value() as usize;
             let Some((j, _info)) = self.try_spawn_sprite_with_info_up_to_slot(k, 0xa7, 12) else {
@@ -308,7 +308,7 @@ impl ZeldaState {
             sprite.set_e(1);
             sprite.set_flags2(3);
             sprite.set_direction(2);
-            self.temp_counter_mut().decrement();
+            self.game_state.scratch_counter.decrement();
             if sign8(self.game_state.scratch_counter.value()) {
                 break;
             }
@@ -407,7 +407,7 @@ impl ZeldaState {
                 sprite.set_b(1);
             }
         }
-        self.temp_counter_mut().set(0xff);
+        self.game_state.scratch_counter.set(0xff);
     }
 
     pub(super) fn overlord14_tile_room(&mut self, k: usize) {
@@ -468,7 +468,7 @@ impl ZeldaState {
 
     pub(super) fn overlord10_pirogusu_spawner_left(&mut self, k: usize) {
         let counter = self.overlord_slot_view(k).overlord_type().wrapping_sub(16);
-        self.temp_counter_mut().set(counter);
+        self.game_state.scratch_counter.set(counter);
         if self.overlord_slot_view(k).gen2() != 128 {
             let value = self.overlord_slot_view(k).gen2().wrapping_sub(1);
             self.overlord_slot_view_mut(k).set_gen2(value);
@@ -568,7 +568,7 @@ impl ZeldaState {
             garnish.set_y_low(y as u8);
             garnish.set_y_high((y >> 8) as u8);
             garnish.set_countdown(31);
-            self.garnish_state_mut().set_active_type(31);
+            self.game_state.sprites.garnish_runtime.set_active_type(31);
         }
     }
 
@@ -645,7 +645,7 @@ impl ZeldaState {
         if self.sprite_slot_view(0).state() == 4 {
             let value = 0;
             self.overlord_slot_view_mut(k).set_overlord_type(value);
-            self.dungeon_moving_floor_mut().set_floor_move_flags(1);
+            self.game_state.dungeon.moving_floor.set_floor_move_flags(1);
             return;
         }
 
@@ -661,7 +661,7 @@ impl ZeldaState {
                     1
                 };
                 let flags = (self.get_random_number() & mask) * 2;
-                self.dungeon_moving_floor_mut()
+                self.game_state.dungeon.moving_floor
                     .set_floor_move_flags(u16::from(flags));
                 // ROM Garnish03_FallingTile/overlord gen2 $09:BD6E: `JSL GetRandomNumber : AND : ADC` consumes the RNG carry-out (the C port drops it).
                 let value = self.get_random_number_with_carry().masked_adc(127, 128);
@@ -669,7 +669,7 @@ impl ZeldaState {
                 let value = self.overlord_slot_view(k).gen1().wrapping_add(1);
                 self.overlord_slot_view_mut(k).set_gen1(value);
             } else {
-                self.dungeon_moving_floor_mut().set_floor_move_flags(1);
+                self.game_state.dungeon.moving_floor.set_floor_move_flags(1);
             }
         } else {
             let value = self.overlord_slot_view(k).gen2().wrapping_sub(1);
@@ -780,7 +780,7 @@ impl ZeldaState {
         }
         self.sprite_workspace_mut().set_shared_scratch_a(0);
         let j = (self.get_random_number() & 15) as usize;
-        self.temp_counter_mut()
+        self.game_state.scratch_counter
             .set(FULL_ROOM_CANNON_BALL_DIRECTIONS[j]);
         let value = FULL_ROOM_CANNON_BALL_X_POSITIONS[j];
         self.overlord_slot_view_mut(k).set_x_low(value);
@@ -811,7 +811,7 @@ impl ZeldaState {
             let value = self.overlord_slot_view(k).gen2().wrapping_sub(1);
             self.overlord_slot_view_mut(k).set_gen2(value);
         }
-        self.temp_counter_mut().set(2);
+        self.game_state.scratch_counter.set(2);
         self.sprite_workspace_mut().set_shared_scratch_a(0);
         let value = self.overlord_slot_view(k).gen1().wrapping_sub(1);
         self.overlord_slot_view_mut(k).set_gen1(value);
@@ -856,7 +856,7 @@ impl ZeldaState {
     }
 
     pub(super) fn overlord01_position_target(&mut self, k: usize) {
-        self.garnish_state_mut().set_active_overlord_index(k as u8);
+        self.game_state.sprites.garnish_runtime.set_active_overlord_index(k as u8);
     }
 
     pub(super) fn overlord_check_if_active(&mut self, k: usize) {
@@ -939,7 +939,7 @@ impl ZeldaState {
             let value = (ty >> 8) as u8;
             self.overlord_slot_view_mut(i).set_floor(value);
         }
-        self.temp_counter_mut().set(6);
+        self.game_state.scratch_counter.set(6);
     }
 
     pub(super) fn armos_coordinator_check_knights(&self) -> bool {

@@ -514,14 +514,14 @@ impl ZeldaState {
                 let value = SPRITE_52_KING_ZORA_DIALOGUE_GFX[usize::from(j >> 4)];
                 self.sprite_slot_view_mut(k).set_graphics(value);
                 if j == 80 {
-                    self.dialogue_message_index_mut().set_value(0x142);
+                    self.game_state.messaging.dialogue_message_index.set_value(0x142);
                     self.sprite_show_message_minimal_c();
                 } else if j == 79 {
                     if self.multiselect_choice().value() == 0 {
-                        self.dialogue_message_index_mut().set_value(0x143);
+                        self.game_state.messaging.dialogue_message_index.set_value(0x143);
                         self.sprite_show_message_minimal_c();
                     } else {
-                        self.dialogue_message_index_mut().set_value(0x146);
+                        self.game_state.messaging.dialogue_message_index.set_value(0x146);
                         self.sprite_show_message_minimal_c();
                         let value = 0x30;
                         self.sprite_slot_view_mut(k).set_delay_main(value);
@@ -536,13 +536,13 @@ impl ZeldaState {
                             .player_resources
                             .rupees_goal()
                             .wrapping_sub(500);
-                        self.player_resources_mut().set_rupees_goal(rupees);
-                        self.dialogue_message_index_mut().set_value(0x144);
+                        self.game_state.inventory.player_resources.set_rupees_goal(rupees);
+                        self.game_state.messaging.dialogue_message_index.set_value(0x144);
                         self.sprite_show_message_minimal_c();
                         let value = 1;
                         self.sprite_slot_view_mut(k).set_e(value);
                     } else {
-                        self.dialogue_message_index_mut().set_value(0x145);
+                        self.game_state.messaging.dialogue_message_index.set_value(0x145);
                         self.sprite_show_message_minimal_c();
                         let value = 0x30;
                         self.sprite_slot_view_mut(k).set_delay_main(value);
@@ -862,7 +862,7 @@ impl ZeldaState {
                         } else {
                             0x12a
                         };
-                        self.dialogue_message_index_mut().set_value(msg);
+                        self.game_state.messaging.dialogue_message_index.set_value(msg);
                         self.sprite_show_message_minimal_c();
                         return;
                     } else if j == 80 {

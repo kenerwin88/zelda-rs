@@ -198,13 +198,13 @@ fn move_position_applies_moving_floor_before_velocity_delta() {
     let mut state = ZeldaState::new();
     set_link_test_word(&mut state, LINK_X_COORD, 0x0100);
     set_link_test_word(&mut state, LINK_Y_COORD, 0x0200);
-    state.dungeon_room_load_mut().set_header_collision(1);
+    state.game_state.dungeon.room_load.set_header_collision(1);
     state.set_player_layer_collision_flags(
         crate::game_state::constants::player::LAYER_COLLISION_BOTH,
     );
-    state.dungeon_moving_floor_mut().set_floor_x_velocity(2);
+    state.game_state.dungeon.moving_floor.set_floor_x_velocity(2);
     state
-        .dungeon_moving_floor_mut()
+        .game_state.dungeon.moving_floor
         .set_floor_y_velocity(0xffff);
 
     state.link_move_position();
@@ -223,17 +223,17 @@ fn swim_stroke_updates_subpixels_and_actual_velocity() {
     set_link_test_word(&mut state, LINK_Y_COORD, 0x0200);
     write_le_u16(&mut state.ram, SWIM_STROKE_FRAME_COUNTER, 1);
     write_le_u16(&mut state.ram, SWIM_STROKE_FRAME_COUNTER + 2, 1);
-    state.swim_acceleration_mut().set_mode(0, 0);
-    state.swim_acceleration_mut().set_mode(2, 0);
-    state.swim_acceleration_mut().set_acceleration(0, 4);
-    state.swim_acceleration_mut().set_acceleration(2, 4);
-    state.swim_acceleration_mut().set_max_speed(0, 32);
-    state.swim_acceleration_mut().set_max_speed(2, 32);
+    state.game_state.player.swim_acceleration.set_mode(0, 0);
+    state.game_state.player.swim_acceleration.set_mode(2, 0);
+    state.game_state.player.swim_acceleration.set_acceleration(0, 4);
+    state.game_state.player.swim_acceleration.set_acceleration(2, 4);
+    state.game_state.player.swim_acceleration.set_max_speed(0, 32);
+    state.game_state.player.swim_acceleration.set_max_speed(2, 32);
     state
-        .swim_acceleration_mut()
+        .game_state.player.swim_acceleration
         .set_acceleration_direction(0, 1);
     state
-        .swim_acceleration_mut()
+        .game_state.player.swim_acceleration
         .set_acceleration_direction(2, 1);
 
     state.handle_swim_stroke_and_subpixels();
@@ -309,7 +309,7 @@ fn recoil_z_velocity_shift_matches_c_do_while_condition() {
 #[test]
 fn link_initialize_applies_misc_bugfix_cleanup() {
     let mut state = ZeldaState::new();
-    state.enhanced_features_mut().set_bits(0x1000);
+    state.game_state.enhanced_features.set_bits(0x1000);
     state.follower_link_state_mut().set_button_mask_b_y(0xff);
     state.ram[ABOUT_TO_JUMP_OFF_LEDGE] = 1;
     set_link_test_byte(&mut state, LINK_IS_NEAR_MOVEABLE_STATUE, 1);
@@ -317,7 +317,7 @@ fn link_initialize_applies_misc_bugfix_cleanup() {
     set_link_test_byte(&mut state, LINK_FLAG_MOVING, 1);
     state.set_bg1_y_offset(0x1234);
     state.set_bg1_x_offset(0x5678);
-    state.save_progress_mut().set_dark_world_state(1);
+    state.game_state.inventory.save_progress.set_dark_world_state(1);
 
     state.link_initialize();
 
@@ -341,10 +341,10 @@ fn link_initialize_applies_misc_bugfix_cleanup() {
 fn swim_accels_start_ramp_and_snap_to_table() {
     let mut state = ZeldaState::new();
     state.follower_link_state_mut().set_joypad1h_last(0x0d);
-    state.swim_acceleration_mut().set_acceleration(0, 0);
-    state.swim_acceleration_mut().set_max_speed(0, 0);
-    state.swim_acceleration_mut().set_acceleration(2, 260);
-    state.swim_acceleration_mut().set_max_speed(2, 384);
+    state.game_state.player.swim_acceleration.set_acceleration(0, 0);
+    state.game_state.player.swim_acceleration.set_max_speed(0, 0);
+    state.game_state.player.swim_acceleration.set_acceleration(2, 260);
+    state.game_state.player.swim_acceleration.set_max_speed(2, 384);
 
     state.link_handle_swim_accels();
 
@@ -365,7 +365,7 @@ fn swim_momentum_sets_direction_and_starting_accel() {
         .follower_link_state_mut()
         .set_swim_direction_flags(0x04);
     set_link_test_byte(&mut state, LINK_DIRECTION, 0x08);
-    state.swim_acceleration_mut().set_max_speed(2, 0x1234);
+    state.game_state.player.swim_acceleration.set_max_speed(2, 0x1234);
 
     state.link_set_momentum();
 
@@ -396,7 +396,7 @@ fn swimming_handler_starts_hard_stroke_and_advances_swim_animation() {
     set_link_test_byte(&mut state, LINK_FRAME_CHANGE_COUNTER, 7);
     state.follower_link_state_mut().set_filtered_joypad_l(0x80);
     state.follower_link_state_mut().set_joypad1h_last(8);
-    state.swim_acceleration_mut().set_acceleration(0, 1);
+    state.game_state.player.swim_acceleration.set_acceleration(0, 1);
 
     state.player_handler_04_swimming();
 
@@ -416,7 +416,7 @@ fn swimming_handler_starts_hard_stroke_and_advances_swim_animation() {
 #[test]
 fn halt_link_when_using_items_stops_floor_and_platform_motion() {
     let mut state = ZeldaState::new();
-    state.dungeon_room_load_mut().set_header_collision_2(2);
+    state.game_state.dungeon.room_load.set_header_collision_2(2);
     state.set_player_layer_collision_flags(
         crate::game_state::constants::player::LAYER_COLLISION_BOTH,
     );
@@ -452,7 +452,7 @@ fn halt_link_when_using_items_stops_floor_and_platform_motion() {
 fn rod_hammer_and_bow_item_handlers_advance_c_timers() {
     let mut rod = ZeldaState::new();
     rod.follower_link_state_mut().set_filtered_joypad_h(0x40);
-    rod.player_magic_mut().set_magic_power(20);
+    rod.game_state.inventory.player_resources.magic.set_magic_power(20);
     rod.ram[EQ_SELECTED_ROD] = 1;
     rod.link_item_rod();
     assert_eq!(link_test_byte(&rod, LINK_MAGIC_POWER), 4);
@@ -474,7 +474,7 @@ fn rod_hammer_and_bow_item_handlers_advance_c_timers() {
     set_link_test_byte(&mut bow, LINK_DELAY_TIMER_SPIN_ATTACK, 0);
     bow.ram[PLAYER_HANDLER_TIMER] = 2;
     set_link_test_byte(&mut bow, LINK_CANT_CHANGE_DIRECTION, 1);
-    bow.player_resources_mut().set_arrows(2);
+    bow.game_state.inventory.player_resources.set_arrows(2);
     bow.follower_link_state_mut().set_button_b_frames(12);
     bow.link_item_bow();
     assert_eq!(link_test_byte(&bow, LINK_NUM_ARROWS), 1);
@@ -604,7 +604,7 @@ fn happiness_pond_payment_precedes_graphics_and_is_not_replayed() {
         state.set_submodule(0);
         state.set_dungeon_room(21);
         state.follower_link_state_mut().set_position(0x80, 0x80);
-        state.player_resources_mut().set_rupees_goal(300);
+        state.game_state.inventory.player_resources.set_rupees_goal(300);
         {
             let mut sprite = state.sprite_slot_view_mut(5);
             sprite.set_state(9);

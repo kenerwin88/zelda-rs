@@ -257,19 +257,19 @@ impl InventoryItemsState {
         self.bottles.get(index).copied().unwrap_or(0)
     }
 
-    fn set_inventory_item(&mut self, index: usize, value: u8) {
+    pub(crate) fn set_inventory_item(&mut self, index: usize, value: u8) {
         if let Some(item) = EquipmentItem::from_inventory_index(index) {
             self.set_equipment(item, value);
         }
     }
 
-    fn set_bottle(&mut self, index: usize, value: u8) {
+    pub(crate) fn set_bottle(&mut self, index: usize, value: u8) {
         if let Some(bottle) = self.bottles.get_mut(index) {
             *bottle = value;
         }
     }
 
-    fn fill_first_empty_bottle_with(&mut self, value: u8) -> bool {
+    pub(crate) fn fill_first_empty_bottle_with(&mut self, value: u8) -> bool {
         if let Some(bottle) = self.bottles.iter_mut().find(|bottle| **bottle < 2) {
             *bottle = value;
             true
@@ -278,7 +278,7 @@ impl InventoryItemsState {
         }
     }
 
-    fn replace_first_empty_bottle_with(&mut self, value: u8) -> bool {
+    pub(crate) fn replace_first_empty_bottle_with(&mut self, value: u8) -> bool {
         if let Some(bottle) = self.bottles.iter_mut().find(|bottle| **bottle == 2) {
             *bottle = value;
             true
@@ -286,30 +286,15 @@ impl InventoryItemsState {
             false
         }
     }
-}
-
-pub(crate) struct NativeInventoryItemsBridgeMut<'a> {
-    items: &'a mut InventoryItemsState,
-}
-
-impl<'a> NativeInventoryItemsBridgeMut<'a> {
-    pub(crate) fn new(items: &'a mut InventoryItemsState, _ram: &'a mut [u8]) -> Self {
-        Self { items }
-    }
 
     pub(crate) fn grant_equipment(&mut self, item: EquipmentItem, value: u8) {
-        self.items.set_equipment(item, value);
+        self.set_equipment(item, value);
     }
 
     pub(crate) fn grant_equipment_if_empty(&mut self, item: EquipmentItem, value: u8) {
-        // Observe the current equipment at the source conditional.
-        if self.items.equipment(item) == 0 {
+        if self.equipment(item) == 0 {
             self.grant_equipment(item, value);
         }
-    }
-
-    pub(crate) fn set_inventory_item(&mut self, index: usize, value: u8) {
-        self.items.set_inventory_item(index, value);
     }
 
     pub(crate) fn set_mushroom(&mut self, value: u8) {
@@ -356,20 +341,6 @@ impl<'a> NativeInventoryItemsBridgeMut<'a> {
 
     pub(crate) fn set_shield_type(&mut self, value: u8) {
         self.set_inventory_item(26, value);
-    }
-
-    pub(crate) fn set_bottle(&mut self, index: usize, value: u8) {
-        self.items.set_bottle(index, value);
-    }
-
-    pub(crate) fn fill_first_empty_bottle_with(&mut self, value: u8) -> bool {
-        let filled = self.items.fill_first_empty_bottle_with(value);
-        filled
-    }
-
-    pub(crate) fn replace_first_empty_bottle_with(&mut self, value: u8) -> bool {
-        let replaced = self.items.replace_first_empty_bottle_with(value);
-        replaced
     }
 }
 
@@ -521,25 +492,6 @@ impl MirrorWarpState {
     }
 }
 
-adopting_bridge!(NativeMirrorWarpBridgeMut, mirror_warp: MirrorWarpState);
-
-impl<'a> NativeMirrorWarpBridgeMut<'a> {
-    forward_synced! {
-        mirror_warp;
-        fn initialize_hdma_wave_state();
-        fn reset_wave_and_subpixel();
-        fn toggle_target_index();
-        fn set_displacement(value: u16);
-        fn set_subpixel_low_from(value: u16);
-        fn set_wave_offset(value: u16);
-        fn shrink_target_offsets_for_dewaving();
-        fn increment_load_step_counter() -> u8;
-        fn reset_load_step_counter();
-        fn set_animation_counter(value: u8);
-        fn decrement_animation_counter() -> u8;
-    }
-}
-
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub(crate) struct DungeonKeySlotsState {
     keys_earned: [u8; DUNGEON_KEY_SLOT_COUNT],
@@ -567,19 +519,14 @@ impl DungeonKeySlotsState {
     pub(crate) fn keys_earned_slot(&self, slot: usize) -> u8 {
         self.keys_earned.get(slot).copied().unwrap_or(0)
     }
-}
 
-adopting_bridge!(NativeDungeonKeySlotsBridgeMut, state: DungeonKeySlotsState);
-
-impl<'a> NativeDungeonKeySlotsBridgeMut<'a> {
     pub(crate) fn set_keys_earned(&mut self, palace_index_x2: u8, keys: u8) {
         self.set_keys_earned_slot(usize::from(palace_index_x2 >> 1), keys);
     }
 
     pub(crate) fn set_keys_earned_slot(&mut self, slot: usize, keys: u8) {
-        if let Some(value) = self.state.keys_earned.get_mut(slot) {
+        if let Some(value) = self.keys_earned.get_mut(slot) {
             *value = keys;
-            self.sync();
         }
     }
 }
@@ -859,228 +806,203 @@ impl PlayerResourcesState {
     pub(crate) fn rupees_in_pond(&self) -> u8 {
         self.rupees_in_pond
     }
-}
-
-pub(crate) struct NativePlayerResourcesBridgeMut<'a> {
-    resources: &'a mut PlayerResourcesState,
-}
-
-impl<'a> NativePlayerResourcesBridgeMut<'a> {
-    pub(crate) fn new(resources: &'a mut PlayerResourcesState, _ram: &'a mut [u8]) -> Self {
-        Self { resources }
-    }
 
     pub(crate) fn grant_dungeon_item(&mut self, item: DungeonItem, mask: u16) {
         match item {
-            DungeonItem::Compass => self.resources.compass_flags |= mask,
-            DungeonItem::BigKey => self.resources.big_key_flags |= mask,
-            DungeonItem::Map => self.resources.dungeon_map_flags |= mask,
+            DungeonItem::Compass => self.compass_flags |= mask,
+            DungeonItem::BigKey => self.big_key_flags |= mask,
+            DungeonItem::Map => self.dungeon_map_flags |= mask,
         }
     }
 
     pub(crate) fn set_magic_consumption_level(&mut self, value: u8) {
-        self.resources.magic.set_consumption_level(value);
+        self.magic.set_consumption_level(value);
     }
 
     pub(crate) fn set_magic_filler(&mut self, value: u8) {
-        self.resources.magic.set_refill(value);
+        self.magic.set_refill(value);
     }
 
-
-
     pub(crate) fn decrement_bomb_filler(&mut self) {
-        self.resources.bomb_filler = self.resources.bomb_filler.wrapping_sub(1);
+        self.bomb_filler = self.bomb_filler.wrapping_sub(1);
     }
 
     pub(crate) fn set_bomb_filler(&mut self, value: u8) {
-        self.resources.bomb_filler = value;
+        self.bomb_filler = value;
     }
 
     pub(crate) fn increment_bomb_filler_by(&mut self, value: u8) {
-        self.resources.bomb_filler = self.resources.bomb_filler.wrapping_add(value);
+        self.bomb_filler = self.bomb_filler.wrapping_add(value);
     }
 
     pub(crate) fn set_bombs(&mut self, value: u8) {
-        self.resources.bombs = value;
+        self.bombs = value;
     }
 
     pub(crate) fn increment_bombs(&mut self) {
-        self.resources.bombs = self.resources.bombs.wrapping_add(1);
+        self.bombs = self.bombs.wrapping_add(1);
     }
 
     pub(crate) fn decrement_bombs(&mut self) -> u8 {
-        self.resources.bombs = self.resources.bombs.wrapping_sub(1);
-        let value = self.resources.bombs;
-        value
+        self.bombs = self.bombs.wrapping_sub(1);
+        self.bombs
     }
 
     pub(crate) fn increment_health_capacity_by(&mut self, value: u8) -> u8 {
-        self.resources.health_capacity = self.resources.health_capacity.wrapping_add(value);
-        let capacity = self.resources.health_capacity;
-        capacity
+        self.health_capacity = self.health_capacity.wrapping_add(value);
+        self.health_capacity
     }
 
     pub(crate) fn increment_heart_filler_by(&mut self, value: u8) {
-        self.resources.heart_filler = self.resources.heart_filler.wrapping_add(value);
+        self.heart_filler = self.heart_filler.wrapping_add(value);
     }
 
     pub(crate) fn increment_heart_filler_word_by(&mut self, value: u16) -> u16 {
-        let hearts = self.resources.heart_filler_word().wrapping_add(value);
-        self.resources.heart_filler = hearts as u8;
-        self.resources.magic.set_refill((hearts >> 8) as u8);
+        let hearts = self.heart_filler_word().wrapping_add(value);
+        self.heart_filler = hearts as u8;
+        self.magic.set_refill((hearts >> 8) as u8);
         hearts
     }
 
     pub(crate) fn increment_magic_filler_by(&mut self, value: u8) {
-        self.resources.magic.add_refill(value);
+        self.magic.add_refill(value);
     }
 
     pub(crate) fn add_ability_flags(&mut self, flags: u8) {
-        self.resources.ability_flags |= flags;
+        self.ability_flags |= flags;
     }
 
     pub(crate) fn add_crystal_flags(&mut self, flags: u8) {
-        self.resources.crystal_flags |= flags;
+        self.crystal_flags |= flags;
     }
 
     #[cfg(test)]
     pub(crate) fn set_crystal_flags(&mut self, flags: u8) {
-        self.resources.crystal_flags = flags;
+        self.crystal_flags = flags;
     }
 
     pub(crate) fn set_pendant_flags(&mut self, flags: u8) {
-        self.resources.pendant_flags = flags;
+        self.pendant_flags = flags;
     }
 
     pub(crate) fn decrement_arrow_filler(&mut self) {
-        self.resources.arrow_filler = self.resources.arrow_filler.wrapping_sub(1);
+        self.arrow_filler = self.arrow_filler.wrapping_sub(1);
     }
 
     pub(crate) fn set_arrow_filler(&mut self, value: u8) {
-        self.resources.arrow_filler = value;
+        self.arrow_filler = value;
     }
 
     pub(crate) fn increment_arrow_filler_by(&mut self, value: u8) {
-        self.resources.arrow_filler = self.resources.arrow_filler.wrapping_add(value);
+        self.arrow_filler = self.arrow_filler.wrapping_add(value);
     }
 
     pub(crate) fn increment_arrows(&mut self) {
-        self.resources.arrows = self.resources.arrows.wrapping_add(1);
+        self.arrows = self.arrows.wrapping_add(1);
     }
 
     pub(crate) fn increment_arrows_by(&mut self, value: u8) {
-        self.resources.arrows = self.resources.arrows.wrapping_add(value);
+        self.arrows = self.arrows.wrapping_add(value);
     }
 
     pub(crate) fn set_arrows(&mut self, value: u8) {
-        self.resources.arrows = value;
+        self.arrows = value;
     }
 
     pub(crate) fn decrement_arrows(&mut self) -> u8 {
-        self.resources.arrows = self.resources.arrows.wrapping_sub(1);
-        let value = self.resources.arrows;
-        value
+        self.arrows = self.arrows.wrapping_sub(1);
+        self.arrows
     }
 
     pub(crate) fn set_current_health(&mut self, value: u8) {
-        self.resources.current_health = value;
+        self.current_health = value;
     }
 
     pub(crate) fn increment_current_health_by(&mut self, value: u8) {
-        self.resources.current_health = self.resources.current_health.wrapping_add(value);
+        self.current_health = self.current_health.wrapping_add(value);
     }
 
     pub(crate) fn decrement_current_health_by(&mut self, value: u8) -> u8 {
-        self.resources.current_health = self.resources.current_health.wrapping_sub(value);
-        let health = self.resources.current_health;
-        health
+        self.current_health = self.current_health.wrapping_sub(value);
+        self.current_health
     }
 
     pub(crate) fn set_heart_filler(&mut self, value: u8) {
-        self.resources.heart_filler = value;
+        self.heart_filler = value;
     }
 
     pub(crate) fn decrement_heart_filler_by(&mut self, value: u8) {
-        self.resources.heart_filler = self.resources.heart_filler.wrapping_sub(value);
+        self.heart_filler = self.heart_filler.wrapping_sub(value);
     }
 
     pub(crate) fn decrement_low_health_beep_timer(&mut self) {
-        self.resources.low_health_beep_timer = self.resources.low_health_beep_timer.wrapping_sub(1);
+        self.low_health_beep_timer = self.low_health_beep_timer.wrapping_sub(1);
     }
 
     pub(crate) fn set_low_health_beep_timer(&mut self, value: u8) {
-        self.resources.low_health_beep_timer = value;
+        self.low_health_beep_timer = value;
     }
 
     pub(crate) fn set_equipped_bottle_index(&mut self, value: u8) {
-        self.resources.equipped_bottle_index = value;
+        self.equipped_bottle_index = value;
     }
 
     pub(crate) fn set_rupees_goal(&mut self, value: u16) {
-        self.resources.rupees_goal = value;
+        self.rupees_goal = value;
     }
 
     pub(crate) fn set_rupees_actual(&mut self, value: u16) {
-        self.resources.rupees_actual = value;
+        self.rupees_actual = value;
     }
 
     #[cfg(test)]
     pub(crate) fn add_rupees_goal(&mut self, value: u16) -> u16 {
-        self.resources.rupees_goal = self.resources.rupees_goal.wrapping_add(value);
-        let rupees = self.resources.rupees_goal;
-        rupees
+        self.rupees_goal = self.rupees_goal.wrapping_add(value);
+        self.rupees_goal
     }
 
     pub(crate) fn subtract_rupees_goal(&mut self, value: u16) -> u16 {
-        self.resources.rupees_goal = self.resources.rupees_goal.wrapping_sub(value);
-        let rupees = self.resources.rupees_goal;
-        rupees
+        self.rupees_goal = self.rupees_goal.wrapping_sub(value);
+        self.rupees_goal
     }
 
     pub(crate) fn set_keys(&mut self, value: u8) {
-        self.resources.keys = value;
+        self.keys = value;
     }
 
     pub(crate) fn increment_keys(&mut self) -> u8 {
-        self.resources.keys = self.resources.keys.wrapping_add(1);
-        let keys = self.resources.keys;
-        keys
+        self.keys = self.keys.wrapping_add(1);
+        self.keys
     }
 
     pub(crate) fn decrement_keys(&mut self) -> u8 {
-        self.resources.keys = self.resources.keys.wrapping_sub(1);
-        let keys = self.resources.keys;
-        keys
+        self.keys = self.keys.wrapping_sub(1);
+        self.keys
     }
 
     pub(crate) fn advance_heart_piece_count(&mut self) -> u8 {
-        self.resources.heart_pieces = self.resources.heart_pieces.wrapping_add(1) & 3;
-        let heart_pieces = self.resources.heart_pieces;
-        heart_pieces
+        self.heart_pieces = self.heart_pieces.wrapping_add(1) & 3;
+        self.heart_pieces
     }
 
     pub(crate) fn add_rupees_to_pond(&mut self, value: u8) -> u8 {
-        self.resources.rupees_in_pond = self.resources.rupees_in_pond.wrapping_add(value);
-        let pond = self.resources.rupees_in_pond;
-        pond
+        self.rupees_in_pond = self.rupees_in_pond.wrapping_add(value);
+        self.rupees_in_pond
     }
 
     pub(crate) fn subtract_pond_reward_threshold(&mut self) -> u8 {
-        self.resources.rupees_in_pond = self.resources.rupees_in_pond.wrapping_sub(100);
-        let pond = self.resources.rupees_in_pond;
-        pond
+        self.rupees_in_pond = self.rupees_in_pond.wrapping_sub(100);
+        self.rupees_in_pond
     }
 
     pub(crate) fn set_bomb_upgrade_level(&mut self, value: u8) {
-        self.resources.bomb_upgrade_level = value;
+        self.bomb_upgrade_level = value;
     }
 
     pub(crate) fn set_arrow_upgrade_level(&mut self, value: u8) {
-        self.resources.arrow_upgrade_level = value;
+        self.arrow_upgrade_level = value;
     }
-}
 
-impl PlayerResourcesState {
     fn heart_filler_word(&self) -> u16 {
         u16::from(self.heart_filler) | (u16::from(self.magic.refill()) << 8)
     }

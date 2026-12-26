@@ -66,7 +66,7 @@ impl ZeldaState {
             .has(FEATURE_MISC_BUG_FIXES_DUNGEON)
             || self.game_state.frame.main_module == 7;
         if runs_push_block_handler {
-            self.dungeon_object_tracking_mut().clear_misc_object_index();
+            self.game_state.dungeon.object_tracking.clear_misc_object_index();
             self.dungeon_push_block_handler();
             self.replay_trace_ram_watch("module07-after-push-blocks");
             if self.game_state.frame.submodule == 0 {

@@ -3265,6 +3265,10 @@ impl DisplayState {
         self.bg_vram_load_mode != 0
     }
 
+    pub(crate) fn screen_brightness(&self) -> u8 {
+        self.screen_brightness
+    }
+
     pub(crate) fn set_screen_brightness(&mut self, value: u8) {
         self.screen_brightness = value;
     }
@@ -4434,25 +4438,6 @@ impl<'a> NativeVramUploadBufferBridgeMut<'a> {
 
     pub(crate) fn write_tile_stripe_sentinel(&mut self, address: usize) {
         write_le_u16(self.ram, address, 0xffff);
-    }
-}
-
-adopting_bridge!(NativeOverworldPaletteBackupBridgeMut, backup: OverworldPaletteBackupState);
-
-impl<'a> NativeOverworldPaletteBackupBridgeMut<'a> {
-    pub(crate) fn set_main_indoors_backup(&mut self, value: u8) {
-        self.backup.set_main_indoors(value);
-        self.sync();
-    }
-
-    pub(crate) fn set_aux3_bg_palette_7_backup(&mut self, value: u8) {
-        self.backup.set_aux3_bg_palette_7(value);
-        self.sync();
-    }
-
-    pub(crate) fn set_main_indoors_copy_backup(&mut self, value: u8) {
-        self.backup.set_main_indoors_copy(value);
-        self.sync();
     }
 }
 

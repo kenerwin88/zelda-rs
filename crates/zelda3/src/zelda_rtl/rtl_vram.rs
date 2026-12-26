@@ -125,7 +125,7 @@ impl ZeldaState {
         src: usize,
         len: usize,
     ) {
-        self.overworld_config_table_mut()
+        self.game_state.world.overworld.config_table
             .copy_sprite_graphics_range(dst, data, src, len);
     }
 

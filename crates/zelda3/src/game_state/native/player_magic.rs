@@ -56,7 +56,7 @@ impl PlayerMagicState {
         true
     }
 
-    fn spend(&mut self, cost: u8) -> bool {
+    pub(crate) fn spend_magic(&mut self, cost: u8) -> bool {
         let remaining = self.amount.wrapping_sub(cost);
         if self.amount != 0 && remaining < 0x80 {
             self.amount = remaining;
@@ -66,33 +66,18 @@ impl PlayerMagicState {
         }
     }
 
-    fn refund(&mut self, cost: u8, clamp_full: bool) {
+    pub(crate) fn refund_magic(&mut self, cost: u8, clamp_full: bool) {
         let amount = u16::from(self.amount) + u16::from(cost);
         self.amount = if clamp_full { amount.min(128) } else { amount } as u8;
     }
-}
 
-pub(crate) struct NativePlayerMagicBridgeMut<'a> {
-    magic: &'a mut PlayerMagicState,
-}
-
-impl<'a> NativePlayerMagicBridgeMut<'a> {
-    pub(crate) fn new(magic: &'a mut PlayerMagicState, _ram: &'a mut [u8]) -> Self {
-        Self { magic }
-    }
-    pub(crate) fn spend_magic(&mut self, cost: u8) -> bool {
-        let spent = self.magic.spend(cost);
-        spent
-    }
-    pub(crate) fn refund_magic(&mut self, cost: u8, clamp_full: bool) {
-        self.magic.refund(cost, clamp_full);
-    }
     pub(crate) fn decrement_magic_power(&mut self) -> u8 {
-        self.magic.amount = self.magic.amount.wrapping_sub(1);
-        self.magic.amount
+        self.amount = self.amount.wrapping_sub(1);
+        self.amount
     }
+
     pub(crate) fn set_magic_power(&mut self, value: u8) {
-        self.magic.amount = value;
+        self.amount = value;
     }
 }
 
@@ -102,15 +87,11 @@ mod tests {
 
     #[test]
     fn magic_owner_ignores_backing_storage_and_snapshots_are_independent() {
-        let mut ram = vec![0xa5; 0x20000];
         let mut magic = PlayerMagicState { amount: 41, refill: 7, consumption_level: 2 };
         let saved = magic;
-        let before = ram.clone();
-        let mut bridge = NativePlayerMagicBridgeMut::new(&mut magic, &mut ram);
-        assert!(bridge.spend_magic(9));
-        bridge.refund_magic(3, false);
+        assert!(magic.spend_magic(9));
+        magic.refund_magic(3, false);
         assert_eq!(magic.amount(), 35);
-        assert_eq!(ram, before);
         assert_eq!((saved.amount(), saved.refill(), saved.consumption_level()), (41, 7, 2));
     }
 
@@ -125,12 +106,12 @@ mod tests {
                 };
                 let remaining = amount.wrapping_sub(cost);
                 let succeeds = amount != 0 && remaining & 0x80 == 0;
-                assert_eq!(magic.spend(cost), succeeds);
+                assert_eq!(magic.spend_magic(cost), succeeds);
                 assert_eq!(magic.amount(), if succeeds { remaining } else { amount });
                 assert_eq!((magic.refill(), magic.consumption_level()), (17, 2));
                 for clamp in [false, true] {
                     magic.amount = amount;
-                    magic.refund(cost, clamp);
+                    magic.refund_magic(cost, clamp);
                     let sum = u16::from(amount) + u16::from(cost);
                     assert_eq!(
                         magic.amount(),

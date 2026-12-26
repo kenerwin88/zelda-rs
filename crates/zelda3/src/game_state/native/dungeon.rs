@@ -1,6 +1,6 @@
 use crate::game_state::constants::{
     ACTIVATE_BOMB_TRAP_OVERLORD, ADJACENT_DOORS, ADJACENT_DOORS_FLAGS, ATTRIBUTES_FOR_TILE_PLAYER,
-    AUX_TILE_THEME_INDEX, BIG_ROCK_STARTING_ADDRESS, BLOCK_TRAP_CHECK_FLAG,
+    BIG_ROCK_STARTING_ADDRESS, BLOCK_TRAP_CHECK_FLAG,
     CHANGEABLE_DUNGEON_OBJECT_INDEX, COMPOSITE_OF_LAYOUT_AND_QUADRANT, CRUSH_WALL_DOOR_INDEX_X2,
     CRUSH_WALL_PROGRESS, DOOR_ANIMATION_STEP_INDICATOR_DUNGEON, DOOR_OPEN_CLOSED_COUNTER,
     DOOR_TYPE_AND_SLOT, DUNGEON_BG1_ATTR_TABLE, DUNGEON_BG2_ATTR_TABLE, DUNGEON_DOOR_DIRECTION,
@@ -30,13 +30,13 @@ use crate::game_state::constants::{
     DUNG_TRANSITION_LANDING_CLASS, DUNG_WANT_LIGHTS_OUT, DUNG_WANT_LIGHTS_OUT_COPY,
     DUNG_WHICH_KEY_X2_DUNGEON, DUNG_WIDTH_ROAD_ADDRESS, FLAG_SKIP_CALL_TAG_ROUTINES,
     FLOOR_1_FILLER_TILES, FLOOR_2_FILLER_TILES, GANON_TORCH_COUNT, HDR_DUNGEON_DARK_WITH_LANTERN,
-    INVISIBLE_DOOR_DIR_AND_INDEX_X2, MAIN_TILE_THEME_INDEX, MOVABLE_BLOCK_DATAS,
+    INVISIBLE_DOOR_DIR_AND_INDEX_X2, MOVABLE_BLOCK_DATAS,
     MOVING_FLOOR_BG_CHECK_FLAGS, MOVING_WALL_DOT_POINTER, MOVING_WALL_REPLACEMENT_BUFFER,
     MOVING_WALL_WRITE_POINT, ORANGE_BLUE_BARRIER_STATE, STAR_TILE_PHASE,
     OVERWORLD_EXIT_TILE_THEME_INDEX, OVERWORLD_FIXED_COLOR_PLUSMINUS,
-    OVERWORLD_TILE_THEME_INDEX, REPLACEMENT_TILEMAP_LL, REPLACEMENT_TILEMAP_LR,
+    REPLACEMENT_TILEMAP_LL, REPLACEMENT_TILEMAP_LR,
     REPLACEMENT_TILEMAP_UL, REPLACEMENT_TILEMAP_UR, RESERVED_GFX_CONFIG_WORD, RESET_XY_CHECK_FLAGS,
-    SOMARIA_BLOCK_BG_CHECK_FLAG, SPRITE_GRAPHICS_INDEX, TORCH_TIMERS,
+    SOMARIA_BLOCK_BG_CHECK_FLAG, TORCH_TIMERS,
     WATER_SIDE_STEP_SWITCH,
 };
 use crate::game_state::constants::{
@@ -1108,122 +1108,122 @@ impl DungeonRoomLoadState {
         self.loading_bg_offset_v
     }
 
-    fn set_header_collision(&mut self, value: u8) {
+    pub(crate) fn set_header_collision(&mut self, value: u8) {
         self.header_collision = value;
     }
 
-    fn set_header_collision_2(&mut self, value: u8) {
+    pub(crate) fn set_header_collision_2(&mut self, value: u8) {
         self.header_collision_2 = value;
     }
 
-    fn clear_header_collision_2(&mut self) {
+    pub(crate) fn clear_header_collision_2(&mut self) {
         self.header_collision_2 = 0;
     }
 
-    fn set_header_collision_2_mirror(&mut self, value: u8) {
+    pub(crate) fn set_header_collision_2_mirror(&mut self, value: u8) {
         self.header_collision_2_mirror =
             (self.header_collision_2_mirror & 0xff00) | u16::from(value);
     }
 
-    fn set_header_collision_2_mirror_high(&mut self, value: u8) {
+    pub(crate) fn set_header_collision_2_mirror_high(&mut self, value: u8) {
         self.header_collision_2_mirror =
             (self.header_collision_2_mirror & 0x00ff) | (u16::from(value) << 8);
     }
 
-    fn increment_header_collision_2_mirror(&mut self) -> u8 {
+    pub(crate) fn increment_header_collision_2_mirror(&mut self) -> u8 {
         let value = self.header_collision_2_mirror().wrapping_add(1);
         self.set_header_collision_2_mirror(value);
         value
     }
 
-    fn copy_header_collision_2_to_mirror(&mut self) {
+    pub(crate) fn copy_header_collision_2_to_mirror(&mut self) {
         self.set_header_collision_2_mirror(self.header_collision_2);
     }
 
-    fn set_bg2_properties(&mut self, value: u8) {
+    pub(crate) fn set_bg2_properties(&mut self, value: u8) {
         self.bg2_properties = value;
     }
 
-    fn clear_bg2_properties(&mut self) {
+    pub(crate) fn clear_bg2_properties(&mut self) {
         self.bg2_properties = 0;
     }
 
-    fn set_bg2_properties_backup(&mut self, value: u8) {
+    pub(crate) fn set_bg2_properties_backup(&mut self, value: u8) {
         self.bg2_properties_backup = value;
     }
 
-    fn set_layout_quadrant_key(&mut self, value: u8) {
+    pub(crate) fn set_layout_quadrant_key(&mut self, value: u8) {
         self.layout_quadrant_key = value;
     }
 
-    fn update_layout_quadrant_key(&mut self, layout: u8, quadrant_y: u8, quadrant_x: u8) -> u8 {
+    pub(crate) fn update_layout_quadrant_key(&mut self, layout: u8, quadrant_y: u8, quadrant_x: u8) -> u8 {
         let key = layout | quadrant_y | quadrant_x;
         self.set_layout_quadrant_key(key);
         key
     }
 
-    fn set_quadrants_visited(&mut self, value: u16) {
+    pub(crate) fn set_quadrants_visited(&mut self, value: u16) {
         self.quadrants_visited = value;
     }
 
-    fn or_quadrants_visited(&mut self, value: u16) -> u16 {
+    pub(crate) fn or_quadrants_visited(&mut self, value: u16) -> u16 {
         self.quadrants_visited |= value;
         self.quadrants_visited
     }
 
-    fn clear_quadrant_upload_index(&mut self) {
+    pub(crate) fn clear_quadrant_upload_index(&mut self) {
         self.quadrant_upload_index = 0;
     }
 
-    fn advance_quadrant_upload_index_by(&mut self, value: u8) -> u8 {
+    pub(crate) fn advance_quadrant_upload_index_by(&mut self, value: u8) -> u8 {
         self.quadrant_upload_index = self.quadrant_upload_index.wrapping_add(value);
         self.quadrant_upload_index
     }
 
-    fn set_draw_width_indicator(&mut self, value: u8) {
+    pub(crate) fn set_draw_width_indicator(&mut self, value: u8) {
         self.draw_width_indicator = (self.draw_width_indicator & 0xff00) | u16::from(value);
     }
 
-    fn set_draw_width_indicator_word(&mut self, value: u16) {
+    pub(crate) fn set_draw_width_indicator_word(&mut self, value: u16) {
         self.draw_width_indicator = value;
     }
 
-    fn set_draw_height_indicator(&mut self, value: u8) {
+    pub(crate) fn set_draw_height_indicator(&mut self, value: u8) {
         self.draw_height_indicator = (self.draw_height_indicator & 0xff00) | u16::from(value);
     }
 
-    fn set_draw_height_indicator_word(&mut self, value: u16) {
+    pub(crate) fn set_draw_height_indicator_word(&mut self, value: u16) {
         self.draw_height_indicator = value;
     }
 
-    fn set_draw_dimensions_words(&mut self, width: u16, height: u16) {
+    pub(crate) fn set_draw_dimensions_words(&mut self, width: u16, height: u16) {
         self.draw_width_indicator = width;
         self.draw_height_indicator = height;
     }
 
-    fn set_overlay_to_load(&mut self, value: u8) {
+    pub(crate) fn set_overlay_to_load(&mut self, value: u8) {
         self.overlay_to_load = value;
     }
 
-    fn set_overlay_to_load_if_empty(&mut self, value: u8) {
+    pub(crate) fn set_overlay_to_load_if_empty(&mut self, value: u8) {
         if self.overlay_to_load == 0 {
             self.overlay_to_load = value;
         }
     }
 
-    fn clear_overlay_to_load(&mut self) {
+    pub(crate) fn clear_overlay_to_load(&mut self) {
         self.overlay_to_load = 0;
     }
 
-    fn set_selected_key_door(&mut self, door: usize) {
+    pub(crate) fn set_selected_key_door(&mut self, door: usize) {
         self.selected_key_door_x2 = (door * 2) as u16;
     }
 
-    fn set_load_ptr_offset(&mut self, value: u16) {
+    pub(crate) fn set_load_ptr_offset(&mut self, value: u16) {
         self.load_ptr_offset = value;
     }
 
-    fn set_loading_bg_offsets(&mut self, horizontal: u16, vertical: u16) {
+    pub(crate) fn set_loading_bg_offsets(&mut self, horizontal: u16, vertical: u16) {
         self.loading_bg_offset_h = horizontal;
         self.loading_bg_offset_v = vertical;
     }
@@ -1405,61 +1405,61 @@ impl DungeonObjectTrackingState {
         self.big_rock_starting_address
     }
 
-    fn set_misc_object_index(&mut self, value: u16) {
+    pub(crate) fn set_misc_object_index(&mut self, value: u16) {
         self.misc_object_index = value;
     }
 
-    fn clear_misc_object_index(&mut self) {
+    pub(crate) fn clear_misc_object_index(&mut self) {
         self.misc_object_index &= 0xff00;
     }
 
-    fn clear_replacement_tile_states(&mut self) {
+    pub(crate) fn clear_replacement_tile_states(&mut self) {
         self.replacement_tile_states.fill(0);
     }
 
-    fn clear_object_data_positions(&mut self) {
+    pub(crate) fn clear_object_data_positions(&mut self) {
         self.object_data_positions.fill(0);
     }
 
-    fn set_object_record(&mut self, index: usize, record: ObjectRecord) {
+    pub(crate) fn set_object_record(&mut self, index: usize, record: ObjectRecord) {
         if let Some(state) = self.replacement_tile_states.get_mut(index) {
             *state = record.word();
         }
     }
 
-    fn advance_object_record(&mut self, index: usize) {
+    pub(crate) fn advance_object_record(&mut self, index: usize) {
         let record = self.object_record(index).advanced();
         self.set_object_record(index, record);
     }
 
-    fn settle_object_record(&mut self, index: usize) {
+    pub(crate) fn settle_object_record(&mut self, index: usize) {
         let record = self.object_record(index).settled();
         self.set_object_record(index, record);
     }
 
-    fn set_object_data_pos(&mut self, index: usize, value: u16) {
+    pub(crate) fn set_object_data_pos(&mut self, index: usize, value: u16) {
         if let Some(position) = self.object_data_positions.get_mut(index) {
             *position = value;
         }
     }
 
-    fn set_object_tilemap_pos(&mut self, index: usize, value: u16) {
+    pub(crate) fn set_object_tilemap_pos(&mut self, index: usize, value: u16) {
         if let Some(position) = self.object_tilemap_positions.get_mut(index) {
             *position = value;
         }
     }
 
-    fn set_changeable_object_index(&mut self, index: usize, value: u8) {
+    pub(crate) fn set_changeable_object_index(&mut self, index: usize, value: u8) {
         if let Some(object_index) = self.changeable_object_indices.get_mut(index) {
             *object_index = value;
         }
     }
 
-    fn clear_changeable_object_index(&mut self, index: usize) {
+    pub(crate) fn clear_changeable_object_index(&mut self, index: usize) {
         self.set_changeable_object_index(index, 0);
     }
 
-    fn set_big_rock_starting_address(&mut self, value: u16) {
+    pub(crate) fn set_big_rock_starting_address(&mut self, value: u16) {
         self.big_rock_starting_address = value;
     }
 }
@@ -1593,34 +1593,34 @@ impl DungeonDoorState {
         self.switch_triggered != 0
     }
 
-    fn set_opened_doors(&mut self, value: u16) {
+    pub(crate) fn set_opened_doors(&mut self, value: u16) {
         self.opened_doors = value;
     }
 
-    fn or_opened_doors(&mut self, mask: u16) -> u16 {
+    pub(crate) fn or_opened_doors(&mut self, mask: u16) -> u16 {
         self.opened_doors |= mask;
         self.opened_doors
     }
 
-    fn mark_door_opened(&mut self, door: usize) -> u16 {
+    pub(crate) fn mark_door_opened(&mut self, door: usize) -> u16 {
         self.or_opened_doors(0x8000u16 >> (door & 15))
     }
 
-    fn set_opened_doors_including_adjacent(&mut self, value: u16) {
+    pub(crate) fn set_opened_doors_including_adjacent(&mut self, value: u16) {
         self.opened_doors_including_adjacent = value;
     }
 
-    fn clear_door_tilemap_addresses(&mut self) {
+    pub(crate) fn clear_door_tilemap_addresses(&mut self) {
         self.door_tilemap_addresses.fill(0);
     }
 
-    fn set_door_tilemap_address(&mut self, door: usize, value: u16) {
+    pub(crate) fn set_door_tilemap_address(&mut self, door: usize, value: u16) {
         if let Some(address) = self.door_tilemap_addresses.get_mut(door) {
             *address = value;
         }
     }
 
-    fn load_room_door_tilemap_addresses_from_info(&mut self, door_info: &[u8]) {
+    pub(crate) fn load_room_door_tilemap_addresses_from_info(&mut self, door_info: &[u8]) {
         for door in 0..DUNGEON_DOOR_SLOT_COUNT {
             let address = door_info_word(door_info, door * 2);
             if address == 0xffff {
@@ -1631,82 +1631,82 @@ impl DungeonDoorState {
         }
     }
 
-    fn clear_door_tables(&mut self) {
+    pub(crate) fn clear_door_tables(&mut self) {
         self.door_types.fill(0);
         self.door_directions.fill(0);
     }
 
-    fn set_door_type_word(&mut self, door: usize, value: u16) {
+    pub(crate) fn set_door_type_word(&mut self, door: usize, value: u16) {
         if let Some(door_type) = self.door_types.get_mut(door) {
             *door_type = value;
         }
     }
 
-    fn set_door_direction_word(&mut self, door: usize, value: u16) {
+    pub(crate) fn set_door_direction_word(&mut self, door: usize, value: u16) {
         if let Some(direction) = self.door_directions.get_mut(door) {
             *direction = value;
         }
     }
 
-    fn set_current_door_index(&mut self, value: u16) {
+    pub(crate) fn set_current_door_index(&mut self, value: u16) {
         self.current_door_index = value;
     }
 
-    fn set_current_door_index_for_slot(&mut self, door: usize) {
+    pub(crate) fn set_current_door_index_for_slot(&mut self, door: usize) {
         self.current_door_index = (door * 2) as u16;
     }
 
-    fn set_current_door_pos(&mut self, value: u16) {
+    pub(crate) fn set_current_door_pos(&mut self, value: u16) {
         self.current_door_pos = value;
     }
 
-    fn clear_current_door_pos(&mut self) {
+    pub(crate) fn clear_current_door_pos(&mut self) {
         self.current_door_pos = 0;
     }
 
-    fn clear_current_door_pos_low_byte(&mut self) {
+    pub(crate) fn clear_current_door_pos_low_byte(&mut self) {
         self.current_door_pos &= 0xff00;
     }
 
-    fn clear_door_animation_step(&mut self) {
+    pub(crate) fn clear_door_animation_step(&mut self) {
         self.animation_step = 0;
     }
 
-    fn set_door_animation_step(&mut self, value: u16) {
+    pub(crate) fn set_door_animation_step(&mut self, value: u16) {
         self.animation_step = value;
     }
 
-    fn set_door_animation_step_low(&mut self, value: u8) {
+    pub(crate) fn set_door_animation_step_low(&mut self, value: u8) {
         self.animation_step = (self.animation_step & 0xff00) | u16::from(value);
     }
 
-    fn set_door_open_counter(&mut self, value: u16) {
+    pub(crate) fn set_door_open_counter(&mut self, value: u16) {
         self.open_counter = value;
     }
 
-    fn set_door_open_counter_low(&mut self, value: u8) {
+    pub(crate) fn set_door_open_counter_low(&mut self, value: u8) {
         self.open_counter = (self.open_counter & 0xff00) | u16::from(value);
     }
 
-    fn clear_door_open_counter_low(&mut self) {
+    pub(crate) fn clear_door_open_counter_low(&mut self) {
         self.open_counter &= 0xff00;
     }
 
-    fn increment_door_open_counter_low(&mut self) -> u8 {
+    pub(crate) fn increment_door_open_counter_low(&mut self) -> u8 {
         let value = self.door_open_counter_low().wrapping_add(1);
         self.set_door_open_counter_low(value);
         value
     }
 
-    fn mark_door_switch_triggered(&mut self) {
+    pub(crate) fn mark_door_switch_triggered(&mut self) {
         self.switch_triggered = 1;
     }
 
-    fn clear_door_switch_triggered(&mut self) {
+    pub(crate) fn clear_door_switch_triggered(&mut self) {
         self.switch_triggered = 0;
     }
 
-    fn clear_door_barrier_or_switch_flag(&mut self) {
+    pub(crate) fn clear_door_barrier_or_switch_flag(&mut self) {
         self.barrier_or_switch_flag = 0;
     }
 }
@@ -1776,29 +1776,29 @@ impl DungeonRoomTrackingState {
         self.history.get(index).copied().unwrap_or(0xffff)
     }
 
-    fn set_room_index2(&mut self, value: u8) {
+    pub(crate) fn set_room_index2(&mut self, value: u8) {
         self.room_index2 = (self.room_index2 & 0xff00) | u16::from(value);
     }
 
-    fn set_room_index2_word(&mut self, value: u16) {
+    pub(crate) fn set_room_index2_word(&mut self, value: u16) {
         self.room_index2 = value;
     }
 
-    fn set_room_index_prev(&mut self, value: u8) {
+    pub(crate) fn set_room_index_prev(&mut self, value: u8) {
         self.previous_room_index = (self.previous_room_index & 0xff00) | u16::from(value);
     }
 
-    fn set_previous_room_index_word(&mut self, value: u16) {
+    pub(crate) fn set_previous_room_index_word(&mut self, value: u16) {
         self.previous_room_index = value;
     }
 
-    fn set_room_history_entry(&mut self, index: usize, value: u16) {
+    pub(crate) fn set_room_history_entry(&mut self, index: usize, value: u16) {
         if let Some(entry) = self.history.get_mut(index) {
             *entry = value;
         }
     }
 
-    fn reset_room_history(&mut self) {
+    pub(crate) fn reset_room_history(&mut self) {
         self.history.fill(0xffff);
     }
 }
@@ -1866,23 +1866,23 @@ impl DungeonMovingFloorState {
         self.move_flags
     }
 
-    fn set_floor_y_velocity_high(&mut self, value: u8) {
+    pub(crate) fn set_floor_y_velocity_high(&mut self, value: u8) {
         self.y_velocity = (self.y_velocity & 0x00ff) | (u16::from(value) << 8);
     }
 
-    fn set_floor_y_velocity(&mut self, value: u16) {
+    pub(crate) fn set_floor_y_velocity(&mut self, value: u16) {
         self.y_velocity = value;
     }
 
-    fn set_floor_x_velocity(&mut self, value: u16) {
+    pub(crate) fn set_floor_x_velocity(&mut self, value: u16) {
         self.x_velocity = value;
     }
 
-    fn set_floor_x_offset(&mut self, value: u16) {
+    pub(crate) fn set_floor_x_offset(&mut self, value: u16) {
         self.x_offset = value;
     }
 
-    fn set_floor_y_offset(&mut self, value: u16) {
+    pub(crate) fn set_floor_y_offset(&mut self, value: u16) {
         self.y_offset = value;
     }
 
@@ -1890,50 +1890,50 @@ impl DungeonMovingFloorState {
         self.y_offset = (self.y_offset & 0xff00) | u16::from(value);
     }
 
-    fn set_water_transition_counter(&mut self, value: u8) {
+    pub(crate) fn set_water_transition_counter(&mut self, value: u8) {
         self.set_floor_y_offset_low(value);
     }
 
-    fn increment_water_transition_counter(&mut self) -> u8 {
+    pub(crate) fn increment_water_transition_counter(&mut self) -> u8 {
         let value = self.water_transition_counter().wrapping_add(1);
         self.set_floor_y_offset_low(value);
         value
     }
 
-    fn decrement_water_transition_counter(&mut self) -> u8 {
+    pub(crate) fn decrement_water_transition_counter(&mut self) -> u8 {
         let value = self.water_transition_counter().wrapping_sub(1);
         self.set_floor_y_offset_low(value);
         value
     }
 
-    fn set_floor_offsets(&mut self, x: u16, y: u16) {
+    pub(crate) fn set_floor_offsets(&mut self, x: u16, y: u16) {
         self.x_offset = x;
         self.y_offset = y;
     }
 
-    fn add_floor_x_offset(&mut self, delta: u16) -> u16 {
+    pub(crate) fn add_floor_x_offset(&mut self, delta: u16) -> u16 {
         self.x_offset = self.x_offset.wrapping_add(delta);
         self.x_offset
     }
 
-    fn sub_floor_x_offset(&mut self, delta: u16) -> u16 {
+    pub(crate) fn sub_floor_x_offset(&mut self, delta: u16) -> u16 {
         self.x_offset = self.x_offset.wrapping_sub(delta);
         self.x_offset
     }
 
-    fn clear_floor_offsets(&mut self) {
+    pub(crate) fn clear_floor_offsets(&mut self) {
         self.set_floor_offsets(0, 0);
     }
 
-    fn clear_floor_move_flags(&mut self) {
+    pub(crate) fn clear_floor_move_flags(&mut self) {
         self.move_flags = 0;
     }
 
-    fn set_floor_move_flags(&mut self, value: u16) {
+    pub(crate) fn set_floor_move_flags(&mut self, value: u16) {
         self.move_flags = value;
     }
 
-    fn increment_floor_move_flags(&mut self) {
+    pub(crate) fn increment_floor_move_flags(&mut self) {
         self.move_flags = self.move_flags.wrapping_add(1);
     }
 }
@@ -2013,71 +2013,71 @@ impl DungeonStairMovementState {
         self.tilemap_pos_x2
     }
 
-    fn set_current_floor(&mut self, value: u8) {
+    pub(crate) fn set_current_floor(&mut self, value: u8) {
         self.current_floor_word = (self.current_floor_word & 0xff00) | u16::from(value);
     }
 
-    fn decrement_current_floor(&mut self) -> u8 {
+    pub(crate) fn decrement_current_floor(&mut self) -> u8 {
         let next = self.current_floor().wrapping_sub(1);
         self.set_current_floor(next);
         next
     }
 
-    fn increment_current_floor(&mut self) -> u8 {
+    pub(crate) fn increment_current_floor(&mut self) -> u8 {
         let next = self.current_floor().wrapping_add(1);
         self.set_current_floor(next);
         next
     }
 
-    fn cache_current_floor(&mut self) {
+    pub(crate) fn cache_current_floor(&mut self) {
         self.cached_floor = self.current_floor();
     }
 
-    fn restore_cached_floor(&mut self) {
+    pub(crate) fn restore_cached_floor(&mut self) {
         self.set_current_floor(self.cached_floor);
     }
 
-    fn set_staircase_tilemap_pos_x2(&mut self, value: u16) {
+    pub(crate) fn set_staircase_tilemap_pos_x2(&mut self, value: u16) {
         self.tilemap_pos_x2 = value;
     }
 
-    fn set_current_staircase_plane(&mut self, value: u8) {
+    pub(crate) fn set_current_staircase_plane(&mut self, value: u8) {
         self.current_plane = value;
     }
 
-    fn set_staircase_lower_level_status(&mut self, value: u8) {
+    pub(crate) fn set_staircase_lower_level_status(&mut self, value: u8) {
         self.lower_level_status = value;
     }
 
-    fn set_staircase_countdown(&mut self, value: u8) {
+    pub(crate) fn set_staircase_countdown(&mut self, value: u8) {
         self.countdown = value;
     }
 
-    fn decrement_staircase_countdown_underflowed(&mut self) -> bool {
+    pub(crate) fn decrement_staircase_countdown_underflowed(&mut self) -> bool {
         let value = self.countdown.wrapping_sub(1);
         let underflowed = (value as i8).is_negative();
         self.countdown = if underflowed { 0 } else { value };
         underflowed
     }
 
-    fn set_staircase_index(&mut self, value: u8) {
+    pub(crate) fn set_staircase_index(&mut self, value: u8) {
         self.staircase_index = (self.staircase_index & 0xff00) | u16::from(value);
     }
 
-    fn set_staircase_index_high(&mut self, value: u8) {
+    pub(crate) fn set_staircase_index_high(&mut self, value: u8) {
         self.staircase_index = (self.staircase_index & 0x00ff) | (u16::from(value) << 8);
     }
 
-    fn set_staircase_move_counter(&mut self, value: u8) {
+    pub(crate) fn set_staircase_move_counter(&mut self, value: u8) {
         self.move_counter = value;
     }
 
-    fn decrement_staircase_move_counter(&mut self) -> u8 {
+    pub(crate) fn decrement_staircase_move_counter(&mut self) -> u8 {
         self.move_counter = self.move_counter.wrapping_sub(1);
         self.move_counter
     }
 
-    fn set_kind_of_in_room_staircase_word(&mut self, value: u16) {
+    pub(crate) fn set_kind_of_in_room_staircase_word(&mut self, value: u16) {
         self.in_room_kind = value;
     }
 }
@@ -2128,13 +2128,13 @@ impl DungeonMovableBlockState {
             .unwrap_or(0)
     }
 
-    fn set_movable_block_record(&mut self, index: usize, room: u16, tilemap: u16) {
+    pub(crate) fn set_movable_block_record(&mut self, index: usize, room: u16, tilemap: u16) {
         if let Some(record) = self.records.get_mut(index) {
             *record = [room, tilemap];
         }
     }
 
-    fn copy_records_from_bytes(&mut self, data: &[u8]) {
+    pub(crate) fn copy_records_from_bytes(&mut self, data: &[u8]) {
         for (index, record) in self.records.iter_mut().enumerate() {
             let base = index * 4;
             if base + 3 >= data.len() {
@@ -2185,30 +2185,30 @@ impl DungeonRoomRuntimeState {
         self.room_tag_skip_count == 0
     }
 
-    fn set_room_index_x3(&mut self, value: u16) {
+    pub(crate) fn set_room_index_x3(&mut self, value: u16) {
         self.room_index_x3 = value;
     }
 
-    fn clear_reserved_gfx_config(&mut self) {
+    pub(crate) fn clear_reserved_gfx_config(&mut self) {
         self.reserved_gfx_config_word = 0;
     }
-    fn set_reserved_gfx_config_low(&mut self, value: u8) {
+    pub(crate) fn set_reserved_gfx_config_low(&mut self, value: u8) {
         self.reserved_gfx_config_word=(self.reserved_gfx_config_word&0xff00)|u16::from(value);
     }
 
-    fn skip_room_tags_once(&mut self) {
+    pub(crate) fn skip_room_tags_once(&mut self) {
         self.room_tag_skip_count = self.room_tag_skip_count.wrapping_add(1);
     }
 
-    fn clear_room_tag_skip(&mut self) {
+    pub(crate) fn clear_room_tag_skip(&mut self) {
         self.room_tag_skip_count = 0;
     }
 
-    fn set_landing_class(&mut self, value: u8) {
+    pub(crate) fn set_landing_class(&mut self, value: u8) {
         self.landing_class = value;
     }
 
-    fn clear_landing_class(&mut self) {
+    pub(crate) fn clear_landing_class(&mut self) {
         self.landing_class = 0;
     }
 }
@@ -2295,24 +2295,28 @@ impl DungeonRoomDoorSetupState {
         self.width_road_address
     }
 
+    pub(crate) fn clear_width_road_address(&mut self) {
+        self.width_road_address = 0;
+    }
+
     pub(crate) fn reset_xy_check_flags(&self) -> u16 {
         self.reset_xy_check_flags
     }
 
-    fn clear_invisible_door_marker(&mut self) {
+    pub(crate) fn clear_invisible_door_marker(&mut self) {
         self.invisible_door_marker = 0xffff;
     }
 
-    fn set_invisible_door_marker(&mut self, slot: usize, direction: u16) {
+    pub(crate) fn set_invisible_door_marker(&mut self, slot: usize, direction: u16) {
         self.invisible_door_marker = (((slot as u16) << 8) | direction) * 2;
     }
 
-    fn clear_exit_door_count_and_flags(&mut self) {
+    pub(crate) fn clear_exit_door_count_and_flags(&mut self) {
         self.exit_door_count_x2 = 0;
         self.exit_door_addresses = [0; DUNGEON_EXIT_DOOR_COUNT];
     }
 
-    fn append_exit_door_address(&mut self, address: u16) -> usize {
+    pub(crate) fn append_exit_door_address(&mut self, address: u16) -> usize {
         let index = usize::from(self.exit_door_count_x2 >> 1);
         if let Some(slot) = self.exit_door_addresses.get_mut(index) {
             *slot = address;
@@ -2321,43 +2325,43 @@ impl DungeonRoomDoorSetupState {
         index
     }
 
-    fn set_active_room_load_ptr(&mut self, value: u16) {
+    pub(crate) fn set_active_room_load_ptr(&mut self, value: u16) {
         self.active_room_load_ptr = value;
     }
 
-    fn set_active_room_load_ptr_bank(&mut self, value: u8) {
+    pub(crate) fn set_active_room_load_ptr_bank(&mut self, value: u8) {
         self.active_room_load_ptr_bank = value;
     }
 
-    fn add_reset_xy_check_flags(&mut self, value: u16) -> u16 {
+    pub(crate) fn add_reset_xy_check_flags(&mut self, value: u16) -> u16 {
         self.reset_xy_check_flags |= value;
         self.reset_xy_check_flags
     }
 
-    fn clear_reset_xy_check_flags(&mut self) {
+    pub(crate) fn clear_reset_xy_check_flags(&mut self) {
         self.reset_xy_check_flags = 0;
     }
 
-    fn set_adjacent_door_flags(&mut self, value: u16) {
+    pub(crate) fn set_adjacent_door_flags(&mut self, value: u16) {
         self.adjacent_door_flags = value;
     }
 
-    fn mark_adjacent_door_flag(&mut self, index: usize) -> u16 {
+    pub(crate) fn mark_adjacent_door_flag(&mut self, index: usize) -> u16 {
         self.adjacent_door_flags |= 0x8000u16 >> (index & 15);
         self.adjacent_door_flags
     }
 
-    fn set_adjacent_door(&mut self, index: usize, value: u16) {
+    pub(crate) fn set_adjacent_door(&mut self, index: usize, value: u16) {
         if let Some(door) = self.adjacent_doors.get_mut(index) {
             *door = value;
         }
     }
 
-    fn mark_no_adjacent_doors(&mut self) {
+    pub(crate) fn mark_no_adjacent_doors(&mut self) {
         self.set_adjacent_door(0, 0xffff);
     }
 
-    fn load_adjacent_doors_from_room_info(&mut self, door_info: &[u8]) {
+    pub(crate) fn load_adjacent_doors_from_room_info(&mut self, door_info: &[u8]) {
         for index in 0..DUNGEON_ADJACENT_DOOR_COUNT {
             let door = door_info_word(door_info, index * 2);
             self.set_adjacent_door(index, door);
@@ -2904,6 +2908,11 @@ impl DungeonRoomItemState {
         self.num_chests_x2
     }
 
+    pub(crate) fn clear_item_counts(&mut self) {
+        self.num_chests_x2 = 0;
+        self.num_big_key_locks_x2 = 0;
+    }
+
     pub(crate) fn num_big_key_locks_x2(&self) -> u16 {
         self.num_big_key_locks_x2
     }
@@ -2939,21 +2948,21 @@ impl DungeonRoomItemState {
             .unwrap_or([0; 4])
     }
 
-    fn set_num_chests_x2(&mut self, value: u16) {
+    pub(crate) fn set_num_chests_x2(&mut self, value: u16) {
         self.num_chests_x2 = value;
     }
 
-    fn set_num_big_key_locks_x2(&mut self, value: u16) {
+    pub(crate) fn set_num_big_key_locks_x2(&mut self, value: u16) {
         self.num_big_key_locks_x2 = value;
     }
 
-    fn append_chest_location_and_sync_big_key_count(&mut self, value: u16) -> usize {
+    pub(crate) fn append_chest_location_and_sync_big_key_count(&mut self, value: u16) -> usize {
         let index = self.advance_chest_and_big_key_counts();
         self.set_chest_location(index, value);
         index
     }
 
-    fn advance_chest_and_big_key_counts(&mut self) -> usize {
+    pub(crate) fn advance_chest_and_big_key_counts(&mut self) -> usize {
         let index = usize::from(self.num_chests_x2) >> 1;
         let next = ((index + 1) * 2) as u16;
         self.set_num_chests_x2(next);
@@ -2961,39 +2970,39 @@ impl DungeonRoomItemState {
         index
     }
 
-    fn advance_big_key_lock_count(&mut self) -> usize {
+    pub(crate) fn advance_big_key_lock_count(&mut self) -> usize {
         let index = usize::from(self.num_big_key_locks_x2) >> 1;
         self.set_num_big_key_locks_x2(((index + 1) * 2) as u16);
         index
     }
 
-    fn set_chest_location(&mut self, index: usize, value: u16) {
+    pub(crate) fn set_chest_location(&mut self, index: usize, value: u16) {
         if let Some(location) = self.chest_locations.get_mut(index) {
             *location = value;
         }
     }
 
-    fn set_chest_location_for_offset_x2(&mut self, offset_x2: usize, value: u16) {
+    pub(crate) fn set_chest_location_for_offset_x2(&mut self, offset_x2: usize, value: u16) {
         self.set_chest_location(offset_x2 >> 1, value);
     }
 
-    fn set_replacement_tile_destination_x2(&mut self, value: u16) {
+    pub(crate) fn set_replacement_tile_destination_x2(&mut self, value: u16) {
         self.replacement_tile_destination_x2 = value;
     }
 
-    fn set_replacement_tile_source_x2(&mut self, value: u16) {
+    pub(crate) fn set_replacement_tile_source_x2(&mut self, value: u16) {
         self.replacement_tile_source_x2 = value;
     }
 
-    fn clear_replacement_tile_destination(&mut self) {
+    pub(crate) fn clear_replacement_tile_destination(&mut self) {
         self.set_replacement_tile_destination_x2(0);
     }
 
-    fn clear_chest_location(&mut self, index: usize) {
+    pub(crate) fn clear_chest_location(&mut self, index: usize) {
         self.set_chest_location(index, 0);
     }
 
-    fn set_replacement_tilemap_quad(&mut self, index: usize, quad: [u16; 4]) {
+    pub(crate) fn set_replacement_tilemap_quad(&mut self, index: usize, quad: [u16; 4]) {
         if let Some(slot) = self.replacement_tilemap_quads.get_mut(index) {
             *slot = quad;
         }
@@ -3079,21 +3088,21 @@ impl DungeonStairListsState {
         self.inter_staircases.get(index).copied().unwrap_or(0)
     }
 
-    fn set_stair_list_count(&mut self, list: DungeonStairList, value: u16) {
+    pub(crate) fn set_stair_list_count(&mut self, list: DungeonStairList, value: u16) {
         self.counters[stair_list_index(list)] = value;
     }
 
-    fn clear_all_counts(&mut self) {
+    pub(crate) fn clear_all_counts(&mut self) {
         self.counters.fill(0);
     }
 
-    fn sync_stair_list_counts(&mut self, lists: &[DungeonStairList], value: u16) {
+    pub(crate) fn sync_stair_list_counts(&mut self, lists: &[DungeonStairList], value: u16) {
         for &list in lists {
             self.set_stair_list_count(list, value);
         }
     }
 
-    fn append_interroom_staircase(&mut self, list: DungeonStairList, tilemap_pos: u16) -> u16 {
+    pub(crate) fn append_interroom_staircase(&mut self, list: DungeonStairList, tilemap_pos: u16) -> u16 {
         let index = usize::from(self.stair_list_count(list)) >> 1;
         if let Some(position) = self.inter_staircases.get_mut(index) {
             *position = tilemap_pos;
@@ -3101,7 +3110,7 @@ impl DungeonStairListsState {
         self.stair_list_count(list).wrapping_add(2)
     }
 
-    fn append_bg1_stair_table_position(&mut self, list: DungeonStairList, tilemap_pos: u16) -> u16 {
+    pub(crate) fn append_bg1_stair_table_position(&mut self, list: DungeonStairList, tilemap_pos: u16) -> u16 {
         let index = usize::from(self.stair_list_count(list)) >> 1;
         if let Some(position) = self.stairs_table_1.get_mut(index) {
             *position = tilemap_pos;
@@ -3111,7 +3120,7 @@ impl DungeonStairListsState {
         next
     }
 
-    fn append_stair_table_position(&mut self, list: DungeonStairList, tilemap_pos: u16) -> u16 {
+    pub(crate) fn append_stair_table_position(&mut self, list: DungeonStairList, tilemap_pos: u16) -> u16 {
         let index = usize::from(self.stair_list_count(list)) >> 1;
         match stair_list_table(list) {
             DungeonStairTilemapTable::Stairs1 => {
@@ -3130,7 +3139,7 @@ impl DungeonStairListsState {
         next
     }
 
-    fn promote_water_stairs_to_active(&mut self) {
+    pub(crate) fn promote_water_stairs_to_active(&mut self) {
         let north_stairs = self.stair_list_count(DungeonStairList::InRoomUpNorthWater);
         let active_ladders = self.stair_list_count(DungeonStairList::ActivatedWaterLadders);
         let south_stairs = self.stair_list_count(DungeonStairList::InRoomUpSouthWater);
@@ -3142,7 +3151,7 @@ impl DungeonStairListsState {
         self.set_stair_list_count(DungeonStairList::InRoomUpSouthWater, 0);
     }
 
-    fn set_inter_staircase_pos(&mut self, index: usize, value: u16) {
+    pub(crate) fn set_inter_staircase_pos(&mut self, index: usize, value: u16) {
         if let Some(position) = self.inter_staircases.get_mut(index) {
             *position = value;
         }
@@ -3381,27 +3390,27 @@ impl DungeonSavegameState {
         self.state_bits
     }
 
-    fn set_savegame_state_bits(&mut self, value: u16) {
+    pub(crate) fn set_savegame_state_bits(&mut self, value: u16) {
         self.state_bits = value;
     }
 
-    fn clear_savegame_state_bits(&mut self) {
+    pub(crate) fn clear_savegame_state_bits(&mut self) {
         self.state_bits = 0;
     }
 
-    fn clear_savegame_state_high(&mut self) {
+    pub(crate) fn clear_savegame_state_high(&mut self) {
         self.state_bits &= 0x00ff;
     }
 
-    fn clear_savegame_state_low(&mut self) {
+    pub(crate) fn clear_savegame_state_low(&mut self) {
         self.state_bits &= 0xff00;
     }
 
-    fn set_savegame_state_high_bits(&mut self, mask: u8) {
+    pub(crate) fn set_savegame_state_high_bits(&mut self, mask: u8) {
         self.state_bits |= u16::from(mask) << 8;
     }
 
-    fn or_savegame_state_bits(&mut self, mask: u16) -> u16 {
+    pub(crate) fn or_savegame_state_bits(&mut self, mask: u16) -> u16 {
         self.state_bits |= mask;
         self.state_bits
     }
@@ -3713,7 +3722,7 @@ impl DungeonHeaderState {
         self.travel_destinations.get(index).copied().unwrap_or(0)
     }
 
-    fn copy_travel_destinations_from_header(&mut self, header: &[u8]) {
+    pub(crate) fn copy_travel_destinations_from_header(&mut self, header: &[u8]) {
         self.travel_destinations.copy_from_slice(&header[9..14]);
     }
 
@@ -3736,11 +3745,11 @@ impl DungeonHeaderState {
         self.plane_scratch[4] = extra & 3;
     }
 
-    fn set_header_tag(&mut self, index: usize, value: u8) {
+    pub(crate) fn set_header_tag(&mut self, index: usize, value: u8) {
         self.tags[index] = value;
     }
 
-    fn clear_header_tag(&mut self, index: usize) {
+    pub(crate) fn clear_header_tag(&mut self, index: usize) {
         self.set_header_tag(index, 0);
     }
 }
@@ -3854,20 +3863,6 @@ impl DungeonScratchWordState {
     }
 }
 
-adopting_bridge!(NativeDungeonEntranceBackupBridgeMut, state: DungeonEntranceBackupState);
-
-impl<'a> NativeDungeonEntranceBackupBridgeMut<'a> {
-    pub(crate) fn cache_exit_tile_themes(&mut self) {
-        self.state.cache_exit_tile_themes(
-            self.ram[OVERWORLD_TILE_THEME_INDEX],
-            self.ram[MAIN_TILE_THEME_INDEX],
-            self.ram[AUX_TILE_THEME_INDEX],
-            self.ram[SPRITE_GRAPHICS_INDEX],
-        );
-        self.sync();
-    }
-}
-
 // R16/R18 (0xc8-0xcb) are shared SNES bytes that other code writes directly —
 // notably the 3bpp->4bpp gfx converter, whose DUNG_LINE_PTRS_ROW0 (0xbf) scratch
 // buffer overlaps them, and the select-file R17 clear. This native is NOT
@@ -3899,20 +3894,6 @@ impl<'a> NativeDungeonScratchWordBridgeMut<'a> {
         fn set_primary_low(value: u8);
         fn decrement_primary_low() -> u8;
         fn increment_secondary_low() -> u8;
-    }
-}
-
-adopting_bridge!(NativeDungeonSavegameBridgeMut, state: DungeonSavegameState);
-
-impl<'a> NativeDungeonSavegameBridgeMut<'a> {
-    forward_synced! {
-        state;
-        fn set_savegame_state_bits(value: u16);
-        fn clear_savegame_state_bits();
-        fn clear_savegame_state_high();
-        fn clear_savegame_state_low();
-        fn set_savegame_state_high_bits(mask: u8);
-        fn or_savegame_state_bits(mask: u16) -> u16;
     }
 }
 
@@ -3984,216 +3965,6 @@ impl<'a> NativeDungeonBg2AttributeBridgeMut<'a> {
     pub(crate) fn fill_bg2_attr_range(&mut self, start: usize, len: usize, value: u8) {
         self.state.fill_bg2_attr_range(start, len, value);
         self.publish(start, len);
-    }
-}
-
-adopting_bridge!(NativeDungeonStairListsBridgeMut, state: DungeonStairListsState);
-
-impl<'a> NativeDungeonStairListsBridgeMut<'a> {
-    forward_synced! {
-        state;
-        fn set_stair_list_count(list: DungeonStairList, value: u16);
-        fn clear_all_counts();
-        fn sync_stair_list_counts(lists: &[DungeonStairList], value: u16);
-    }
-
-    pub(crate) fn append_interroom_staircase(
-        &mut self,
-        list: DungeonStairList,
-        tilemap_pos: u16,
-    ) -> u16 {
-        let next = self.state.append_interroom_staircase(list, tilemap_pos);
-        self.sync();
-        next
-    }
-
-    pub(crate) fn append_bg1_stair_table_position(
-        &mut self,
-        list: DungeonStairList,
-        tilemap_pos: u16,
-    ) -> u16 {
-        let next = self
-            .state
-            .append_bg1_stair_table_position(list, tilemap_pos);
-        self.sync();
-        next
-    }
-
-    pub(crate) fn append_stair_table_position(
-        &mut self,
-        list: DungeonStairList,
-        tilemap_pos: u16,
-    ) -> u16 {
-        let next = self.state.append_stair_table_position(list, tilemap_pos);
-        self.sync();
-        next
-    }
-
-    forward_synced! {
-        state;
-        fn promote_water_stairs_to_active();
-        fn set_inter_staircase_pos(index: usize, value: u16);
-    }
-}
-
-adopting_bridge!(NativeDungeonMovingFloorBridgeMut, state: DungeonMovingFloorState);
-
-impl<'a> NativeDungeonMovingFloorBridgeMut<'a> {
-    forward_synced! {
-        state;
-        fn set_floor_y_velocity_high(value: u8);
-        fn set_floor_y_velocity(value: u16);
-        fn set_floor_x_velocity(value: u16);
-        fn set_floor_x_offset(value: u16);
-        fn set_floor_y_offset(value: u16);
-        fn set_water_transition_counter(value: u8);
-        fn increment_water_transition_counter() -> u8;
-        fn decrement_water_transition_counter() -> u8;
-        fn set_floor_offsets(x: u16, y: u16);
-        fn add_floor_x_offset(delta: u16) -> u16;
-        fn sub_floor_x_offset(delta: u16) -> u16;
-        fn clear_floor_offsets();
-        fn clear_floor_move_flags();
-        fn set_floor_move_flags(value: u16);
-        fn increment_floor_move_flags();
-    }
-}
-
-adopting_bridge!(NativeDungeonRoomTrackingBridgeMut, state: DungeonRoomTrackingState);
-
-impl<'a> NativeDungeonRoomTrackingBridgeMut<'a> {
-    forward_synced! {
-        state;
-        fn set_room_index2(value: u8);
-        fn set_room_index2_word(value: u16);
-        fn set_room_index_prev(value: u8);
-        fn set_previous_room_index_word(value: u16);
-        fn set_room_history_entry(index: usize, value: u16);
-        fn reset_room_history();
-    }
-}
-
-adopting_bridge!(NativeDungeonObjectTrackingBridgeMut, state: DungeonObjectTrackingState);
-
-impl<'a> NativeDungeonObjectTrackingBridgeMut<'a> {
-    forward_synced! {
-        state;
-        fn set_big_rock_starting_address(value: u16);
-        fn clear_replacement_tile_states();
-        fn clear_object_data_positions();
-        fn set_object_record(index: usize, record: ObjectRecord);
-        fn advance_object_record(index: usize);
-        fn settle_object_record(index: usize);
-        fn set_object_data_pos(index: usize, value: u16);
-        fn set_object_tilemap_pos(index: usize, value: u16);
-        fn set_misc_object_index(value: u16);
-        fn clear_misc_object_index();
-        fn set_changeable_object_index(index: usize, value: u8);
-        fn clear_changeable_object_index(index: usize);
-    }
-}
-
-adopting_bridge!(NativeDungeonDoorBridgeMut, state: DungeonDoorState);
-
-impl<'a> NativeDungeonDoorBridgeMut<'a> {
-    pub(crate) fn or_opened_doors(&mut self, mask: u16) -> u16 {
-        let opened = self.state.or_opened_doors(mask);
-        self.sync();
-        opened
-    }
-
-    pub(crate) fn mark_door_opened(&mut self, door: usize) -> u16 {
-        let opened = self.state.mark_door_opened(door);
-        self.sync();
-        opened
-    }
-
-    /// Clears only the LOW byte of DUNG_CUR_DOOR_POS (0x68e), preserving the high byte (0x68f).
-    /// C's InterRoomTrans_State15 writes `ram[DUNG_CUR_DOOR_POS_DUNGEON] = 0` as a BYTE, leaving
-    /// the high byte (a stale leftover) intact; a full word-clear here diverges scratch (0x68f).
-    pub(crate) fn clear_current_door_pos_low_byte(&mut self) {
-        self.state.clear_current_door_pos_low_byte();
-        self.sync();
-    }
-
-    forward_synced! {
-        state;
-        fn clear_door_animation_step();
-        fn set_door_animation_step(value: u16);
-        fn set_door_animation_step_low(value: u8);
-    }
-
-    forward_synced! {
-        state;
-        fn set_opened_doors(value: u16);
-        fn set_opened_doors_including_adjacent(value: u16);
-        fn clear_door_tilemap_addresses();
-        fn set_door_tilemap_address(door: usize, value: u16);
-        fn load_room_door_tilemap_addresses_from_info(door_info: &[u8]);
-        fn clear_door_tables();
-        fn set_door_type_word(door: usize, value: u16);
-        fn set_door_direction_word(door: usize, value: u16);
-        fn set_current_door_index(value: u16);
-        fn set_current_door_index_for_slot(door: usize);
-        fn set_current_door_pos(value: u16);
-        fn clear_current_door_pos();
-        fn set_door_open_counter(value: u16);
-        fn set_door_open_counter_low(value: u8);
-        fn clear_door_open_counter_low();
-        fn increment_door_open_counter_low() -> u8;
-        fn mark_door_switch_triggered();
-        fn clear_door_switch_triggered();
-        fn clear_door_barrier_or_switch_flag();
-    }
-}
-
-adopting_bridge!(NativeDungeonRoomLoadBridgeMut, state: DungeonRoomLoadState);
-
-impl<'a> NativeDungeonRoomLoadBridgeMut<'a> {
-    forward_synced! {
-        state;
-        fn set_header_collision(value: u8);
-        fn set_header_collision_2(value: u8);
-        fn clear_header_collision_2();
-        fn set_header_collision_2_mirror(value: u8);
-        fn set_header_collision_2_mirror_high(value: u8);
-        fn increment_header_collision_2_mirror() -> u8;
-        fn copy_header_collision_2_to_mirror();
-        fn set_bg2_properties(value: u8);
-        fn clear_bg2_properties();
-        fn set_bg2_properties_backup(value: u8);
-    }
-
-    pub(crate) fn update_layout_quadrant_key(
-        &mut self,
-        layout: u8,
-        quadrant_y: u8,
-        quadrant_x: u8,
-    ) -> u8 {
-        let key = self
-            .state
-            .update_layout_quadrant_key(layout, quadrant_y, quadrant_x);
-        self.sync();
-        key
-    }
-
-    forward_synced! {
-        state;
-        fn set_quadrants_visited(value: u16);
-        fn or_quadrants_visited(value: u16) -> u16;
-        fn clear_quadrant_upload_index();
-        fn advance_quadrant_upload_index_by(value: u8) -> u8;
-        fn set_draw_width_indicator(value: u8);
-        fn set_draw_width_indicator_word(value: u16);
-        fn set_draw_height_indicator(value: u8);
-        fn set_draw_height_indicator_word(value: u16);
-        fn set_draw_dimensions_words(width: u16, height: u16);
-        fn set_overlay_to_load(value: u8);
-        fn set_overlay_to_load_if_empty(value: u8);
-        fn clear_overlay_to_load();
-        fn set_selected_key_door(door: usize);
-        fn set_load_ptr_offset(value: u16);
-        fn set_loading_bg_offsets(horizontal: u16, vertical: u16);
     }
 }
 
@@ -4326,48 +4097,6 @@ impl<'a> NativeDungeonRoomTilemapBridgeMut<'a> {
     }
 }
 
-adopting_bridge!(NativeDungeonRoomItemBridgeMut, state: DungeonRoomItemState);
-
-impl<'a> NativeDungeonRoomItemBridgeMut<'a> {
-    /// Reset the chest / big-key-lock counters at room load (C: dung_num_chests_x2
-    /// = dung_num_bigkey_locks_x2 = 0). The clear_room_parser_words loop only
-    /// zeroes RAM; these native fields would otherwise stay stale and miscount.
-    pub(crate) fn clear_item_counts(&mut self) {
-        self.state.set_num_chests_x2(0);
-        self.state.set_num_big_key_locks_x2(0);
-        self.sync();
-    }
-
-    pub(crate) fn append_chest_location_and_sync_big_key_count(&mut self, value: u16) -> usize {
-        let index = self
-            .state
-            .append_chest_location_and_sync_big_key_count(value);
-        self.sync();
-        index
-    }
-
-    forward_synced! {
-        state;
-        fn advance_chest_and_big_key_counts() -> usize;
-        fn advance_big_key_lock_count() -> usize;
-        fn set_chest_location(index: usize, value: u16);
-    }
-
-    forward_synced! {
-        state;
-        fn set_replacement_tile_destination_x2(value: u16);
-        fn set_replacement_tile_source_x2(value: u16);
-        fn clear_replacement_tile_destination();
-        fn clear_chest_location(index: usize);
-        fn set_replacement_tilemap_quad(index: usize, quad: [u16; 4]);
-    }
-
-    forward_synced! {
-        state;
-        fn set_chest_location_for_offset_x2(offset_x2: usize, value: u16);
-    }
-}
-
 adopting_bridge!(NativeDungeonRoomEffectsBridgeMut, state: DungeonRoomEffectsState);
 
 impl<'a> NativeDungeonRoomEffectsBridgeMut<'a> {
@@ -4436,84 +4165,6 @@ impl<'a> NativeDungeonRoomParserBridgeMut<'a> {
         fn set_floor_1_filler_low(value: u8);
         fn set_floor_2_filler_low(value: u8);
         fn set_room_layout_and_starting_quadrant(value: u16);
-    }
-}
-
-adopting_bridge!(NativeDungeonRoomDoorSetupBridgeMut, state: DungeonRoomDoorSetupState);
-
-impl<'a> NativeDungeonRoomDoorSetupBridgeMut<'a> {
-    forward_synced! {
-        state;
-        fn clear_invisible_door_marker();
-        fn set_invisible_door_marker(slot: usize, direction: u16);
-        fn clear_exit_door_count_and_flags();
-        fn append_exit_door_address(address: u16) -> usize;
-        fn set_active_room_load_ptr(value: u16);
-        fn set_active_room_load_ptr_bank(value: u8);
-        fn add_reset_xy_check_flags(value: u16) -> u16;
-    }
-
-    /// Room load zeroes `dung_unk2` (C dungeon.c `Dungeon_LoadRoom`); keep the
-    /// native owner aligned so its projection does not re-stamp a previous
-    /// room's exploding-wall quadrant override (route host 619103, room $49).
-    pub(crate) fn clear_reset_xy_check_flags(&mut self) {
-        self.state.clear_reset_xy_check_flags();
-        self.sync();
-    }
-
-    forward_synced! {
-        state;
-        fn set_adjacent_door_flags(value: u16);
-        fn load_adjacent_doors_from_room_info(door_info: &[u8]);
-        fn mark_no_adjacent_doors();
-    }
-}
-
-adopting_bridge!(NativeDungeonRoomRuntimeBridgeMut, state: DungeonRoomRuntimeState);
-
-impl<'a> NativeDungeonRoomRuntimeBridgeMut<'a> {
-    forward_synced! {
-        state;
-        fn set_room_index_x3(value: u16);
-        fn clear_reserved_gfx_config();
-        fn set_reserved_gfx_config_low(value: u8);
-        fn skip_room_tags_once();
-        fn clear_room_tag_skip();
-        fn set_landing_class(value: u8);
-        fn clear_landing_class();
-    }
-}
-
-adopting_bridge!(NativeDungeonMovableBlockBridgeMut, state: DungeonMovableBlockState);
-
-impl<'a> NativeDungeonMovableBlockBridgeMut<'a> {
-    forward_synced! {
-        state;
-        fn set_movable_block_record(index: usize, room: u16, tilemap: u16);
-        fn copy_records_from_bytes(data: &[u8]);
-    }
-}
-
-adopting_bridge!(NativeDungeonStairMovementBridgeMut, state: DungeonStairMovementState);
-
-impl<'a> NativeDungeonStairMovementBridgeMut<'a> {
-    forward_synced! {
-        state;
-        fn set_current_floor(value: u8);
-        fn decrement_current_floor() -> u8;
-        fn increment_current_floor() -> u8;
-        fn cache_current_floor();
-        fn restore_cached_floor();
-        fn set_staircase_tilemap_pos_x2(value: u16);
-        fn set_current_staircase_plane(value: u8);
-        fn set_staircase_lower_level_status(value: u8);
-        fn set_staircase_countdown(value: u8);
-        fn decrement_staircase_countdown_underflowed() -> bool;
-        fn set_staircase_index(value: u8);
-        fn set_staircase_index_high(value: u8);
-        fn set_staircase_move_counter(value: u8);
-        fn decrement_staircase_move_counter() -> u8;
-        fn set_kind_of_in_room_staircase_word(value: u16);
     }
 }
 
@@ -4591,18 +4242,6 @@ impl<'a> NativeDungeonTorchBridgeMut<'a> {
         fn set_target(value: NativeTile);
         fn set_ganon_torch_count(value: u8);
         fn clear_target();
-    }
-}
-
-adopting_bridge!(NativeDungeonHeaderBridgeMut, header: DungeonHeaderState);
-
-impl<'a> NativeDungeonHeaderBridgeMut<'a> {
-    forward_synced! {
-        header;
-        fn set_hole_teleporter_planes(packed: u8, extra: u8);
-        fn set_header_tag(index: usize, value: u8);
-        fn copy_travel_destinations_from_header(header: &[u8]);
-        fn clear_header_tag(index: usize);
     }
 }
 

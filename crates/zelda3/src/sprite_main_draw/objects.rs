@@ -163,7 +163,7 @@ impl ZeldaState {
 
         let value = 22;
         self.garnish_slot_view_mut(j).set_garnish_type(value);
-        self.garnish_state_mut().set_active_type(22);
+        self.game_state.sprites.garnish_runtime.set_active_type(22);
         let value = self.sprite_slot_view(k).x_low();
         self.garnish_slot_view_mut(j).set_x_low(value);
         let value = self.sprite_slot_view(k).x_high();
@@ -504,7 +504,7 @@ impl ZeldaState {
         }
 
          // $FC6D..FC7B
-        self.save_progress_mut().set_which_starting_point(4);
+        self.game_state.inventory.save_progress.set_which_starting_point(4);
         self.sprite_slot_view_mut(k).add_subtype2(1);
 
         if (self.sprite_slot_view(k).subtype2() & 1) == 0 {
@@ -1285,7 +1285,7 @@ impl ZeldaState {
             3 => {
 
                 if self.sprite_slot_view(k).die_action() > 0x83 {  }
-                self.player_resources_mut().increment_keys();
+                self.game_state.inventory.player_resources.increment_keys();
                 let value = 0;
                 self.sprite_slot_view_mut(k).set_state(value);
                 let bits = self.game_state.dungeon.savegame_state.savegame_state_bits()
@@ -1294,7 +1294,7 @@ impl ZeldaState {
                     } else {
                         0x4000
                     };
-                self.dungeon_savegame_state_mut()
+                self.game_state.dungeon.savegame_state
                     .set_savegame_state_bits(bits);
                 self.sprite_sfx_queue_sfx3_with_pan(k, 0x2f);
 
@@ -1941,7 +1941,7 @@ impl ZeldaState {
                     self.follower_link_state_mut().set_handler_state(20);
                     let screen_bits =
                         self.game_state.world.location.overworld_screen_index() & 0x40;
-                    self.world_palette_theme_mut()
+                    self.game_state.world.palette_theme
                         .set_last_light_vs_dark_world(screen_bits);
                     let value = 0;
                     self.sprite_slot_view_mut(k).set_state(value);
@@ -2018,7 +2018,7 @@ impl ZeldaState {
                 self.follower_link_state_mut().set_actual_velocity_xy(0, 0);
                 self.follower_link_state_mut().set_handler_state(20);
                 let screen_bits = self.game_state.world.location.overworld_screen_index() & 0x40;
-                self.world_palette_theme_mut()
+                self.game_state.world.palette_theme
                     .set_last_light_vs_dark_world(screen_bits);
             }
 

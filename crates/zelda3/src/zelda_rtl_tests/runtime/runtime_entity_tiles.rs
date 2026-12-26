@@ -310,8 +310,8 @@ fn sprite_tile_property_uses_the_entity_families() {
     }
     // Only outdoors does a ledge mark the deflecting sprite's ledge state.
     let mut state = outdoor_state(0x00, 0x28);
-    state.garnish_state_mut().set_sprcoll_x_size(0x1000);
-    state.garnish_state_mut().set_sprcoll_y_size(0x1000);
+    state.game_state.sprites.garnish_runtime.set_sprcoll_x_size(0x1000);
+    state.game_state.sprites.garnish_runtime.set_sprcoll_y_size(0x1000);
     state.sprite_workspace_mut().set_current_sprite_x(0x80);
     state.sprite_workspace_mut().set_current_sprite_y(0x80);
     state.sprite_slot_view_mut(0).set_deflection_bits(8);

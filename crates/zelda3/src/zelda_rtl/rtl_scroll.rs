@@ -51,21 +51,12 @@ impl ZeldaState {
         self.world_scroll_mut().set_bg1_y_offset(value);
     }
 
-    pub(crate) fn world_camera_boundaries_mut(
-        &mut self,
-    ) -> NativeWorldCameraBoundariesBridgeMut<'_> {
-        NativeWorldCameraBoundariesBridgeMut::new(
-            &mut self.game_state.world.camera_boundaries,
-            &mut self.ram,
-        )
-    }
-
     pub(crate) fn set_allow_scroll_z(&mut self, value: u8) {
         self.world_transient_mut().set_allow_scroll_z(value);
     }
 
     pub(crate) fn set_mode7_zoom_step_counter(&mut self, value: u8) {
-        self.overworld_map_zoom_mut().set_step_counter(value);
+        self.game_state.world.overworld.map_zoom.set_step_counter(value);
     }
 
     pub(crate) fn mode7_zoom_timer(&self) -> u8 {
@@ -73,7 +64,7 @@ impl ZeldaState {
     }
 
     pub(crate) fn set_mode7_zoom_timer(&mut self, value: u8) {
-        self.overworld_map_zoom_mut().set_timer(value);
+        self.game_state.world.overworld.map_zoom.set_timer(value);
     }
 
     pub(crate) fn overworld_right_bottom_scroll_bound(&self) -> u16 {

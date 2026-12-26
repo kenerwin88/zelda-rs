@@ -773,7 +773,7 @@ impl ZeldaState {
                         .map_icons_indicator()
                         < 7
                 {
-                    self.save_progress_mut().set_map_icons_indicator(7);
+                    self.game_state.inventory.save_progress.set_map_icons_indicator(7);
                 }
                 // $1E:CEE7..CEE9
 
@@ -794,7 +794,7 @@ impl ZeldaState {
                 if (self.game_state.inventory.player_resources.crystal_flags() & 0x7f) == 0x7f {
                     // $1E:CF11..CF13, RTS.
 
-                    self.save_progress_mut().set_map_icons_indicator(8);
+                    self.game_state.inventory.save_progress.set_map_icons_indicator(8);
                 } else {
                     // BNE $CF17 taken, RTS.
 
@@ -938,7 +938,7 @@ impl ZeldaState {
             }
             4 => {
                 self.follower_link_state_mut().clear_immobilized();
-                self.save_progress_mut().set_which_starting_point(2);
+                self.game_state.inventory.save_progress.set_which_starting_point(2);
                 self.SavePalaceDeaths();
                 self.follower_state_mut().set_indicator(1);
                 self.dungeon_flag_room_data_quadrants();
@@ -981,9 +981,9 @@ impl ZeldaState {
                 self.sprite_show_message_unconditional(0x1d);
                 self.sprite_slot_view_mut(k).increment_ai_state();
                 self.follower_state_mut().set_zelda_rescue_cutscene_state(2);
-                self.save_progress_mut().set_which_starting_point(1);
+                self.game_state.inventory.save_progress.set_which_starting_point(1);
                 self.SavePalaceDeaths();
-                self.save_progress_mut().set_progress_indicator(2);
+                self.game_state.inventory.save_progress.set_progress_indicator(2);
                 self.sprite_load_graphics_properties_light_world_only();
             }
             2 => {
@@ -1019,7 +1019,7 @@ impl ZeldaState {
         if j & 0x100 != 0 {
             self.sprite_slot_view_mut(k).set_direction(j as u8);
             self.sprite_slot_view_mut(k).set_head_direction(j as u8);
-            self.player_resources_mut().set_heart_filler(0xa0);
+            self.game_state.inventory.player_resources.set_heart_filler(0xa0);
         }
     }
 
@@ -1196,7 +1196,7 @@ impl ZeldaState {
 
                 self.follower_state_mut().set_indicator(5);
                 self.start_shared_message_timer(0x0df3);
-                self.save_progress_mut().or_progress_flags(0x10);
+                self.game_state.inventory.save_progress.or_progress_flags(0x10);
                 self.sprite_slot_view_mut(k).set_state(0);
                 self.follower_link_state_mut().clear_immobilized();
             }
@@ -1243,9 +1243,9 @@ impl ZeldaState {
 
         self.sprite_slot_view_mut(k).increment_ai_state();
         self.sprite_slot_view_mut(k).set_graphics(1);
-        self.save_progress_mut().set_which_starting_point(3);
-        self.save_progress_mut().or_progress_flags(1);
-        self.save_progress_mut().set_progress_indicator(1);
+        self.game_state.inventory.save_progress.set_which_starting_point(3);
+        self.game_state.inventory.save_progress.or_progress_flags(1);
+        self.game_state.inventory.save_progress.set_progress_indicator(1);
     }
 
     // void Uncle_Draw(int k) {  // 8dd391
@@ -1542,7 +1542,7 @@ impl ZeldaState {
 
                     self.sprite_slot_view_mut(k).increment_ai_state();
                     self.sprite_slot_view_mut(k).increment_graphics();
-                    self.save_progress_mut().or_progress_flags(0x2);
+                    self.game_state.inventory.save_progress.or_progress_flags(0x2);
                     self.sprite_slot_view_mut(k).set_delay_aux2(128);
                 }
             }
@@ -1632,7 +1632,7 @@ impl ZeldaState {
                     self.follower_state_mut().set_zelda_rescue_cutscene_state(1);
                     self.priest_spawn_rescued_princess();
                     self.follower_link_state_mut().immobilize();
-                    self.save_progress_mut().set_map_icons_indicator(1);
+                    self.game_state.inventory.save_progress.set_map_icons_indicator(1);
                 }
             }
             1 => {
@@ -1733,7 +1733,7 @@ impl ZeldaState {
             let v = j as u8;
             self.sprite_slot_view_mut(k).set_direction(v);
             self.sprite_slot_view_mut(k).set_head_direction(v);
-            self.player_resources_mut().set_heart_filler(0xa0);
+            self.game_state.inventory.player_resources.set_heart_filler(0xa0);
         }
     }
 
@@ -1874,7 +1874,7 @@ impl ZeldaState {
         if room == 18 {
             self.priest_spawn_mantle(k);
             if self.game_state.inventory.save_progress.progress_indicator() >= 3 {
-                self.save_progress_mut().or_progress_flags(2);
+                self.game_state.inventory.save_progress.or_progress_flags(2);
             }
             if self.game_state.inventory.save_progress.progress_flags() & 2 != 0 {
                 self.sprite_slot_view_mut(k).set_state(0);
@@ -1893,7 +1893,7 @@ impl ZeldaState {
                 self.sprite_slot_view_mut(k).set_direction(v);
                 self.sprite_slot_view_mut(k).set_head_direction(v);
                 if self.game_state.sprites.follower_runtime.indicator() == 1 {
-                    self.save_progress_mut().or_progress_flags(0x4);
+                    self.game_state.inventory.save_progress.or_progress_flags(0x4);
                     self.set_overworld_event_bits(0x1b, 0x20);
                     self.sprite_slot_view_mut(k).set_delay_main(170);
                     j = 1;
@@ -2267,7 +2267,7 @@ impl ZeldaState {
 
         // $1D:CB30..CBD5, M8/X8; RNG and spawn calls charge only their opcodes here.
 
-        self.temp_counter_mut().set(5);
+        self.game_state.scratch_counter.set(5);
         loop {
 
             let pick = self.get_random_number() & 3;
@@ -2304,16 +2304,16 @@ impl ZeldaState {
             if pick == 1 {
 
 
-                self.player_resources_mut().decrement_arrows();
+                self.game_state.inventory.player_resources.decrement_arrows();
             } else if pick == 2 {
 
 
-                self.player_resources_mut().decrement_bombs();
+                self.game_state.inventory.player_resources.decrement_bombs();
             } else {
 
 
                 let cur = self.game_state.inventory.player_resources.rupees_goal();
-                self.player_resources_mut()
+                self.game_state.inventory.player_resources
                     .set_rupees_goal(cur.wrapping_sub(1));
             }
 
@@ -2331,7 +2331,7 @@ impl ZeldaState {
             self.sprite_slot_view_mut(j).set_head_direction(1);
             self.sprite_slot_view_mut(j).set_stunned(255);
             // `--tmp_counter` then `!sign8(...)` continues while non-negative.
-            let new_tc = self.temp_counter_mut().decrement();
+            let new_tc = self.game_state.scratch_counter.decrement();
             if (new_tc as i8) < 0 {
 
                 break;
@@ -2963,7 +2963,7 @@ impl ZeldaState {
                 self.sprite_show_solicited_message(k, 0xe3);
                 self.follower_link_state_mut().clear_immobilized();
                 self.sprite_slot_view_mut(k).set_direction(1);
-                self.save_progress_mut().or_progress_indicator_3(32);
+                self.game_state.inventory.save_progress.or_progress_indicator_3(32);
             }
             _ => {}
         }
@@ -3110,15 +3110,15 @@ impl ZeldaState {
                     self.sprite_show_message_unconditional(0xdc);
                     self.sprite_slot_view_mut(k).set_ai_state(0);
                 } else {
-                    self.player_resources_mut()
+                    self.game_state.inventory.player_resources
                         .set_rupees_goal(rupees.wrapping_sub(10));
                     self.sprite_show_message_unconditional(0xdd);
                     let e_idx = self.sprite_slot_view(k).e() as usize;
                     self.sprite_slot_view_mut(e_idx).set_ai_state(5);
                     self.sprite_slot_view_mut(k).set_ai_state(5);
                     self.clear_flag_overworld_area_changed();
-                    self.inventory_items_mut().set_sword_type(255);
-                    self.save_progress_mut().or_progress_indicator_3(128);
+                    self.game_state.inventory.items.set_sword_type(255);
+                    self.game_state.inventory.save_progress.or_progress_indicator_3(128);
                 }
             }
             4 | 5 => {
@@ -3172,7 +3172,7 @@ impl ZeldaState {
     // }
     /// Source suffix after Smithy_GiveTemperedSword's `Link_ReceiveItem(2, 0)`.
     pub(super) fn complete_smithy_tempered_sword_receipt(&mut self) {
-        self.save_progress_mut()
+        self.game_state.inventory.save_progress
             .clear_progress_indicator_3_bits(0x80);
     }
 

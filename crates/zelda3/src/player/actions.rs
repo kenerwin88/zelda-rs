@@ -139,7 +139,7 @@ impl ZeldaState {
             self.follower_link_state_mut().set_speed_setting(0);
             self.follower_link_state_mut().clear_handler_state();
             self.follower_link_state_mut().clear_running();
-            self.swim_acceleration_mut().set_mode(0, 0);
+            self.game_state.player.swim_acceleration.set_mode(0, 0);
             if self.game_state.player.follower_link.button_b_frames() < 9 {
                 self.follower_link_state_mut().clear_direction_lock();
             }
@@ -150,7 +150,7 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn reset_all_acceleration(&mut self) {
-        let mut acceleration = self.swim_acceleration_mut();
+        let acceleration = &mut self.game_state.player.swim_acceleration;
         acceleration.clear_axis_motion(0);
         acceleration.clear_axis_motion(2);
         self.follower_link_state_mut().clear_swim_stroke_counters();
@@ -2028,8 +2028,8 @@ impl ZeldaState {
 
     pub(in crate::zelda_rtl) fn dungeon_pit_do_damage(&mut self) {
         self.set_submodule(20);
-        if self.player_resources_mut().decrement_current_health_by(8) >= 0xa8 {
-            self.player_resources_mut().set_current_health(0);
+        if self.game_state.inventory.player_resources.decrement_current_health_by(8) >= 0xa8 {
+            self.game_state.inventory.player_resources.set_current_health(0);
         }
     }
 

@@ -573,7 +573,7 @@ impl ZeldaState {
                 } else if self.sprite_slot_view(k).delay_main() == 32 {
                     self.set_music_control(0x1f);
                 } else if self.sprite_slot_view(k).delay_main() == 64 {
-                    self.dialogue_message_index_mut().set_value(0x16f);
+                    self.game_state.messaging.dialogue_message_index.set_value(0x16f);
                     self.sprite_show_message_minimal_c();
                 }
             }
@@ -885,7 +885,7 @@ impl ZeldaState {
                             self.ganon_select_warp_location(k, 10);
                             self.sprite_slot_view_mut(k).set_health(96);
                             self.sprite_slot_view_mut(k).set_delay_aux2(224);
-                            self.dialogue_message_index_mut().set_value(0x170);
+                            self.game_state.messaging.dialogue_message_index.set_value(0x170);
                             self.sprite_show_message_minimal_c();
                         }
                     } else {
@@ -1018,7 +1018,7 @@ impl ZeldaState {
             if self.sprite_slot_view(k).pause() != 0 {
                 self.sprite_slot_view_mut(k).set_state(0);
                 let bits = self.game_state.dungeon.savegame_state.savegame_state_bits() | 0x8000;
-                self.dungeon_savegame_state_mut()
+                self.game_state.dungeon.savegame_state
                     .set_savegame_state_bits(bits);
             }
             if self.sprite_return_if_inactive(k) {
@@ -1140,7 +1140,7 @@ impl ZeldaState {
             let y = (sprite0_y as i32).wrapping_add(ys as i32);
             self.overlord_slot_view_mut(i + 1).set_circle_y(y as u16);
         }
-        self.temp_counter_mut().set(8);
+        self.game_state.scratch_counter.set(8);
     }
 
     // void Ganon_SpawnSpiralBat(int k) {  // sprite_main.c:14582
@@ -1270,7 +1270,7 @@ impl ZeldaState {
     //   sprite_ignore_projectile[j] = 7;
     // }
     pub(super) fn ganon_func1(&mut self, k: usize, t: u8) {
-        self.temp_counter_mut().set(t);
+        self.game_state.scratch_counter.set(t);
         if let Some((j, info)) = self.spawn_sprite_dynamically_ex(k, 0xC9, 8) {
             self.sprite_sfx_queue_sfx2_with_pan(k, 0x2a);
             self.sprite_set_spawned_coordinates(j, &info);

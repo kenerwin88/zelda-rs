@@ -2865,24 +2865,6 @@ impl WorldState {
     }
 }
 
-adopting_bridge!(NativeWorldPaletteThemeBridgeMut, state: WorldPaletteThemeState);
-
-impl<'a> NativeWorldPaletteThemeBridgeMut<'a> {
-    forward_synced! {
-        state;
-        fn set_last_light_vs_dark_world(value: u8);
-        fn set_aux_bg_subset(index: usize, value: u8);
-        fn set_overworld_palette_aux1_hi(value: u8);
-        fn set_overworld_tile_theme_index(value: u8);
-        fn set_main_tile_theme_index(value: u8);
-        fn set_aux_tile_theme_index(value: u8);
-        fn set_misc_sprites_graphics_index(value: u8);
-        fn restore_exit_tile_themes(overworld: u8, main: u8, aux: u8);
-        fn save_special_exit_tile_themes();
-        fn restore_special_exit_tile_themes();
-    }
-}
-
 adopting_bridge!(NativeWorldScrollBridgeMut, state: WorldScrollState);
 
 impl<'a> NativeWorldScrollBridgeMut<'a> {
@@ -2894,110 +2876,6 @@ impl<'a> NativeWorldScrollBridgeMut<'a> {
         fn set_overworld_offset_base_x(value: u16);
         fn set_overworld_offset_mask_y(value: u16);
         fn set_overworld_offset_mask_x(value: u16);
-    }
-}
-
-adopting_bridge!(NativeWorldCameraBoundariesBridgeMut, state: WorldCameraBoundariesState);
-
-impl<'a> NativeWorldCameraBoundariesBridgeMut<'a> {
-    forward_synced! {
-        state;
-        fn set_camera_y_coord_scroll_low(value: u16);
-        fn set_camera_y_coord_scroll_hi(value: u16);
-        fn set_camera_x_coord_scroll_low(value: u16);
-        fn set_camera_x_coord_scroll_hi(value: u16);
-        fn add_camera_scroll_for_axis(horizontal: bool, delta: i16) -> u16;
-    }
-
-    forward_synced! {
-        state;
-        fn set_up_down_scroll_target(value: u16);
-        fn set_up_down_scroll_target_end(value: u16);
-        fn set_left_right_scroll_target(value: u16);
-        fn set_left_right_scroll_target_end(value: u16);
-        fn cache_scroll_targets();
-        fn cache_camera_scroll();
-        fn restore_scroll_targets_from_cached();
-        fn set_overworld_scroll_up_counter(value: u16);
-        fn set_overworld_scroll_down_counter(value: u16);
-        fn set_overworld_scroll_left_counter(value: u16);
-        fn set_overworld_scroll_right_counter(value: u16);
-        fn set_overworld_scroll_counter_for_axis(ya: usize, value: u16);
-        fn clear_opposed_scroll_counters(ya: usize);
-        fn set_opposed_scroll_counter_pair(ya: usize, value: u16);
-    }
-
-    pub(crate) fn set_special_exit_room_bounds(
-        &mut self,
-        y_start: u16,
-        y_end: u16,
-        x_start: u16,
-        x_end: u16,
-    ) {
-        self.state
-            .set_special_exit_room_bounds(y_start, y_end, x_start, x_end);
-        self.sync();
-    }
-
-    pub(crate) fn save_exit_room_bounds(
-        &mut self,
-        y_start: u16,
-        y_end: u16,
-        x_start: u16,
-        x_end: u16,
-    ) {
-        self.state
-            .save_exit_room_bounds(y_start, y_end, x_start, x_end);
-        self.sync();
-    }
-
-    forward_synced! {
-        state;
-        fn copy_spexit_scroll_targets();
-        fn copy_spexit_scroll_counters();
-        fn restore_spexit_scroll_targets();
-        fn restore_spexit_scroll_counters();
-        fn copy_exit_scroll_targets();
-        fn copy_exit_scroll_counters();
-        fn restore_exit_scroll_targets();
-        fn restore_exit_scroll_counters();
-        fn save_spexit_camera_coords();
-        fn save_exit_camera_coords();
-        fn restore_exit_camera_scroll();
-        fn restore_special_exit_camera_scroll();
-        fn restore_camera_y_from_cached_indoor();
-        fn restore_camera_x_from_cached_indoor();
-        fn update_camera_hi_outdoor();
-    }
-
-    forward_synced! {
-        state;
-        fn set_camera_scroll_from_link_for_axis(horizontal: bool, value: u16);
-    }
-}
-
-adopting_bridge!(NativeWorldRegionBridgeMut, state: WorldRegionState);
-
-impl<'a> NativeWorldRegionBridgeMut<'a> {
-    forward_synced! {
-        state;
-        fn set_rng_seed(value: u8);
-        fn set_dark_world_region_index(value: u8);
-        fn set_which_entrance(value: u8);
-        fn set_overworld_area_index(value: u8);
-        fn set_overworld_area_index_word(value: u16);
-        fn set_current_area_of_player_word(value: u16);
-        fn set_flag_overworld_area_changed(value: u8);
-        fn clear_flag_overworld_area_changed();
-        fn clear_overlay_index_word();
-        fn set_overlay_index_word(value: u16);
-        fn set_overlay_high(value: u8);
-        fn set_prev_screen_index_word(value: u16);
-        fn save_spexit_area_index();
-        fn restore_spexit_area_index();
-        fn save_exit_area_index();
-        fn restore_exit_area_index();
-        fn set_ow_entrance_value(value: u16);
     }
 }
 
@@ -3178,88 +3056,6 @@ impl<'a> NativeWorldLocationBridgeMut<'a> {
 #[path = "world_tests.rs"]
 mod tests;
 
-adopting_bridge!(NativeOverworldEventInfoBridgeMut, event_info: OverworldEventInfoState);
-
-impl<'a> NativeOverworldEventInfoBridgeMut<'a> {
-    forward_synced! {
-        event_info;
-        fn set_event_info(screen: usize, value: u8);
-        fn set_event_bits(screen: usize, mask: u8);
-        fn clear_event_bits(screen: usize, mask: u8);
-    }
-}
-
-adopting_bridge!(NativeOverworldConfigTableBridgeMut, config_table: OverworldConfigTableState);
-
-impl<'a> NativeOverworldConfigTableBridgeMut<'a> {
-    forward_synced! {
-        config_table;
-        fn copy_music_primary(data: &[u8]);
-        fn copy_music_secondary(data: &[u8]);
-    }
-
-    pub(crate) fn copy_sprite_graphics_range(
-        &mut self,
-        dst: usize,
-        data: &[u8],
-        src: usize,
-        len: usize,
-    ) {
-        self.config_table
-            .copy_sprite_graphics_range(dst, data, src, len);
-        self.sync();
-    }
-
-    pub(crate) fn copy_sprite_palette_range(
-        &mut self,
-        dst: usize,
-        data: &[u8],
-        src: usize,
-        len: usize,
-    ) {
-        self.config_table
-            .copy_sprite_palette_range(dst, data, src, len);
-        self.sync();
-    }
-
-    forward_synced! { config_table; fn set_music(screen: usize, value: u8); }
-}
-
-adopting_bridge!(NativeOverworldMapUiBridgeMut, map_ui: OverworldMapUiState);
-
-impl<'a> NativeOverworldMapUiBridgeMut<'a> {
-    forward_synced! {
-        map_ui;
-        fn set_map_state(value: u8);
-        fn set_map_state_word(value: u16);
-        fn increment_map_state();
-        fn set_map_flags(value: u8);
-        fn and_map_flags(value: u8);
-        fn or_map_flags(value: u8);
-        fn set_birdtravel_status(value: u8);
-        fn set_birdtravel_status_word(value: u16);
-        fn and_birdtravel_status(value: u8);
-        fn decrement_birdtravel_status();
-        fn increment_birdtravel_status();
-        fn clear_bird_travel_stop_status(slot: usize);
-        fn increment_bird_travel_stop_status(slot: usize);
-    }
-}
-
-adopting_bridge!(NativeWeatherVaneBridgeMut, weather_vane: WeatherVaneState);
-
-impl<'a> NativeWeatherVaneBridgeMut<'a> {
-    forward_synced! {
-        weather_vane;
-        fn set_countdown(value: u16);
-        fn tick_countdown() -> u16;
-        fn set_music_latch(value: u8);
-        fn set_source_slot(value: u8);
-        fn reset_oam_offset();
-        fn advance_oam_offset(value: u8);
-    }
-}
-
 adopting_bridge!(NativeBirdTravelDestinationBridgeMut, destinations: BirdTravelDestinationsState);
 
 impl<'a> NativeBirdTravelDestinationBridgeMut<'a> {
@@ -3276,30 +3072,6 @@ impl<'a> NativeBirdTravelDestinationBridgeMut<'a> {
 
     pub(crate) fn clear_destination(&mut self, slot: usize) {
         self.set_destination(slot, 0, 0);
-    }
-}
-
-adopting_bridge!(NativeOverworldMapZoomBridgeMut, zoom: OverworldMapZoomState);
-
-impl<'a> NativeOverworldMapZoomBridgeMut<'a> {
-    forward_synced! {
-        zoom;
-        fn set_step_counter(value: u8);
-        fn set_timer(value: u8);
-        fn decrement_timer();
-    }
-}
-
-adopting_bridge!(NativeOverworldScreenSizeBridgeMut, screen_size: OverworldScreenSizeState);
-
-impl<'a> NativeOverworldScreenSizeBridgeMut<'a> {
-    forward_synced! {
-        screen_size;
-        fn clear_big_area_high();
-        fn set_big_area_low(value: u8);
-        fn backup_big_area_low();
-        fn set_right_bottom_bound_low(value: u8);
-        fn set_right_bottom_bound_high(value: u8);
     }
 }
 
@@ -3417,44 +3189,6 @@ impl<'a> NativeOverworldEntranceBridgeMut<'a> {
         fn clear_sequence_counter();
         fn increment_sequence_counter() -> u8;
         fn decrement_sequence_counter() -> u8;
-    }
-}
-
-adopting_bridge!(NativeOverworldExitBridgeMut, exit: OverworldExitState);
-
-impl<'a> NativeOverworldExitBridgeMut<'a> {
-    forward_synced! {
-        exit;
-        fn set_exit_screen(value: u16);
-        fn set_special_exit_screen(value: u16);
-    }
-}
-
-adopting_bridge!(NativeOverworldTransitionBridgeMut, transition: OverworldTransitionState);
-
-impl<'a> NativeOverworldTransitionBridgeMut<'a> {
-    forward_synced! {
-        transition;
-        fn set_direction_bits(value: u8);
-        fn set_direction_bits_word(value: u16);
-        fn clear_direction_bits();
-        fn clear_direction_bits_word();
-        fn and_direction_bits(value: u8);
-        fn or_direction_bits(value: u8);
-        fn or_direction_bits_word(value: u16) -> u16;
-        fn set_edge_direction_bits(value: u8);
-        fn clear_edge_direction_bits();
-        fn set_direction_enum(value: u8);
-        fn set_screen_transition(value: u8);
-        fn set_screen_transition_word(value: u16);
-        fn clear_screen_transition();
-        fn set_transition_counter(value: u8);
-        fn increment_transition_counter() -> u8;
-        fn set_countdown(value: u8);
-        fn decrement_countdown() -> u8;
-        fn save_previous_direction_bits();
-        fn restore_previous_direction_bits();
-        fn set_previous_screen_transition(value: u8);
     }
 }
 

@@ -27,10 +27,8 @@ fn native_enhanced_features_bridge_syncs_seeded_ram_and_dual_writes_changes() {
     write_le_u16(&mut ram, ENHANCED_FEATURE_FLAGS, 0x1000);
 
     let mut features = EnhancedFeaturesState::load_from_ram(&ram);
-    {
-        let mut bridge = NativeEnhancedFeaturesBridgeMut::new(&mut features, &mut ram);
-        bridge.set_bits(0x1234_5678);
-    }
+    features.set_bits(0x1234_5678);
+    features.write_to_ram(&mut ram);
 
     assert_eq!(features.bits(), 0x1234_5678);
     assert_eq!(read_le_u16(&ram, ENHANCED_FEATURE_FLAGS), 0x5678);
@@ -59,11 +57,10 @@ fn native_scratch_counter_bridge_syncs_seeded_ram_and_dual_writes_changes() {
     ram[TEMP_COUNTER] = 0;
 
     let mut counter = ScratchCounterState::load_from_ram(&ram);
-    {
-        let mut bridge = NativeScratchCounterBridgeMut::new(&mut counter, &mut ram);
-        assert_eq!(bridge.decrement(), 0xff);
-        bridge.set(7);
-    }
+    assert_eq!(counter.decrement(), 0xff);
+        counter.set(7);
+    
+    counter.write_to_ram(&mut ram);
 
     assert_eq!(counter.value(), 7);
     assert_eq!(ram[TEMP_COUNTER], 7);
@@ -228,15 +225,14 @@ fn native_minigame_bridge_syncs_seeded_ram_and_dual_writes_changes() {
     write_le_u16(&mut ram, BOOMERANG_TEMP_Y, 0xabcd);
 
     let mut minigame = MinigameState::load_from_ram(&ram);
-    {
-        let mut bridge = NativeMinigameBridgeMut::new(&mut minigame, &mut ram);
-        bridge.clear_is_archer_or_shovel_game();
-        bridge.set_credits(5);
-        bridge.decrement_credits();
-        bridge.clear_flag_boomerang_in_place();
-        bridge.set_boomerang_temp_x(0x4567);
-        bridge.set_boomerang_temp_y(0xcdef);
-    }
+    minigame.clear_is_archer_or_shovel_game();
+        minigame.set_credits(5);
+        minigame.decrement_credits();
+        minigame.clear_flag_boomerang_in_place();
+        minigame.set_boomerang_temp_x(0x4567);
+        minigame.set_boomerang_temp_y(0xcdef);
+    
+    minigame.write_to_ram(&mut ram);
 
     assert_eq!(minigame.is_archer_or_shovel_game(), 0);
     assert_eq!(minigame.credits(), 4);
@@ -349,15 +345,14 @@ fn native_archery_game_bridge_syncs_seeded_ram_and_dual_writes_changes() {
     ram[ARCHERY_GAME_OUT_OF_ARROWS] = 0xff;
 
     let mut archery = ArcheryGameState::load_from_ram(&ram);
-    {
-        let mut bridge = NativeArcheryGameBridgeMut::new(&mut archery, &mut ram);
-        bridge.increment_hit_counter();
-        bridge.clear_hit_counter();
-        bridge.set_arrows_left(5);
-        bridge.decrement_arrows_left();
-        bridge.increment_out_of_arrows();
-        bridge.clear_out_of_arrows();
-    }
+    archery.increment_hit_counter();
+        archery.clear_hit_counter();
+        archery.set_arrows_left(5);
+        archery.decrement_arrows_left();
+        archery.increment_out_of_arrows();
+        archery.clear_out_of_arrows();
+    
+    archery.write_to_ram(&mut ram);
 
     assert_eq!(archery.hit_counter(), 0);
     assert_eq!(archery.arrows_left(), 4);
@@ -402,22 +397,20 @@ fn native_sprite_battle_bridge_syncs_seeded_ram_and_dual_writes_changes() {
     ram[SET_WHEN_DAMAGING_ENEMIES] = 0x81;
 
     let mut battle = SpriteBattleState::load_from_ram(&ram);
-    {
-        let mut bridge = NativeSpriteBattleBridgeMut::new(&mut battle, &mut ram);
-        bridge.clear_sprites_killed();
-        bridge.increment_sprites_killed();
-        bridge.clear_times_hurt_by_sprites();
-        bridge.increment_times_hurt_by_sprites();
-        bridge.set_item_drop_luck(2);
-        bridge.clear_luck_kill_counter();
-        bridge.increment_luck_kill_counter();
-        bridge.clear_item_drop_counter();
-        bridge.increment_item_drop_counter();
-        bridge.set_damage_type_determiner(10);
-        bridge.set_damaging_enemies_timer(2);
-        bridge.tick_damaging_enemies_timer();
-        bridge.clear_damaging_enemies_timer();
-    }
+    battle.clear_sprites_killed();
+    battle.increment_sprites_killed();
+    battle.clear_times_hurt_by_sprites();
+    battle.increment_times_hurt_by_sprites();
+    battle.set_item_drop_luck(2);
+    battle.clear_luck_kill_counter();
+    battle.increment_luck_kill_counter();
+    battle.clear_item_drop_counter();
+    battle.increment_item_drop_counter();
+    battle.set_damage_type_determiner(10);
+    battle.set_damaging_enemies_timer(2);
+    battle.tick_damaging_enemies_timer();
+    battle.clear_damaging_enemies_timer();
+    battle.write_to_ram(&mut ram);
 
     assert_eq!(battle.sprites_killed(), 1);
     assert_eq!(battle.times_hurt_by_sprites(), 1);

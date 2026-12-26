@@ -126,7 +126,7 @@ impl ZeldaState {
             self.set_oam_helper0_at(oam, x as u16, y, chr, info.flags, 2);
             oam += 4;
         }
-        self.temp_counter_mut().set(0xff);
+        self.game_state.scratch_counter.set(0xff);
 
         if self.game_state.frame.submodule != 0 {
             self.sprite_correct_oam_entries(k, 3, 2);
@@ -251,7 +251,7 @@ impl ZeldaState {
             0 => {
                 if self.sprite_slot_view(k).delay_main() == 0 {
                     self.follower_link_state_mut().immobilize();
-                    self.dialogue_message_index_mut().set_value(0x013d);
+                    self.game_state.messaging.dialogue_message_index.set_value(0x013d);
                     self.sprite_show_message_minimal_c();
                     self.sprite_slot_view_mut(k).add_ai_state(1);
                 }
@@ -318,7 +318,7 @@ impl ZeldaState {
             }
             4 => {
                 if self.sprite_slot_view(k).delay_main() == 0 {
-                    self.dialogue_message_index_mut().set_value(0x013e);
+                    self.game_state.messaging.dialogue_message_index.set_value(0x013e);
                     self.sprite_show_message_minimal_c();
                     self.sprite_slot_view_mut(k).add_ai_state(1);
                     let value = 2;
@@ -347,7 +347,7 @@ impl ZeldaState {
                     self.sprite_manually_set_death_flag_uw(k);
                     let bits =
                         self.game_state.dungeon.savegame_state.savegame_state_bits() | 0x4000;
-                    self.dungeon_savegame_state_mut()
+                    self.game_state.dungeon.savegame_state
                         .set_savegame_state_bits(bits);
                 }
             }
@@ -634,7 +634,7 @@ impl ZeldaState {
             }
             1 => {
                 if self.sprite_slot_view(k).delay_main() == 0 {
-                    self.dialogue_message_index_mut().set_value(0x013f);
+                    self.game_state.messaging.dialogue_message_index.set_value(0x013f);
                     self.sprite_show_message_minimal_c();
                     let value = 3;
                     self.sprite_slot_view_mut(k).set_ai_state(value);
@@ -722,7 +722,7 @@ impl ZeldaState {
             }
             6 => {
                 if self.sprite_slot_view(k).delay_main() == 0 {
-                    self.dialogue_message_index_mut().set_value(0x0141);
+                    self.game_state.messaging.dialogue_message_index.set_value(0x0141);
                     self.sprite_show_message_minimal_c();
                     self.sprite_slot_view_mut(k).add_ai_state(1);
                     let value = 80;
@@ -755,7 +755,7 @@ impl ZeldaState {
                     self.sprite_slot_view_mut(k).set_delay_main(value);
                 } else if self.sprite_slot_view(k).delay_main() == 64 {
                     self.set_sound_effect_2(0x28);
-                    self.temp_counter_mut().set(1);
+                    self.game_state.scratch_counter.set(1);
                     loop {
                         let mut info = SpriteSpawnInfo::default();
                         let j = self.sprite_spawn_dynamically_ex(k, 0x7a, &mut info, 2);
@@ -773,7 +773,7 @@ impl ZeldaState {
                             let value = 32;
                             self.sprite_slot_view_mut(ju).set_delay_main(value);
                         }
-                        self.temp_counter_mut().decrement();
+                        self.game_state.scratch_counter.decrement();
                         if sign8(self.game_state.scratch_counter.value()) {
                             break;
                         }
@@ -1582,7 +1582,7 @@ impl ZeldaState {
                 break;
             }
         }
-        self.temp_counter_mut().set(0xff);
+        self.game_state.scratch_counter.set(0xff);
 
         if self.game_state.frame.submodule != 0 {
 
@@ -1706,14 +1706,14 @@ impl ZeldaState {
             self.ancilla_slot_view_mut(j).set_y_velocity(y_velocity);
             let value = 32;
             self.sprite_slot_view_mut(k).set_delay_aux4(value);
-            self.garnish_state_mut().set_repulsespark_timer(5);
+            self.game_state.sprites.garnish_runtime.set_repulsespark_timer(5);
             let spark_x = self.ancilla_slot_view(j).x_low();
-            self.garnish_state_mut().set_repulsespark_x_lo(spark_x);
+            self.game_state.sprites.garnish_runtime.set_repulsespark_x_lo(spark_x);
             let spark_y = self
                 .ancilla_slot_view(j)
                 .y_low()
                 .wrapping_sub(self.ancilla_slot_view(j).z());
-            self.garnish_state_mut().set_repulsespark_y_lo(spark_y);
+            self.game_state.sprites.garnish_runtime.set_repulsespark_y_lo(spark_y);
             self.set_sound_effect_1(5);
         }
     }
@@ -1840,7 +1840,7 @@ impl ZeldaState {
             info.r4 = 0;
             info.flags = prepped.2;
         }
-        self.temp_counter_mut().set(16);
+        self.game_state.scratch_counter.set(16);
     }
 
     // -----------------------------------------------------------------------

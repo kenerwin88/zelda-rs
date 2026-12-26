@@ -143,12 +143,12 @@ impl ZeldaState {
             return;
         }
         let x_low = self.sprite_slot_view(k).x_low();
-        self.garnish_state_mut().set_repulsespark_x_lo(x_low);
+        self.game_state.sprites.garnish_runtime.set_repulsespark_x_lo(x_low);
         let y_low = self.sprite_slot_view(k).y_low();
-        self.garnish_state_mut().set_repulsespark_y_lo(y_low);
-        self.garnish_state_mut().set_repulsespark_timer(5);
+        self.game_state.sprites.garnish_runtime.set_repulsespark_y_lo(y_low);
+        self.game_state.sprites.garnish_runtime.set_repulsespark_timer(5);
         let floor = self.sprite_slot_view(k).floor();
-        self.garnish_state_mut()
+        self.game_state.sprites.garnish_runtime
             .set_repulsespark_floor_status(floor);
     }
 
@@ -171,16 +171,16 @@ impl ZeldaState {
             return;
         }
 
-        self.garnish_state_mut().set_repulsespark_timer(5);
+        self.game_state.sprites.garnish_runtime.set_repulsespark_timer(5);
         let t = u16::from(self.game_state.player.follower_link.x() as u8)
             + u16::from(self.game_state.player.follower_link.oam_x_offset());
         let y = u16::from(self.game_state.player.follower_link.y() as u8)
             + u16::from(self.game_state.player.follower_link.oam_y_offset())
             + (t >> 8);
-        self.garnish_state_mut().set_repulsespark_x_lo(t as u8);
-        self.garnish_state_mut().set_repulsespark_y_lo(y as u8);
+        self.game_state.sprites.garnish_runtime.set_repulsespark_x_lo(t as u8);
+        self.game_state.sprites.garnish_runtime.set_repulsespark_y_lo(y as u8);
         let floor = self.game_state.player.follower_link.lower_level_state();
-        self.garnish_state_mut()
+        self.game_state.sprites.garnish_runtime
             .set_repulsespark_floor_status(floor);
         self.set_sound_effect_1_with_link_pan(5);
 
@@ -498,7 +498,7 @@ impl ZeldaState {
             return 0;
         }
 
-        self.sprite_battle_mut().clear_damaging_enemies_timer();
+        self.game_state.sprite_battle.clear_damaging_enemies_timer();
         if self.game_state.player.follower_link.position_mode_has(0x10) {
             return CHECK_DAMAGE_FROM_PLAYER_CARRY | CHECK_DAMAGE_FROM_PLAYER_NON_ELEMENTAL;
         }
@@ -536,7 +536,7 @@ impl ZeldaState {
         } else if ty == 9 {
             if self.sprite_slot_view(k).a() == 0 {
                 self.sprite_apply_recoil_to_link(k, 48);
-                self.sprite_battle_mut().set_damaging_enemies_timer(144);
+                self.game_state.sprite_battle.set_damaging_enemies_timer(144);
                 self.follower_link_state_mut().set_incapacitated_timer(16);
                 self.sprite_sfx_queue_sfx2_with_pan(k, 0x21);
                 let value = 48;
@@ -553,7 +553,7 @@ impl ZeldaState {
         } else if ty == 0x92 {
             if self.sprite_slot_view(k).c() >= 3 {
                 self.sprite_apply_recoil_to_link(k, 32);
-                self.sprite_battle_mut().set_damaging_enemies_timer(144);
+                self.game_state.sprite_battle.set_damaging_enemies_timer(144);
                 self.follower_link_state_mut().set_incapacitated_timer(16);
             } else {
                 return self.sprite_check_damage_from_link_getting_out(k);
@@ -567,7 +567,7 @@ impl ZeldaState {
                 || ty == 2;
             self.sprite_attempt_zap_damage(k);
             self.sprite_apply_recoil_to_link(k, 32);
-            self.sprite_battle_mut().set_damaging_enemies_timer(16);
+            self.game_state.sprite_battle.set_damaging_enemies_timer(16);
             self.follower_link_state_mut().set_incapacitated_timer(16);
             if cond {
                 let value = 0;
@@ -577,7 +577,7 @@ impl ZeldaState {
             return 0;
         } else if matches!(ty, 0xcb | 0xcd | 0xcc | 0xd6 | 0xd7 | 0xce | 0x54) {
             self.sprite_apply_recoil_to_link(k, 32);
-            self.sprite_battle_mut().set_damaging_enemies_timer(144);
+            self.game_state.sprite_battle.set_damaging_enemies_timer(144);
             self.follower_link_state_mut().set_incapacitated_timer(16);
         }
 
@@ -593,7 +593,7 @@ impl ZeldaState {
         if self.game_state.sprite_battle.damaging_enemies_timer() == 0 {
             self.sprite_apply_recoil_to_link(k, 4);
             self.follower_link_state_mut().set_incapacitated_timer(16);
-            self.sprite_battle_mut().set_damaging_enemies_timer(16);
+            self.game_state.sprite_battle.set_damaging_enemies_timer(16);
         }
         self.link_place_weapon_tink();
         CHECK_DAMAGE_FROM_PLAYER_CARRY
@@ -928,7 +928,7 @@ impl ZeldaState {
 
         self.link_place_weapon_tink();
 
-        self.sprite_battle_mut().set_damaging_enemies_timer(0x90);
+        self.game_state.sprite_battle.set_damaging_enemies_timer(0x90);
 
     }
 
@@ -1669,15 +1669,15 @@ impl ZeldaState {
         {
             return;
         }
-        self.garnish_state_mut().set_repulsespark_timer(5);
+        self.game_state.sprites.garnish_runtime.set_repulsespark_timer(5);
         let j = self.game_state.sprites.workspace.shared_scratch_a() as usize;
         let ancilla = self.ancilla_slot_view(j);
         let x_low = ancilla.x_low().wrapping_add(4 + u8::from(carry));
         let y_low = ancilla.y_low();
-        self.garnish_state_mut().set_repulsespark_x_lo(x_low);
-        self.garnish_state_mut().set_repulsespark_y_lo(y_low);
+        self.game_state.sprites.garnish_runtime.set_repulsespark_x_lo(x_low);
+        self.game_state.sprites.garnish_runtime.set_repulsespark_y_lo(y_low);
         let floor = self.game_state.player.follower_link.lower_level_state();
-        self.garnish_state_mut()
+        self.game_state.sprites.garnish_runtime
             .set_repulsespark_floor_status(floor);
         self.set_sound_effect_1(0);
         self.sprite_sfx_queue_sfx2_with_pan(k, 5);
@@ -1693,7 +1693,7 @@ impl ZeldaState {
             return;
         }
         let state = self.sprite_slot_view(k).state();
-        self.temp_counter_mut().set(state);
+        self.game_state.scratch_counter.set(state);
         let dmg = self.sprite_slot_view(k).incoming_damage();
         if dmg >= 251 {
 
@@ -2006,7 +2006,7 @@ impl ZeldaState {
         // byte_7FFABC[k] = sprite_tiletype — write-through to the
         // dual-layer cache so the next iteration sees the lower-layer tile.
         let tile = self.game_state.sprites.workspace.tile();
-        self.dual_layer_tile_cache_mut().set_tile(k, tile);
+        self.game_state.sprites.dual_layer_tile_cache.set_tile(k, tile);
     }
 
     // void Sprite_CheckTileCollisionSingleLayer(int k) {  // 86e4db

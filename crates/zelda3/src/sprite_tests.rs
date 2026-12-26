@@ -81,7 +81,7 @@ fn outdoor_secret_gate_uses_the_shared_rng_sequence() {
     s.set_indoor_flag(0);
     s.set_frame_counter(0x3e);
     s.set_rng_seed(0x88);
-    s.dungeon_secret_scratch_mut().set_pending_kind(1);
+    s.game_state.dungeon_secret.set_pending_kind(1);
 
     let mut expected = s.clone();
     let expected_seed = expected.get_random_number();
@@ -99,7 +99,7 @@ fn outdoor_powder_secret_consumes_two_shared_rng_values() {
     s.set_indoor_flag(0);
     s.set_frame_counter(0x99);
     s.set_rng_seed(0xa8);
-    s.dungeon_secret_scratch_mut().set_pending_kind(4);
+    s.game_state.dungeon_secret.set_pending_kind(4);
 
     let mut expected = s.clone();
     let gate_roll = expected.get_random_number();
@@ -129,12 +129,12 @@ fn throwable_scenery_transmute_if_valid_only_transmutes_throwable_scenery() {
 
     let mut scenery = fresh_state();
     scenery.sprite_slot_view_mut(k).set_sprite_type(0xec);
-    scenery.ram[REPULSESPARK_TIMER_SPRITE] = 7;
+    scenery.game_state.sprites.garnish_runtime.set_repulsespark_timer(7);
     scenery.sprite_slot_view_mut(k).set_delay_main(0xaa);
     scenery.sprite_slot_view_mut(k).set_state(9);
     scenery.sprite_slot_view_mut(k).set_flags2(0x20);
     scenery.throwable_scenery_transmute_if_valid(k);
-    assert_eq!(scenery.ram[REPULSESPARK_TIMER_SPRITE], 0);
+    assert_eq!(scenery.game_state.sprites.garnish_runtime.repulsespark_timer(), 0);
     assert_eq!(
         scenery.game_state.system_signals.sound_effect_1() & 0x3f,
         0x1f
@@ -151,14 +151,14 @@ fn sprite_apply_ricochet_inverts_halves_and_transmutes_if_valid() {
     s.sprite_slot_view_mut(k).set_sprite_type(0xec);
     s.sprite_slot_view_mut(k).set_x_velocity(0x10);
     s.sprite_slot_view_mut(k).set_y_velocity(0xf0);
-    s.ram[REPULSESPARK_TIMER_SPRITE] = 9;
+    s.game_state.sprites.garnish_runtime.set_repulsespark_timer(9);
     s.sprite_slot_view_mut(k).set_flags2(0x03);
 
     s.sprite_apply_ricochet(k);
 
     assert_eq!(s.sprite_slot_view(k).x_velocity(), 0xf8);
     assert_eq!(s.sprite_slot_view(k).y_velocity(), 0x08);
-    assert_eq!(s.ram[REPULSESPARK_TIMER_SPRITE], 0);
+    assert_eq!(s.game_state.sprites.garnish_runtime.repulsespark_timer(), 0);
     assert_eq!(s.sprite_slot_view(k).delay_main(), 31);
     assert_eq!(s.sprite_slot_view(k).state(), 6);
     assert_eq!(s.sprite_slot_view(k).flags2(), 0x07);
@@ -187,7 +187,7 @@ fn sprite_func18_changes_type_resets_damage_and_spawns_poof_garnish() {
     assert_eq!(s.sprite_slot_view(k).hit_timer(), 0);
     assert_eq!(s.sprite_slot_view(k).incoming_damage(), 0);
 
-    assert_eq!(s.ram[GARNISH_ACTIVE_SPRITE], 10);
+    assert_eq!(s.game_state.sprites.garnish_runtime.active_type(), 10);
     assert_eq!(s.garnish_slot_view(29).garnish_type(), 10);
     assert_eq!(s.ram[GARNISH_X_LO_SPRITE + 29], 0x23);
     assert_eq!(s.ram[GARNISH_X_HI_SPRITE + 29], 0x01);
@@ -251,8 +251,8 @@ fn sprite_fall_adjust_position_adds_signed_floor_velocity() {
     let k = 2;
     s.sprite_set_x(k, 0x0100);
     s.sprite_set_y(k, 0x0200);
-    s.dungeon_moving_floor_mut().set_floor_x_velocity(0xfffe);
-    s.dungeon_moving_floor_mut().set_floor_y_velocity(0x0003);
+    s.game_state.dungeon.moving_floor.set_floor_x_velocity(0xfffe);
+    s.game_state.dungeon.moving_floor.set_floor_y_velocity(0x0003);
 
     s.sprite_fall_adjust_position(k);
 
@@ -420,7 +420,7 @@ fn sprite_initialize_mirror_portal_replaces_existing_portal_and_sets_travel_coor
 #[test]
 fn dungeon_load_single_sprite_preserves_c_tmp_counter_side_effect() {
     let mut s = fresh_state();
-    s.dungeon_room_tracking_mut().set_room_index2_word(0x004a);
+    s.game_state.dungeon.room_tracking.set_room_index2_word(0x004a);
     s.sprite_workspace_mut().set_room_origin_y_high(0x08);
     s.sprite_workspace_mut().set_room_origin_x_high(0x04);
 
@@ -567,26 +567,26 @@ fn sprite_place_rupulse_spark_2_sets_visible_sprite_position() {
 
     s.sprite_place_rupulse_spark_2(k);
 
-    assert_eq!(s.ram[REPULSESPARK_X_LO_SPRITE], 0x84);
-    assert_eq!(s.ram[REPULSESPARK_Y_LO_SPRITE], 0x7f);
-    assert_eq!(s.ram[REPULSESPARK_TIMER_SPRITE], 5);
-    assert_eq!(s.ram[REPULSESPARK_FLOOR_STATUS_SPRITE], 2);
+    assert_eq!(s.game_state.sprites.garnish_runtime.repulsespark_x_lo(), 0x84);
+    assert_eq!(s.game_state.sprites.garnish_runtime.repulsespark_y_lo(), 0x7f);
+    assert_eq!(s.game_state.sprites.garnish_runtime.repulsespark_timer(), 5);
+    assert_eq!(s.game_state.sprites.garnish_runtime.repulsespark_floor_status(), 2);
 
     let mut offscreen = fresh_state();
     offscreen.sprite_set_x(k, 0x0200);
     offscreen.sprite_set_y(k, 0x0000);
     offscreen.sprite_place_rupulse_spark_2(k);
-    assert_eq!(offscreen.ram[REPULSESPARK_TIMER_SPRITE], 0);
+    assert_eq!(offscreen.game_state.sprites.garnish_runtime.repulsespark_timer(), 0);
 }
 
 #[test]
 fn sprite_place_weapon_tink_respects_active_repulsespark_timer() {
     let mut active = fresh_state();
     let k = 5;
-    active.garnish_state_mut().set_repulsespark_timer(3);
+    active.game_state.sprites.garnish_runtime.set_repulsespark_timer(3);
     active.set_sound_effect_1(0);
     active.sprite_place_weapon_tink(k);
-    assert_eq!(active.ram[REPULSESPARK_TIMER_SPRITE], 3);
+    assert_eq!(active.game_state.sprites.garnish_runtime.repulsespark_timer(), 3);
     assert_eq!(active.game_state.system_signals.sound_effect_1(), 0);
 
     let mut s = fresh_state();
@@ -594,22 +594,22 @@ fn sprite_place_weapon_tink_respects_active_repulsespark_timer() {
     s.sprite_set_y(k, 0x0060);
     s.sprite_slot_view_mut(k).set_floor(1);
     s.sprite_place_weapon_tink(k);
-    assert_eq!(s.ram[REPULSESPARK_TIMER_SPRITE], 5);
-    assert_eq!(s.ram[REPULSESPARK_X_LO_SPRITE], 0x50);
-    assert_eq!(s.ram[REPULSESPARK_Y_LO_SPRITE], 0x60);
-    assert_eq!(s.ram[REPULSESPARK_FLOOR_STATUS_SPRITE], 1);
+    assert_eq!(s.game_state.sprites.garnish_runtime.repulsespark_timer(), 5);
+    assert_eq!(s.game_state.sprites.garnish_runtime.repulsespark_x_lo(), 0x50);
+    assert_eq!(s.game_state.sprites.garnish_runtime.repulsespark_y_lo(), 0x60);
+    assert_eq!(s.game_state.sprites.garnish_runtime.repulsespark_floor_status(), 1);
     assert_eq!(s.game_state.system_signals.sound_effect_1(), 5);
 }
 
 #[test]
 fn link_place_weapon_tink_uses_link_oam_offsets_and_x_carry() {
     let mut active = fresh_state();
-    active.garnish_state_mut().set_repulsespark_timer(3);
+    active.game_state.sprites.garnish_runtime.set_repulsespark_timer(3);
     active.follower_link_state_mut().set_x(0x00f0);
     active.follower_link_state_mut().set_oam_x_offset(0x20);
     active.link_place_weapon_tink();
-    assert_eq!(active.ram[REPULSESPARK_TIMER_SPRITE], 3);
-    assert_eq!(active.ram[REPULSESPARK_X_LO_SPRITE], 0);
+    assert_eq!(active.game_state.sprites.garnish_runtime.repulsespark_timer(), 3);
+    assert_eq!(active.game_state.sprites.garnish_runtime.repulsespark_x_lo(), 0);
     assert_eq!(active.game_state.system_signals.sound_effect_1(), 0);
 
     let mut s = fresh_state();
@@ -621,10 +621,10 @@ fn link_place_weapon_tink_uses_link_oam_offsets_and_x_carry() {
 
     s.link_place_weapon_tink();
 
-    assert_eq!(s.ram[REPULSESPARK_TIMER_SPRITE], 5);
-    assert_eq!(s.ram[REPULSESPARK_X_LO_SPRITE], 0x10);
-    assert_eq!(s.ram[REPULSESPARK_Y_LO_SPRITE], 0x51);
-    assert_eq!(s.ram[REPULSESPARK_FLOOR_STATUS_SPRITE], 2);
+    assert_eq!(s.game_state.sprites.garnish_runtime.repulsespark_timer(), 5);
+    assert_eq!(s.game_state.sprites.garnish_runtime.repulsespark_x_lo(), 0x10);
+    assert_eq!(s.game_state.sprites.garnish_runtime.repulsespark_y_lo(), 0x51);
+    assert_eq!(s.game_state.sprites.garnish_runtime.repulsespark_floor_status(), 2);
     assert_eq!(
         s.game_state.system_signals.sound_effect_1(),
         s.link_calculate_sfx_pan() | 5
@@ -878,7 +878,7 @@ fn sprite_spawn_simple_sparkle_garnish_ex_initializes_allocated_slot() {
     assert_eq!(s.sprite_garnish_spawn_sparkle(k, 0x12, 0x20), 28);
 
     assert_eq!(s.garnish_slot_view(28).garnish_type(), 5);
-    assert_eq!(s.ram[GARNISH_ACTIVE_SPRITE], 5);
+    assert_eq!(s.game_state.sprites.garnish_runtime.active_type(), 5);
     assert_eq!(s.garnish_get_x(28), 0x0112);
     assert_eq!(s.garnish_get_y(28), 0x022d);
     assert_eq!(s.ram[GARNISH_COUNTDOWN_SPRITE + 28], 31);
@@ -1291,7 +1291,7 @@ fn sprite_manually_set_death_flag_uw_sets_room_bit_only_when_allowed() {
     let k = 8;
     s.set_indoor_flag(1);
     s.sprite_slot_view_mut(k).set_n(8);
-    s.dungeon_room_tracking_mut().set_room_index2_word(0x0123);
+    s.game_state.dungeon.room_tracking.set_room_index2_word(0x0123);
 
     s.sprite_manually_set_death_flag_uw(k);
 
@@ -1300,7 +1300,7 @@ fn sprite_manually_set_death_flag_uw_sets_room_bit_only_when_allowed() {
     let mut outdoors = fresh_state();
     outdoors.sprite_slot_view_mut(k).set_n(8);
     outdoors
-        .dungeon_room_tracking_mut()
+        .game_state.dungeon.room_tracking
         .set_room_index2_word(0x0123);
     outdoors.sprite_manually_set_death_flag_uw(k);
     assert_eq!(
@@ -1313,7 +1313,7 @@ fn sprite_manually_set_death_flag_uw_sets_room_bit_only_when_allowed() {
     ignored.sprite_slot_view_mut(k).set_deflection_bits(1);
     ignored.sprite_slot_view_mut(k).set_n(8);
     ignored
-        .dungeon_room_tracking_mut()
+        .game_state.dungeon.room_tracking
         .set_room_index2_word(0x0123);
     ignored.sprite_manually_set_death_flag_uw(k);
     assert_eq!(
@@ -1325,7 +1325,7 @@ fn sprite_manually_set_death_flag_uw_sets_room_bit_only_when_allowed() {
     signed.set_indoor_flag(1);
     signed.sprite_slot_view_mut(k).set_n(0x80);
     signed
-        .dungeon_room_tracking_mut()
+        .game_state.dungeon.room_tracking
         .set_room_index2_word(0x0123);
     signed.sprite_manually_set_death_flag_uw(k);
     assert_eq!(signed.game_state.sprites.workspace.where_in_room(0x0123), 0);

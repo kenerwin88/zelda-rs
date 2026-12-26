@@ -106,7 +106,7 @@ impl ZeldaState {
     // }
     pub(in crate::zelda_rtl) fn garnish_dust_common(&mut self, k: usize, shift: u8) {
         let counter = self.garnish_slot_view(k).countdown() >> shift;
-        self.temp_counter_mut().set(counter);
+        self.game_state.scratch_counter.set(counter);
         let mut pt = Point16U { x: 0, y: 0 };
         if self.garnish_return_if_prep_fails(k, &mut pt) {
             return;
@@ -863,7 +863,7 @@ impl ZeldaState {
             let j = j as usize;
             let value = 5;
             self.garnish_slot_view_mut(j).set_garnish_type(value);
-            self.garnish_state_mut().set_active_type(5);
+            self.game_state.sprites.garnish_runtime.set_active_type(5);
             self.garnish_set_x(j, self.sprite_get_x(k).wrapping_add(x));
             self.garnish_set_y(
                 j,

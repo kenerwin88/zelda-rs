@@ -388,120 +388,12 @@ impl SaveProgressState {
         word
     }
 
+    pub(crate) fn set_hud_current_item_high(&mut self, value: u8) {
+        self.hud_current_item_high = value;
+    }
+
     pub(crate) fn set_dungeon_info_checksum(&mut self, value: u16) {
         self.checksum = value;
-    }
-}
-
-pub(crate) struct NativeSaveProgressBridgeMut<'a> {
-    state: &'a mut SaveProgressState,
-}
-
-impl<'a> NativeSaveProgressBridgeMut<'a> {
-    pub(crate) fn new(state: &'a mut SaveProgressState, _ram: &'a mut [u8]) -> Self {
-        Self { state }
-    }
-
-    pub(crate) fn set_palace_index_x2(&mut self, value: u8) {
-        self.state.set_palace_index_x2(value);
-    }
-
-    pub(crate) fn set_which_starting_point(&mut self, value: u8) {
-        self.state.set_which_starting_point(value);
-    }
-
-    pub(crate) fn xor_palace_index_x2(&mut self, value: u8) {
-        self.state.xor_palace_index_x2(value);
-    }
-
-    pub(crate) fn set_progress_indicator(&mut self, value: u8) {
-        self.state.set_progress_indicator(value);
-    }
-
-    pub(crate) fn or_progress_flags(&mut self, value: u8) {
-        self.state.or_progress_flags(value);
-    }
-
-    pub(crate) fn or_progress_indicator_3(&mut self, bits: u8) {
-        self.state.or_progress_indicator_3(bits);
-    }
-
-    pub(crate) fn set_progress_indicator_3(&mut self, value: u8) {
-        self.state.set_progress_indicator_3(value);
-    }
-
-    pub(crate) fn clear_progress_indicator_3_bits(&mut self, bits: u8) {
-        self.state.clear_progress_indicator_3_bits(bits);
-    }
-
-    pub(crate) fn xor_progress_flags(&mut self, value: u8) {
-        self.state.xor_progress_flags(value);
-    }
-
-    pub(crate) fn set_progress_flags(&mut self, value: u8) {
-        self.state.set_progress_flags(value);
-    }
-
-    pub(crate) fn set_map_icons_indicator(&mut self, value: u8) {
-        self.state.set_map_icons_indicator(value);
-    }
-
-    pub(crate) fn set_dark_world_state(&mut self, value: u8) {
-        self.state.set_dark_world_state(value);
-    }
-
-    pub(crate) fn xor_dark_world_state(&mut self, value: u8) {
-        self.state.xor_dark_world_state(value);
-    }
-
-    pub(crate) fn set_hud_current_item(&mut self, value: u8) {
-        self.state.set_hud_current_item(value);
-    }
-
-    pub(crate) fn set_hud_current_item_high(&mut self, value: u8) {
-        self.state.hud_current_item_high = value;
-    }
-
-    pub(crate) fn set_hud_current_item_slot(&mut self, slot: usize, value: u8) {
-        self.state.set_hud_current_item_slot(slot, value);
-    }
-
-    pub(crate) fn set_death_count_for_palace(&mut self, palace: usize, value: u16) {
-        self.state.set_death_count_for_palace(palace, value);
-    }
-
-    pub(crate) fn increment_pending_death_save_counter(&mut self) -> u16 {
-        let deaths = self.state.increment_pending_death_save_counter();
-        deaths
-    }
-
-    pub(crate) fn clear_pending_death_save_counter(&mut self) {
-        self.state.clear_pending_death_save_counter();
-    }
-
-    pub(crate) fn set_total_death_save_counter(&mut self, value: u16) {
-        self.state.set_total_death_save_counter(value);
-    }
-
-    pub(crate) fn clear_post_message_refresh_flag(&mut self) {
-        self.state.clear_post_message_refresh_flag();
-    }
-
-    pub(crate) fn request_post_message_refresh(&mut self) {
-        self.state.request_post_message_refresh();
-    }
-
-    pub(crate) fn set_dungeon_info_word(&mut self, room: usize, value: u16) {
-        self.state.set_dungeon_info_word(room, value);
-    }
-
-    pub(crate) fn or_dungeon_info_word(&mut self, room: usize, value: u16) -> u16 {
-        let word = self.state.or_dungeon_info_word(room, value);
-        word
-    }
-
-    pub(crate) fn set_dungeon_info_checksum(&mut self, value: u16) {
-        self.state.set_dungeon_info_checksum(value);
     }
 }
 

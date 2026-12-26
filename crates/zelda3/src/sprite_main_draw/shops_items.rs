@@ -161,7 +161,7 @@ impl ZeldaState {
             .player_resources
             .rupees_goal()
             .wrapping_sub(price);
-        self.player_resources_mut().set_rupees_goal(rupees);
+        self.game_state.inventory.player_resources.set_rupees_goal(rupees);
         self.follower_link_state_mut().set_item_receipt_method(0);
         self.link_receive_item(item, 0);
     }
@@ -178,7 +178,7 @@ impl ZeldaState {
             return;
         }
         if self.sprite_slot_view(k).ai_state() != 0 {
-            self.player_resources_mut().set_heart_filler(160);
+            self.game_state.inventory.player_resources.set_heart_filler(160);
             let value = 0;
             self.sprite_slot_view_mut(k).set_ai_state(value);
         }
@@ -363,7 +363,7 @@ impl ZeldaState {
     /// suspends the decompressor there; only the savegame-state bit remains.
     pub(in crate::zelda_rtl) fn complete_heart_container_full_item_receipt(&mut self) {
         let bits = self.game_state.dungeon.savegame_state.savegame_state_bits() | 0x8000;
-        self.dungeon_savegame_state_mut()
+        self.game_state.dungeon.savegame_state
             .set_savegame_state_bits(bits);
     }
 
@@ -465,7 +465,7 @@ impl ZeldaState {
         if !touching {  return; }
 
 
-        let heart_pieces = self.player_resources_mut().advance_heart_piece_count();
+        let heart_pieces = self.game_state.inventory.player_resources.advance_heart_piece_count();
         if heart_pieces == 0 {
 
             self.link_cancel_dash();
@@ -652,7 +652,7 @@ impl ZeldaState {
                     let j = self.sprite_find_empty_bottle();
                     if j >= 0 {
                         let value = 6;
-                        self.inventory_items_mut().set_bottle(j as usize, value);
+                        self.game_state.inventory.items.set_bottle(j as usize, value);
                         self.hud_refresh_icon();
                         let value = 0;
                         self.sprite_slot_view_mut(k).set_state(value);
@@ -1000,7 +1000,7 @@ impl ZeldaState {
                 self.sprite_show_message_unconditional(0x017c);
                 self.shop_item_play_beep(k);
             } else {
-                self.player_resources_mut().set_bomb_filler(27);
+                self.game_state.inventory.player_resources.set_bomb_filler(27);
                 let value = 0;
                 self.sprite_slot_view_mut(k).set_state(value);
                 self.sprite_show_message_unconditional(0x0119);
@@ -1177,7 +1177,7 @@ impl ZeldaState {
             }
             1 => {
                 if self.multiselect_choice().value() == 0 && self.shop_item_handle_cost(30) {
-                    self.minigame_state_mut().set_credits(2);
+                    self.game_state.minigame.set_credits(2);
                     self.sprite_show_message_unconditional(0x0164);
                     let value = 2;
                     self.sprite_slot_view_mut(k).set_ai_state(value);
@@ -1217,7 +1217,7 @@ impl ZeldaState {
                 if self.game_state.dungeon.savegame_state.savegame_state_bits() & 0x4000 == 0 {
                     let bits =
                         self.game_state.dungeon.savegame_state.savegame_state_bits() | 0x4000;
-                    self.dungeon_savegame_state_mut()
+                    self.game_state.dungeon.savegame_state
                         .set_savegame_state_bits(bits);
                     let value = 2;
                     self.sprite_slot_view_mut(k).set_ai_state(value);
@@ -1257,7 +1257,7 @@ impl ZeldaState {
             }
             1 => {
                 if self.multiselect_choice().value() == 0 && self.shop_item_handle_cost(20) {
-                    self.minigame_state_mut().set_credits(1);
+                    self.game_state.minigame.set_credits(1);
                     self.sprite_show_message_unconditional(0x017f);
                     let value = 2;
                     self.sprite_slot_view_mut(k).set_ai_state(value);
@@ -1300,7 +1300,7 @@ impl ZeldaState {
             }
             1 => {
                 if self.multiselect_choice().value() == 0 && self.shop_item_handle_cost(100) {
-                    self.minigame_state_mut().set_credits(1);
+                    self.game_state.minigame.set_credits(1);
                     self.sprite_show_message_unconditional(0x017f);
                     let value = 2;
                     self.sprite_slot_view_mut(k).set_ai_state(value);
@@ -1442,7 +1442,7 @@ impl ZeldaState {
                     .wrapping_sub(self.game_state.sprites.workspace.current_sprite_y())
                     .wrapping_add(11);
                 if x < 6 && y < 6 {
-                    self.player_resources_mut()
+                    self.game_state.inventory.player_resources
                         .increment_heart_filler_word_by(0x00a0);
                     let value = 1;
                     self.sprite_slot_view_mut(k).set_ai_state(value);
@@ -1525,7 +1525,7 @@ impl ZeldaState {
                     self.link_cancel_dash();
                     let value = 1;
                     self.sprite_slot_view_mut(k).set_ai_state(value);
-                    self.dialogue_message_index_mut().set_value(0x015a);
+                    self.game_state.messaging.dialogue_message_index.set_value(0x015a);
                     self.sprite_show_message_minimal_c();
                     self.follower_link_state_mut().immobilize();
                     let mut info = SpriteSpawnInfo::default();
@@ -1604,7 +1604,7 @@ impl ZeldaState {
         // $1E:F598 JSR $1E:C26B: complete body, caller opcode unchanged.
         if self.sprite_check_damage_to_link(k) {
             self.sprite_sfx_queue_sfx3_with_pan(k, 0x0b);
-            self.player_resources_mut().increment_heart_filler_by(8);
+            self.game_state.inventory.player_resources.increment_heart_filler_by(8);
             let value = 0;
             self.sprite_slot_view_mut(k).set_state(value);
             return;

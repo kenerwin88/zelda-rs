@@ -31,61 +31,40 @@ use crate::game_state::{
     GarnishSlotView, GraphicsDecompressionScratch, HappinessPondRupeeSnapshot, HudStateRead,
     HudTilemapState, IntroActorRead, LanmolaFlatTrailEntry, LinkDmaSourceSlot,
     MsuResumeInfoState, MsuResumeSlot, MultiselectChoiceRead, NativeAncillaSlotBridgeMut,
-    NativeAncillaSlotView, NativeArcheryGameBridgeMut, NativeAttractSceneBridgeMut,
+    NativeAncillaSlotView, NativeAttractSceneBridgeMut,
     NativeAttractVramDestinationBridgeMut, NativeBeamosLaserHistoryBridgeMut,
-    NativeBg1MovementAccumulatorBridgeMut, NativeBirdTravelDestinationBridgeMut,
+    NativeBirdTravelDestinationBridgeMut,
     NativeBlastWallBridgeMut, NativeBlastWallExplosionBridgeMut, NativeBlastWallFireballBridgeMut,
     NativeBlastWallFragmentBridgeMut, NativeBombosBlastBridgeMut, NativeBombosFireColumnBridgeMut,
-    NativeBombosSpellBridgeMut, NativeCachedSpriteBridgeMut, NativeChainChompHistoryBridgeMut,
-    NativeDecodedMessageTextBridgeMut, NativeDialogueMessageIndexBridgeMut,
-    NativeDialogueNumberBridgeMut, NativeDialogueSourceOffsetBridgeMut,
-    NativeDiggingGamePrizeBridgeMut, NativeDisplayStateBridgeMut, NativeDoorDebrisBridgeMut,
-    NativeDualLayerTileCacheBridgeMut, NativeDungeonBg2AttributeBridgeMut,
-    NativeDungeonDoorBridgeMut, NativeDungeonEntranceBackupBridgeMut,
-    NativeDungeonEnvironmentBridgeMut, NativeDungeonHeaderBridgeMut,
-    NativeDungeonKeySlotsBridgeMut, NativeDungeonMapDisplayBridgeMut,
-    NativeDungeonMovableBlockBridgeMut, NativeDungeonMovingFloorBridgeMut,
-    NativeDungeonObjectTrackingBridgeMut, NativeDungeonRoomDoorSetupBridgeMut,
-    NativeDungeonRoomEffectsBridgeMut, NativeDungeonRoomItemBridgeMut,
-    NativeDungeonRoomLoadBridgeMut, NativeDungeonRoomParserBridgeMut,
-    NativeDungeonRoomRuntimeBridgeMut, NativeDungeonRoomTilemapBridgeMut,
-    NativeDungeonRoomTrackingBridgeMut, NativeDungeonSavegameBridgeMut,
-    NativeDungeonScratchWordBridgeMut, NativeDungeonSecretBridgeMut,
-    NativeDungeonStairListsBridgeMut, NativeDungeonStairMovementBridgeMut,
-    NativeDungeonTorchBridgeMut, NativeEffectAngleScratchBridgeMut, NativeEndingCreditBridgeMut,
-    NativeEnemyDamageSubclassTableBridgeMut, NativeEnhancedFeaturesBridgeMut,
-    NativeEtherOrbitBridgeMut, NativeFailedSpinSparkleSpawnBridgeMut, NativeFollowerLinkBridgeMut,
-    NativeFollowerRuntimeBridgeMut, NativeGarnishRuntimeBridgeMut,
-    NativeHappinessPondRupeeBridgeMut, NativeHudInventoryOrderBridgeMut, NativeHudStateBridgeMut,
-    NativeIntroActorBridgeMut, NativeIntroSceneBridgeMut, NativeIntroSwordBridgeMut,
-    NativeInventoryItemsBridgeMut, NativeLanmolaSegmentMotionBridgeMut,
-    NativeMazeGameTimerBridgeMut, NativeMemorizedTileBridgeMut,
-    NativeMessagingRenderBufferBridgeMut, NativeMessagingRuntimeBridgeMut, NativeMinigameBridgeMut,
-    NativeMirrorWarpBridgeMut, NativeMoldormHistoryBridgeMut, NativeMultiselectChoiceBridgeMut,
-    NativeOamStateBridgeMut, NativeOverworldConfigTableBridgeMut, NativeOverworldEntranceBridgeMut,
-    NativeOverworldEventInfoBridgeMut, NativeOverworldExitBridgeMut, NativeOverworldMap16BridgeMut,
-    NativeOverworldMapUiBridgeMut, NativeOverworldMapZoomBridgeMut,
-    NativeOverworldPaletteBackupBridgeMut, NativeOverworldScreenSizeBridgeMut,
+    NativeBombosSpellBridgeMut, NativeCachedSpriteBridgeMut, NativeDecodedMessageTextBridgeMut, NativeDisplayStateBridgeMut, NativeDoorDebrisBridgeMut,
+    NativeDungeonBg2AttributeBridgeMut,
+    NativeDungeonEnvironmentBridgeMut, NativeDungeonMapDisplayBridgeMut,
+    NativeDungeonRoomEffectsBridgeMut, NativeDungeonRoomParserBridgeMut,
+    NativeDungeonRoomTilemapBridgeMut,
+    NativeDungeonScratchWordBridgeMut, NativeDungeonTorchBridgeMut, NativeEffectAngleScratchBridgeMut, NativeEnemyDamageSubclassTableBridgeMut, NativeEtherOrbitBridgeMut, NativeFailedSpinSparkleSpawnBridgeMut, NativeFollowerLinkBridgeMut,
+    NativeFollowerRuntimeBridgeMut, NativeHappinessPondRupeeBridgeMut, NativeHudInventoryOrderBridgeMut, NativeHudStateBridgeMut,
+    NativeIntroActorBridgeMut, NativeIntroSwordBridgeMut,
+    NativeLanmolaSegmentMotionBridgeMut,
+    NativeMemorizedTileBridgeMut,
+    NativeMessagingRenderBufferBridgeMut, NativeMessagingRuntimeBridgeMut, NativeMoldormHistoryBridgeMut, NativeOamStateBridgeMut, NativeOverworldEntranceBridgeMut,
+    NativeOverworldMap16BridgeMut,
     NativeOverworldScrollDeltaBridgeMut, NativeOverworldSpriteLoadedBridgeMut,
-    NativeOverworldSpritePresenceBridgeMut, NativeOverworldTransitionBridgeMut,
-    NativePaletteBufferBridgeMut, NativePaletteFilterBridgeMut, NativePlayerResourcesBridgeMut,
-    NativePolyFaceCoordsBridgeMut, NativePolyProjectedVerticesBridgeMut,
-    NativePolyRasterEdgeBridgeMut, NativePolyRuntimeBridgeMut, NativePpuScrollCopyBridgeMut,
-    NativePrizeDropCycleBridgeMut, NativePushedBlockBridgeMut, NativeQuakeBoltBridgeMut,
+    NativePaletteBufferBridgeMut, NativePaletteFilterBridgeMut,
+    NativePolyRuntimeBridgeMut, NativePpuScrollCopyBridgeMut,
+    NativeQuakeBoltBridgeMut,
     NativeQuakeSpellBridgeMut, NativeRoomBoundsBridgeMut, NativeSaveLoadTransferBridgeMut,
-    NativeSaveProgressBridgeMut, NativeScratchCounterBridgeMut, NativeSelectFileMenuBridgeMut,
-    NativeSharedMessageTimerBridgeMut, NativeSkullWoodsFireBridgeMut,
+    NativeSelectFileMenuBridgeMut,
+    NativeSkullWoodsFireBridgeMut,
     NativeSkullWoodsFireSlotBridgeMut, NativeSpecialExitPositionBridgeMut,
-    NativeSpotlightHdmaBridgeMut, NativeSpriteBattleBridgeMut,
-    NativeSpriteDrawWorkPositionBridgeMut, NativeSpriteHitboxWorkOffsetBridgeMut,
+    NativeSpotlightHdmaBridgeMut, NativeSpriteDrawWorkPositionBridgeMut, NativeSpriteHitboxWorkOffsetBridgeMut,
     NativeSpriteSlotBridgeMut, NativeSpriteSlotView, NativeSpriteSystemBridgeMut,
     NativeSpriteWorkspaceBridgeMut, NativeSwamolaHistoryBridgeMut, NativeSwamolaTargetBridgeMut,
-    NativeSwimAccelerationBridgeMut, NativeTagalongSlotBridgeMut, NativeTileDetectionBridgeMut,
+    NativeTagalongSlotBridgeMut, NativeTileDetectionBridgeMut,
     NativeTowerSealBridgeMut, NativeTowerSealOrbitBridgeMut, NativeTowerSealSparkleBridgeMut,
     NativeTrinexxPaletteBridgeMut, NativeVramUploadBufferBridgeMut, NativeVwfRenderBridgeMut,
-    NativeWaterHdmaWindowBridgeMut, NativeWeatherVaneBridgeMut, NativeWeatherVaneDebrisBridgeMut,
-    NativeWorldCameraBoundariesBridgeMut, NativeWorldLocationBridgeMut,
-    NativeWorldPaletteThemeBridgeMut, NativeWorldRegionBridgeMut, NativeWorldScrollBridgeMut,
+    NativeWaterHdmaWindowBridgeMut, NativeWeatherVaneDebrisBridgeMut,
+    NativeWorldLocationBridgeMut,
+    NativeWorldScrollBridgeMut,
     NativeWorldTransientBridgeMut, OverlordSlotMut, OverlordSlotView, OverworldConfigTableRead,
     OverworldMap16Decode, OverworldMap16DecodeScratch, OverworldMap16LoadState,
     OverworldMap16SourcePage, PpuScrollCopyState, RamPlayerStateViewMut,
@@ -1056,7 +1035,7 @@ macro_rules! zelda_world_camera_boundary_methods {
     ) => {
         $(
             pub(crate) fn $name(&mut self, $($arg: $ty),*) $(-> $ret)? {
-                self.world_camera_boundaries_mut().$name($($arg),*)
+                self.game_state.world.camera_boundaries.$name($($arg),*)
             }
         )*
     };
@@ -1126,29 +1105,11 @@ impl ZeldaState {
         NativeFollowerLinkBridgeMut::new(&mut self.game_state.player.follower_link, &mut self.ram)
     }
 
-    pub(crate) fn player_magic_mut(&mut self) -> crate::game_state::NativePlayerMagicBridgeMut<'_> {
-        // Preserve the former player entry observation while its raw writers remain.
-        self.game_state.player.follower_link = FollowerLinkState::load_from_ram(&self.ram);
-        crate::game_state::NativePlayerMagicBridgeMut::new(
-            &mut self.game_state.inventory.player_resources.magic,
-            &mut self.ram,
-        )
-    }
-
     zelda_bridge_accessors! {
-        pub(crate) fn enhanced_features_mut() -> NativeEnhancedFeaturesBridgeMut {
-            game_state.enhanced_features
-        }
-        pub(crate) fn special_exit_position_mut() -> NativeSpecialExitPositionBridgeMut {
+pub(crate) fn special_exit_position_mut() -> NativeSpecialExitPositionBridgeMut {
             game_state.player.special_exit_position
         }
-        pub(crate) fn swim_acceleration_mut() -> NativeSwimAccelerationBridgeMut {
-            game_state.player.swim_acceleration
-        }
-        pub(crate) fn bg1_move_calc_mut() -> NativeBg1MovementAccumulatorBridgeMut {
-            game_state.player.bg1_movement_accumulator
-        }
-        pub(crate) fn tile_detect_position_mut() -> NativeTileDetectionBridgeMut {
+pub(crate) fn tile_detect_position_mut() -> NativeTileDetectionBridgeMut {
             game_state.player.tile_detection
         }
         pub(crate) fn ppu_scroll_copy_mut() -> NativePpuScrollCopyBridgeMut {
@@ -1157,74 +1118,26 @@ impl ZeldaState {
         pub(crate) fn attract_scene_mut() -> NativeAttractSceneBridgeMut {
             game_state.ending.attract_scene
         }
-        pub(crate) fn dialogue_message_index_mut() -> NativeDialogueMessageIndexBridgeMut {
-            game_state.messaging.dialogue_message_index
-        }
-        pub(crate) fn multiselect_choice_mut() -> NativeMultiselectChoiceBridgeMut {
-            game_state.messaging.multiselect_choice
-        }
-        pub(crate) fn pushed_block_mut() -> NativePushedBlockBridgeMut {
-            game_state.player.pushed_block
-        }
-        pub(crate) fn inventory_items_mut() -> NativeInventoryItemsBridgeMut {
-            game_state.inventory.items
-        }
-        pub(crate) fn player_resources_mut() -> NativePlayerResourcesBridgeMut {
-            game_state.inventory.player_resources
-        }
-        fn world_location_mut() -> NativeWorldLocationBridgeMut {
+fn world_location_mut() -> NativeWorldLocationBridgeMut {
             game_state.world.location
         }
         pub(crate) fn world_scroll_mut() -> NativeWorldScrollBridgeMut {
             game_state.world.scroll
         }
-        pub(crate) fn world_palette_theme_mut() -> NativeWorldPaletteThemeBridgeMut {
-            game_state.world.palette_theme
-        }
-        pub(crate) fn world_region_mut() -> NativeWorldRegionBridgeMut {
-            game_state.world.region
-        }
-        pub(crate) fn world_transient_mut() -> NativeWorldTransientBridgeMut {
+pub(crate) fn world_transient_mut() -> NativeWorldTransientBridgeMut {
             game_state.world.transient
         }
-        pub(crate) fn overworld_map_ui_mut() -> NativeOverworldMapUiBridgeMut {
-            game_state.world.overworld.map_ui
-        }
-        pub(crate) fn overworld_map_zoom_mut() -> NativeOverworldMapZoomBridgeMut {
-            game_state.world.overworld.map_zoom
-        }
-        pub(crate) fn overworld_screen_size_mut() -> NativeOverworldScreenSizeBridgeMut {
-            game_state.world.overworld.screen_size
-        }
-        pub(crate) fn overworld_scroll_delta_mut() -> NativeOverworldScrollDeltaBridgeMut {
+pub(crate) fn overworld_scroll_delta_mut() -> NativeOverworldScrollDeltaBridgeMut {
             game_state.world.overworld.scroll_delta
         }
         pub(crate) fn overworld_entrance_mut() -> NativeOverworldEntranceBridgeMut {
             game_state.world.overworld.entrance
         }
-        pub(crate) fn overworld_exit_mut() -> NativeOverworldExitBridgeMut {
-            game_state.world.overworld.exit
-        }
-        pub(crate) fn overworld_transition_mut() -> NativeOverworldTransitionBridgeMut {
-            game_state.world.overworld.transition
-        }
-        fn attract_vram_destination_bridge_mut() -> NativeAttractVramDestinationBridgeMut {
+fn attract_vram_destination_bridge_mut() -> NativeAttractVramDestinationBridgeMut {
             game_state.display
         }
         pub(crate) fn display_core_mut() -> NativeDisplayStateBridgeMut {
             game_state.display
-        }
-        pub(crate) fn dungeon_secret_scratch_mut() -> NativeDungeonSecretBridgeMut {
-            game_state.dungeon_secret
-        }
-        pub(crate) fn temp_counter_mut() -> NativeScratchCounterBridgeMut {
-            game_state.scratch_counter
-        }
-        pub(crate) fn overworld_event_info_mut() -> NativeOverworldEventInfoBridgeMut {
-            game_state.world.overworld.event_info
-        }
-        fn overworld_config_table_mut() -> NativeOverworldConfigTableBridgeMut {
-            game_state.world.overworld.config_table
         }
         pub(crate) fn palette_buffer_mut() -> NativePaletteBufferBridgeMut {
             game_state.display
@@ -1238,24 +1151,6 @@ impl ZeldaState {
         fn hud_inventory_order_bridge_mut() -> NativeHudInventoryOrderBridgeMut {
             game_state.display
         }
-        pub(crate) fn archery_game_mut() -> NativeArcheryGameBridgeMut {
-            game_state.archery_game
-        }
-        pub(crate) fn minigame_state_mut() -> NativeMinigameBridgeMut {
-            game_state.minigame
-        }
-        pub(crate) fn sprite_battle_mut() -> NativeSpriteBattleBridgeMut {
-            game_state.sprite_battle
-        }
-        fn shared_message_timer_bridge_mut() -> NativeSharedMessageTimerBridgeMut {
-            game_state.messaging.shared_message_timer
-        }
-        fn intro_scene_bridge_mut() -> NativeIntroSceneBridgeMut {
-            game_state.ending.intro_scene
-        }
-        fn ending_credit_bridge_mut() -> NativeEndingCreditBridgeMut {
-            game_state.ending.credits
-        }
         pub(crate) fn intro_sword_mut() -> NativeIntroSwordBridgeMut {
             game_state.intro_sword
         }
@@ -1268,16 +1163,7 @@ impl ZeldaState {
         pub(crate) fn poly_runtime_mut() -> NativePolyRuntimeBridgeMut {
             game_state.poly.runtime
         }
-        pub(crate) fn poly_projected_vertex_mut() -> NativePolyProjectedVerticesBridgeMut {
-            game_state.poly.projected_vertices
-        }
-        pub(crate) fn poly_face_coords_mut() -> NativePolyFaceCoordsBridgeMut {
-            game_state.poly.face_coords
-        }
-        pub(crate) fn poly_raster_edge_mut() -> NativePolyRasterEdgeBridgeMut {
-            game_state.poly.raster_edge
-        }
-        pub(crate) fn effect_angle_scratch_mut() -> NativeEffectAngleScratchBridgeMut {
+pub(crate) fn effect_angle_scratch_mut() -> NativeEffectAngleScratchBridgeMut {
             game_state.effects.angle_scratch
         }
         pub(crate) fn quake_spell_scratch_mut() -> NativeQuakeSpellBridgeMut {
@@ -1295,22 +1181,13 @@ impl ZeldaState {
         pub(crate) fn skull_woods_fire_scratch_mut() -> NativeSkullWoodsFireBridgeMut {
             game_state.effects.entrance_effects
         }
-        fn weather_vane_bridge_mut() -> NativeWeatherVaneBridgeMut {
-            game_state.world.overworld.weather_vane
-        }
-        fn bird_travel_destination_bridge_mut() -> NativeBirdTravelDestinationBridgeMut {
+fn bird_travel_destination_bridge_mut() -> NativeBirdTravelDestinationBridgeMut {
             game_state.world.overworld.bird_travel_destinations
         }
         pub(crate) fn door_debris_mut() -> NativeDoorDebrisBridgeMut {
             game_state.sprites.ancilla_slots
         }
-        pub(crate) fn digging_game_prize_mut() -> NativeDiggingGamePrizeBridgeMut {
-            game_state.effects.digging_game_prize
-        }
-        pub(crate) fn dialogue_number_mut() -> NativeDialogueNumberBridgeMut {
-            game_state.messaging.dialogue_number
-        }
-        pub(crate) fn messaging_state_mut() -> NativeMessagingRuntimeBridgeMut {
+pub(crate) fn messaging_state_mut() -> NativeMessagingRuntimeBridgeMut {
             game_state.messaging
         }
         pub(crate) fn messaging_text_mut() -> NativeDecodedMessageTextBridgeMut {
@@ -1322,40 +1199,19 @@ impl ZeldaState {
         fn vwf_render_mut() -> NativeVwfRenderBridgeMut {
             game_state.messaging.vwf_render
         }
-        pub(crate) fn dialogue_source_offset_mut() -> NativeDialogueSourceOffsetBridgeMut {
-            game_state.messaging.dialogue_source_offset
-        }
-        fn select_file_menu_mut() -> NativeSelectFileMenuBridgeMut {
+fn select_file_menu_mut() -> NativeSelectFileMenuBridgeMut {
             game_state.messaging.select_file_menu
         }
         pub(crate) fn follower_state_mut() -> NativeFollowerRuntimeBridgeMut {
             game_state.sprites.follower_runtime
         }
-        pub(crate) fn chain_chomp_history_mut() -> NativeChainChompHistoryBridgeMut {
-            game_state.sprites.chain_chomp_history
-        }
-        pub(crate) fn maze_game_timer_mut() -> NativeMazeGameTimerBridgeMut {
-            game_state.sprites.maze_game_timer
-        }
-        pub(crate) fn ether_orbit_mut() -> NativeEtherOrbitBridgeMut {
+pub(crate) fn ether_orbit_mut() -> NativeEtherOrbitBridgeMut {
             game_state.sprites.ether_orbit
         }
-        pub(crate) fn prize_drop_cycle_mut() -> NativePrizeDropCycleBridgeMut {
-            game_state.sprites.prize_drop_cycle
-        }
-        pub(crate) fn dual_layer_tile_cache_mut() -> NativeDualLayerTileCacheBridgeMut {
-            game_state.sprites.dual_layer_tile_cache
-        }
-        pub(crate) fn garnish_state_mut() -> NativeGarnishRuntimeBridgeMut {
-            game_state.sprites.garnish_runtime
-        }
-        pub(crate) fn oam_state_mut() -> NativeOamStateBridgeMut {
+pub(crate) fn oam_state_mut() -> NativeOamStateBridgeMut {
             game_state.oam
         }
-        fn overworld_sprite_presence_mut() -> NativeOverworldSpritePresenceBridgeMut {
-            game_state.sprites.overworld_sprite_presence
-        }
-        pub(crate) fn memorized_tile_mut() -> NativeMemorizedTileBridgeMut {
+pub(crate) fn memorized_tile_mut() -> NativeMemorizedTileBridgeMut {
             game_state.memorized_tiles
         }
         fn overworld_sprite_loaded_mut() -> NativeOverworldSpriteLoadedBridgeMut {
@@ -1633,43 +1489,43 @@ impl ZeldaState {
     }
 
     pub(crate) fn set_rng_seed(&mut self, value: u8) {
-        self.world_region_mut().set_rng_seed(value);
+        self.game_state.world.region.set_rng_seed(value);
     }
 
     pub(crate) fn set_dark_world_region_index(&mut self, value: u8) {
-        self.world_region_mut().set_dark_world_region_index(value);
+        self.game_state.world.region.set_dark_world_region_index(value);
     }
 
     pub(crate) fn set_which_entrance(&mut self, value: u8) {
-        self.world_region_mut().set_which_entrance(value);
+        self.game_state.world.region.set_which_entrance(value);
     }
 
     /// The ending's scene table stores `which_entrance` as a word; the high
     /// byte lands on the overworld hole-scan step, which has its own owner.
     pub(crate) fn set_which_entrance_word(&mut self, value: u16) {
-        self.world_region_mut().set_which_entrance(value as u8);
+        self.game_state.world.region.set_which_entrance(value as u8);
         self.world_transient_mut()
             .set_overworld_hole_scan_step((value >> 8) as u8);
     }
 
     pub(crate) fn clear_overlay_index_word(&mut self) {
-        self.world_region_mut().clear_overlay_index_word();
+        self.game_state.world.region.clear_overlay_index_word();
     }
 
     pub(crate) fn set_overlay_index_word(&mut self, value: u16) {
-        self.world_region_mut().set_overlay_index_word(value);
+        self.game_state.world.region.set_overlay_index_word(value);
     }
 
     pub(crate) fn set_overlay_high(&mut self, value: u8) {
-        self.world_region_mut().set_overlay_high(value);
+        self.game_state.world.region.set_overlay_high(value);
     }
 
     pub(crate) fn set_prev_screen_index_word(&mut self, value: u16) {
-        self.world_region_mut().set_prev_screen_index_word(value);
+        self.game_state.world.region.set_prev_screen_index_word(value);
     }
 
     pub(crate) fn set_ow_entrance_value(&mut self, value: u16) {
-        self.world_region_mut().set_ow_entrance_value(value);
+        self.game_state.world.region.set_ow_entrance_value(value);
     }
 
     pub(crate) fn ow_entrance_value(&self) -> u16 {
@@ -1742,33 +1598,33 @@ impl ZeldaState {
     }
 
     pub(crate) fn set_birdtravel_status(&mut self, value: u8) {
-        self.overworld_map_ui_mut().set_birdtravel_status(value);
+        self.game_state.world.overworld.map_ui.set_birdtravel_status(value);
     }
 
     pub(crate) fn set_birdtravel_status_word(&mut self, value: u16) {
-        self.overworld_map_ui_mut()
+        self.game_state.world.overworld.map_ui
             .set_birdtravel_status_word(value);
     }
 
     pub(crate) fn and_birdtravel_status(&mut self, value: u8) {
-        self.overworld_map_ui_mut().and_birdtravel_status(value);
+        self.game_state.world.overworld.map_ui.and_birdtravel_status(value);
     }
 
     pub(crate) fn decrement_birdtravel_status(&mut self) {
-        self.overworld_map_ui_mut().decrement_birdtravel_status();
+        self.game_state.world.overworld.map_ui.decrement_birdtravel_status();
     }
 
     pub(crate) fn increment_birdtravel_status(&mut self) {
-        self.overworld_map_ui_mut().increment_birdtravel_status();
+        self.game_state.world.overworld.map_ui.increment_birdtravel_status();
     }
 
     pub(crate) fn clear_bird_travel_stop_status(&mut self, slot: usize) {
-        self.overworld_map_ui_mut()
+        self.game_state.world.overworld.map_ui
             .clear_bird_travel_stop_status(slot);
     }
 
     pub(crate) fn increment_bird_travel_stop_status(&mut self, slot: usize) {
-        self.overworld_map_ui_mut()
+        self.game_state.world.overworld.map_ui
             .increment_bird_travel_stop_status(slot);
     }
 
@@ -1815,7 +1671,7 @@ impl ZeldaState {
     }
 
     pub(crate) fn set_exit_screen_index(&mut self, value: u16) {
-        self.overworld_exit_mut().set_exit_screen(value);
+        self.game_state.world.overworld.exit.set_exit_screen(value);
     }
 
     pub(crate) fn special_exit_screen_index(&self) -> u16 {
@@ -1823,7 +1679,7 @@ impl ZeldaState {
     }
 
     pub(crate) fn set_special_exit_screen_index(&mut self, value: u16) {
-        self.overworld_exit_mut().set_special_exit_screen(value);
+        self.game_state.world.overworld.exit.set_special_exit_screen(value);
     }
 
     pub(crate) fn screen_transition_direction_bits(&self) -> u8 {
@@ -1855,37 +1711,37 @@ impl ZeldaState {
     }
 
     pub(crate) fn set_edge_transition_direction_bits(&mut self, value: u8) {
-        self.overworld_transition_mut()
+        self.game_state.world.overworld.transition
             .set_edge_direction_bits(value);
     }
 
     pub(crate) fn clear_edge_transition_direction_bits(&mut self) {
-        self.overworld_transition_mut().clear_edge_direction_bits();
+        self.game_state.world.overworld.transition.clear_edge_direction_bits();
     }
 
     pub(crate) fn set_screen_transition_direction_bits(&mut self, value: u8) {
-        self.overworld_transition_mut().set_direction_bits(value);
+        self.game_state.world.overworld.transition.set_direction_bits(value);
     }
 
     pub(crate) fn set_screen_transition_direction_bits_word(&mut self, value: u16) {
-        self.overworld_transition_mut()
+        self.game_state.world.overworld.transition
             .set_direction_bits_word(value);
     }
 
     pub(crate) fn clear_screen_transition_direction_bits(&mut self) {
-        self.overworld_transition_mut().clear_direction_bits();
+        self.game_state.world.overworld.transition.clear_direction_bits();
     }
 
     pub(crate) fn clear_screen_transition_direction_bits_word(&mut self) {
-        self.overworld_transition_mut().clear_direction_bits_word();
+        self.game_state.world.overworld.transition.clear_direction_bits_word();
     }
 
     pub(crate) fn and_screen_transition_direction_bits(&mut self, value: u8) {
-        self.overworld_transition_mut().and_direction_bits(value);
+        self.game_state.world.overworld.transition.and_direction_bits(value);
     }
 
     pub(crate) fn or_screen_transition_direction_bits(&mut self, value: u8) {
-        self.overworld_transition_mut().or_direction_bits(value);
+        self.game_state.world.overworld.transition.or_direction_bits(value);
     }
 
     pub(crate) fn transition_direction_enum(&self) -> u8 {
@@ -1893,7 +1749,7 @@ impl ZeldaState {
     }
 
     pub(crate) fn set_transition_direction_enum(&mut self, value: u8) {
-        self.overworld_transition_mut().set_direction_enum(value);
+        self.game_state.world.overworld.transition.set_direction_enum(value);
     }
 
     pub(crate) fn screen_transition(&self) -> u8 {
@@ -1905,16 +1761,16 @@ impl ZeldaState {
     }
 
     pub(crate) fn set_screen_transition(&mut self, value: u8) {
-        self.overworld_transition_mut().set_screen_transition(value);
+        self.game_state.world.overworld.transition.set_screen_transition(value);
     }
 
     pub(crate) fn set_screen_transition_word(&mut self, value: u16) {
-        self.overworld_transition_mut()
+        self.game_state.world.overworld.transition
             .set_screen_transition_word(value);
     }
 
     pub(crate) fn clear_screen_transition(&mut self) {
-        self.overworld_transition_mut().clear_screen_transition();
+        self.game_state.world.overworld.transition.clear_screen_transition();
     }
 
     pub(crate) fn transition_counter(&self) -> u8 {
@@ -1926,12 +1782,12 @@ impl ZeldaState {
     }
 
     pub(crate) fn set_transition_counter(&mut self, value: u8) {
-        self.overworld_transition_mut()
+        self.game_state.world.overworld.transition
             .set_transition_counter(value);
     }
 
     pub(crate) fn increment_transition_counter(&mut self) -> u8 {
-        self.overworld_transition_mut()
+        self.game_state.world.overworld.transition
             .increment_transition_counter()
     }
 
@@ -1944,7 +1800,7 @@ impl ZeldaState {
     }
 
     pub(crate) fn set_previous_screen_transition(&mut self, value: u8) {
-        self.overworld_transition_mut()
+        self.game_state.world.overworld.transition
             .set_previous_screen_transition(value);
     }
 
@@ -2124,27 +1980,20 @@ impl ZeldaState {
         self.display_core_mut().set_travel_bird_tile_offset(value);
     }
 
+    pub(crate) fn cache_exit_tile_themes(&mut self) {
+        let overworld = self.game_state.world.palette_theme.overworld_tile_theme_index;
+        let main = self.game_state.world.palette_theme.main_tile_theme_index();
+        let aux = self.game_state.world.palette_theme.aux_tile_theme_index();
+        let sprite = self.game_state.sprites.system.graphics_index();
+        self.game_state
+            .dungeon
+            .entrance_backup
+            .cache_exit_tile_themes(overworld, main, aux, sprite);
+    }
+
     zelda_bridge_accessors! {
-        pub(crate) fn save_progress_mut() -> NativeSaveProgressBridgeMut {
-            game_state.inventory.save_progress
-        }
-        pub(crate) fn mirror_warp_scratch_mut() -> NativeMirrorWarpBridgeMut {
-            game_state.inventory.mirror_warp
-        }
-        pub(crate) fn dungeon_entrance_backup_mut() -> NativeDungeonEntranceBackupBridgeMut {
-            game_state.dungeon.entrance_backup
-        }
-        pub(crate) fn dungeon_header_mut() -> NativeDungeonHeaderBridgeMut {
-            game_state.dungeon.header
-        }
-        pub(crate) fn dungeon_key_slots_mut() -> NativeDungeonKeySlotsBridgeMut {
-            game_state.inventory.dungeon_key_slots
-        }
         pub(crate) fn dungeon_torch_mut() -> NativeDungeonTorchBridgeMut {
             game_state.dungeon.torch
-        }
-        pub(crate) fn dungeon_savegame_state_mut() -> NativeDungeonSavegameBridgeMut {
-            game_state.dungeon.savegame_state
         }
     }
 
@@ -2152,52 +2001,19 @@ impl ZeldaState {
         pub(crate) fn dungeon_bg2_attributes_mut() -> NativeDungeonBg2AttributeBridgeMut {
             game_state.dungeon.bg2_attributes
         }
-        pub(crate) fn dungeon_stair_lists_mut() -> NativeDungeonStairListsBridgeMut {
-            game_state.dungeon.stair_lists
-        }
-        pub(crate) fn dungeon_stair_movement_mut() -> NativeDungeonStairMovementBridgeMut {
-            game_state.dungeon.stair_movement
-        }
-        pub(crate) fn dungeon_moving_floor_mut() -> NativeDungeonMovingFloorBridgeMut {
-            game_state.dungeon.moving_floor
-        }
-        pub(crate) fn dungeon_room_tracking_mut() -> NativeDungeonRoomTrackingBridgeMut {
-            game_state.dungeon.room_tracking
-        }
-        pub(crate) fn dungeon_object_tracking_mut() -> NativeDungeonObjectTrackingBridgeMut {
-            game_state.dungeon.object_tracking
-        }
-        pub(crate) fn dungeon_doors_mut() -> NativeDungeonDoorBridgeMut {
-            game_state.dungeon.doors
-        }
-        pub(crate) fn dungeon_room_load_mut() -> NativeDungeonRoomLoadBridgeMut {
-            game_state.dungeon.room_load
-        }
-        pub(crate) fn dungeon_environment_mut() -> NativeDungeonEnvironmentBridgeMut {
+pub(crate) fn dungeon_environment_mut() -> NativeDungeonEnvironmentBridgeMut {
             game_state.dungeon.environment
         }
         pub(crate) fn dungeon_room_tilemaps_mut() -> NativeDungeonRoomTilemapBridgeMut {
             game_state.dungeon.room_tilemaps
         }
-        pub(crate) fn dungeon_room_items_mut() -> NativeDungeonRoomItemBridgeMut {
-            game_state.dungeon.room_items
-        }
-        pub(crate) fn dungeon_room_effects_mut() -> NativeDungeonRoomEffectsBridgeMut {
+pub(crate) fn dungeon_room_effects_mut() -> NativeDungeonRoomEffectsBridgeMut {
             game_state.dungeon.room_effects
         }
         pub(crate) fn dungeon_room_parser_mut() -> NativeDungeonRoomParserBridgeMut {
             game_state.dungeon.room_parser
         }
-        pub(crate) fn dungeon_room_doors_mut() -> NativeDungeonRoomDoorSetupBridgeMut {
-            game_state.dungeon.door_setup
-        }
-        pub(crate) fn dungeon_room_runtime_mut() -> NativeDungeonRoomRuntimeBridgeMut {
-            game_state.dungeon.room_runtime
-        }
-        pub(crate) fn dungeon_movable_blocks_mut() -> NativeDungeonMovableBlockBridgeMut {
-            game_state.dungeon.movable_blocks
-        }
-        pub(crate) fn scratch_word_mut() -> NativeDungeonScratchWordBridgeMut {
+pub(crate) fn scratch_word_mut() -> NativeDungeonScratchWordBridgeMut {
             game_state.dungeon.scratch_word
         }
         pub(crate) fn ending_scratch_mut() -> NativeDungeonScratchWordBridgeMut {
@@ -2504,29 +2320,29 @@ impl ZeldaState {
     }
 
     pub(crate) fn pause_intro_triangle_motion(&mut self) {
-        self.intro_scene_bridge_mut().pause_triangle_motion();
+        self.game_state.ending.intro_scene.pause_triangle_motion();
     }
 
     pub(crate) fn start_triforce_countdown(&mut self, value: u16) {
-        self.intro_scene_bridge_mut().set_triforce_countdown(value);
+        self.game_state.ending.intro_scene.set_triforce_countdown(value);
     }
 
     pub(crate) fn decrement_triforce_countdown(&mut self) {
-        self.intro_scene_bridge_mut().decrement_triforce_countdown();
+        self.game_state.ending.intro_scene.decrement_triforce_countdown();
     }
 
     pub(crate) fn clear_ending_palace_death_count_digit_step(&mut self) {
-        self.ending_credit_bridge_mut()
+        self.game_state.ending.credits
             .clear_palace_death_count_digit_step();
     }
 
     pub(crate) fn advance_ending_palace_death_count_digit_step(&mut self) {
-        self.ending_credit_bridge_mut()
+        self.game_state.ending.credits
             .advance_palace_death_count_digit_step();
     }
 
     pub(crate) fn set_ending_death_count_digit_tile_base(&mut self, value: u16) {
-        self.ending_credit_bridge_mut()
+        self.game_state.ending.credits
             .set_death_count_digit_tile_base(value);
     }
 

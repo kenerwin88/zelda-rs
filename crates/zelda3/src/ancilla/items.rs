@@ -1,7 +1,6 @@
 //! Item receipts, milestone prizes, pond items, and fairy revival.
 
 use super::*;
-use crate::game_state::constants::{DUNG_SAVEGAME_STATE_BITS};
 use crate::types::{abs8, sign8};
 
 impl ZeldaState {
@@ -549,24 +548,24 @@ impl ZeldaState {
 
         if a == 0x26 || a == 0x3f {
             if self.game_state.inventory.player_resources.health_capacity() != 0xa0 {
-                let capacity = self.player_resources_mut().increment_health_capacity_by(8);
+                let capacity = self.game_state.inventory.player_resources.increment_health_capacity_by(8);
                 let filler = capacity
                     .wrapping_sub(self.game_state.inventory.player_resources.current_health());
-                self.player_resources_mut()
+                self.game_state.inventory.player_resources
                     .increment_heart_filler_by(filler);
                 self.ancilla_sfx3_near(0x0d);
             }
         } else if a == 0x3e {
             self.follower_link_state_mut().clear_immobilized();
             if self.game_state.inventory.player_resources.health_capacity() != 0xa0 {
-                self.player_resources_mut().increment_health_capacity_by(8);
-                self.player_resources_mut().increment_heart_filler_by(8);
+                self.game_state.inventory.player_resources.increment_health_capacity_by(8);
+                self.game_state.inventory.player_resources.increment_heart_filler_by(8);
                 self.ancilla_sfx3_near(0x0d);
             }
         } else if a == 0x42 {
-            self.player_resources_mut().increment_heart_filler_by(8);
+            self.game_state.inventory.player_resources.increment_heart_filler_by(8);
         } else if a == 0x45 {
-            self.player_resources_mut().increment_magic_filler_by(16);
+            self.game_state.inventory.player_resources.increment_magic_filler_by(16);
         } else if a == 0x22 || a == 0x23 {
             self.palette_load_link_armor_and_gloves();
         }
@@ -640,7 +639,7 @@ impl ZeldaState {
 
         }
         if msg != -1 {
-            self.dialogue_message_index_mut().set_value(msg as u16);
+            self.game_state.messaging.dialogue_message_index.set_value(msg as u16);
             if msg == 0x70 {
                 self.set_ambient_sound_effect(9);
             }
@@ -788,7 +787,7 @@ impl ZeldaState {
             );
             if self.game_state.frame.submodule == 0 {
                 let i = (self.game_state.inventory.save_progress.palace_index_x2() >> 1) as usize;
-                self.player_resources_mut()
+                self.game_state.inventory.player_resources
                     .add_crystal_flags(ANCILLA_RISING_CRYSTAL_DUNGEON_CRYSTAL_PENDANT_BIT[i]);
                 self.set_submodule(0x18);
                 self.set_subsubmodule(0);
@@ -805,15 +804,13 @@ impl ZeldaState {
     pub(super) fn ancilla29_milestone_item_receipt(&mut self, k: usize) {
         if crate::debug_env::var_os!("ZELDA3_DEBUG_ANCILLA29").is_some() {
             eprintln!(
-                "[ANC29] host={} k={} item={:#x} z={} g={} native_bits={:#06x} ram_bits={:#04x}{:02x} countdown={} work3={} link_aux={} hook={} sub={}",
+                "[ANC29] host={} k={} item={:#x} z={} g={} bits={:#06x} countdown={} work3={} link_aux={} hook={} sub={}",
                 self.frame_ctr_dbg,
                 k,
                 self.ancilla_slot_view(k).item_to_link(),
                 self.ancilla_slot_view(k).z(),
                 self.ancilla_slot_view(k).g(),
                 self.game_state.dungeon.savegame_state.savegame_state_bits(),
-                self.ram[DUNG_SAVEGAME_STATE_BITS + 1],
-                self.ram[DUNG_SAVEGAME_STATE_BITS],
                 self.game_state.world.transient.boss_prize_graphics_countdown(),
                 self.ancilla_slot_view(k).work_byte_3(),
                 self.game_state.player.follower_link.has_auxiliary_state(),
@@ -1347,7 +1344,7 @@ impl ZeldaState {
             .player_resources
             .rupees_goal()
             .wrapping_add(amount);
-        self.player_resources_mut().set_rupees_goal(rupees);
+        self.game_state.inventory.player_resources.set_rupees_goal(rupees);
         true
     }
 

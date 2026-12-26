@@ -79,10 +79,10 @@ fn overworld_tile_attribute_uses_map16_and_map8_assets() {
 fn boomerang_bombs_book_and_desert_prayer_match_c_state() {
     let mut boom = ZeldaState::new();
     boom.follower_link_state_mut().set_filtered_joypad_h(0x40);
-    boom.inventory_items_mut().set_inventory_item(1, 1);
+    boom.game_state.inventory.items.set_inventory_item(1, 1);
     boom.link_item_boomerang();
     assert_eq!(boom.game_state.player.follower_link.item_in_hand(), 0x80);
-    assert_eq!(boom.ram[FLAG_FOR_BOOMERANG_IN_PLACE], 1);
+    assert_eq!(boom.game_state.minigame.flag_boomerang_in_place(), 1);
     assert_eq!(link_test_byte(&boom, LINK_DELAY_TIMER_SPIN_ATTACK), 6);
     assert_eq!(link_test_byte(&boom, LINK_CANT_CHANGE_DIRECTION) & 1, 1);
 
@@ -99,7 +99,7 @@ fn boomerang_bombs_book_and_desert_prayer_match_c_state() {
 
     let mut bombs = ZeldaState::new();
     bombs.follower_link_state_mut().set_filtered_joypad_h(0x40);
-    bombs.player_resources_mut().set_bombs(1);
+    bombs.game_state.inventory.player_resources.set_bombs(1);
     bombs.link_item_bombs();
     // C `AncillaAdd_Bomb(7, 1)` allocates via `Ancilla_AllocInit(7, 1)`, which
     // for ancilla types 7/8 walks slots [limit..0], so slot 1 receives the
@@ -157,7 +157,7 @@ fn flute_item_countdown_and_weather_vane_branch_match_c_state() {
 
     let mut flute = ZeldaState::new();
     flute.follower_link_state_mut().set_filtered_joypad_h(0x40);
-    flute.inventory_items_mut().set_flute(2);
+    flute.game_state.inventory.items.set_flute(2);
     flute.set_overworld_screen_word(0x18);
     set_link_test_word(&mut flute, LINK_Y_COORD, 0x780);
     set_link_test_word(&mut flute, LINK_X_COORD, 0x200);
@@ -171,7 +171,7 @@ fn flute_item_countdown_and_weather_vane_branch_match_c_state() {
     shovel_dispatch
         .follower_link_state_mut()
         .set_filtered_joypad_h(0x40);
-    shovel_dispatch.inventory_items_mut().set_flute(1);
+    shovel_dispatch.game_state.inventory.items.set_flute(1);
     shovel_dispatch.link_item_shovel_and_flute();
     assert_eq!(
         shovel_dispatch
@@ -187,14 +187,14 @@ fn flute_item_countdown_and_weather_vane_branch_match_c_state() {
 fn mirror_item_crossing_and_follower_cleanup_match_core_state() {
     let mut mirror = ZeldaState::new();
     mirror.follower_link_state_mut().set_filtered_joypad_h(0x40);
-    mirror.enhanced_features_mut().set_bits(8);
+    mirror.game_state.enhanced_features.set_bits(8);
     mirror.set_overworld_screen_word(0x40);
     set_link_test_word(&mut mirror, LINK_Y_COORD, 0x1234);
     set_link_test_word(&mut mirror, LINK_X_COORD, 0x5678);
     mirror.follower_link_state_mut().set_actual_x_velocity(7);
     mirror.follower_link_state_mut().set_actual_y_velocity(9);
     mirror.link_item_mirror();
-    assert_eq!(mirror.ram[LAST_LIGHT_VS_DARK_WORLD], 0x40);
+    assert_eq!(mirror.wram_image()[LAST_LIGHT_VS_DARK_WORLD], 0x40);
     assert_eq!(mirror.bird_travel_destination(15).y, 0x1234);
     assert_eq!(mirror.bird_travel_destination(15).x, 0x5678);
     assert_eq!(mirror.game_state.frame.submodule, 35);

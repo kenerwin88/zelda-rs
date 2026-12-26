@@ -178,7 +178,7 @@ impl ZeldaState {
             let f1 = self.game_state.poly.runtime.f1();
             let x = self.game_state.poly.runtime.base_x().wrapping_add(f0);
             let y = self.game_state.poly.runtime.base_y().wrapping_sub(f1);
-            self.poly_projected_vertex_mut().set_position(i, x, y);
+            self.game_state.poly.projected_vertices.set_position(i, x, y);
         }
     }
 
@@ -247,7 +247,7 @@ impl ZeldaState {
             src += 1;
             self.poly_runtime_mut().set_num_vertex_in_poly(n);
             self.poly_runtime_mut().set_tmp0(n);
-            self.poly_face_coords_mut()
+            self.game_state.poly.face_coords
                 .set_xy_coords_count(n.wrapping_mul(2));
 
             let mut i = 1usize;
@@ -257,8 +257,8 @@ impl ZeldaState {
                 let projected = &self.game_state.poly.projected_vertices;
                 let x = projected.x(j);
                 let y = projected.y(j);
-                self.poly_face_coords_mut().set_coord(i, x);
-                self.poly_face_coords_mut().set_coord(i + 1, y);
+                self.game_state.poly.face_coords.set_coord(i, x);
+                self.game_state.poly.face_coords.set_coord(i + 1, y);
                 i += 2;
                 if self.poly_runtime_mut().decrement_tmp0() == 0 {
                     break;
@@ -338,12 +338,12 @@ impl ZeldaState {
             + ((min_y & 7) as u16) * 2;
         self.poly_runtime_mut().set_raster_dst_ptr(raster_dst_ptr);
         let total_steps = self.game_state.poly.face_coords.xy_coords_count() >> 1;
-        self.poly_raster_edge_mut()
+        self.game_state.poly.raster_edge
             .set_both_cur_vertex_idx(min_idx as u8);
-        self.poly_raster_edge_mut().set_total_num_steps(total_steps);
+        self.game_state.poly.raster_edge.set_total_num_steps(total_steps);
         let min_x = self.game_state.poly.face_coords.coord(min_idx - 1);
-        self.poly_raster_edge_mut().set_left_current(min_x, min_y);
-        self.poly_raster_edge_mut().set_right_current(min_x, min_y);
+        self.game_state.poly.raster_edge.set_left_current(min_x, min_y);
+        self.game_state.poly.raster_edge.set_right_current(min_x, min_y);
         if self.polyhedral_set_left() || self.polyhedral_set_right() {
             return;
         }
@@ -362,21 +362,21 @@ impl ZeldaState {
             let edge = &self.game_state.poly.raster_edge;
             if edge.y0_cur() == edge.y0_trigger() {
                 let x0_target = self.game_state.poly.raster_edge.x0_target();
-                self.poly_raster_edge_mut().set_left_current_x(x0_target);
+                self.game_state.poly.raster_edge.set_left_current_x(x0_target);
                 if self.polyhedral_set_left() {
                     return;
                 }
             }
-            self.poly_raster_edge_mut().increment_y0_cur();
+            self.game_state.poly.raster_edge.increment_y0_cur();
             let edge = &self.game_state.poly.raster_edge;
             if edge.y1_cur() == edge.y1_trigger() {
                 let x1_target = self.game_state.poly.raster_edge.x1_target();
-                self.poly_raster_edge_mut().set_right_current_x(x1_target);
+                self.game_state.poly.raster_edge.set_right_current_x(x1_target);
                 if self.polyhedral_set_right() {
                     return;
                 }
             }
-            self.poly_raster_edge_mut().increment_y1_cur();
+            self.game_state.poly.raster_edge.increment_y1_cur();
             self.poly_runtime_mut().add_x0_step_to_fraction();
             self.poly_runtime_mut().add_x1_step_to_fraction();
         }
@@ -430,7 +430,7 @@ impl ZeldaState {
 
     pub(super) fn polyhedral_set_left(&mut self) -> bool {
         loop {
-            if self.poly_raster_edge_mut().decrement_total_num_steps() < 0 {
+            if self.game_state.poly.raster_edge.decrement_total_num_steps() < 0 {
                 return true;
             }
             let mut i = self.game_state.poly.raster_edge.cur_vertex_idx0() as i32 - 2;
@@ -445,8 +445,8 @@ impl ZeldaState {
                 return true;
             }
             if y != y0_cur {
-                self.poly_raster_edge_mut().set_left_target(x, y);
-                self.poly_raster_edge_mut().set_cur_vertex_idx0(i as u8);
+                self.game_state.poly.raster_edge.set_left_target(x, y);
+                self.game_state.poly.raster_edge.set_cur_vertex_idx0(i as u8);
                 let edge = &self.game_state.poly.raster_edge;
                 let x0_cur = edge.x0_cur();
                 let y0_cur = edge.y0_cur();
@@ -459,14 +459,14 @@ impl ZeldaState {
                     .set_x0_step(if u < 0 { t.wrapping_neg() } else { t });
                 return false;
             }
-            self.poly_raster_edge_mut().set_left_current_x(x);
-            self.poly_raster_edge_mut().set_cur_vertex_idx0(i as u8);
+            self.game_state.poly.raster_edge.set_left_current_x(x);
+            self.game_state.poly.raster_edge.set_cur_vertex_idx0(i as u8);
         }
     }
 
     pub(super) fn polyhedral_set_right(&mut self) -> bool {
         loop {
-            if self.poly_raster_edge_mut().decrement_total_num_steps() < 0 {
+            if self.game_state.poly.raster_edge.decrement_total_num_steps() < 0 {
                 return true;
             }
             let mut i = self.game_state.poly.raster_edge.cur_vertex_idx1() as usize;
@@ -481,8 +481,8 @@ impl ZeldaState {
                 return true;
             }
             if y != y1_cur {
-                self.poly_raster_edge_mut().set_right_target(x, y);
-                self.poly_raster_edge_mut().set_cur_vertex_idx1(i as u8);
+                self.game_state.poly.raster_edge.set_right_target(x, y);
+                self.game_state.poly.raster_edge.set_cur_vertex_idx1(i as u8);
                 let edge = &self.game_state.poly.raster_edge;
                 let x1_cur = edge.x1_cur();
                 let y1_cur = edge.y1_cur();
@@ -495,8 +495,8 @@ impl ZeldaState {
                     .set_x1_step(if u < 0 { t.wrapping_neg() } else { t });
                 return false;
             }
-            self.poly_raster_edge_mut().set_right_current_x(x);
-            self.poly_raster_edge_mut().set_cur_vertex_idx1(i as u8);
+            self.game_state.poly.raster_edge.set_right_current_x(x);
+            self.game_state.poly.raster_edge.set_cur_vertex_idx1(i as u8);
         }
     }
 

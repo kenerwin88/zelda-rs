@@ -7,9 +7,9 @@ impl ZeldaState {
 
     /// ROM: `Dungeon_LoadAttributeTable`
     pub(in crate::zelda_rtl) fn dungeon_load_attribute_table(&mut self) {
-        self.dungeon_room_load_mut()
+        self.game_state.dungeon.room_load
             .set_draw_width_indicator_word(0);
-        self.dungeon_room_load_mut()
+        self.game_state.dungeon.room_load
             .set_draw_height_indicator_word(0);
         self.dungeon_load_basic_attribute_full(0x1000);
         self.dungeon_load_object_attribute();
@@ -42,9 +42,9 @@ impl ZeldaState {
 
 
                 self.set_overworld_map_state(1);
-                self.dungeon_room_load_mut()
+                self.game_state.dungeon.room_load
                     .set_draw_width_indicator_word(0);
-                self.dungeon_room_load_mut()
+                self.game_state.dungeon.room_load
                     .set_draw_height_indicator_word(0);
                 self.dungeon_load_basic_attribute_body(0x40);
             }
@@ -164,7 +164,7 @@ impl ZeldaState {
                 .draw_height_indicator_word() as usize;
             self.dungeon_bg2_attributes_mut().set_bg2_tile(j, a0);
             self.dungeon_bg2_attributes_mut().set_bg2_tile(j + 1, a1);
-            self.dungeon_room_load_mut()
+            self.game_state.dungeon.room_load
                 .set_draw_height_indicator_word((j as u16).wrapping_add(2));
             let width = self
                 .game_state
@@ -172,7 +172,7 @@ impl ZeldaState {
                 .room_load
                 .draw_width_indicator_word()
                 .wrapping_add(4);
-            self.dungeon_room_load_mut()
+            self.game_state.dungeon.room_load
                 .set_draw_width_indicator_word(width);
         }
         // $01B95B-$01B960: LDA $B4, CMP #$2000, BNE priced not taken.
@@ -491,7 +491,7 @@ impl ZeldaState {
             }
         }
         if iend != 0 {
-            self.dungeon_stair_movement_mut()
+            self.game_state.dungeon.stair_movement
                 .set_kind_of_in_room_staircase_word(stair_type);
             while i != iend {
                 let j = self
@@ -533,7 +533,7 @@ impl ZeldaState {
             .stair_lists
             .stair_list_count(DungeonStairList::WaterSideStepSwitch) as usize
         {
-            self.dungeon_stair_movement_mut()
+            self.game_state.dungeon.stair_movement
                 .set_kind_of_in_room_staircase_word(2);
             while i
                 != self
@@ -577,7 +577,7 @@ impl ZeldaState {
             .stair_lists
             .stair_list_count(DungeonStairList::InRoomUpNorthWater) as usize
         {
-            self.dungeon_stair_movement_mut()
+            self.game_state.dungeon.stair_movement
                 .set_kind_of_in_room_staircase_word(2);
             while i
                 != self
@@ -620,7 +620,7 @@ impl ZeldaState {
             .stair_lists
             .stair_list_count(DungeonStairList::ActivatedWaterLadders) as usize
         {
-            self.dungeon_stair_movement_mut()
+            self.game_state.dungeon.stair_movement
                 .set_kind_of_in_room_staircase_word(2);
             while i
                 != self
@@ -714,7 +714,7 @@ impl ZeldaState {
                     self.write_attr2(j as usize + xy(0, 0), attr);
                     self.write_attr2(j as usize + xy(0, 1), attr);
                     if k & 0x8000 != 0 {
-                        self.dungeon_room_items_mut()
+                        self.game_state.dungeon.room_items
                             .set_chest_location_for_offset_x2(i, k & 0x7fff);
                         self.write_attr2(j as usize + xy(2, 1), attr);
                         self.write_attr2(j as usize + xy(0, 2), attr);
@@ -733,7 +733,7 @@ impl ZeldaState {
                     .dungeon
                     .room_items
                     .chest_location_for_offset_x2(i);
-                self.dungeon_room_items_mut()
+                self.game_state.dungeon.room_items
                     .set_chest_location_for_offset_x2(i, k | 0x8000);
                 let j = (k & 0x7fff) >> 1;
                 self.write_attr2(j as usize + xy(0, 0), attr);
@@ -770,7 +770,7 @@ impl ZeldaState {
             }
         }
         if iend != 0 {
-            self.dungeon_stair_movement_mut()
+            self.game_state.dungeon.stair_movement
                 .set_kind_of_in_room_staircase_word(stair_type);
             while i != iend {
                 let j = self
@@ -814,7 +814,7 @@ impl ZeldaState {
             .stair_list_count(DungeonStairList::InRoomUpSouthWater)
             != 0
         {
-            self.dungeon_stair_movement_mut()
+            self.game_state.dungeon.stair_movement
                 .set_kind_of_in_room_staircase_word(2);
             i = 0;
             while i

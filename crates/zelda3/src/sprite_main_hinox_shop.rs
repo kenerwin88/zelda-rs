@@ -803,7 +803,7 @@ impl ZeldaState {
             return false;
         }
         let new_goal = (goal - amt) as u16;
-        self.player_resources_mut().set_rupees_goal(new_goal);
+        self.game_state.inventory.player_resources.set_rupees_goal(new_goal);
         true
     }
 

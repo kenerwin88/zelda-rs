@@ -1062,7 +1062,7 @@ impl ZeldaState {
         if !sign16(x) && x >= 248 {
             self.ancilla_slot_view_mut(k).clear();
             self.set_submodule(0);
-            self.inventory_items_mut().set_flute(3);
+            self.game_state.inventory.items.set_flute(3);
         }
     }
 
@@ -1359,7 +1359,7 @@ impl ZeldaState {
                 self.ancilla_slot_view_mut(k).add_step(1);
                 self.set_ambient_sound_effect(5);
                 self.set_music_control(0xf1);
-                self.dialogue_message_index_mut().set_value(0x013b);
+                self.game_state.messaging.dialogue_message_index.set_value(0x013b);
                 self.main_show_text_message();
                 draw_ring = false;
             } else if self.game_state.frame.submodule == 0 {

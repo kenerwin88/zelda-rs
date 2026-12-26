@@ -192,7 +192,7 @@ impl ZeldaState {
             }
             if let Some(value) = self.game_state.dungeon_secret.graphics_kind() {
                 self.sprite_slot_view_mut(k).set_graphics(value);
-                self.dungeon_secret_scratch_mut().clear_pending_kind();
+                self.game_state.dungeon_secret.clear_pending_kind();
             }
             self.sprite_spawn_secret(k);
         }
@@ -226,14 +226,14 @@ impl ZeldaState {
             } else {
                 0
             }) as usize;
-        self.dungeon_secret_scratch_mut()
+        self.game_state.dungeon_secret
             .increment_overworld_subst_counter();
         let area = (self.game_state.world.region.overworld_area_low() & 0x3f) as usize;
         if OVERWORLD_SUBSTITUTE_ALTERNATE_SECRET_SECRET_SUBSTITUTION_ITEMS[area]
             & OVERWORLD_SUBSTITUTE_ALTERNATE_SECRET_SECRET_SUBSTITUTION_VERTICAL_OFFSETS[j]
             == 0
         {
-            self.dungeon_secret_scratch_mut().set_pending_kind(
+            self.game_state.dungeon_secret.set_pending_kind(
                 OVERWORLD_SUBSTITUTE_ALTERNATE_SECRET_SECRET_SUBSTITUTION_HORIZONTAL_OFFSETS[j],
             );
         }
@@ -466,7 +466,7 @@ impl ZeldaState {
         } else {
             below.b
         };
-        self.temp_counter_mut().set(ym);
+        self.game_state.scratch_counter.set(ym);
         let xm = if sign8(right.b) {
             right.b.wrapping_neg()
         } else {
@@ -806,7 +806,7 @@ impl ZeldaState {
         } else {
             below.b
         };
-        self.temp_counter_mut().set(ym);
+        self.game_state.scratch_counter.set(ym);
         let xm = if sign8(right.b) {
             0u8.wrapping_sub(right.b)
         } else {
@@ -984,7 +984,7 @@ impl ZeldaState {
         // and unconditional-message children retain their separate ownership.
 
 
-        self.dialogue_message_index_mut().set_value(msg);
+        self.game_state.messaging.dialogue_message_index.set_value(msg);
         let contact = self.sprite_check_damage_same_layer_long_marked(k);
 
         let rejected = if !contact {
@@ -1048,7 +1048,7 @@ impl ZeldaState {
     //   return Sprite_DirectionToFaceLink(k, NULL) ^ 0x103;
     // }
     pub(in crate::zelda_rtl) fn sprite_show_message_on_contact(&mut self, k: usize, msg: u16) -> u16 {
-        self.dialogue_message_index_mut().set_value(msg);
+        self.game_state.messaging.dialogue_message_index.set_value(msg);
         // ROM $05:E1F6
         if !self.sprite_check_damage_same_layer_long_marked(k)
             || self
@@ -1072,7 +1072,7 @@ impl ZeldaState {
         k: usize,
         msg: u16,
     ) -> bool {
-        self.dialogue_message_index_mut().set_value(msg);
+        self.game_state.messaging.dialogue_message_index.set_value(msg);
         let bak2 = self.sprite_slot_view(k).flags2();
         let bak4 = self.sprite_slot_view(k).flags4();
         let value = 0x80;
@@ -1116,7 +1116,7 @@ impl ZeldaState {
     // Canonical 1:1 port. `kPlayerState_RecoilWall == 13`, `kPlayerState_Ground == 0`
     // (see player.h).
     pub(in crate::zelda_rtl) fn sprite_show_message_unconditional(&mut self, msg: u16) {
-        self.dialogue_message_index_mut().set_value(msg);
+        self.game_state.messaging.dialogue_message_index.set_value(msg);
         self.clear_tile_interaction_shared_flag();
         self.messaging_state_mut().clear_module();
         let main_module = self.game_state.frame.main_module;

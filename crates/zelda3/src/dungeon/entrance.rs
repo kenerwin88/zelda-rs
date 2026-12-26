@@ -33,7 +33,7 @@ impl ZeldaState {
             );
             self.copy_exit_scroll_targets();
             self.copy_exit_scroll_counters();
-            self.dungeon_entrance_backup_mut().cache_exit_tile_themes();
+            self.cache_exit_tile_themes();
             self.set_overworld_screen(0);
             self.clear_overlay_index_word();
         }
@@ -68,7 +68,7 @@ impl ZeldaState {
 
         let room = self.asset_u16(assets.rooms, i);
         self.set_dungeon_room(room);
-        self.dungeon_room_tracking_mut().set_room_index2_word(room);
+        self.game_state.dungeon.room_tracking.set_room_index2_word(room);
 
         let scroll_y = self.asset_u16(assets.scroll_y, i);
         self.set_bg1_y(scroll_y);
@@ -122,13 +122,13 @@ impl ZeldaState {
         }
 
         let main_tile_theme = self.asset_u8(assets.blockset, i);
-        self.world_palette_theme_mut()
+        self.game_state.world.palette_theme
             .set_main_tile_theme_index(main_tile_theme);
         let current_floor = self.asset_u8(assets.floor, i);
-        self.dungeon_stair_movement_mut()
+        self.game_state.dungeon.stair_movement
             .set_current_floor(current_floor);
         let palace_index_x2 = self.asset_u8(assets.palace, i);
-        self.save_progress_mut()
+        self.game_state.inventory.save_progress
             .set_palace_index_x2(palace_index_x2);
 
         let starting_bg = self.asset_u8(assets.starting_bg, i);
@@ -152,7 +152,7 @@ impl ZeldaState {
             }
             self.clear_restart_check_flag();
         } else {
-            self.dungeon_object_tracking_mut()
+            self.game_state.dungeon.object_tracking
                 .set_big_rock_starting_address(0);
             self.follower_link_state_mut()
                 .set_facing(if i == 0 || i == 0x43 { 2 } else { 0 });
@@ -167,7 +167,7 @@ impl ZeldaState {
                 self.set_queued_music_control(18);
             }
             if room >= 0x100 {
-                self.dungeon_stair_movement_mut().set_current_floor(0);
+                self.game_state.dungeon.stair_movement.set_current_floor(0);
             }
         }
 
@@ -183,7 +183,7 @@ impl ZeldaState {
             .asset_raw(53)
             .expect("missing movable block init asset")
             .to_vec();
-        self.dungeon_movable_blocks_mut()
+        self.game_state.dungeon.movable_blocks
             .copy_records_from_bytes(&movable_init);
         let torch_init = self
             .asset_raw(54)
@@ -242,7 +242,7 @@ impl ZeldaState {
             self.follower_link_state_mut()
                 .set_spin_attack_delay_timer(0);
             self.follower_link_state_mut().set_speed_setting(0);
-            self.swim_acceleration_mut().set_mode(0, 0);
+            self.game_state.player.swim_acceleration.set_mode(0, 0);
             self.follower_link_state_mut().clear_running();
             self.follower_link_state_mut().set_handler_state(0);
         }
@@ -254,10 +254,10 @@ impl ZeldaState {
         self.set_sound_effect_1(0);
 
         self.set_dungeon_room(0);
-        self.dungeon_room_tracking_mut()
+        self.game_state.dungeon.room_tracking
             .set_previous_room_index_word(0);
-        self.dungeon_savegame_state_mut().clear_savegame_state_low();
-        self.dungeon_savegame_state_mut()
+        self.game_state.dungeon.savegame_state.clear_savegame_state_low();
+        self.game_state.dungeon.savegame_state
             .clear_savegame_state_high();
         self.clear_agahnim_palette_settings(12);
         self.dungeon_load_entrance();
@@ -273,7 +273,7 @@ impl ZeldaState {
             [self.game_state.world.palette_theme.main_tile_theme_index() as usize];
         self.decompress_animated_dungeon_tiles(animated as usize);
         self.dungeon_load_attribute_table();
-        self.world_palette_theme_mut()
+        self.game_state.world.palette_theme
             .set_misc_sprites_graphics_index(10);
         self.initialize_tilesets();
         // PALETTE_SP6R_INDOORS (0xab1) is read by palette_load_sprite_environment_dungeon
@@ -284,7 +284,7 @@ impl ZeldaState {
         self.dungeon_load_palettes();
 
         let room = self.game_state.world.location.dungeon_room();
-        self.dungeon_room_load_mut()
+        self.game_state.dungeon.room_load
             .set_loading_bg_offsets((room & 0x000f) << 9, (room & 0x0ff0) << 5);
         if room == 0x0104 && self.game_state.inventory.save_progress.progress_flags() & 0x10 != 0 {
             self.dungeon_torch_mut().clear_lights_out_request();
@@ -333,7 +333,7 @@ impl ZeldaState {
         self.dungeon_reset_sprites();
         self.messaging_state_mut()
             .clear_message_or_sprite_state_cache();
-        self.dungeon_room_runtime_mut().skip_room_tags_once();
+        self.game_state.dungeon.room_runtime.skip_room_tags_once();
 
         if self.game_state.inventory.save_progress.progress_indicator() == 0
             && self.game_state.inventory.save_progress.progress_flags() & 0x10 == 0

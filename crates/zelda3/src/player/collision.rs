@@ -619,7 +619,7 @@ impl ZeldaState {
                     self.follower_link_state_mut().set_speed_setting(0);
                     self.set_submodule(21);
                     let prev_room = self.game_state.world.location.dungeon_room_index();
-                    self.dungeon_room_tracking_mut()
+                    self.game_state.dungeon.room_tracking
                         .set_room_index_prev(prev_room);
                     let room = self.game_state.dungeon.header.travel_destination(0);
                     self.set_dungeon_room_index(room);
@@ -817,12 +817,12 @@ impl ZeldaState {
 
                 if self.game_state.player.follower_link.direction() & 0x0c != 0 {
 
-                    self.swim_acceleration_mut().set_acceleration(0, 0x0180);
+                    self.game_state.player.swim_acceleration.set_acceleration(0, 0x0180);
                 }
 
                 if self.game_state.player.follower_link.direction() & 3 != 0 {
 
-                    self.swim_acceleration_mut().set_acceleration(0, 0x0180);
+                    self.game_state.player.swim_acceleration.set_acceleration(0, 0x0180);
                 }
 
                 let flag_moving = if self.game_state.player.tile_detection.icy_floor() & 1 != 0 {
@@ -1842,7 +1842,7 @@ impl ZeldaState {
                 .player_resources
                 .rupees_goal()
                 .wrapping_add(5);
-            self.player_resources_mut().set_rupees_goal(rupees);
+            self.game_state.inventory.player_resources.set_rupees_goal(rupees);
             let y = self
                 .game_state
                 .player
@@ -2163,8 +2163,8 @@ impl ZeldaState {
                             .follower_link
                             .last_direction_moved_towards()
                             * 2;
-                        self.pushed_block_mut().set_facing_player(slot, facing);
-                        self.pushed_block_mut().set_push_direction(facing);
+                        self.game_state.player.pushed_block.set_facing_player(slot, facing);
+                        self.game_state.player.pushed_block.set_push_direction(facing);
                         let target = if y_axis {
                             let y_lo = self.game_state.player.pushed_block.y_low(slot);
                             y_lo.wrapping_sub(u8::from(
@@ -2184,7 +2184,7 @@ impl ZeldaState {
                                     != 2,
                             ))
                         } & 0x0f;
-                        self.pushed_block_mut().set_target_low(slot, target);
+                        self.game_state.player.pushed_block.set_target_low(slot, target);
                         let _unchanged = if y_axis {
                             self.game_state.player.follower_link.last_direction_moved_towards() != 1
                         } else {

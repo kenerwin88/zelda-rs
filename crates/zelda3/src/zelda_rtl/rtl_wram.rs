@@ -104,7 +104,68 @@ impl ZeldaState {
     /// Complete cartridge-format WRAM, borrowing the backing bytes when there
     /// are no exclusive native owners. Never publishes legacy native mirrors.
     pub fn wram_image(&self) -> Cow<'_, [u8]> {
-        self.wram_image_with_registry(NATIVE_OWNED_WRAM)
+        let mut image = self.wram_image_with_registry(NATIVE_OWNED_WRAM).into_owned();
+        self.export_direct_native_states(&mut image);
+        Cow::Owned(image)
+    }
+
+    /// Export native-owned state structs (whose WRAM shadow bridges have been retired)
+    /// into a compatibility WRAM wire image for save snapshots and diagnostics.
+    fn export_direct_native_states(&self, image: &mut [u8]) {
+        let gs = &self.game_state;
+        gs.inventory.mirror_warp.write_to_ram(image);
+        gs.inventory.dungeon_key_slots.write_to_ram(image);
+        gs.dungeon.entrance_backup.write_to_ram(image);
+        gs.dungeon.savegame_state.write_to_ram(image);
+        gs.dungeon.moving_floor.write_to_ram(image);
+        gs.dungeon.room_tracking.write_to_ram(image);
+        gs.dungeon.object_tracking.write_to_ram(image);
+        gs.dungeon.room_runtime.write_to_ram(image);
+        gs.dungeon.movable_blocks.write_to_ram(image);
+        gs.dungeon.stair_movement.write_to_ram(image);
+        gs.dungeon.header.write_to_ram(image);
+        gs.effects.digging_game_prize.write_to_ram(image);
+        gs.sprites.garnish_runtime.write_to_ram(image);
+        gs.messaging.dialogue_message_index.write_to_ram(image);
+        gs.messaging.multiselect_choice.write_to_ram(image);
+        gs.messaging.dialogue_number.write_to_ram(image);
+        gs.messaging.dialogue_source_offset.write_to_ram(image);
+        gs.scratch_counter.write_to_ram(image);
+        gs.minigame.write_to_ram(image);
+        gs.archery_game.write_to_ram(image);
+        gs.player.bg1_movement_accumulator.write_to_ram(image);
+        gs.poly.projected_vertices.write_to_ram(image);
+        gs.poly.face_coords.write_to_ram(image);
+        gs.poly.raster_edge.write_to_ram(image);
+        gs.sprites.overworld_sprite_presence.write_to_ram(image);
+        gs.sprites.chain_chomp_history.write_to_ram(image);
+        gs.sprites.prize_drop_cycle.write_to_ram(image);
+        gs.sprites.maze_game_timer.write_to_ram(image);
+        gs.world.palette_theme.write_to_ram(image);
+        gs.world.region.write_to_ram(image);
+        gs.world.overworld.event_info.write_to_ram(image);
+        gs.world.overworld.map_ui.write_to_ram(image);
+        gs.world.overworld.weather_vane.write_to_ram(image);
+        gs.world.overworld.map_zoom.write_to_ram(image);
+        gs.world.overworld.screen_size.write_to_ram(image);
+        gs.world.overworld.exit.write_to_ram(image);
+        gs.world.overworld.transition.write_to_ram(image);
+        gs.display.overworld_palette_backup.write_to_ram(image);
+        gs.dungeon.stair_lists.write_to_ram(image);
+        gs.dungeon.doors.write_to_ram(image);
+        gs.dungeon.room_load.write_to_ram(image);
+        gs.dungeon.room_items.write_to_ram(image);
+        gs.dungeon.door_setup.write_to_ram(image);
+        gs.ending.intro_scene.write_to_ram(image);
+        gs.ending.credits.write_to_ram(image);
+        gs.messaging.shared_message_timer.write_to_ram(image);
+        gs.sprite_battle.write_to_ram(image);
+        gs.enhanced_features.write_to_ram(image);
+        gs.player.pushed_block.write_to_ram(image);
+        gs.player.swim_acceleration.write_to_ram(image);
+        gs.sprites.dual_layer_tile_cache.write_to_ram(image);
+        gs.world.camera_boundaries.write_to_ram(image);
+        gs.world.overworld.config_table.write_to_ram(image);
     }
 
     fn wram_image_with_registry(&self, registry: &[NativeOwnedWramRange]) -> Cow<'_, [u8]> {
@@ -151,11 +212,56 @@ impl ZeldaState {
     }
 
     pub(crate) fn read_wram_byte(&self, address: usize) -> u8 {
-        self.game_state.frame.owned_byte(address).or_else(|| self.game_state.system_signals.owned_byte(address)).or_else(|| self.game_state.inventory.owned_byte(address)).unwrap_or_else(|| self.ram[address])
+        use crate::game_state::constants::{LINK_KEYS_EARNED_PER_DUNGEON, OVERWORLD_EVENT_INFO};
+        if (OVERWORLD_EVENT_INFO..OVERWORLD_EVENT_INFO + 160).contains(&address) {
+            return self
+                .game_state
+                .world
+                .overworld
+                .event_info
+                .event_info(address - OVERWORLD_EVENT_INFO);
+        }
+        if (LINK_KEYS_EARNED_PER_DUNGEON..LINK_KEYS_EARNED_PER_DUNGEON + 16).contains(&address) {
+            return self
+                .game_state
+                .inventory
+                .dungeon_key_slots
+                .keys_earned_slot(address - LINK_KEYS_EARNED_PER_DUNGEON);
+        }
+        self.game_state
+            .frame
+            .owned_byte(address)
+            .or_else(|| self.game_state.system_signals.owned_byte(address))
+            .or_else(|| self.game_state.inventory.owned_byte(address))
+            .unwrap_or_else(|| self.ram[address])
     }
 
     pub(crate) fn write_wram_byte(&mut self, address: usize, value: u8) {
-        if !self.game_state.frame.write_owned_byte(address, value) && !self.game_state.system_signals.write_owned_byte(address, value) && !self.game_state.inventory.write_owned_byte(address, value) { self.ram[address] = value; }
+        use crate::game_state::constants::{LINK_KEYS_EARNED_PER_DUNGEON, OVERWORLD_EVENT_INFO};
+        if (OVERWORLD_EVENT_INFO..OVERWORLD_EVENT_INFO + 160).contains(&address) {
+            self.game_state
+                .world
+                .overworld
+                .event_info
+                .set_event_info(address - OVERWORLD_EVENT_INFO, value);
+            return;
+        }
+        if (LINK_KEYS_EARNED_PER_DUNGEON..LINK_KEYS_EARNED_PER_DUNGEON + 16).contains(&address) {
+            self.game_state
+                .inventory
+                .dungeon_key_slots
+                .set_keys_earned_slot(address - LINK_KEYS_EARNED_PER_DUNGEON, value);
+            return;
+        }
+        if !self.game_state.frame.write_owned_byte(address, value)
+            && !self
+                .game_state
+                .system_signals
+                .write_owned_byte(address, value)
+            && !self.game_state.inventory.write_owned_byte(address, value)
+        {
+            self.ram[address] = value;
+        }
     }
 
     #[track_caller]
@@ -334,8 +440,8 @@ mod tests {
     #[test]
     fn live_save_transfer_retires_resources_at_each_source_word() {
         let mut state = ZeldaState::new();
-        state.player_resources_mut().set_bombs(7);
-        state.player_magic_mut().set_magic_power(41);
+        state.game_state.inventory.player_resources.set_bombs(7);
+        state.game_state.inventory.player_resources.magic.set_magic_power(41);
         state.ram[0xf343] = 0xa5;
         state.ram[0xf36e] = 0xa5;
         state.write_live_save_word(0xf342, 0x0901);

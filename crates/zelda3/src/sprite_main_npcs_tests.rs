@@ -218,8 +218,8 @@ fn sprite_bottle_vendor_selling_accepts_when_affordable() {
         sprite.set_deflection_bits(0x80);
         sprite.set_ai_state(1);
     }
-    state.multiselect_choice_mut().set_value(0);
-    state.player_resources_mut().set_rupees_goal(100);
+    state.game_state.messaging.multiselect_choice.set_value(0);
+    state.game_state.inventory.player_resources.set_rupees_goal(100);
     make_link_idle(&mut state);
 
     state.sprite_bottle_vendor(k);
@@ -241,7 +241,7 @@ fn sprite_bottle_vendor_giving_marks_bottle_bought_and_charges_rupees() {
         sprite.set_deflection_bits(0x80);
         sprite.set_ai_state(2);
     }
-    state.player_resources_mut().set_rupees_goal(150);
+    state.game_state.inventory.player_resources.set_rupees_goal(150);
     make_link_idle(&mut state);
 
     state.sprite_bottle_vendor(k);
@@ -281,15 +281,15 @@ fn sprite_bottle_vendor_reward_clears_fish_and_spawns_rewards() {
 fn sprite_find_empty_bottle_locates_value_two() {
     // Sprite_Find_EmptyBottle returns first slot whose value is 2.
     let mut state = fresh_state();
-    state.inventory_items_mut().set_bottle(0, 1);
-    state.inventory_items_mut().set_bottle(1, 1);
-    state.inventory_items_mut().set_bottle(2, 2);
-    state.inventory_items_mut().set_bottle(3, 2);
+    state.game_state.inventory.items.set_bottle(0, 1);
+    state.game_state.inventory.items.set_bottle(1, 1);
+    state.game_state.inventory.items.set_bottle(2, 2);
+    state.game_state.inventory.items.set_bottle(3, 2);
     assert_eq!(state.sprite_find_empty_bottle(), 2);
 
     // None empty → returns -1.
-    state.inventory_items_mut().set_bottle(2, 1);
-    state.inventory_items_mut().set_bottle(3, 1);
+    state.game_state.inventory.items.set_bottle(2, 1);
+    state.game_state.inventory.items.set_bottle(3, 1);
     assert_eq!(state.sprite_find_empty_bottle(), -1);
 }
 
@@ -309,9 +309,9 @@ fn bee_put_in_bottle_stores_bottle_and_clears_state() {
         sprite.set_deflection_bits(0x80);
         sprite.set_pause(0);
     }
-    state.multiselect_choice_mut().set_value(0);
-    state.inventory_items_mut().set_bottle(0, 1);
-    state.inventory_items_mut().set_bottle(1, 2); // first empty
+    state.game_state.messaging.multiselect_choice.set_value(0);
+    state.game_state.inventory.items.set_bottle(0, 1);
+    state.game_state.inventory.items.set_bottle(1, 2); // first empty
     state.sprite_slot_view_mut(k).set_head_direction(0);
 
     state.bee_put_in_bottle(k);
@@ -330,9 +330,9 @@ fn bee_put_in_bottle_arms_delay_when_no_bottle() {
         sprite.set_state(9);
         sprite.set_deflection_bits(0x80);
     }
-    state.multiselect_choice_mut().set_value(0);
+    state.game_state.messaging.multiselect_choice.set_value(0);
     for i in 0..4 {
-        state.inventory_items_mut().set_bottle(i, 1);
+        state.game_state.inventory.items.set_bottle(i, 1);
     }
 
     state.bee_put_in_bottle(k);

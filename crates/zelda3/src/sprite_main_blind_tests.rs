@@ -8,7 +8,7 @@ fn fresh_state() -> ZeldaState {
 fn prep_blind_sets_battle_fields_when_unlocked() {
     let mut s = fresh_state();
     s.follower_state_mut().set_indicator(0);
-    s.dungeon_savegame_state_mut()
+    s.game_state.dungeon.savegame_state
         .set_savegame_state_bits(0x2000);
     // Mark our slot active and clear other slots.
     s.sprite_prep_blind_prepare_battle(3);

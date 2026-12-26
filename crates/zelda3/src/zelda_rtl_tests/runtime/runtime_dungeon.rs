@@ -172,7 +172,7 @@ fn outdoor_x_misc_bugfix_runs_slope_check_while_dashing_vertically() {
     set_link_test_byte(&mut state, LINK_X_VEL, 1);
     state.tile_detect_position_mut().set_slope_collision_bits(5);
     set_link_test_word(&mut state, LINK_X_COORD, 0x44);
-    state.enhanced_features_mut().set_bits(0x1000);
+    state.game_state.enhanced_features.set_bits(0x1000);
 
     state.start_movement_collision_checks_x_handle_outdoors();
 
@@ -197,7 +197,7 @@ fn cache_camera_properties_if_outdoors_snapshots_scroll_state() {
     state.follower_link_state_mut().set_facing(8);
     state.follower_link_state_mut().set_lower_level_state(1);
     state.ram[IS_STANDING_IN_DOORWAY] = 2;
-    state.dungeon_stair_movement_mut().set_current_floor(0xff);
+    state.game_state.dungeon.stair_movement.set_current_floor(0xff);
 
     state.cache_camera_properties_if_outdoors();
 
@@ -244,7 +244,7 @@ fn cache_camera_properties_if_outdoors_snapshots_scroll_state() {
     assert_eq!(link_test_byte(&state, LINK_DIRECTION_FACING_CACHED), 8);
     assert_eq!(link_test_byte(&state, LINK_IS_ON_LOWER_LEVEL_CACHED), 1);
     assert_eq!(state.read_wram_byte(IS_STANDING_IN_DOORWAY_CACHED), 2);
-    assert_eq!(state.read_wram_byte(DUNG_CUR_FLOOR_CACHED), 0xff);
+    assert_eq!(state.wram_image()[DUNG_CUR_FLOOR_CACHED], 0xff);
 }
 
 #[test]
@@ -266,7 +266,7 @@ fn dungeon_layer_change_updates_floor_room_and_visited_flags() {
     assert_ne!(read_le_u16(&state.wram_image(), DUNG_QUADRANTS_VISITED), 0);
 
     state
-        .dungeon_stair_movement_mut()
+        .game_state.dungeon.stair_movement
         .set_kind_of_in_room_staircase_word(2);
     state.follower_link_state_mut().set_lower_level_state(0);
     state.dungeon_handle_layer_change();
@@ -327,7 +327,7 @@ fn dungeon_map_floor_selection_respects_every_source_lower_bound() {
         (26, 0),
     ] {
         let mut state = ZeldaState::new();
-        state.save_progress_mut().set_palace_index_x2(palace);
+        state.game_state.inventory.save_progress.set_palace_index_x2(palace);
         state.set_dungeon_map_current_floor(0xa500 | u16::from(bottom));
         state.follower_link_state_mut().set_joypad1h_last(4);
         state.set_bg2_y(0x240);
@@ -354,7 +354,7 @@ fn dungeon_map_floor_selection_respects_every_source_lower_bound() {
 fn dungeon_map_floor_selection_uses_word_increments_across_byte_wrap() {
     for (floor, input, expected) in [(0xff, 8, 0x100), (1, 4, 0)] {
         let mut state = ZeldaState::new();
-        state.save_progress_mut().set_palace_index_x2(2);
+        state.game_state.inventory.save_progress.set_palace_index_x2(2);
         state.set_dungeon_map_current_floor(floor);
         state.follower_link_state_mut().set_joypad1h_last(input);
         state.dungeon_map_handle_floor_select();
@@ -467,7 +467,7 @@ fn dungeon_sprite_loader_resumes_each_field_boundary_with_native_record_values()
     let mut initial = ZeldaState::new();
     initial.assets = Some(AssetPack::from_data_ranges(data, ranges));
     initial.sprite_set_x(1, 0x7777);
-    initial.temp_counter_mut().set(0xa5);
+    initial.game_state.scratch_counter.set(0xa5);
     initial.sprite_workspace_mut().set_shared_scratch_a(0x55);
     let mut atomic = initial.clone();
     atomic.dungeon_reset_sprites();

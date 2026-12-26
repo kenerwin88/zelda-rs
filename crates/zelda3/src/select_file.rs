@@ -119,11 +119,11 @@ impl ZeldaState {
         self.palette_load_ow_bg3();
         self.set_hud_palette(0);
         self.palette_load_hud();
-        self.save_progress_mut().set_hud_current_item(0);
-        self.world_palette_theme_mut()
+        self.game_state.inventory.save_progress.set_hud_current_item(0);
+        self.game_state.world.palette_theme
             .set_misc_sprites_graphics_index(1);
-        self.world_palette_theme_mut().set_main_tile_theme_index(35);
-        self.world_palette_theme_mut().set_aux_tile_theme_index(81);
+        self.game_state.world.palette_theme.set_main_tile_theme_index(35);
+        self.game_state.world.palette_theme.set_aux_tile_theme_index(81);
         self.load_default_graphics();
         self.initialize_tilesets();
         self.load_file_select_graphics();

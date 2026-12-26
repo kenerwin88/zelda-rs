@@ -40,11 +40,11 @@ impl ZeldaState {
     }
 
     pub(crate) fn restore_spexit_area_index(&mut self) {
-        self.world_region_mut().restore_spexit_area_index();
+        self.game_state.world.region.restore_spexit_area_index();
     }
 
     pub(crate) fn restore_exit_area_index(&mut self) {
-        self.world_region_mut().restore_exit_area_index();
+        self.game_state.world.region.restore_exit_area_index();
     }
 
     pub(crate) fn restore_quadrant_fullsize_from_cached(&mut self) {
@@ -63,11 +63,11 @@ impl ZeldaState {
     }
 
     pub(crate) fn backup_overworld_big_area_low(&mut self) {
-        self.overworld_screen_size_mut().backup_big_area_low();
+        self.game_state.world.overworld.screen_size.backup_big_area_low();
     }
 
     pub(crate) fn restore_previous_screen_transition_direction_bits(&mut self) {
-        self.overworld_transition_mut()
+        self.game_state.world.overworld.transition
             .restore_previous_direction_bits();
     }
 
@@ -89,7 +89,7 @@ impl ZeldaState {
     }
 
     pub(crate) fn resume_intro_triangle_motion(&mut self) {
-        self.intro_scene_bridge_mut().resume_triangle_motion();
+        self.game_state.ending.intro_scene.resume_triangle_motion();
     }
 
     pub(crate) fn restore_select_file_remembered_cursor(&mut self) {
@@ -104,28 +104,25 @@ impl ZeldaState {
         self.spotlight_hdma_mut().restore_dynamic_table_bytes(bytes);
     }
 
-    pub(crate) fn overworld_palette_backup_mut(
-        &mut self,
-    ) -> NativeOverworldPaletteBackupBridgeMut<'_> {
-        NativeOverworldPaletteBackupBridgeMut::new(
-            &mut self.game_state.display.overworld_palette_backup,
-            &mut self.ram,
-        )
-    }
-
     pub(crate) fn set_overworld_main_indoors_palette_backup(&mut self, value: u8) {
-        self.overworld_palette_backup_mut()
-            .set_main_indoors_backup(value);
+        self.game_state
+            .display
+            .overworld_palette_backup
+            .set_main_indoors(value);
     }
 
     pub(crate) fn set_overworld_aux3_bg_palette_7_backup(&mut self, value: u8) {
-        self.overworld_palette_backup_mut()
-            .set_aux3_bg_palette_7_backup(value);
+        self.game_state
+            .display
+            .overworld_palette_backup
+            .set_aux3_bg_palette_7(value);
     }
 
     pub(crate) fn set_overworld_main_indoors_copy_palette_backup(&mut self, value: u8) {
-        self.overworld_palette_backup_mut()
-            .set_main_indoors_copy_backup(value);
+        self.game_state
+            .display
+            .overworld_palette_backup
+            .set_main_indoors_copy(value);
     }
 
     pub fn set_small_overworld_map16_scroll_backup_state(

@@ -721,11 +721,10 @@ fn native_digging_game_prize_bridge_syncs_seeded_ram_and_dual_writes_changes() {
     ram[DIGGING_GAME_PRIZE_SPAWNED] = 0xeb;
 
     let mut prize = DiggingGamePrizeState::load_from_ram(&ram);
-    {
-        let mut bridge = NativeDiggingGamePrizeBridgeMut::new(&mut prize, &mut ram);
-        bridge.increment_attempts();
-        bridge.clear_prize_spawned();
-    }
+    prize.increment_attempts();
+        prize.clear_prize_spawned();
+    
+    prize.write_to_ram(&mut ram);
 
     assert_eq!(prize.attempts(), 0);
     assert_eq!(prize.spawned_marker(), 0);
@@ -734,23 +733,14 @@ fn native_digging_game_prize_bridge_syncs_seeded_ram_and_dual_writes_changes() {
 }
 
 #[test]
-fn native_digging_game_prize_bridge_composes_edits_onto_live_ram() {
-    // The 0x1fe00 window is shared with mutually-exclusive systems and is no longer
-    // bulk-projected, so the bridge must compose its edits onto live RAM rather than
-    // re-stamp a stale native snapshot over whichever system wrote it last.
-    let mut stale_ram = vec![0; WRAM_SIZE];
-    stale_ram[DIGGING_GAME_PRIZE_ATTEMPTS] = 0xff;
-    stale_ram[DIGGING_GAME_PRIZE_SPAWNED] = 0xeb;
-
+fn digging_game_prize_state_updates_directly_and_projects_on_export() {
     let mut ram = vec![0; WRAM_SIZE];
     ram[DIGGING_GAME_PRIZE_ATTEMPTS] = 9;
     ram[DIGGING_GAME_PRIZE_SPAWNED] = 0;
-    let mut prize = DiggingGamePrizeState::load_from_ram(&stale_ram);
+    let mut prize = DiggingGamePrizeState::load_from_ram(&ram);
 
-    {
-        let mut bridge = NativeDiggingGamePrizeBridgeMut::new(&mut prize, &mut ram);
-        bridge.increment_attempts();
-    }
+    prize.increment_attempts();
+    prize.write_to_ram(&mut ram);
 
     assert_eq!(prize.attempts(), 10);
     assert_eq!(prize.spawned_marker(), 0);

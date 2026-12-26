@@ -127,10 +127,10 @@ impl ZeldaState {
             0x30d | 0x30e | 0x31f | 0x326 | 0x328 | 0x32a | 0x34f | 0x350 | 0x360 | 0x376 | 0x37a | 0x37b => {
                 self.follower_link_state_mut().write_initialization_store(address, value, width);
             }
-            0x32b | 0x32d => {assert_eq!(width,2);self.swim_acceleration_mut().set_mode(address-0x32b,value);}
-            0x32f | 0x331 => {assert_eq!(width,2);self.swim_acceleration_mut().set_speed_active_flag(address-0x32f,value);}
-            0x334 | 0x336 => {assert_eq!(width,2);self.swim_acceleration_mut().set_max_speed(address-0x334,value);}
-            0x33c | 0x33e => {assert_eq!(width,2);self.swim_acceleration_mut().set_acceleration(address-0x33c,value);}
+            0x32b | 0x32d => {assert_eq!(width,2);self.game_state.player.swim_acceleration.set_mode(address-0x32b,value);}
+            0x32f | 0x331 => {assert_eq!(width,2);self.game_state.player.swim_acceleration.set_speed_active_flag(address-0x32f,value);}
+            0x334 | 0x336 => {assert_eq!(width,2);self.game_state.player.swim_acceleration.set_max_speed(address-0x334,value);}
+            0x33c | 0x33e => {assert_eq!(width,2);self.game_state.player.swim_acceleration.set_acceleration(address-0x33c,value);}
             _ => return false,
         }
         true
@@ -290,7 +290,7 @@ impl ZeldaState {
         // C's Link_ResetProperties_A also zeroes is_archer_or_shovel_game,
         // tagalong_event_flags, and BYTE(tiledetect_tile_type); route those through
         // the native states that own them so no model goes stale.
-        self.minigame_state_mut().clear_is_archer_or_shovel_game();
+        self.game_state.minigame.clear_is_archer_or_shovel_game();
         self.follower_state_mut().clear_event_flags();
         self.tile_detect_position_mut().clear_tile_type_low();
         self.link_reset_swimming_state();
@@ -400,7 +400,7 @@ impl ZeldaState {
         self.follower_link_state_mut().cache_lower_level_states();
         let doorway_state = self.game_state.player.follower_link.doorway_state();
         self.set_standing_in_doorway_cached(doorway_state);
-        self.dungeon_stair_movement_mut().cache_current_floor();
+        self.game_state.dungeon.stair_movement.cache_current_floor();
     }
 
     pub(in crate::zelda_rtl) fn link_main(&mut self) {
@@ -443,13 +443,13 @@ impl ZeldaState {
                         != 0
                 {
                     self.ancilla_slot_view_mut(0).set_ancilla_type(0);
-                    self.minigame_state_mut().clear_flag_boomerang_in_place();
+                    self.game_state.minigame.clear_flag_boomerang_in_place();
                 }
                 if self.game_state.player.follower_link.blink_countdown() == 0 {
                     self.follower_link_state_mut().set_blink_countdown(58);
                 }
                 self.ancilla_sfx2_near(38);
-                self.sprite_battle_mut().increment_times_hurt_by_sprites();
+                self.game_state.sprite_battle.increment_times_hurt_by_sprites();
                 let new_dmg = self
                     .game_state
                     .inventory
@@ -466,12 +466,12 @@ impl ZeldaState {
                     self.set_main_module(18);
                     self.set_submodule(1);
                     self.follower_link_state_mut().clear_blink_countdown();
-                    self.player_resources_mut().set_heart_filler(0);
+                    self.game_state.inventory.player_resources.set_heart_filler(0);
                     0
                 } else {
                     new_dmg
                 };
-                self.player_resources_mut().set_current_health(new_dmg);
+                self.game_state.inventory.player_resources.set_current_health(new_dmg);
             }
         }
         if self.game_state.player.follower_link.handler_state() != 0 {
@@ -691,8 +691,8 @@ impl ZeldaState {
         self.follower_link_state_mut().set_actual_z_velocity(0xff);
         self.follower_link_state_mut().set_recoil_timer(0);
         if self.game_state.player.follower_link.flag_moving() != 0 {
-            self.swim_acceleration_mut().set_max_speed(0, 0x0180);
-            self.swim_acceleration_mut().set_max_speed(2, 0x0180);
+            self.game_state.player.swim_acceleration.set_max_speed(0, 0x0180);
+            self.game_state.player.swim_acceleration.set_max_speed(2, 0x0180);
             self.link_handle_swim_movements();
             return;
         }
@@ -1069,8 +1069,8 @@ impl ZeldaState {
 
             if self.game_state.player.follower_link.flag_moving() != 0 {
 
-                self.swim_acceleration_mut().set_max_speed(0, 0x0180);
-                self.swim_acceleration_mut().set_max_speed(2, 0x0180);
+                self.game_state.player.swim_acceleration.set_max_speed(0, 0x0180);
+                self.game_state.player.swim_acceleration.set_max_speed(2, 0x0180);
                 self.link_handle_swim_movements();
                 return;
             }

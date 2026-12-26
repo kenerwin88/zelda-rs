@@ -109,7 +109,7 @@ impl ZeldaState {
                     self.water_hdma_window_mut().set_window_y_radius(y_radius);
                     self.water_hdma_window_mut().set_window_x_radius(x_radius);
                 }
-                self.dungeon_moving_floor_mut()
+                self.game_state.dungeon.moving_floor
                     .increment_water_transition_counter();
                 self.AdjustWaterHDMAWindow();
             }
@@ -127,7 +127,7 @@ impl ZeldaState {
 
                 }
 
-                self.dungeon_room_load_mut().clear_quadrant_upload_index();
+                self.game_state.dungeon.room_load.clear_quadrant_upload_index();
                 self.increment_subsubmodule();
             }
             2..=5 => self.dungeon_flood_swamp_water_prep_tile_map(),
@@ -141,11 +141,11 @@ impl ZeldaState {
             0..=3 => self.dungeon_flood_swamp_water_prep_tile_map(),
             4..=8 => {
                 if self
-                    .dungeon_moving_floor_mut()
+                    .game_state.dungeon.moving_floor
                     .decrement_water_transition_counter()
                     == 0
                 {
-                    self.dungeon_moving_floor_mut()
+                    self.game_state.dungeon.moving_floor
                         .set_water_transition_counter(4);
                     self.increment_subsubmodule();
                     let depth = i32::from(self.game_state.frame.subsubmodule) - 4;
@@ -164,7 +164,7 @@ impl ZeldaState {
                 self.set_sub_screen_layers(1);
                 self.set_color_window_selection(2);
                 self.set_color_math_control(98);
-                self.dungeon_moving_floor_mut()
+                self.game_state.dungeon.moving_floor
                     .set_water_transition_counter(0);
                 self.increment_subsubmodule();
                 self.module07_0c_flood_swamp_water_raise_window(
@@ -213,7 +213,7 @@ impl ZeldaState {
                         self.dungeon_adjust_water_vomit(if a == 0 { 0x16b4 } else { 0x168c }, 5);
                     }
                 }
-                self.dungeon_moving_floor_mut()
+                self.game_state.dungeon.moving_floor
                     .increment_water_transition_counter();
                 self.AdjustWaterHDMAWindow();
             }
@@ -239,10 +239,10 @@ impl ZeldaState {
         self.water_hdma_window_mut().set_window_x_radius(x_radius);
         self.water_hdma_window_mut().set_window_y_radius_alt(y_span);
         if y_span >= r0 {
-            self.dungeon_room_load_mut().set_bg2_properties(7);
+            self.game_state.dungeon.room_load.set_bg2_properties(7);
             self.increment_subsubmodule();
         }
-        self.dungeon_moving_floor_mut()
+        self.game_state.dungeon.moving_floor
             .increment_water_transition_counter();
         let lower = 0x0688u16
             .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_v_copy2())
@@ -276,10 +276,10 @@ impl ZeldaState {
 
     /// ROM: `FloodDam_PrepTiles_init`
     pub(super) fn flood_dam_prep_tiles_init(&mut self) {
-        self.dungeon_room_load_mut().clear_quadrant_upload_index();
+        self.game_state.dungeon.room_load.clear_quadrant_upload_index();
         self.clear_screen_transition();
         self.water_flood_build_one_quadrant_for_vram();
-        self.dungeon_room_load_mut()
+        self.game_state.dungeon.room_load
             .advance_quadrant_upload_index_by(4);
         self.increment_subsubmodule();
     }
@@ -288,7 +288,7 @@ impl ZeldaState {
     pub(super) fn watergate_main_state1(&mut self) {
         self.clear_screen_transition();
         self.water_flood_build_one_quadrant_for_vram();
-        self.dungeon_room_load_mut()
+        self.game_state.dungeon.room_load
             .advance_quadrant_upload_index_by(4);
         self.increment_subsubmodule();
     }
@@ -296,11 +296,11 @@ impl ZeldaState {
     /// ROM: `Dungeon_FloodSwampWater_PrepTileMap`
     pub(super) fn dungeon_flood_swamp_water_prep_tile_map(&mut self) {
         self.water_flood_build_one_quadrant_for_vram();
-        self.dungeon_room_load_mut()
+        self.game_state.dungeon.room_load
             .advance_quadrant_upload_index_by(4);
         self.increment_subsubmodule();
         if self.game_state.frame.subsubmodule == 6 {
-            self.dungeon_room_load_mut().clear_quadrant_upload_index();
+            self.game_state.dungeon.room_load.clear_quadrant_upload_index();
             self.set_subsubmodule(0);
             self.set_submodule(0);
         }
@@ -406,7 +406,7 @@ impl ZeldaState {
             .increment_window_y_radius_byte()
             .wrapping_add(self.game_state.display.spotlight_hdma.y_upper() as u8);
         if t >= 225 {
-            self.dungeon_room_load_mut().clear_quadrant_upload_index();
+            self.game_state.dungeon.room_load.clear_quadrant_upload_index();
             self.set_submodule(0);
             self.set_subsubmodule(0);
             self.clear_window_main_sub_masks();
@@ -597,9 +597,9 @@ impl ZeldaState {
                 }
                 self.set_bg1_y_offset(0);
                 self.set_bg1_x_offset(0);
-                self.dungeon_moving_floor_mut().clear_floor_offsets();
+                self.game_state.dungeon.moving_floor.clear_floor_offsets();
                 self.clear_screen_transition();
-                self.dungeon_room_load_mut().clear_quadrant_upload_index();
+                self.game_state.dungeon.room_load.clear_quadrant_upload_index();
                 self.increment_subsubmodule();
             }
             1 => {
@@ -739,7 +739,7 @@ impl ZeldaState {
             .object_tracking
             .object_tilemap_pos(idx)
             & 0x7fff;
-        self.dungeon_object_tracking_mut()
+        self.game_state.dungeon.object_tracking
             .set_object_tilemap_pos(idx, r8);
 
         let obj_pos = (self
@@ -845,9 +845,9 @@ impl ZeldaState {
             .wrapping_add(0x79);
         let floor_y =
             0x30u16.wrapping_sub(self.game_state.display.ppu_scroll_copy.bg1_v_copy2_low() as u16);
-        self.dungeon_moving_floor_mut()
+        self.game_state.dungeon.moving_floor
             .set_floor_offsets(floor_x, floor_y);
-        self.dungeon_room_load_mut()
+        self.game_state.dungeon.room_load
             .set_header_collision_2_mirror(1);
     }
 
@@ -877,19 +877,19 @@ impl ZeldaState {
 
         if self.game_state.dungeon.savegame_state.savegame_state_bits() & 0x8000 != 0 {
 
-            self.dungeon_room_load_mut().clear_header_collision_2();
+            self.game_state.dungeon.room_load.clear_header_collision_2();
             return;
         }
 
-        self.dungeon_moving_floor_mut().set_floor_x_velocity(0);
-        self.dungeon_moving_floor_mut().set_floor_y_velocity(0);
+        self.game_state.dungeon.moving_floor.set_floor_x_velocity(0);
+        self.game_state.dungeon.moving_floor.set_floor_y_velocity(0);
         let flags = self.game_state.dungeon.moving_floor.floor_move_flags();
         if flags & 1 != 0 {
 
             return;
         }
 
-        let subpixel = self.bg1_move_calc_mut().advance_x_subpixel(0x80);
+        let subpixel = self.game_state.player.bg1_movement_accumulator.advance_x_subpixel(0x80);
         let mut t = (subpixel >> 8) as i16;
         if flags & 2 != 0 {
 
@@ -898,7 +898,7 @@ impl ZeldaState {
 
         if flags < 4 {
 
-            self.dungeon_moving_floor_mut()
+            self.game_state.dungeon.moving_floor
                 .set_floor_x_velocity(t as u16);
             let x_offs = self
                 .game_state
@@ -906,7 +906,7 @@ impl ZeldaState {
                 .moving_floor
                 .floor_x_offset()
                 .wrapping_sub(t as u16);
-            self.dungeon_moving_floor_mut().set_floor_x_offset(x_offs);
+            self.game_state.dungeon.moving_floor.set_floor_x_offset(x_offs);
             let bg1 = self
                 .game_state
                 .display
@@ -916,7 +916,7 @@ impl ZeldaState {
             self.set_bg1_x(bg1);
         } else {
 
-            self.dungeon_moving_floor_mut()
+            self.game_state.dungeon.moving_floor
                 .set_floor_y_velocity(t as u16);
             let y_offs = self
                 .game_state
@@ -924,7 +924,7 @@ impl ZeldaState {
                 .moving_floor
                 .floor_y_offset()
                 .wrapping_sub(t as u16);
-            self.dungeon_moving_floor_mut().set_floor_y_offset(y_offs);
+            self.game_state.dungeon.moving_floor.set_floor_y_offset(y_offs);
             let bg1 = self
                 .game_state
                 .display
@@ -950,10 +950,10 @@ impl ZeldaState {
             .moving_floor
             .floor_y_offset()
             .wrapping_add(self.game_state.dungeon.moving_floor.floor_y_velocity());
-        self.dungeon_moving_floor_mut().set_floor_x_offset(x);
-        self.dungeon_moving_floor_mut().set_floor_y_offset(y);
-        self.dungeon_moving_floor_mut().set_floor_x_velocity(0);
-        self.dungeon_moving_floor_mut().set_floor_y_velocity(0);
+        self.game_state.dungeon.moving_floor.set_floor_x_offset(x);
+        self.game_state.dungeon.moving_floor.set_floor_y_offset(y);
+        self.game_state.dungeon.moving_floor.set_floor_x_velocity(0);
+        self.game_state.dungeon.moving_floor.set_floor_y_velocity(0);
     }
 
     /// ROM: `LayerEffect_Agahnim2`
@@ -1071,8 +1071,8 @@ impl ZeldaState {
     /// ROM: `LayerEffect_WaterRapids`
     pub(super) fn layer_effect_water_rapids(&mut self) {
 
-        let t = self.bg1_move_calc_mut().advance_x_subpixel(0x80);
-        self.dungeon_moving_floor_mut()
+        let t = self.game_state.player.bg1_movement_accumulator.advance_x_subpixel(0x80);
+        self.game_state.dungeon.moving_floor
             .set_floor_x_velocity((-(t as i16 >> 8)) as u16);
     }
 
@@ -1087,7 +1087,7 @@ impl ZeldaState {
     pub(super) fn module07_15_04_sync_room_props_and_build_overlay(&mut self) {
         self.apply_grayscale_fixed_incremental();
         if self.game_state.world.location.dungeon_room() == 0x17 {
-            self.dungeon_stair_movement_mut().set_current_floor(4);
+            self.game_state.dungeon.stair_movement.set_current_floor(4);
         }
         self.MirrorBg1Bg2Offs();
         self.dungeon_adjust_for_room_layout();

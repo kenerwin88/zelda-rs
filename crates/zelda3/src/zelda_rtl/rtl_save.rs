@@ -22,7 +22,7 @@ impl ZeldaState {
 
     pub(crate) fn set_saved_room_flags(&mut self, room: usize, flags: u16) {
         if room < crate::game_state::DUNGEON_ROOM_COUNT {
-            self.save_progress_mut().set_dungeon_info_word(room, flags);
+            self.game_state.inventory.save_progress.set_dungeon_info_word(room, flags);
         } else {
             // Extended indices are source aliases into other save domains.
             // Preserve the single-word write and their existing import timing.
@@ -110,11 +110,11 @@ impl ZeldaState {
     }
 
     pub(crate) fn save_spexit_area_index(&mut self) {
-        self.world_region_mut().save_spexit_area_index();
+        self.game_state.world.region.save_spexit_area_index();
     }
 
     pub(crate) fn save_exit_area_index(&mut self) {
-        self.world_region_mut().save_exit_area_index();
+        self.game_state.world.region.save_exit_area_index();
     }
 
     pub(crate) fn save_spexit_tm_copy(&mut self) {
@@ -128,7 +128,7 @@ impl ZeldaState {
     }
 
     pub(crate) fn save_previous_screen_transition_direction_bits(&mut self) {
-        self.overworld_transition_mut()
+        self.game_state.world.overworld.transition
             .save_previous_direction_bits();
     }
 
@@ -294,6 +294,7 @@ impl ZeldaState {
     pub(super) fn save_snes_state(&mut self, func: &mut SaveLoadFunc<'_, '_>) {
         self.backup_spotlight_hdma_to_saveload_buffer();
         self.zelda_save_music_state_to_ram_locked();
+        self.game_state.write_to_ram(&mut self.ram);
         self.internal_save_load(func);
     }
 

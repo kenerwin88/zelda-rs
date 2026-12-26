@@ -92,15 +92,13 @@ fn native_intro_scene_bridge_syncs_seeded_ram_and_dual_writes_changes() {
     write_le_u16(&mut ram, TRIFORCE_CTR, 0);
 
     let mut intro = IntroSceneState::load_from_ram(&ram);
-    {
-        let mut bridge = NativeIntroSceneBridgeMut::new(&mut intro, &mut ram);
-        bridge.pause_triangle_motion();
-        assert_eq!(bridge.allocate_oam_entries(2), 0x0800);
-        bridge.set_triforce_countdown(0x0001);
-        bridge.decrement_triforce_countdown();
-        bridge.resume_triangle_motion();
-        bridge.set_sprite_oam_cursor(0x0900);
-    }
+    intro.pause_triangle_motion();
+    assert_eq!(intro.allocate_oam_entries(2), 0x0800);
+    intro.set_triforce_countdown(0x0001);
+    intro.decrement_triforce_countdown();
+    intro.resume_triangle_motion();
+    intro.set_sprite_oam_cursor(0x0900);
+    intro.write_to_ram(&mut ram);
 
     assert_eq!(
         intro,
@@ -122,13 +120,11 @@ fn native_ending_credit_bridge_syncs_seeded_ram_and_dual_writes_changes() {
     write_le_u16(&mut ram, ENDING_CREDIT_DIGIT_CHAR, 0x1111);
 
     let mut credits = EndingCreditState::load_from_ram(&ram);
-    {
-        let mut bridge = NativeEndingCreditBridgeMut::new(&mut credits, &mut ram);
-        bridge.clear_palace_death_count_digit_step();
-        bridge.advance_palace_death_count_digit_step();
-        bridge.set_death_count_digit_tile_base(0x3cf6);
-        bridge.set_palace_death_count_digit_step(4);
-    }
+    credits.clear_palace_death_count_digit_step();
+    credits.advance_palace_death_count_digit_step();
+    credits.set_death_count_digit_tile_base(0x3cf6);
+    credits.set_palace_death_count_digit_step(4);
+    credits.write_to_ram(&mut ram);
 
     assert_eq!(credits.palace_death_count_digit_step, 4);
     assert_eq!(credits.death_count_digit_tile_base, 0x3cf6);

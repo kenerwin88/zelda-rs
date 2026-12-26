@@ -141,7 +141,7 @@ impl ZeldaState {
                 self.game_state.sprites.system.set_ranged_based_toggler(value as u8);
                 self.ram[SPR_RANGED_BASED_TOGGLER]=value as u8;return true;
             }
-            0xfb5 => {assert_eq!(width,1);self.temp_counter_mut().set(value as u8);return true;}
+            0xfb5 => {assert_eq!(width,1);self.game_state.scratch_counter.set(value as u8);return true;}
             0x223 => {
                 assert_eq!((width, value), (1, 0));
                 self.clear_tile_interaction_shared_flag();
@@ -156,7 +156,7 @@ impl ZeldaState {
                 assert!(width == 1 || (address == 0x1cf0 && width == 2));
                 let old = self.game_state.messaging.dialogue_message_index.value();
                 let shift = (address & 1) * 8;
-                self.dialogue_message_index_mut().set_value(if width == 2 { value }
+                self.game_state.messaging.dialogue_message_index.set_value(if width == 2 { value }
                     else { (old & !(255 << shift)) | ((value & 255) << shift) });
                 return true;
             }
@@ -234,12 +234,12 @@ impl ZeldaState {
             0xfa0 => self.sprite_system_mut().set_cur_object_index(value),
             0xfc6 => self.sprite_system_mut().set_chr_halfslot_state(value),
             0xfdc => self.sprite_system_mut().set_alert_flag(value),
-            0x47 => self.sprite_battle_mut().set_damaging_enemies_timer(value),
+            0x47 => self.game_state.sprite_battle.set_damaging_enemies_timer(value),
             0x314 => self.follower_link_state_mut().set_sprite_pickup_flag(value),
             0x377 => self.follower_link_state_mut().set_pull_action_state(value),
             0x379 => { assert_eq!(value, 0); self.follower_link_state_mut().clear_player_pose_draw_counter(); }
             0xb7b => { assert_eq!(value, 0); self.follower_link_state_mut().clear_prevent_movement(); }
-            0xb9a => { assert_eq!(value, 0); self.archery_game_mut().clear_out_of_arrows(); }
+            0xb9a => { assert_eq!(value, 0); self.game_state.archery_game.clear_out_of_arrows(); }
             0x69e => { assert_eq!(value, 0); self.clear_overworld_vertical_scroll_delta_low(); }
             0x69f => self.set_overworld_horizontal_scroll_delta_low(value),
             _ => unreachable!(),
@@ -506,10 +506,10 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn sprite_disable_all_before_garnish_clear(&mut self) {
-        self.sprite_battle_mut().clear_item_drop_counter();
-        self.archery_game_mut().clear_hit_counter();
-        self.archery_game_mut().set_arrows_left(0);
-        self.garnish_state_mut().clear_active_type();
+        self.game_state.sprite_battle.clear_item_drop_counter();
+        self.game_state.archery_game.clear_hit_counter();
+        self.game_state.archery_game.set_arrows_left(0);
+        self.game_state.sprites.garnish_runtime.clear_active_type();
         self.dungeon_room_effects_mut().clear_trap_trigger_latch();
         self.dungeon_room_effects_mut()
             .set_activate_bomb_trap_overlord(0);
@@ -517,9 +517,9 @@ impl ZeldaState {
         self.sprite_workspace_mut().set_reset_scratch_a(0);
         self.sprite_workspace_mut().set_reset_scratch_b(0);
         self.follower_link_state_mut().clear_menu_block();
-        self.garnish_state_mut().clear_boulder_trap_count();
+        self.game_state.sprites.garnish_runtime.clear_boulder_trap_count();
         self.sprite_system_mut().set_chr_halfslot_state(0);
-        self.minigame_state_mut().clear_is_archer_or_shovel_game();
+        self.game_state.minigame.clear_is_archer_or_shovel_game();
         for k in (0..8).rev() {
             self.overlord_slot_view_mut(k).clear();
         }
@@ -553,10 +553,10 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn sprite_reset_all_no_disable_fixed_prefix(&mut self) {
-        self.garnish_state_mut()
+        self.game_state.sprites.garnish_runtime
             .clear_haunted_grove_flute_event_latch();
         self.sprite_system_mut().set_alert_flag(0);
-        self.garnish_state_mut().clear_boulder_trap_count();
+        self.game_state.sprites.garnish_runtime.clear_boulder_trap_count();
         self.messaging_state_mut()
             .clear_message_or_sprite_state_cache();
         self.sprite_system_mut().set_chr_halfslot_state(0);
@@ -574,7 +574,7 @@ impl ZeldaState {
 
     pub(super) fn sprite_reset_all_after_room_mask_clear(&mut self) {
         self.clear_all_overworld_sprite_loaded_masks();
-        self.dungeon_room_tracking_mut().reset_room_history();
+        self.game_state.dungeon.room_tracking.reset_room_history();
     }
 
     pub(in crate::zelda_rtl) fn sprite_reload_all_overworld(&mut self) {
@@ -601,12 +601,12 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn overworld_load_sprites(&mut self) -> usize {
         let area = self.game_state.world.region.overworld_area();
         let area_lo = self.game_state.world.region.overworld_area_low() as usize;
-        self.garnish_state_mut().set_sprcoll_x_base((area & 7) << 9);
-        self.garnish_state_mut()
+        self.game_state.sprites.garnish_runtime.set_sprcoll_x_base((area & 7) << 9);
+        self.game_state.sprites.garnish_runtime
             .set_sprcoll_y_base((((area & 0x3f) >> 2) & 0x0e) << 8);
         let size = u16::from(OVERWORLD_AREA_SPRCOLL_SIZES[area_lo]) << 8;
-        self.garnish_state_mut().set_sprcoll_x_size(size);
-        self.garnish_state_mut().set_sprcoll_y_size(size);
+        self.game_state.sprites.garnish_runtime.set_sprcoll_x_size(size);
+        self.game_state.sprites.garnish_runtime.set_sprcoll_y_size(size);
 
         let base = match self.game_state.inventory.save_progress.progress_indicator() {
             3 => 2,
@@ -631,7 +631,7 @@ impl ZeldaState {
             }
             sprite_records += 1;
             if sprites[src + 2] == 0xf4 {
-                self.garnish_state_mut().increment_boulder_trap_count();
+                self.game_state.sprites.garnish_runtime.increment_boulder_trap_count();
                 src += 3;
                 continue;
             }
@@ -955,7 +955,7 @@ impl ZeldaState {
             }
             DungeonResetSpritesCpuProgress::CollisionXSizeSet => {
                 self.dungeon_reset_sprites_through_sprite_disable_all();
-                self.garnish_state_mut().set_sprcoll_x_size(0xffff);
+                self.game_state.sprites.garnish_runtime.set_sprcoll_x_size(0xffff);
             }
             DungeonResetSpritesCpuProgress::RoomHistorySearchStarted => {
                 self.dungeon_reset_sprites_through_sprite_disable_all();
@@ -1007,7 +1007,7 @@ impl ZeldaState {
                 self.dungeon_load_sprites();
             }
             DungeonResetSpritesCpuProgress::CollisionXSizeSet => {
-                self.garnish_state_mut().set_sprcoll_y_size(0xffff);
+                self.game_state.sprites.garnish_runtime.set_sprcoll_y_size(0xffff);
                 self.dungeon_reset_sprites_after_collision_sizes_before_room_load();
                 self.dungeon_load_sprites();
             }
@@ -1105,7 +1105,7 @@ impl ZeldaState {
                 DungeonResetSpritesCpuProgress::SpritesDisabled,
                 DungeonResetSpritesCpuProgress::CollisionXSizeSet,
             ) => {
-                self.garnish_state_mut().set_sprcoll_x_size(0xffff);
+                self.game_state.sprites.garnish_runtime.set_sprcoll_x_size(0xffff);
                 true
             }
             (
@@ -1119,7 +1119,7 @@ impl ZeldaState {
                 DungeonResetSpritesCpuProgress::CollisionXSizeSet,
                 DungeonResetSpritesCpuProgress::RoomHistorySearchStarted,
             ) => {
-                self.garnish_state_mut().set_sprcoll_y_size(0xffff);
+                self.game_state.sprites.garnish_runtime.set_sprcoll_y_size(0xffff);
                 true
             }
             (
@@ -1245,8 +1245,8 @@ impl ZeldaState {
     }
 
     fn dungeon_reset_sprites_set_collision_sizes(&mut self) {
-        self.garnish_state_mut().set_sprcoll_x_size(0xffff);
-        self.garnish_state_mut().set_sprcoll_y_size(0xffff);
+        self.game_state.sprites.garnish_runtime.set_sprcoll_x_size(0xffff);
+        self.game_state.sprites.garnish_runtime.set_sprcoll_y_size(0xffff);
     }
 
     fn dungeon_reset_sprites_after_collision_sizes_before_room_load(&mut self) {
@@ -1261,10 +1261,10 @@ impl ZeldaState {
                     .dungeon
                     .room_tracking
                     .room_history_entry(i - 1);
-                self.dungeon_room_tracking_mut()
+                self.game_state.dungeon.room_tracking
                     .set_room_history_entry(i, prev);
             }
-            self.dungeon_room_tracking_mut()
+            self.game_state.dungeon.room_tracking
                 .set_room_history_entry(0, room);
             if dropped != 0xffff {
                 self.set_sprite_where_in_room_mask(dropped, 0);
@@ -1544,7 +1544,7 @@ impl ZeldaState {
             self.sprite_slot_view_mut(k).set_state(8);
         }
         if should_apply(DungeonSpriteLoadCheckpoint::TempY) {
-            self.temp_counter_mut().set(y);
+            self.game_state.scratch_counter.set(y);
         }
         if should_apply(DungeonSpriteLoadCheckpoint::Floor) {
             self.sprite_slot_view_mut(k).set_floor(y >> 7);
@@ -1578,7 +1578,7 @@ impl ZeldaState {
         }
         if should_apply(DungeonSpriteLoadCheckpoint::TempSubtype) {
             let counter = (self.game_state.scratch_counter.value() & 0x60) >> 2;
-            self.temp_counter_mut().set(counter);
+            self.game_state.scratch_counter.set(counter);
         }
         if should_apply(DungeonSpriteLoadCheckpoint::SubtypeFinal) {
             let subtype = self.game_state.scratch_counter.value() | (x >> 5);

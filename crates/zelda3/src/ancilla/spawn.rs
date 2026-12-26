@@ -435,10 +435,12 @@ impl ZeldaState {
                     self.set_ancilla_alloc_rotate(4);
                 }
                 k = i32::from(self.ancilla_alloc_rotate());
-                // `LDA $0C4A,X` with the rotation index: on the hardware the
-                // index can exceed the five slots (arr25[2] aliases $03C4), so
-                // read the raw byte like the ROM does.
-                if self.ram[crate::game_state::constants::ANCILLA_TYPE + k as usize] == 10 {
+                let old_type = if (k as usize) < crate::game_state::ANCILLA_SLOT_COUNT {
+                    self.ancilla_slot_view(k as usize).ancilla_type()
+                } else {
+                    0
+                };
+                if old_type == 10 {
                     break;
                 }
             }
@@ -505,8 +507,8 @@ impl ZeldaState {
     pub(super) fn ancilla_add_boomerang_wall_clink(&mut self, k: usize) {
         let temp_x = self.ancilla_get_x(k);
         let temp_y = self.ancilla_get_y(k);
-        self.minigame_state_mut().set_boomerang_temp_x(temp_x);
-        self.minigame_state_mut().set_boomerang_temp_y(temp_y);
+        self.game_state.minigame.set_boomerang_temp_x(temp_x);
+        self.game_state.minigame.set_boomerang_temp_y(temp_y);
         // BOOMERANG_TEMP_X/Y (0x399-0x39c) alias ANCILLA_G[5..9]; the writes above bypassed
         // the ancilla model, so resync it or a later ancilla slot's sync re-stamps the stale
         // frame-start value over the temp coords (f370034).
@@ -854,7 +856,7 @@ impl ZeldaState {
         }
         let value = self.ancilla_slot_view(k).num_sprites();
         self.ancilla_slot_view_mut(k).set_l(value);
-        self.minigame_state_mut().set_flag_boomerang_in_place(1);
+        self.game_state.minigame.set_flag_boomerang_in_place(1);
         let mut j = self.game_state.inventory.items.boomerang().wrapping_sub(1) as usize;
         let value = j as u8;
         self.ancilla_slot_view_mut(k).set_g(value);
@@ -957,7 +959,7 @@ impl ZeldaState {
             }
         } else {
             self.ancilla_slot_view_mut(k).clear();
-            self.minigame_state_mut().clear_flag_boomerang_in_place();
+            self.game_state.minigame.clear_flag_boomerang_in_place();
             let effect = if self.ancilla_slot_view(k).tile_attribute() != 0xf0 {
                 5
             } else {
@@ -1160,7 +1162,11 @@ impl ZeldaState {
             }
 
 
-            let old_type = self.ram[crate::game_state::constants::ANCILLA_TYPE + k as usize];
+            let old_type = if (k as usize) < crate::game_state::ANCILLA_SLOT_COUNT {
+                self.ancilla_slot_view(k as usize).ancilla_type()
+            } else {
+                0
+            };
 
             if old_type == 0x3c || old_type == 0x13 || old_type == 0x0a {
 
@@ -1429,9 +1435,9 @@ impl ZeldaState {
                 }
 
                 let pos = ANCILLA_ADD_GRAVE_STONE_MOVE_GRAVESTONE_POS[j];
-                self.dungeon_object_tracking_mut()
+                self.game_state.dungeon.object_tracking
                     .set_big_rock_starting_address(pos);
-                self.dungeon_doors_mut()
+                self.game_state.dungeon.doors
                     .set_door_open_counter(ANCILLA_ADD_GRAVE_STONE_MOVE_GRAVESTONE_CTR[j] as u16);
                 if self.game_state.dungeon.doors.door_open_counter_low() == 0x58 {
                     self.set_sound_effect_2_with_link_pan(0x1b);

@@ -16,9 +16,9 @@ fn prize_slot(state: &ZeldaState) -> Option<usize> {
 fn boss_prize_tag_retries_until_an_ancilla_slot_frees() {
     let mut state = ZeldaState::new();
     state
-        .dungeon_savegame_state_mut()
+        .game_state.dungeon.savegame_state
         .set_savegame_state_high_bits(0x80);
-    state.dungeon_header_mut().set_header_tag(0, 0x27);
+    state.game_state.dungeon.header.set_header_tag(0, 0x27);
     for k in 0..5 {
         state.ancilla_slot_view_mut(k).set_ancilla_type(BOMB);
     }

@@ -72,7 +72,7 @@ fn equipment_fields_preserve_frozen_layout_and_publish_only_the_awarded_byte() {
                 game.ram[offset] ^= 0xff;
             }
             let expected = game.ram.clone();
-            game.inventory_items_mut().grant_equipment(equipment, value);
+            game.game_state.inventory.items.grant_equipment(equipment, value);
             assert!(game.ram == expected, "{equipment:?} changed another byte");
             assert_eq!(game.game_state.inventory.items.equipment(equipment), value);
             assert_eq!(bincode::serialize(&captured).unwrap(), encoded);
@@ -85,8 +85,8 @@ fn inventory_resource_indices_read_the_authoritative_resource_state() {
     let mut game = ZeldaState::new();
     let equipment = game.game_state.inventory.items;
     for value in [0, 1, 127, 128, 255] {
-        game.player_resources_mut().set_bombs(value);
-        game.player_resources_mut().set_equipped_bottle_index(value);
+        game.game_state.inventory.player_resources.set_bombs(value);
+        game.game_state.inventory.player_resources.set_equipped_bottle_index(value);
         assert_eq!(game.inventory_item(3), value);
         assert_eq!(game.inventory_item(15), value);
         assert_eq!(game.game_state.inventory.items, equipment);
@@ -98,15 +98,15 @@ fn inventory_resource_indices_read_the_authoritative_resource_state() {
 #[test]
 fn conditional_equipment_award_preserves_the_legacy_compatibility_read() {
     let mut game = ZeldaState::new();
-    game.inventory_items_mut()
+    game.game_state.inventory.items
         .grant_equipment(EquipmentItem::Armor, 7);
     game.write_wram_byte(0xf35b, 0);
-    game.inventory_items_mut()
+    game.game_state.inventory.items
         .grant_equipment_if_empty(EquipmentItem::Armor, 1);
     assert_eq!(game.game_state.inventory.items.armor(), 1);
     assert_eq!(game.read_wram_byte(0xf35b), 1);
     game.write_wram_byte(0xf35b, 2);
-    game.inventory_items_mut()
+    game.game_state.inventory.items
         .grant_equipment_if_empty(EquipmentItem::Armor, 3);
     assert_eq!(game.game_state.inventory.items.armor(), 2);
     assert_eq!(game.read_wram_byte(0xf35b), 2);

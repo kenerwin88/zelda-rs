@@ -811,6 +811,10 @@ impl SharedMessageTimerState {
         ram.write_word(SHARED_MESSAGE_TIMER, self.timer);
     }
 
+    pub(crate) fn start(&mut self, value: u16) {
+        self.timer = value;
+    }
+
     pub(crate) fn tick(&mut self) -> u16 {
         self.timer = self.timer.wrapping_sub(1);
         self.timer
@@ -1213,42 +1217,6 @@ impl<'a> MultiselectChoiceRead<'a> {
     }
 }
 
-adopting_bridge!(NativeDialogueMessageIndexBridgeMut, message_index: DialogueMessageIndexState);
-
-impl<'a> NativeDialogueMessageIndexBridgeMut<'a> {
-    forward_synced! { message_index; fn set_value(value: u16); }
-}
-
-adopting_bridge!(NativeMultiselectChoiceBridgeMut, choice: MultiselectChoiceState);
-
-impl<'a> NativeMultiselectChoiceBridgeMut<'a> {
-    forward_synced! {
-        choice;
-        fn set_value(value: u8);
-        fn increment_value();
-        fn decrement_value();
-        fn restore_backup();
-        fn save_backup();
-    }
-}
-
-adopting_bridge!(NativeDialogueNumberBridgeMut, number: DialogueNumberState);
-
-impl<'a> NativeDialogueNumberBridgeMut<'a> {
-    forward_synced! {
-        number;
-        fn set_packed_digits(low_pair: u8, high_pair: u8);
-        fn set_low_pair(value: u8);
-        fn set_high_pair(value: u8);
-    }
-}
-
-adopting_bridge!(NativeDialogueSourceOffsetBridgeMut, source_offset: DialogueSourceOffsetState);
-
-impl<'a> NativeDialogueSourceOffsetBridgeMut<'a> {
-    forward_synced! { source_offset; fn increment_bank_offset_low_nibble() -> u8; }
-}
-
 pub(crate) struct NativeDecodedMessageTextBridgeMut<'a> {
     messaging: &'a mut MessagingState,
     ram: &'a mut [u8],
@@ -1448,6 +1416,11 @@ impl<'a> NativeMessagingRuntimeBridgeMut<'a> {
         self.sync();
     }
 
+    pub(crate) fn set_text_incremental_state(&mut self, value: u8) {
+        self.messaging.runtime.text_incremental_state = value;
+        self.sync();
+    }
+
     pub(crate) fn increment_text_incremental_state(&mut self) {
         self.messaging.runtime.text_incremental_state = self
             .messaging
@@ -1604,21 +1577,6 @@ impl<'a> NativeVwfRenderBridgeMut<'a> {
         vwf_render;
         fn set_next_glyph_advance_prefix_sum(index: usize, value: u8);
         fn set_tile_word_at_byte_offset(byte_offset: usize, value: u16);
-    }
-}
-
-adopting_bridge!(NativeSharedMessageTimerBridgeMut, timer: SharedMessageTimerState);
-
-impl<'a> NativeSharedMessageTimerBridgeMut<'a> {
-    pub(crate) fn start(&mut self, value: u16) {
-        self.timer.timer = value;
-        self.sync();
-    }
-
-    forward_synced! {
-        timer;
-        fn clear();
-        fn tick() -> u16;
     }
 }
 

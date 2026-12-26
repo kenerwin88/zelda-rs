@@ -1008,7 +1008,7 @@ fn spiral_stair_sound_reaches_the_spc_clock_only_after_nmi_sampling() {
     state.game_state.write_to_ram(&mut state.ram);
     state.ram[0xa0] = 1;
     state.sync_native_game_state_from_ram();
-    state.dungeon_stair_movement_mut().set_staircase_index(0x30);
+    state.game_state.dungeon.stair_movement.set_staircase_index(0x30);
     let mut control = state.clone();
     state.set_sound_effect_1(0x17);
     let mut samples = [0i16; 1068];

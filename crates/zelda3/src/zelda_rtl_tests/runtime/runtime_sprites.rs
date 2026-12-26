@@ -126,7 +126,7 @@ fn cancel_dash_clears_running_state_and_dash_ancilla() {
     set_link_test_byte(&mut state, LINK_COUNTDOWN_FOR_DASH, 12);
     state.follower_link_state_mut().set_speed_setting(16);
     set_link_test_byte(&mut state, LINK_CANT_CHANGE_DIRECTION, 1);
-    state.swim_acceleration_mut().set_mode(0, 0x1234);
+    state.game_state.player.swim_acceleration.set_mode(0, 0x1234);
     state.ancilla_slot_view_mut(0).set_ancilla_type(0x1e);
     state.ancilla_slot_view_mut(4).set_ancilla_type(0x1e);
 
@@ -181,7 +181,7 @@ fn super_bomb_purchase_pays_once_before_suspended_follower_graphics() {
     state.set_submodule(0);
     state.follower_link_state_mut().set_position(0x80, 0x80);
     state.follower_link_state_mut().set_filtered_joypad_l(0x80);
-    state.player_resources_mut().set_rupees_goal(300);
+    state.game_state.inventory.player_resources.set_rupees_goal(300);
     {
         let mut sprite = state.sprite_slot_view_mut(14);
         sprite.set_state(9);

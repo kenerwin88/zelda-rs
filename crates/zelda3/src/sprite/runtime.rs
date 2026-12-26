@@ -27,7 +27,7 @@ impl ZeldaState {
             .set_pickup_slot_cache(pickup_slot_cache);
         self.follower_link_state_mut().clear_sprite_pickup_flag();
         self.hitbox_scratch_offset_mut().set_x_high_offset(0x80);
-        self.sprite_battle_mut().tick_damaging_enemies_timer();
+        self.game_state.sprite_battle.tick_damaging_enemies_timer();
         self.follower_link_state_mut()
             .clear_player_pose_draw_counter();
         self.follower_link_state_mut().set_pull_action_state(0);
@@ -39,7 +39,7 @@ impl ZeldaState {
         self.replay_trace_ram_watch("sprite-after-ancilla");
         self.overlord_main();
         self.replay_trace_ram_watch("sprite-after-overlord");
-        self.archery_game_mut().clear_out_of_arrows();
+        self.game_state.archery_game.clear_out_of_arrows();
 
         let trace_sprite_slots = ZeldaState::parse_trace_env_u32("ZELDA3_REPLAY_RAM_WATCH_FRAME")
             .is_some_and(|frame| self.trace_frame_matches(frame));

@@ -443,7 +443,7 @@ impl ZeldaState {
 
     pub(super) fn overworld_load_all_palettes_after_clear(&mut self) {
         self.set_overworld_palette_mode(5);
-        self.world_palette_theme_mut()
+        self.game_state.world.palette_theme
             .set_overworld_palette_aux1_hi(3);
         self.set_overworld_palette_aux2_hi(3);
         self.set_overworld_palette_aux3_lo(0);
@@ -983,7 +983,7 @@ impl ZeldaState {
             } else {
                 main[slot + 3]
             };
-            self.world_palette_theme_mut().set_aux_bg_subset(slot, pack);
+            self.game_state.world.palette_theme.set_aux_bg_subset(slot, pack);
         }
         for slot in 0..8 {
             let pack = if (3..7).contains(&slot) {
@@ -1550,7 +1550,7 @@ impl ZeldaState {
 
         match st {
             0 => {
-                if self.mirror_warp_scratch_mut().increment_load_step_counter() != 32 {
+                if self.game_state.inventory.mirror_warp.increment_load_step_counter() != 32 {
                     self.set_overworld_map_state(0);
                 } else {
                     self.SetTargetOverworldWarpToPyramid();
@@ -1713,7 +1713,7 @@ impl ZeldaState {
         let aux_tile_set = load_gfx_aux_tileset(
             self.game_state.world.palette_theme.aux_tile_theme_index() as usize,
         );
-        self.world_palette_theme_mut().set_aux_bg_subset(
+        self.game_state.world.palette_theme.set_aux_bg_subset(
             0,
             if aux_tile_set[0] != 0 {
                 aux_tile_set[0]
@@ -1721,7 +1721,7 @@ impl ZeldaState {
                 main_tile_set[3]
             },
         );
-        self.world_palette_theme_mut().set_aux_bg_subset(
+        self.game_state.world.palette_theme.set_aux_bg_subset(
             1,
             if aux_tile_set[1] != 0 {
                 aux_tile_set[1]
@@ -1729,7 +1729,7 @@ impl ZeldaState {
                 main_tile_set[4]
             },
         );
-        self.world_palette_theme_mut().set_aux_bg_subset(
+        self.game_state.world.palette_theme.set_aux_bg_subset(
             2,
             if aux_tile_set[2] != 0 {
                 aux_tile_set[2]
@@ -1737,7 +1737,7 @@ impl ZeldaState {
                 main_tile_set[5]
             },
         );
-        self.world_palette_theme_mut().set_aux_bg_subset(
+        self.game_state.world.palette_theme.set_aux_bg_subset(
             3,
             if aux_tile_set[3] != 0 {
                 aux_tile_set[3]
@@ -1981,18 +1981,18 @@ impl ZeldaState {
             self.set_main_color_constant(0, 0);
             self.set_main_color_constant(32, 0);
         }
-        self.mirror_warp_scratch_mut().set_animation_counter(8);
-        self.mirror_warp_scratch_mut().reset_load_step_counter();
+        self.game_state.inventory.mirror_warp.set_animation_counter(8);
+        self.game_state.inventory.mirror_warp.reset_load_step_counter();
     }
 
     /// ROM: `MirrorWarp_RunAnimationSubmodules`
     pub(super) fn mirror_warp_run_animation_submodules(&mut self) {
-        let ctr = self.mirror_warp_scratch_mut().decrement_animation_counter();
+        let ctr = self.game_state.inventory.mirror_warp.decrement_animation_counter();
         if ctr != 0 {
             self.AnimateMirrorWarp();
             return;
         }
-        self.mirror_warp_scratch_mut().set_animation_counter(2);
+        self.game_state.inventory.mirror_warp.set_animation_counter(2);
         self.palette_filter_blinding_white();
     }
 
@@ -2036,7 +2036,7 @@ impl ZeldaState {
             self.increment_countdown();
             if self.game_state.display.palette_filter.countdown() == 66 {
                 self.set_darkening_or_lightening_screen(0xff);
-                self.mirror_warp_scratch_mut().set_animation_counter(32);
+                self.game_state.inventory.mirror_warp.set_animation_counter(32);
             }
         } else {
             self.increment_countdown();
@@ -2643,7 +2643,7 @@ impl ZeldaState {
         self.clear_overworld_aux_or_main_offset();
         let bg_base = bg as usize * 3;
         if OW_BG_PAL_INFO[bg_base] >= 0 {
-            self.world_palette_theme_mut()
+            self.game_state.world.palette_theme
                 .set_overworld_palette_aux1_hi(OW_BG_PAL_INFO[bg_base] as u8);
         }
         if OW_BG_PAL_INFO[bg_base + 1] >= 0 {

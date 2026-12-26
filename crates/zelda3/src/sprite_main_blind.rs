@@ -379,7 +379,7 @@ impl ZeldaState {
                     sprite.increment_c();
                     sprite.set_delay_aux2(96);
                 } else if self.sprite_slot_view(k).delay_aux2() == 80 {
-                    self.dialogue_message_index_mut().set_value(0x123);
+                    self.game_state.messaging.dialogue_message_index.set_value(0x123);
                     self.sprite_show_message_minimal_c();
                 } else if self.sprite_slot_view(k).delay_aux2() == 24 {
                     self.spawn_boss_poof(k);

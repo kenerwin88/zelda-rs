@@ -78,24 +78,18 @@ fn maze_game_timer_state_loads_from_and_projects_to_ram() {
 }
 
 #[test]
-fn native_maze_game_timer_bridge_composes_edits_onto_live_ram() {
-    // The 0x1fe00 window is shared with mutually-exclusive systems and is no longer
-    // bulk-projected, so the bridge must compose its edits onto live RAM rather than
-    // re-stamp a stale native snapshot over whichever system wrote it last.
+fn maze_game_timer_state_updates_directly_and_projects_on_export() {
     let mut ram = vec![0; WRAM_SIZE];
     write_le_u16(&mut ram, MAZE_GAME_TIMER_LO, 0x0007);
     write_le_u16(&mut ram, MAZE_GAME_TIMER_HI, 0x0009);
     write_le_u16(&mut ram, MAZE_GAME_TIMER_SNAPSHOT_LO, 0x0011);
     write_le_u16(&mut ram, MAZE_GAME_TIMER_SNAPSHOT_HI, 0x0013);
-    let stale_ram = vec![0xff; WRAM_SIZE];
-    let mut timer = MazeGameTimerState::load_from_ram(&stale_ram);
+    let mut timer = MazeGameTimerState::load_from_ram(&ram);
 
-    {
-        let mut bridge = NativeMazeGameTimerBridgeMut::new(&mut timer, &mut ram);
-        assert_eq!(bridge.increment_elapsed_low(), 8);
-        assert_eq!(bridge.increment_elapsed_high(), 10);
-        bridge.capture_snapshot();
-    }
+    assert_eq!(timer.increment_elapsed_low(), 8);
+    assert_eq!(timer.increment_elapsed_high(), 10);
+    timer.capture_snapshot();
+    timer.write_to_ram(&mut ram);
 
     assert_eq!(timer.elapsed_low(), 8);
     assert_eq!(timer.elapsed_high(), 10);

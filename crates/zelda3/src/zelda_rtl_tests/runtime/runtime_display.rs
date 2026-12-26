@@ -69,8 +69,8 @@ fn link_zap_mosaic_bounces_between_zero_and_c0() {
 #[test]
 fn load_actual_gear_palettes_applies_enhanced_glove_color() {
     let mut state = ZeldaState::new();
-    state.enhanced_features_mut().set_bits(0x1000);
-    state.inventory_items_mut().set_inventory_item(20, 2);
+    state.game_state.enhanced_features.set_bits(0x1000);
+    state.game_state.inventory.items.set_inventory_item(20, 2);
 
     state.load_actual_gear_palettes();
 

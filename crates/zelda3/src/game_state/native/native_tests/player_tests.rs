@@ -316,20 +316,18 @@ fn native_swim_acceleration_bridge_dual_writes_changes_from_native_state() {
     write_le_u16(&mut ram, SWIM_ACCELERATION, 0xffff);
 
     let mut swim = SwimAccelerationState::load_from_ram(&ram);
-    {
-        let mut bridge = NativeSwimAccelerationBridgeMut::new(&mut swim, &mut ram);
-        bridge.set_mode(0, 1);
-        bridge.set_mode(2, 2);
-        bridge.clear_mode_low_axis();
-        bridge.set_speed_active_flag(0, 3);
-        bridge.set_max_speed_both_axes(0x0180);
-        bridge.set_max_speed(2, 0x0240);
-        bridge.set_acceleration_direction(2, 4);
-        bridge.set_acceleration(0, 5);
-        bridge.set_acceleration(2, 6);
-        bridge.clear_axis_motion(0);
-        bridge.set_mode(1, 9);
-    }
+    swim.set_mode(0, 1);
+    swim.set_mode(2, 2);
+    swim.clear_mode_low_axis();
+    swim.set_speed_active_flag(0, 3);
+    swim.set_max_speed_both_axes(0x0180);
+    swim.set_max_speed(2, 0x0240);
+    swim.set_acceleration_direction(2, 4);
+    swim.set_acceleration(0, 5);
+    swim.set_acceleration(2, 6);
+    swim.clear_axis_motion(0);
+    swim.set_mode(1, 9);
+    swim.write_to_ram(&mut ram);
 
     assert_eq!(swim.mode(0), 0);
     assert_eq!(swim.mode(2), 2);
@@ -411,20 +409,18 @@ fn native_pushed_block_bridge_dual_writes_changes_from_native_state() {
     ram[PUSHEDBLOCKS_SUBPIXEL + 1] = 0xff;
 
     let mut pushed = PushedBlockState::load_from_ram(&ram);
-    {
-        let mut bridge = NativePushedBlockBridgeMut::new(&mut pushed, &mut ram);
-        bridge.init_slot(0, 0x1234, 0x5678);
-        bridge.set_facing_player(1, 4);
-        bridge.set_target_low(1, 0x0b);
-        bridge.set_push_direction(6);
-        bridge.set_animation_mode(2);
-        bridge.reset_animation_timer();
-        assert_eq!(bridge.decrement_animation_timer(), 8);
-        assert_eq!(bridge.advance_animation_mode(), 3);
-        bridge.set_x_fixed24(1, 0x00abcdu32);
-        bridge.set_y_fixed24(1, 0x001234u32);
-        bridge.set_target_low(4, 0xff);
-    }
+    pushed.init_slot(0, 0x1234, 0x5678);
+    pushed.set_facing_player(1, 4);
+    pushed.set_target_low(1, 0x0b);
+    pushed.set_push_direction(6);
+    pushed.set_animation_mode(2);
+    pushed.reset_animation_timer();
+    assert_eq!(pushed.decrement_animation_timer(), 8);
+    assert_eq!(pushed.advance_animation_mode(), 3);
+    pushed.set_x_fixed24(1, 0x00abcdu32);
+    pushed.set_y_fixed24(1, 0x001234u32);
+    pushed.set_target_low(4, 0xff);
+    pushed.write_to_ram(&mut ram);
 
     assert_eq!(pushed.x(0), 0x1234);
     assert_eq!(pushed.y(0), 0x5678);
@@ -519,19 +515,16 @@ fn native_player_resources_bridge_syncs_seeded_ram_and_dual_writes_changes() {
     ram[LINK_NUM_KEYS] = 0xff;
 
     let mut resources = PlayerResourcesState::load_from_ram(&ram);
-    {
-        let mut bridge = NativePlayerResourcesBridgeMut::new(&mut resources, &mut ram);
-        bridge.set_bombs(4);
-        bridge.decrement_bombs();
-        bridge.increment_arrows_by(5);
-        bridge.increment_heart_filler_word_by(2);
-        bridge.add_rupees_goal(90);
-        bridge.subtract_rupees_goal(25);
-        bridge.increment_keys();
-        bridge.add_ability_flags(0x04);
-        bridge.add_crystal_flags(0x20);
-        bridge.set_pendant_flags(0x07);
-    }
+    resources.set_bombs(4);
+    resources.decrement_bombs();
+    resources.increment_arrows_by(5);
+    resources.increment_heart_filler_word_by(2);
+    resources.add_rupees_goal(90);
+    resources.subtract_rupees_goal(25);
+    resources.increment_keys();
+    resources.add_ability_flags(0x04);
+    resources.add_crystal_flags(0x20);
+    resources.set_pendant_flags(0x07);
 
     assert_eq!(resources.bombs(), 3);
     assert_eq!(resources.arrows(), 7);
@@ -556,11 +549,10 @@ fn native_bg1_movement_accumulator_bridge_dual_writes_changes_from_native_state(
     write_le_u16(&mut ram, BG1_MOVE_CALC_BUFFER, 0x1203);
 
     let mut accumulator = Bg1MovementAccumulatorState::load_from_ram(&ram);
-    {
-        let mut bridge = NativeBg1MovementAccumulatorBridgeMut::new(&mut accumulator, &mut ram);
-        bridge.set_y_subpixel(0x44);
-        assert_eq!(bridge.advance_x_subpixel(0xf1), 0x0103);
-    }
+    accumulator.set_y_subpixel(0x44);
+        assert_eq!(accumulator.advance_x_subpixel(0xf1), 0x0103);
+    
+    accumulator.write_to_ram(&mut ram);
 
     assert_eq!(accumulator.x_subpixel(), 0x03);
     assert_eq!(accumulator.y_subpixel(), 0x44);

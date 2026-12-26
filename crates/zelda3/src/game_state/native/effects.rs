@@ -3031,17 +3031,6 @@ impl DiggingGamePrizeState {
 }
 
 // Shared 0x1fe00 window: re-read before mutating.
-adopting_bridge!(NativeDiggingGamePrizeBridgeMut, state: DiggingGamePrizeState);
-
-impl<'a> NativeDiggingGamePrizeBridgeMut<'a> {
-    forward_synced! {
-        state;
-        fn increment_attempts();
-        fn mark_spawned();
-        fn clear_prize_spawned();
-    }
-}
-
 /// Door debris (`door_debris_x/y/direction`) is RAM-resident: the ROM keeps
 /// it at $03B6/$03BA/$03BE inside the ancilla window, overlapping the ancilla
 /// aux timers and `ancilla_arr26`, so `AncillaSlotsState` owns those cells and

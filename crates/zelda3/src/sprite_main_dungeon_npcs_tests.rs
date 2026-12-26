@@ -117,7 +117,7 @@ fn priest_chillin_picks_message_by_pendants_and_map() {
     s.sprite_slot_view_mut(k).set_y_low(0x10);
     s.follower_link_state_mut().set_x(0x100);
     s.follower_link_state_mut().set_y(0x10);
-    s.player_resources_mut().set_pendant_flags(7);
+    s.game_state.inventory.player_resources.set_pendant_flags(7);
     s.priest_chillin(k);
     assert_eq!(s.sprite_slot_view(k).head_direction(), 3);
 }
@@ -276,12 +276,12 @@ fn smithy_listen_for_hammer_checks_all_preconditions() {
     let mut s = fresh_state();
     let k = 0;
     s.sprite_slot_view_mut(k).set_delay_aux1(0);
-    s.save_progress_mut().set_hud_current_item(HUD_ITEM_HAMMER);
+    s.game_state.inventory.save_progress.set_hud_current_item(HUD_ITEM_HAMMER);
     s.follower_link_state_mut().set_item_in_hand(2);
     s.follower_link_state_mut().set_action_handler_timer(2);
     assert!(s.smithy_listen_for_hammer(k));
     // With the hammer not selected we never reach the damage check.
-    s.save_progress_mut().set_hud_current_item(0);
+    s.game_state.inventory.save_progress.set_hud_current_item(0);
     assert!(!s.smithy_listen_for_hammer(k));
 }
 

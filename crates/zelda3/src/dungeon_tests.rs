@@ -11,13 +11,13 @@ fn draw_completely_open_door_uses_inter_room_upnorth_count_before_wall_spirals()
         0xf0,
     );
     state
-        .dungeon_stair_lists_mut()
+        .game_state.dungeon.stair_lists
         .set_inter_staircase_pos(0, pos as u16);
 
     state
-        .dungeon_stair_lists_mut()
+        .game_state.dungeon.stair_lists
         .set_stair_list_count(DungeonStairList::InterRoomUpNorth, 0);
-    state.dungeon_stair_lists_mut().sync_stair_list_counts(
+    state.game_state.dungeon.stair_lists.sync_stair_list_counts(
         &[
             DungeonStairList::WallUpNorthSpiral,
             DungeonStairList::WallUpNorthSpiralBg1,
@@ -71,7 +71,7 @@ fn draw_completely_open_door_uses_inter_room_upnorth_count_before_wall_spirals()
 fn room_draw_all_objects_clears_width_height_before_terminator() {
     let mut state = ZeldaState::new();
     state
-        .dungeon_room_load_mut()
+        .game_state.dungeon.room_load
         .set_draw_dimensions_words(0x4000, 0x2000);
     write_le_u16(&mut state.ram, DUNG_LOAD_PTR_OFFS, 0);
 
@@ -98,8 +98,8 @@ fn room_draw_all_objects_clears_width_height_before_terminator() {
 #[test]
 fn dungeon_load_room_resets_floor_velocity_words() {
     let mut state = ZeldaState::new();
-    write_le_u16(&mut state.ram, DUNG_FLOOR_Y_VEL_DUNGEON, 0x0002);
-    write_le_u16(&mut state.ram, DUNG_FLOOR_X_VEL, 0x0001);
+    state.game_state.dungeon.moving_floor.set_floor_y_velocity(0x0002);
+    state.game_state.dungeon.moving_floor.set_floor_x_velocity(0x0001);
 
     state.dungeon_load_room_reset_floor_velocity();
 

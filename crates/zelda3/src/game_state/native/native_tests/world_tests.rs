@@ -90,19 +90,17 @@ fn world_camera_boundaries_loads_from_and_projects_to_ram() {
 fn native_world_camera_boundaries_bridge_dual_writes_changes_from_native_state() {
     let mut ram = vec![0; WRAM_SIZE];
     let mut boundaries = WorldCameraBoundariesState::load_from_ram(&ram);
-    {
-        let mut bridge = NativeWorldCameraBoundariesBridgeMut::new(&mut boundaries, &mut ram);
-        bridge.set_camera_y_coord_scroll_low(0x0101);
-        bridge.set_camera_y_coord_scroll_hi(0x0202);
-        bridge.set_camera_x_coord_scroll_low(0x0303);
-        bridge.set_camera_x_coord_scroll_hi(0x0404);
-        bridge.set_up_down_scroll_target(0x0505);
-        bridge.set_left_right_scroll_target(0x0606);
-        bridge.set_overworld_scroll_up_counter(0x0707);
-        bridge.set_overworld_scroll_left_counter(0x0808);
-        bridge.set_special_exit_room_bounds(0x0909, 0x0a0a, 0x0b0b, 0x0c0c);
-        bridge.save_spexit_camera_coords();
-    }
+    boundaries.set_camera_y_coord_scroll_low(0x0101);
+    boundaries.set_camera_y_coord_scroll_hi(0x0202);
+    boundaries.set_camera_x_coord_scroll_low(0x0303);
+    boundaries.set_camera_x_coord_scroll_hi(0x0404);
+    boundaries.set_up_down_scroll_target(0x0505);
+    boundaries.set_left_right_scroll_target(0x0606);
+    boundaries.set_overworld_scroll_up_counter(0x0707);
+    boundaries.set_overworld_scroll_left_counter(0x0808);
+    boundaries.set_special_exit_room_bounds(0x0909, 0x0a0a, 0x0b0b, 0x0c0c);
+    boundaries.save_spexit_camera_coords();
+    boundaries.write_to_ram(&mut ram);
 
     assert_eq!(boundaries.camera_y_coord_scroll_low(), 0x0101);
     assert_eq!(boundaries.camera_y_coord_scroll_hi(), 0x0202);
@@ -230,17 +228,16 @@ fn world_palette_theme_loads_from_and_projects_to_ram() {
 fn native_world_palette_theme_bridge_writes_changes_from_native_state() {
     let mut ram = vec![0; WRAM_SIZE];
     let mut theme = WorldPaletteThemeState::load_from_ram(&ram);
-    {
-        let mut bridge = NativeWorldPaletteThemeBridgeMut::new(&mut theme, &mut ram);
-        bridge.set_last_light_vs_dark_world(0x40);
-        bridge.set_aux_bg_subset(2, 0x22);
-        bridge.set_overworld_palette_aux1_hi(0x33);
-        bridge.set_overworld_tile_theme_index(0x55);
-        bridge.set_main_tile_theme_index(0x66);
-        bridge.set_aux_tile_theme_index(0x77);
-        bridge.set_misc_sprites_graphics_index(0x88);
-        bridge.save_special_exit_tile_themes();
-    }
+    theme.set_last_light_vs_dark_world(0x40);
+        theme.set_aux_bg_subset(2, 0x22);
+        theme.set_overworld_palette_aux1_hi(0x33);
+        theme.set_overworld_tile_theme_index(0x55);
+        theme.set_main_tile_theme_index(0x66);
+        theme.set_aux_tile_theme_index(0x77);
+        theme.set_misc_sprites_graphics_index(0x88);
+        theme.save_special_exit_tile_themes();
+    
+    theme.write_to_ram(&mut ram);
 
     assert_eq!(theme.last_light_vs_dark_world(), 0x40);
     assert_eq!(theme.aux_bg_subset(2), 0x22);
@@ -291,10 +288,9 @@ fn native_world_palette_theme_bridge_leaves_the_entrance_backup_to_its_owner() {
 
     let mut theme = WorldPaletteThemeState::load_from_ram(&ram);
 
-    {
-        let mut bridge = NativeWorldPaletteThemeBridgeMut::new(&mut theme, &mut ram);
-        bridge.set_main_tile_theme_index(3);
-    }
+    theme.set_main_tile_theme_index(3);
+    
+    theme.write_to_ram(&mut ram);
 
     assert_eq!(theme.main_tile_theme_index(), 3);
     assert_eq!(ram[MAIN_TILE_THEME_INDEX], 3);
@@ -379,20 +375,19 @@ fn world_region_loads_from_and_projects_to_ram() {
 fn native_world_region_bridge_dual_writes_changes_from_native_state() {
     let mut ram = vec![0; WRAM_SIZE];
     let mut region = WorldRegionState::load_from_ram(&ram);
-    {
-        let mut bridge = NativeWorldRegionBridgeMut::new(&mut region, &mut ram);
-        bridge.set_current_area_of_player_word(0x0102);
-        bridge.set_overworld_area_index_word(0x0304);
-        bridge.save_spexit_area_index();
-        bridge.save_exit_area_index();
-        bridge.set_prev_screen_index_word(0x0506);
-        bridge.set_overlay_index_word(0x0708);
-        bridge.set_rng_seed(0x09);
-        bridge.set_dark_world_region_index(0x0a);
-        bridge.set_flag_overworld_area_changed(0x0b);
-        bridge.set_which_entrance(0x0d);
-        bridge.set_ow_entrance_value(0x0e0f);
-    }
+    region.set_current_area_of_player_word(0x0102);
+        region.set_overworld_area_index_word(0x0304);
+        region.save_spexit_area_index();
+        region.save_exit_area_index();
+        region.set_prev_screen_index_word(0x0506);
+        region.set_overlay_index_word(0x0708);
+        region.set_rng_seed(0x09);
+        region.set_dark_world_region_index(0x0a);
+        region.set_flag_overworld_area_changed(0x0b);
+        region.set_which_entrance(0x0d);
+        region.set_ow_entrance_value(0x0e0f);
+    
+    region.write_to_ram(&mut ram);
 
     assert_eq!(region.current_area_of_player_word(), 0x0102);
     assert_eq!(region.overworld_area_index_word(), 0x0304);
@@ -857,12 +852,11 @@ fn native_overworld_event_info_bridge_dual_writes_changes_from_native_state() {
     ram[OVERWORLD_EVENT_INFO + 0x9f] = 0x02;
 
     let mut event_info = OverworldEventInfoState::load_from_ram(&ram);
-    {
-        let mut bridge = NativeOverworldEventInfoBridgeMut::new(&mut event_info, &mut ram);
-        bridge.set_event_info(0x02, 0x10);
-        bridge.set_event_bits(0x5b, 0x40);
-        bridge.clear_event_bits(0x9f, 0x02);
-    }
+    event_info.set_event_info(0x02, 0x10);
+        event_info.set_event_bits(0x5b, 0x40);
+        event_info.clear_event_bits(0x9f, 0x02);
+    
+    event_info.write_to_ram(&mut ram);
 
     assert_eq!(event_info.event_info(0x02), 0x10);
     assert_eq!(event_info.event_info(0x5b), 0x60);
@@ -911,13 +905,11 @@ fn native_overworld_config_table_bridge_dual_writes_changes_from_native_state() 
     let primary = [0x24; 64];
     let secondary = [0x46; 96];
     let mut config_table = OverworldConfigTableState::load_from_ram(&ram);
-    {
-        let mut bridge = NativeOverworldConfigTableBridgeMut::new(&mut config_table, &mut ram);
-        bridge.copy_music_primary(&primary);
-        bridge.copy_music_secondary(&secondary);
-        bridge.set_music(0x02, 0x6a);
-        bridge.set_music(0x80, 0x7b);
-    }
+    config_table.copy_music_primary(&primary);
+    config_table.copy_music_secondary(&secondary);
+    config_table.set_music(0x02, 0x6a);
+    config_table.set_music(0x80, 0x7b);
+    config_table.write_to_ram(&mut ram);
 
     assert_eq!(config_table.music(0), 0x24);
     assert_eq!(config_table.music(0x02), 0x6a);
@@ -970,17 +962,16 @@ fn native_overworld_map_ui_bridge_dual_writes_changes_from_native_state() {
     ram[BIRD_TRAVEL_STATUS + 15] = 0xfe;
 
     let mut map_ui = OverworldMapUiState::load_from_ram(&ram);
-    {
-        let mut bridge = NativeOverworldMapUiBridgeMut::new(&mut map_ui, &mut ram);
-        bridge.increment_map_state();
-        bridge.and_map_flags(!0x80);
-        bridge.or_map_flags(0x02);
-        bridge.increment_birdtravel_status();
-        bridge.and_birdtravel_status(7);
-        bridge.set_birdtravel_status_word(0x0004);
-        bridge.increment_bird_travel_stop_status(15);
-        bridge.clear_bird_travel_stop_status(1);
-    }
+    map_ui.increment_map_state();
+        map_ui.and_map_flags(!0x80);
+        map_ui.or_map_flags(0x02);
+        map_ui.increment_birdtravel_status();
+        map_ui.and_birdtravel_status(7);
+        map_ui.set_birdtravel_status_word(0x0004);
+        map_ui.increment_bird_travel_stop_status(15);
+        map_ui.clear_bird_travel_stop_status(1);
+    
+    map_ui.write_to_ram(&mut ram);
 
     assert_eq!(map_ui.map_state_word(), 0x0206);
     assert_eq!(map_ui.map_flags, 0x03);
@@ -1116,15 +1107,14 @@ fn weather_vane_state_loads_from_and_projects_to_ram() {
 fn native_weather_vane_bridge_dual_writes_changes_from_native_state() {
     let mut ram = vec![0; WRAM_SIZE];
     let mut weather_vane = WeatherVaneState::default();
-    {
-        let mut bridge = NativeWeatherVaneBridgeMut::new(&mut weather_vane, &mut ram);
-        assert_eq!(bridge.tick_countdown(), 0xffff);
-        bridge.set_countdown(0x0280);
-        bridge.set_music_latch(1);
-        bridge.set_source_slot(5);
-        bridge.reset_oam_offset();
-        bridge.advance_oam_offset(4);
-    }
+    assert_eq!(weather_vane.tick_countdown(), 0xffff);
+        weather_vane.set_countdown(0x0280);
+        weather_vane.set_music_latch(1);
+        weather_vane.set_source_slot(5);
+        weather_vane.reset_oam_offset();
+        weather_vane.advance_oam_offset(4);
+    
+    weather_vane.write_to_ram(&mut ram);
 
     assert_eq!(
         weather_vane,
@@ -1224,12 +1214,11 @@ fn overworld_map_zoom_loads_from_and_projects_to_ram() {
 fn native_overworld_map_zoom_bridge_dual_writes_changes_from_native_state() {
     let mut ram = vec![0; WRAM_SIZE];
     let mut zoom = OverworldMapZoomState::default();
-    {
-        let mut bridge = NativeOverworldMapZoomBridgeMut::new(&mut zoom, &mut ram);
-        bridge.set_step_counter(4);
-        bridge.decrement_timer();
-        bridge.set_timer(12);
-    }
+    zoom.set_step_counter(4);
+        zoom.decrement_timer();
+        zoom.set_timer(12);
+    
+    zoom.write_to_ram(&mut ram);
 
     assert_eq!(zoom.step_counter, 4);
     assert_eq!(zoom.timer, 12);
@@ -1271,14 +1260,13 @@ fn native_overworld_screen_size_bridge_dual_writes_changes_from_native_state() {
     write_le_u16(&mut ram, OVERWORLD_RIGHT_BOTTOM_SCROLL_BOUND, 0x02c0);
 
     let mut screen_size = OverworldScreenSizeState::load_from_ram(&ram);
-    {
-        let mut bridge = NativeOverworldScreenSizeBridgeMut::new(&mut screen_size, &mut ram);
-        bridge.backup_big_area_low();
-        bridge.clear_big_area_high();
-        bridge.set_big_area_low(0x20);
-        bridge.set_right_bottom_bound_low(0xe4);
-        bridge.set_right_bottom_bound_high(0x01);
-    }
+    screen_size.backup_big_area_low();
+        screen_size.clear_big_area_high();
+        screen_size.set_big_area_low(0x20);
+        screen_size.set_right_bottom_bound_low(0xe4);
+        screen_size.set_right_bottom_bound_high(0x01);
+    
+    screen_size.write_to_ram(&mut ram);
 
     assert_eq!(screen_size.big_area, 0x0020);
     assert_eq!(screen_size.big_area_backup, 0x20);
@@ -1568,11 +1556,10 @@ fn native_overworld_exit_bridge_dual_writes_changes_from_native_state() {
     write_le_u16(&mut ram, OVERWORLD_SCREEN_INDEX_SPEXIT, 0x0222);
 
     let mut exit = OverworldExitState::load_from_ram(&ram);
-    {
-        let mut bridge = NativeOverworldExitBridgeMut::new(&mut exit, &mut ram);
-        bridge.set_exit_screen(0x0033);
-        bridge.set_special_exit_screen(0x0044);
-    }
+    exit.set_exit_screen(0x0033);
+        exit.set_special_exit_screen(0x0044);
+    
+    exit.write_to_ram(&mut ram);
 
     assert_eq!(exit.exit_screen, 0x0033);
     assert_eq!(exit.special_exit_screen, 0x0044);
@@ -1679,22 +1666,21 @@ fn native_overworld_transition_bridge_dual_writes_changes_from_native_state() {
     ram[OW_COUNTDOWN_TRANSITION] = 1;
 
     let mut transition = OverworldTransitionState::load_from_ram(&ram);
-    {
-        let mut bridge = NativeOverworldTransitionBridgeMut::new(&mut transition, &mut ram);
-        bridge.and_direction_bits(0x0b);
-        bridge.or_direction_bits(0x04);
-        assert_eq!(bridge.or_direction_bits_word(0x0100), 0x010c);
-        bridge.set_direction_enum(4);
-        bridge.set_screen_transition(5);
-        bridge.increment_transition_counter();
-        assert_eq!(bridge.decrement_countdown(), 0);
-        bridge.set_countdown(12);
-        bridge.save_previous_direction_bits();
-        bridge.set_edge_direction_bits(0x04);
-        bridge.clear_direction_bits_word();
-        bridge.restore_previous_direction_bits();
-        bridge.set_previous_screen_transition(6);
-    }
+    transition.and_direction_bits(0x0b);
+        transition.or_direction_bits(0x04);
+        assert_eq!(transition.or_direction_bits_word(0x0100), 0x010c);
+        transition.set_direction_enum(4);
+        transition.set_screen_transition(5);
+        transition.increment_transition_counter();
+        assert_eq!(transition.decrement_countdown(), 0);
+        transition.set_countdown(12);
+        transition.save_previous_direction_bits();
+        transition.set_edge_direction_bits(0x04);
+        transition.clear_direction_bits_word();
+        transition.restore_previous_direction_bits();
+        transition.set_previous_screen_transition(6);
+    
+    transition.write_to_ram(&mut ram);
 
     assert_eq!(transition.edge_direction_bits(), 2);
     assert_eq!(transition.edge_direction_bits, 2);
@@ -1750,12 +1736,10 @@ fn native_overworld_palette_backup_bridge_syncs_seeded_ram_and_dual_writes_chang
     ram[OVERWORLD_PAL_MAIN_INDOORS_COPY_BACKUP] = 0x56;
 
     let mut backup = OverworldPaletteBackupState::load_from_ram(&ram);
-    {
-        let mut bridge = NativeOverworldPaletteBackupBridgeMut::new(&mut backup, &mut ram);
-        bridge.set_main_indoors_backup(0x9a);
-        bridge.set_aux3_bg_palette_7_backup(0xbc);
-        bridge.set_main_indoors_copy_backup(0xde);
-    }
+    backup.set_main_indoors(0x9a);
+    backup.set_aux3_bg_palette_7(0xbc);
+    backup.set_main_indoors_copy(0xde);
+    backup.write_to_ram(&mut ram);
 
     assert_eq!(backup.main_indoors(), 0x9a);
     assert_eq!(backup.aux3_bg_palette_7(), 0xbc);

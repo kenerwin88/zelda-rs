@@ -195,8 +195,8 @@ impl ZeldaState {
         self.follower_state_mut().clear_event_flags();
         self.follower_link_state_mut()
             .clear_ancilla_interactive_reset_flag();
-        self.minigame_state_mut().clear_flag_boomerang_in_place();
-        self.minigame_state_mut().clear_is_archer_or_shovel_game();
+        self.game_state.minigame.clear_flag_boomerang_in_place();
+        self.game_state.minigame.clear_is_archer_or_shovel_game();
         self.follower_link_state_mut()
             .clear_sprite_damage_disable_timer();
         self.follower_link_state_mut()

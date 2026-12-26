@@ -172,7 +172,7 @@ fn sprite_flute_kid_stumpy_starts_music_when_flute_equipped_and_y_pressed() {
 
     s.sprite_slot_view_mut(k).set_state(9);
     s.sprite_slot_view_mut(k).set_ai_state(3);
-    s.save_progress_mut().set_hud_current_item(HUD_ITEM_FLUTE);
+    s.game_state.inventory.save_progress.set_hud_current_item(HUD_ITEM_FLUTE);
     s.follower_link_state_mut().set_joypad1h_last(0x40);
 
     s.sprite_flute_kid_stumpy(k);

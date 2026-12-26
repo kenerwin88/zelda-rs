@@ -393,34 +393,6 @@ impl GarnishRuntimeState {
     }
 }
 
-adopting_bridge!(NativeGarnishRuntimeBridgeMut, state: GarnishRuntimeState);
-
-impl<'a> NativeGarnishRuntimeBridgeMut<'a> {
-    forward_synced! {
-        state;
-        fn set_active_type(value: u8);
-        fn clear_active_type();
-        fn increment_boulder_trap_timer() -> u8;
-        fn set_active_overlord_index(value: u8);
-        fn increment_haunted_grove_flute_event_latch();
-        fn set_repulsespark_timer(value: u8);
-        fn clear_repulsespark_timer();
-        fn decrement_repulsespark_timer();
-        fn set_repulsespark_anim_delay(value: u8);
-        fn decrement_repulsespark_anim_delay() -> u8;
-        fn set_repulsespark_x_lo(value: u8);
-        fn set_repulsespark_y_lo(value: u8);
-        fn set_sprcoll_x_size(value: u16);
-        fn set_sprcoll_y_size(value: u16);
-        fn set_sprcoll_x_base(value: u16);
-        fn set_sprcoll_y_base(value: u16);
-        fn set_repulsespark_floor_status(value: u8);
-        fn clear_boulder_trap_count();
-        fn increment_boulder_trap_count();
-        fn clear_haunted_grove_flute_event_latch();
-    }
-}
-
 // State-v2 audit: cartridge fields (including targeted/mode-gated writes)
 // are covered by wram_image; recurse only to classify native children.
 non_wram_hash! { GarnishRuntimeState {

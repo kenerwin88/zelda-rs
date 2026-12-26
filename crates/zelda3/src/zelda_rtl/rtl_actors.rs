@@ -43,7 +43,7 @@ impl ZeldaState {
     }
 
     pub(crate) fn set_current_area_of_player_word(&mut self, value: u16) {
-        self.world_region_mut()
+        self.game_state.world.region
             .set_current_area_of_player_word(value);
     }
 
@@ -305,7 +305,7 @@ impl ZeldaState {
             self.follower_link_state_mut().set_y_button_action_timer(0);
             if self.game_state.world.location.is_indoors() {
                 let room = self.game_state.world.location.dungeon_room_index();
-                self.dungeon_room_tracking_mut().set_room_index_prev(room);
+                self.game_state.dungeon.room_tracking.set_room_index_prev(room);
                 self.dungeon_flag_room_data_quadrants();
                 if self.dungeon_is_pit_that_hurts_player() {
                     self.dungeon_pit_do_damage();
@@ -313,7 +313,7 @@ impl ZeldaState {
                 }
             }
             let previous_room = self.game_state.world.location.dungeon_room_index();
-            self.dungeon_room_tracking_mut()
+            self.game_state.dungeon.room_tracking
                 .set_room_index_prev(previous_room);
             let room = self.game_state.dungeon.header.travel_destination(0);
             self.set_dungeon_room_index(room);

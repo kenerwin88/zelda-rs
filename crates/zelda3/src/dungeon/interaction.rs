@@ -150,7 +150,7 @@ impl ZeldaState {
 
         if let Some(kind) = record.liftable_kind() {
             let misc = u16::from(attr) * 2;
-            self.dungeon_object_tracking_mut()
+            self.game_state.dungeon.object_tracking
                 .set_misc_object_index(misc);
             let tilemap = self
                 .game_state
@@ -179,7 +179,7 @@ impl ZeldaState {
         a: u16,
         pt: &mut Point16U,
     ) -> u8 {
-        self.dungeon_object_tracking_mut().set_misc_object_index(a);
+        self.game_state.dungeon.object_tracking.set_misc_object_index(a);
         let tilemap = self
             .game_state
             .dungeon
@@ -224,14 +224,14 @@ impl ZeldaState {
                 if !self.game_state.player.follower_link.item_in_hand_has(2) {
                     return 0;
                 }
-                self.dungeon_object_tracking_mut()
+                self.game_state.dungeon.object_tracking
                     .set_misc_object_index(slot as u16 * 2);
                 self.room_draw_16x16_single(
                     self.game_state.dungeon.object_tracking.misc_object_index() as u8,
                 );
                 self.set_sound_effect_1(0x11);
             } else if record.liftable_kind().is_some() {
-                self.dungeon_object_tracking_mut()
+                self.game_state.dungeon.object_tracking
                     .set_misc_object_index(slot as u16 * 2);
                 let tilemap = self
                     .game_state
@@ -244,7 +244,7 @@ impl ZeldaState {
                 );
                 let mut pt = Point16U { x: 0, y: 0 };
                 self.manip_block_something(&mut pt);
-                self.dungeon_secret_scratch_mut().mark_graphics_kind();
+                self.game_state.dungeon_secret.mark_graphics_kind();
                 self.sprite_spawn_immediately_smashed_terrain(1, pt.x, pt.y);
                 self.ancilla_add_bush_poof(pt.x, pt.y);
             }
@@ -265,7 +265,7 @@ impl ZeldaState {
     }
 
     pub(super) fn RevealPotItem(&mut self, pos6: u16, pos4: u16) {
-        self.dungeon_secret_scratch_mut().clear_pending_kind();
+        self.game_state.dungeon_secret.clear_pending_kind();
         let room = self.game_state.world.location.dungeon_room() as usize;
         let secrets = self
             .asset_raw(50)
@@ -304,7 +304,7 @@ impl ZeldaState {
                 self.dungeon_room_parser_mut()
                     .mark_pot_revealed_in_room(room, mask);
             }
-            self.dungeon_secret_scratch_mut().or_pending_kind(data);
+            self.game_state.dungeon_secret.or_pending_kind(data);
         } else if data != 0x88 {
             let j = self
                 .game_state
@@ -319,18 +319,18 @@ impl ZeldaState {
                     .object_record(j as usize)
                     .kind_index() as u16,
             )) as usize;
-            self.dungeon_object_tracking_mut()
+            self.game_state.dungeon.object_tracking
                 .set_misc_object_index((2 * k) as u16);
             self.set_sound_effect_2(0x1b);
             let src_words = self.read_predefined_tile_words(0x05ba, 16);
             for chunk in src_words.chunks_exact(4).take(4) {
-                self.dungeon_room_items_mut()
+                self.game_state.dungeon.room_items
                     .set_replacement_tilemap_quad(k, [chunk[0], chunk[1], chunk[2], chunk[3]]);
                 k += 1;
             }
         } else {
             let k = self.game_state.dungeon.object_tracking.misc_object_index() as usize >> 1;
-            self.dungeon_room_items_mut()
+            self.game_state.dungeon.room_items
                 .set_replacement_tilemap_quad(k, [0x0d0b, 0x0d1b, 0x4d0b, 0x4d1b]);
         }
     }
@@ -359,7 +359,7 @@ impl ZeldaState {
                 .object_pos_in_objdata(y)
                 >> 2) as usize;
             let room = u16::from(self.game_state.dungeon.header.travel_destination(0));
-            self.dungeon_movable_blocks_mut()
+            self.game_state.dungeon.movable_blocks
                 .set_movable_block_record(k, room, tilemap);
             return;
         }
@@ -371,17 +371,17 @@ impl ZeldaState {
                 .changeable_object_index(1)
                 == y as u8 + 1,
         );
-        self.dungeon_object_tracking_mut()
+        self.game_state.dungeon.object_tracking
             .clear_changeable_object_index(i);
 
         if target == NativeTile::PRESSURE_PLATE {
             let related = self.game_state.dungeon.environment.trapdoors_down() ^ 1;
             self.dungeon_environment_mut()
                 .set_block_trap_related_tile(related);
-            self.dungeon_object_tracking_mut()
+            self.game_state.dungeon.object_tracking
                 .set_object_record(y, ObjectRecord::FALLING);
         } else {
-            self.dungeon_object_tracking_mut()
+            self.game_state.dungeon.object_tracking
                 .set_object_record(y, ObjectRecord::VANISHED);
         }
         self.dungeon_store2x2(p, 0x0922, 0x0932, 0x0923, 0x0933, NativeTile::OPEN_CHEST);
@@ -402,8 +402,8 @@ impl ZeldaState {
                 * 2
                 == i32::from(j),
         );
-        self.pushed_block_mut().reset_animation_timer();
-        self.pushed_block_mut().set_animation_mode(0);
+        self.game_state.player.pushed_block.reset_animation_timer();
+        self.game_state.player.pushed_block.set_animation_mode(0);
         self.push_block_apply_velocity(i as u8);
         let y = self.game_state.player.pushed_block.y(i);
         let x = self.game_state.player.pushed_block.x(i);
@@ -413,13 +413,13 @@ impl ZeldaState {
     /// ROM: `PushBlock_HandleFalling`
     pub(super) fn push_block_handle_falling(&mut self, y: u8) {
         let y = (y >> 1) as usize;
-        if !(self.pushed_block_mut().decrement_animation_timer() as i8).is_negative() {
+        if !(self.game_state.player.pushed_block.decrement_animation_timer() as i8).is_negative() {
             return;
         }
-        self.pushed_block_mut().reset_animation_timer();
-        if self.pushed_block_mut().advance_animation_mode() == 4 {
-            self.dungeon_object_tracking_mut().settle_object_record(y);
-            self.pushed_block_mut().set_animation_mode(0);
+        self.game_state.player.pushed_block.reset_animation_timer();
+        if self.game_state.player.pushed_block.advance_animation_mode() == 4 {
+            self.game_state.dungeon.object_tracking.settle_object_record(y);
+            self.game_state.player.pushed_block.set_animation_mode(0);
             let i = usize::from(
                 i32::from(
                     self.game_state
@@ -429,7 +429,7 @@ impl ZeldaState {
                 ) - 1
                     == y as i32,
             );
-            self.dungeon_object_tracking_mut()
+            self.game_state.dungeon.object_tracking
                 .clear_changeable_object_index(i);
         }
     }
@@ -452,7 +452,7 @@ impl ZeldaState {
                 .pushed_block
                 .x_fixed24(i)
                 .wrapping_add((vel * 16) as u32);
-            self.pushed_block_mut().set_x_fixed24(i, o);
+            self.game_state.player.pushed_block.set_x_fixed24(i, o);
         } else {
             let vel = if m & 8 != 0 { -12i32 } else { 12i32 };
             self.follower_link_state_mut()
@@ -463,7 +463,7 @@ impl ZeldaState {
                 .pushed_block
                 .y_fixed24(i)
                 .wrapping_add((vel * 16) as u32);
-            self.pushed_block_mut().set_y_fixed24(i, o);
+            self.game_state.player.pushed_block.set_y_fixed24(i, o);
         }
 
         if ((o >> 8) as u8 & 0x0f) == self.game_state.player.pushed_block.target_low(i) {
@@ -473,7 +473,7 @@ impl ZeldaState {
                 .object_tracking
                 .changeable_object_index(i)
                 .wrapping_sub(1) as usize;
-            self.dungeon_object_tracking_mut().advance_object_record(j);
+            self.game_state.dungeon.object_tracking.advance_object_record(j);
             self.follower_link_state_mut()
                 .clear_direction_lock_bits(0x04);
             self.follower_link_state_mut().and_defense_flags(!0x04);
@@ -605,9 +605,9 @@ impl ZeldaState {
     /// ROM: `Dungeon_SaveAndLoadAllPalettes`
     pub(in crate::zelda_rtl) fn dungeon_save_and_load_all_palettes(&mut self, main_tile_theme: u8, sprite_gfx: u8) {
         self.sprite_system_mut().set_graphics_index(sprite_gfx);
-        self.world_palette_theme_mut()
+        self.game_state.world.palette_theme
             .set_main_tile_theme_index(main_tile_theme);
-        self.world_palette_theme_mut()
+        self.game_state.world.palette_theme
             .set_aux_tile_theme_index(main_tile_theme);
         self.initialize_tilesets();
         self.select_overworld_aux_palette_offset();
@@ -700,11 +700,11 @@ impl ZeldaState {
                 .player_resources
                 .lacks_big_key_mask(palace_mask)
             {
-                self.dialogue_message_index_mut().set_value(0x007a);
+                self.game_state.messaging.dialogue_message_index.set_value(0x007a);
                 self.main_show_text_message();
                 return None;
             }
-            self.dungeon_savegame_state_mut()
+            self.game_state.dungeon.savegame_state
                 .or_savegame_state_bits(DUNGEON_CHEST_OPEN_MASKS[chest_idx_org]);
             self.set_sound_effect_1(0x29);
             self.set_sound_effect_2(0x15);
@@ -739,16 +739,16 @@ impl ZeldaState {
                             .player_resources
                             .lacks_big_key_mask(palace_mask)
                         {
-                            self.dialogue_message_index_mut().set_value(0x007a);
+                            self.game_state.messaging.dialogue_message_index.set_value(0x007a);
                             self.main_show_text_message();
                             return None;
                         }
-                        self.dungeon_savegame_state_mut()
+                        self.game_state.dungeon.savegame_state
                             .or_savegame_state_bits(DUNGEON_CHEST_OPEN_MASKS[chest_idx_org]);
                         let chest_position = self.OpenBigChestResult(loc);
                         return Some((item, chest_position));
                     }
-                    self.dungeon_savegame_state_mut()
+                    self.game_state.dungeon.savegame_state
                         .or_savegame_state_bits(DUNGEON_CHEST_OPEN_MASKS[chest_idx_org]);
                     let src = self.read_predefined_tile_words(0x14a4, 4);
                     let chest_position = self.apply_opened_chest_tiles(loc >> 1, loc, &src);
@@ -761,16 +761,16 @@ impl ZeldaState {
 
     pub(super) fn OpenMiniGameChestResult(&mut self) -> Option<(u8, u16)> {
         if self.game_state.minigame.credits() == 0 {
-            self.dialogue_message_index_mut().set_value(0x0163);
+            self.game_state.messaging.dialogue_message_index.set_value(0x0163);
             self.main_show_text_message();
             return None;
         }
         if self.game_state.minigame.credits() == 0xff {
-            self.dialogue_message_index_mut().set_value(0x0162);
+            self.game_state.messaging.dialogue_message_index.set_value(0x0162);
             self.main_show_text_message();
             return None;
         }
-        self.minigame_state_mut().decrement_credits();
+        self.game_state.minigame.decrement_credits();
 
         let mut pos = (self.game_state.player.follower_link.y().wrapping_sub(4) & 0x01f8) * 8;
         pos |= (self.game_state.player.follower_link.x().wrapping_add(7) & 0x01f8) >> 3;
@@ -846,7 +846,7 @@ impl ZeldaState {
                 if save_bits & 0x4000 != 0 {
                     choice = 0;
                 } else {
-                    self.dungeon_savegame_state_mut()
+                    self.game_state.dungeon.savegame_state
                         .set_savegame_state_bits(save_bits | 0x4000);
                 }
             }
@@ -899,9 +899,9 @@ impl ZeldaState {
                     .object_tracking
                     .object_tilemap_pos(k)
                     .wrapping_add_signed(DUNGEON_PUSH_BLOCK_HANDLER_PUSH_BLOCK_MOVE_DISTANCES[dir]);
-                self.dungeon_object_tracking_mut()
+                self.game_state.dungeon.object_tracking
                     .set_object_tilemap_pos(k, pos);
-                self.dungeon_object_tracking_mut()
+                self.game_state.dungeon.object_tracking
                     .set_object_record(k, ObjectRecord::SLIDING);
             } else if record == ObjectRecord::SLIDING {
                 self.push_block_slide(obj as u8);
@@ -910,7 +910,7 @@ impl ZeldaState {
                     // A landing on a plate or a hole rewrites the record
                     // before this advance, so a vanished block wraps to idle.
                     self.push_block_check_for_pit(obj as u8);
-                    self.dungeon_object_tracking_mut().advance_object_record(k);
+                    self.game_state.dungeon.object_tracking.advance_object_record(k);
                 }
             } else if record == ObjectRecord::FALLING {
                 self.push_block_handle_falling(obj as u8);
@@ -921,7 +921,7 @@ impl ZeldaState {
                 .object_tracking
                 .misc_object_index()
                 .wrapping_add(2);
-            self.dungeon_object_tracking_mut()
+            self.game_state.dungeon.object_tracking
                 .set_misc_object_index(next);
         }
     }

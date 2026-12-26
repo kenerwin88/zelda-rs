@@ -838,11 +838,11 @@ impl ZeldaState {
             let t = i16::from(self.game_state.inventory.player_resources.magic.amount()) - 8;
             if t < 0 {
 
-                self.player_magic_mut().set_magic_power(0);
+                self.game_state.inventory.player_resources.magic.set_magic_power(0);
             } else {
 
                 self.set_sound_effect_2(0x1d);
-                self.player_magic_mut().set_magic_power(t as u8);
+                self.game_state.inventory.player_resources.magic.set_magic_power(t as u8);
             }
 
         }

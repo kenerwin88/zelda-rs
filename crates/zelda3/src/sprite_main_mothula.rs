@@ -768,11 +768,11 @@ impl ZeldaState {
                 } else {
                     1
                 };
-                self.dungeon_moving_floor_mut().set_floor_x_offset(x_offs);
-                self.dungeon_room_load_mut()
+                self.game_state.dungeon.moving_floor.set_floor_x_offset(x_offs);
+                self.game_state.dungeon.room_load
                     .set_header_collision_2_mirror(1);
             } else {
-                self.dungeon_room_load_mut()
+                self.game_state.dungeon.room_load
                     .set_header_collision_2_mirror(0);
             }
         } else {
@@ -926,7 +926,7 @@ impl ZeldaState {
                             self.sprite_slot_view_mut(j).set_delay_main(32);
                         }
                     }
-                    self.temp_counter_mut().set(0xff);
+                    self.game_state.scratch_counter.set(0xff);
                 } else {
                     self.sprite_slot_view_mut(k).or_hit_timer(0xe0);
                 }
@@ -1182,14 +1182,14 @@ impl ZeldaState {
                     match loot {
                         1 => {
                             if self.game_state.inventory.player_resources.bombs() != 0 {
-                                self.player_resources_mut().decrement_bombs();
+                                self.game_state.inventory.player_resources.decrement_bombs();
                             } else {
                                 self.sprite_slot_view_mut(k).set_g(0);
                             }
                         }
                         2 => {
                             if self.game_state.inventory.player_resources.arrows() != 0 {
-                                self.player_resources_mut().decrement_arrows();
+                                self.game_state.inventory.player_resources.decrement_arrows();
                             } else {
                                 self.sprite_slot_view_mut(k).set_g(0);
                             }
@@ -1197,7 +1197,7 @@ impl ZeldaState {
                         3 => {
                             let rupees = self.game_state.inventory.player_resources.rupees_goal();
                             if rupees != 0 {
-                                self.player_resources_mut().subtract_rupees_goal(1);
+                                self.game_state.inventory.player_resources.subtract_rupees_goal(1);
                             } else {
                                 self.sprite_slot_view_mut(k).set_g(0);
                             }
@@ -1208,7 +1208,7 @@ impl ZeldaState {
                             if self.game_state.inventory.items.shield_type() != 0
                                 && self.game_state.inventory.items.shield_type() != 3
                             {
-                                self.inventory_items_mut().set_shield_type(0);
+                                self.game_state.inventory.items.set_shield_type(0);
                             } else {
                                 self.sprite_slot_view_mut(k).set_g(0);
                             }
@@ -2391,7 +2391,7 @@ impl ZeldaState {
                 self.sprite_move_z(k);
                 self.sprite_slot_view_mut(k).subtract_z_velocity(2);
                 if self.sprite_slot_view(k).z_velocity() == 0 && self.sprite_slot_view(k).a() != 0 {
-                    self.dialogue_message_index_mut().set_value(0x176);
+                    self.game_state.messaging.dialogue_message_index.set_value(0x176);
                     self.sprite_show_message_minimal_c();
                 }
                 if sign8(self.sprite_slot_view(k).z()) {
@@ -3222,7 +3222,7 @@ impl ZeldaState {
                                 garnish.set_y_high(y_high);
                                 garnish.set_countdown(15);
                             }
-                            self.garnish_state_mut().set_active_type(21);
+                            self.game_state.sprites.garnish_runtime.set_active_type(21);
                         }
                     }
                 }
@@ -3946,7 +3946,7 @@ impl ZeldaState {
                     garnish.set_sprite(k as u8);
                     garnish.set_floor(sprite_floor);
                 }
-                self.garnish_state_mut().set_active_type(2);
+                self.game_state.sprites.garnish_runtime.set_active_type(2);
                 break;
             }
         }
@@ -5038,7 +5038,7 @@ impl ZeldaState {
                 self.sprite_slot_view_mut(j).set_z(0);
             }
         }
-        self.temp_counter_mut().set(0xff);
+        self.game_state.scratch_counter.set(0xff);
     }
 
     // void Mothula_HandleSpikes(int k) {  // 9ec088

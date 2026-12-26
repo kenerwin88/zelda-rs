@@ -52,16 +52,6 @@ impl ScratchCounterState {
     }
 }
 
-adopting_bridge!(NativeScratchCounterBridgeMut, scratch_counter: ScratchCounterState);
-
-impl<'a> NativeScratchCounterBridgeMut<'a> {
-    forward_synced! {
-        scratch_counter;
-        fn set(value: u8);
-        fn decrement() -> u8;
-    }
-}
-
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub(crate) struct MemorizedTileState {
     count: u16,
@@ -316,20 +306,6 @@ impl DungeonSecretState {
 
     pub(crate) fn mark_graphics_kind(&mut self) {
         self.pending_kind |= 0x80;
-    }
-}
-
-adopting_bridge!(NativeDungeonSecretBridgeMut, dungeon_secret: DungeonSecretState);
-
-impl<'a> NativeDungeonSecretBridgeMut<'a> {
-    forward_synced! {
-        dungeon_secret;
-        fn clear_pending_kind();
-        fn set_pending_kind(value: u8);
-        fn increment_overworld_subst_counter();
-        fn set_powder_pending_kind();
-        fn or_pending_kind(value: u8);
-        fn mark_graphics_kind();
     }
 }
 
@@ -800,22 +776,6 @@ impl MinigameState {
     }
 }
 
-adopting_bridge!(NativeMinigameBridgeMut, minigame: MinigameState);
-
-impl<'a> NativeMinigameBridgeMut<'a> {
-    forward_synced! {
-        minigame;
-        fn set_is_archer_or_shovel_game(value: u8);
-        fn clear_is_archer_or_shovel_game();
-        fn set_credits(value: u8);
-        fn decrement_credits() -> u8;
-        fn clear_flag_boomerang_in_place();
-        fn set_flag_boomerang_in_place(value: u8);
-        fn set_boomerang_temp_x(value: u16);
-        fn set_boomerang_temp_y(value: u16);
-    }
-}
-
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub(crate) struct IntroSwordState {
     y_position: u16,
@@ -1035,20 +995,6 @@ impl ArcheryGameState {
     }
 }
 
-adopting_bridge!(NativeArcheryGameBridgeMut, archery_game: ArcheryGameState);
-
-impl<'a> NativeArcheryGameBridgeMut<'a> {
-    forward_synced! {
-        archery_game;
-        fn clear_hit_counter();
-        fn increment_hit_counter();
-        fn set_arrows_left(value: u8);
-        fn decrement_arrows_left();
-        fn increment_out_of_arrows();
-        fn clear_out_of_arrows();
-    }
-}
-
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub(crate) struct SpriteBattleState {
     sprites_killed: u8,
@@ -1114,100 +1060,73 @@ impl SpriteBattleState {
     pub(crate) fn damaging_enemies_timer(&self) -> u8 {
         self.damaging_enemies_timer
     }
-}
 
-adopting_bridge!(NativeSpriteBattleBridgeMut, sprite_battle: SpriteBattleState);
-
-impl<'a> NativeSpriteBattleBridgeMut<'a> {
     pub(crate) fn clear_sprites_killed(&mut self) {
-        self.sprite_battle.sprites_killed = 0;
-        self.sync();
+        self.sprites_killed = 0;
     }
 
     #[cfg(test)]
     pub(crate) fn set_sprites_killed(&mut self, value: u8) {
-        self.sprite_battle.sprites_killed = value;
-        self.sync();
+        self.sprites_killed = value;
     }
 
     pub(crate) fn clear_times_hurt_by_sprites(&mut self) {
-        self.sprite_battle.times_hurt_by_sprites = 0;
-        self.sync();
+        self.times_hurt_by_sprites = 0;
     }
 
     #[cfg(test)]
     pub(crate) fn set_times_hurt_by_sprites(&mut self, value: u8) {
-        self.sprite_battle.times_hurt_by_sprites = value;
-        self.sync();
+        self.times_hurt_by_sprites = value;
     }
 
     pub(crate) fn increment_times_hurt_by_sprites(&mut self) {
-        self.sprite_battle.times_hurt_by_sprites =
-            self.sprite_battle.times_hurt_by_sprites.wrapping_add(1);
-        self.sync();
+        self.times_hurt_by_sprites = self.times_hurt_by_sprites.wrapping_add(1);
     }
 
     pub(crate) fn set_item_drop_luck(&mut self, value: u8) {
-        self.sprite_battle.item_drop_luck = value;
-        self.sync();
+        self.item_drop_luck = value;
     }
 
     pub(crate) fn clear_luck_kill_counter(&mut self) {
-        self.sprite_battle.luck_kill_counter = 0;
-        self.sync();
-    }
-
-    pub(crate) fn clear_item_drop_counter(&mut self) {
-        self.sprite_battle.clear_item_drop_counter();
-        self.sync();
+        self.luck_kill_counter = 0;
     }
 
     #[cfg(test)]
     pub(crate) fn set_item_drop_counter(&mut self, value: u8) {
-        self.sprite_battle.item_drop_counter = value;
-        self.sync();
+        self.item_drop_counter = value;
     }
 
     pub(crate) fn increment_sprites_killed(&mut self) {
-        self.sprite_battle.sprites_killed = self.sprite_battle.sprites_killed.wrapping_add(1);
-        self.sync();
+        self.sprites_killed = self.sprites_killed.wrapping_add(1);
     }
 
     pub(crate) fn increment_luck_kill_counter(&mut self) {
-        self.sprite_battle.luck_kill_counter = self.sprite_battle.luck_kill_counter.wrapping_add(1);
-        self.sync();
+        self.luck_kill_counter = self.luck_kill_counter.wrapping_add(1);
     }
 
     pub(crate) fn set_damage_type_determiner(&mut self, value: u8) {
-        self.sprite_battle.damage_type_determiner = value;
-        self.sync();
+        self.damage_type_determiner = value;
     }
 
     pub(crate) fn set_damaging_enemies_timer(&mut self, value: u8) {
-        self.sprite_battle.damaging_enemies_timer = value;
-        self.sync();
+        self.damaging_enemies_timer = value;
     }
 
     pub(crate) fn clear_damaging_enemies_timer(&mut self) {
-        self.sprite_battle.damaging_enemies_timer = 0;
-        self.sync();
+        self.damaging_enemies_timer = 0;
     }
 
     pub(crate) fn tick_damaging_enemies_timer(&mut self) {
-        self.sprite_battle.damaging_enemies_timer =
-            if self.sprite_battle.damaging_enemies_timer & 0x7f != 0 {
-                self.sprite_battle.damaging_enemies_timer.wrapping_sub(1)
-            } else {
-                0
-            };
-        self.sync();
+        self.damaging_enemies_timer = if self.damaging_enemies_timer & 0x7f != 0 {
+            self.damaging_enemies_timer.wrapping_sub(1)
+        } else {
+            0
+        };
     }
 
     pub(crate) fn increment_item_drop_counter(&mut self) -> u8 {
-        self.sprite_battle.item_drop_counter = self.sprite_battle.item_drop_counter.wrapping_add(1);
-        let value = self.sprite_battle.item_drop_counter;
-        self.sync();
-        value
+        self.item_drop_counter = self.item_drop_counter.wrapping_add(1);
+        self.item_drop_counter
     }
 }
 
@@ -1242,32 +1161,9 @@ impl EnhancedFeaturesState {
     pub(crate) fn is_empty(&self) -> bool {
         self.bits == 0
     }
-}
-
-pub(crate) struct NativeEnhancedFeaturesBridgeMut<'a> {
-    enhanced_features: &'a mut EnhancedFeaturesState,
-    ram: &'a mut [u8],
-}
-
-impl<'a> NativeEnhancedFeaturesBridgeMut<'a> {
-    pub(crate) fn new(enhanced_features: &'a mut EnhancedFeaturesState, ram: &'a mut [u8]) -> Self {
-        Self {
-            enhanced_features,
-            ram,
-        }
-    }
-
-    fn debug_assert_matches_ram(&self) {
-        debug_assert_eq!(
-            *self.enhanced_features,
-            EnhancedFeaturesState::load_from_ram(self.ram)
-        );
-    }
 
     pub(crate) fn set_bits(&mut self, value: u32) {
-        self.enhanced_features.bits = value;
-        self.enhanced_features.write_to_ram(self.ram);
-        self.debug_assert_matches_ram();
+        self.bits = value;
     }
 }
 

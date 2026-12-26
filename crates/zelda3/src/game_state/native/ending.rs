@@ -302,6 +302,14 @@ impl IntroSceneState {
     pub(crate) fn decrement_triforce_countdown(&mut self) {
         self.triforce_countdown = self.triforce_countdown.wrapping_sub(1);
     }
+
+    pub(crate) fn set_sprite_oam_cursor(&mut self, value: u16) {
+        self.sprite_oam_cursor = value;
+    }
+
+    pub(crate) fn set_triforce_countdown(&mut self, value: u16) {
+        self.triforce_countdown = value;
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -519,8 +527,16 @@ impl EndingCreditState {
         self.palace_death_count_digit_step = 0;
     }
 
+    pub(crate) fn set_palace_death_count_digit_step(&mut self, value: u16) {
+        self.palace_death_count_digit_step = value;
+    }
+
     pub(crate) fn advance_palace_death_count_digit_step(&mut self) {
         self.palace_death_count_digit_step = self.palace_death_count_digit_step.wrapping_add(1);
+    }
+
+    pub(crate) fn set_death_count_digit_tile_base(&mut self, value: u16) {
+        self.death_count_digit_tile_base = value;
     }
 }
 
@@ -981,30 +997,6 @@ impl<'a> NativeAttractSceneBridgeMut<'a> {
 
 }
 
-adopting_bridge!(NativeIntroSceneBridgeMut, intro_scene: IntroSceneState);
-
-impl<'a> NativeIntroSceneBridgeMut<'a> {
-    forward_synced! {
-        intro_scene;
-        fn pause_triangle_motion();
-        fn resume_triangle_motion();
-    }
-
-    pub(crate) fn set_sprite_oam_cursor(&mut self, value: u16) {
-        self.intro_scene.sprite_oam_cursor = value;
-        self.sync();
-    }
-
-    forward_synced! { intro_scene; fn allocate_oam_entries(entry_count: usize) -> usize; }
-
-    pub(crate) fn set_triforce_countdown(&mut self, value: u16) {
-        self.intro_scene.triforce_countdown = value;
-        self.sync();
-    }
-
-    forward_synced! { intro_scene; fn decrement_triforce_countdown(); }
-}
-
 pub(crate) struct NativeIntroActorBridgeMut<'a> {
     state: &'a mut IntroActorState,
     ram: &'a mut [u8],
@@ -1136,27 +1128,6 @@ impl<'a> NativeIntroActorBridgeMut<'a> {
             actor.move_y();
             self.sync();
         }
-    }
-}
-
-adopting_bridge!(NativeEndingCreditBridgeMut, credits: EndingCreditState);
-
-impl<'a> NativeEndingCreditBridgeMut<'a> {
-    forward_synced! { credits; fn clear_palace_death_count_digit_step(); }
-
-    pub(crate) fn set_palace_death_count_digit_step(&mut self, value: u16) {
-        self.credits.palace_death_count_digit_step = value;
-        self.sync();
-    }
-
-    pub(crate) fn advance_palace_death_count_digit_step(&mut self) {
-        let value = self.credits.palace_death_count_digit_step.wrapping_add(1);
-        self.set_palace_death_count_digit_step(value);
-    }
-
-    pub(crate) fn set_death_count_digit_tile_base(&mut self, value: u16) {
-        self.credits.death_count_digit_tile_base = value;
-        self.sync();
     }
 }
 

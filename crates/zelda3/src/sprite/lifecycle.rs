@@ -99,7 +99,7 @@ impl ZeldaState {
             return;
         }
         if self.sprite_slot_view(k).health() <= self.sprite_slot_view(k).incoming_damage() {
-            self.dialogue_message_index_mut().set_value(0x140);
+            self.game_state.messaging.dialogue_message_index.set_value(0x140);
             self.sprite_show_message_minimal_c();
         }
     }
@@ -445,7 +445,7 @@ impl ZeldaState {
             return;
         }
 
-        self.garnish_state_mut().set_repulsespark_timer(0);
+        self.game_state.sprites.garnish_runtime.set_repulsespark_timer(0);
         self.throwable_scenery_transmute_to_debris(k);
     }
 
@@ -464,9 +464,9 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn throwable_scenery_transmute_to_debris(&mut self, k: usize) {
         let mut a = self.sprite_slot_view(k).graphics();
         if a != 0 {
-            self.dungeon_secret_scratch_mut().set_pending_kind(a);
+            self.game_state.dungeon_secret.set_pending_kind(a);
             self.sprite_spawn_secret(k);
-            self.dungeon_secret_scratch_mut().clear_pending_kind();
+            self.game_state.dungeon_secret.clear_pending_kind();
         }
         a = if self.game_state.world.location.is_indoors() {
             0
@@ -515,7 +515,7 @@ impl ZeldaState {
     //   Sprite_ApplyCalculatedDamage(k, a == 8 ? 0x35 : 0x20);
     // }
     pub(in crate::zelda_rtl) fn sprite_func15(&mut self, k: usize, a: u8) {
-        self.sprite_battle_mut().set_damage_type_determiner(a);
+        self.game_state.sprite_battle.set_damage_type_determiner(a);
         self.sprite_apply_calculated_damage(k, if a == 8 { 0x35 } else { 0x20 });
     }
 
@@ -568,16 +568,16 @@ impl ZeldaState {
             };
         }
 
-        self.sprite_battle_mut().set_damage_type_determiner(
+        self.game_state.sprite_battle.set_damage_type_determiner(
             SPRITE_CALCULATE_SWORD_DAMAGE_SPRITE_DAMAGE_BY_PLAYER_WEAPON[a as usize],
         );
         if item_in_hand_has_sword_mask {
 
-            self.sprite_battle_mut().set_damage_type_determiner(3);
+            self.game_state.sprite_battle.set_damage_type_determiner(3);
         }
 
         self.follower_link_state_mut().set_sword_delay_timer(4);
-        self.sprite_battle_mut().set_damaging_enemies_timer(16);
+        self.game_state.sprite_battle.set_damaging_enemies_timer(16);
         self.sprite_apply_calculated_damage(k, 0x9d);
     }
 
@@ -906,7 +906,7 @@ impl ZeldaState {
 
     pub(in crate::zelda_rtl) fn sprite_explode_spawn_ea(&mut self, k: usize) {
         let sprite_type = self.sprite_slot_view(k).sprite_type();
-        self.temp_counter_mut().set(sprite_type);
+        self.game_state.scratch_counter.set(sprite_type);
         let mut info = SpriteSpawnInfo::default();
         let j = self.sprite_spawn_dynamically_ex(k, 0xea, &mut info, 14);
         if j < 0 {
@@ -1096,9 +1096,9 @@ impl ZeldaState {
             prize = prize.wrapping_sub(1);
             let luck = self.game_state.sprite_battle.item_drop_luck();
             if luck != 0 {
-                self.sprite_battle_mut().increment_luck_kill_counter();
+                self.game_state.sprite_battle.increment_luck_kill_counter();
                 if self.game_state.sprite_battle.luck_kill_counter() >= 10 {
-                    self.sprite_battle_mut().set_item_drop_luck(0);
+                    self.game_state.sprite_battle.set_item_drop_luck(0);
                 }
                 if luck == 1 {
                     self.force_prize_drop(k, prize, 1);
@@ -1125,7 +1125,7 @@ impl ZeldaState {
     // }
     pub(in crate::zelda_rtl) fn force_prize_drop(&mut self, k: usize, prize: u8, slot: u8) {
         let slot = usize::from(slot);
-        let cycle_index = self.prize_drop_cycle_mut().take_next_index(slot);
+        let cycle_index = self.game_state.sprites.prize_drop_cycle.take_next_index(slot);
         let prize = (usize::from(prize) * 8) | usize::from(cycle_index);
         self.prepare_enemy_drop(k, FORCE_PRIZE_DROP_PRIZE_ITEMS[prize]);
     }
@@ -1176,7 +1176,7 @@ impl ZeldaState {
             self.ancilla_spawn_falling_prize(4);
         }
         self.sprite_manually_set_death_flag_uw(k);
-        self.sprite_battle_mut().increment_sprites_killed();
+        self.game_state.sprite_battle.increment_sprites_killed();
         if self.sprite_slot_view(k).sprite_type() == 0x40 {
             let value = 9;
             self.sprite_slot_view_mut(k).set_state(value);
@@ -2236,7 +2236,7 @@ impl ZeldaState {
             );
         }
         match t {
-            0 => self.player_resources_mut().increment_heart_filler_by(8),
+            0 => self.game_state.inventory.player_resources.increment_heart_filler_by(8),
             1..=3 => {
                 let rupees = self
                     .game_state
@@ -2246,31 +2246,31 @@ impl ZeldaState {
                     .wrapping_add(
                         SPRITE_HANDLE_ABSORPTION_BY_PLAYER_RUPEES_ABSORPTION[usize::from(t - 1)],
                     );
-                self.player_resources_mut().set_rupees_goal(rupees);
+                self.game_state.inventory.player_resources.set_rupees_goal(rupees);
             }
             4..=6 => {
-                self.player_resources_mut().increment_bomb_filler_by(
+                self.game_state.inventory.player_resources.increment_bomb_filler_by(
                     SPRITE_HANDLE_ABSORPTION_BY_PLAYER_BOMBS_ABSORPTION[usize::from(t - 4)],
                 );
             }
-            7 => self.player_resources_mut().increment_magic_filler_by(0x10),
-            8 => self.player_resources_mut().set_magic_filler(0x80),
+            7 => self.game_state.inventory.player_resources.increment_magic_filler_by(0x10),
+            8 => self.game_state.inventory.player_resources.set_magic_filler(0x80),
             9 => {
                 let arrows = if self.sprite_slot_view(k).head_direction() == 0 {
                     5
                 } else {
                     self.sprite_slot_view(k).head_direction()
                 };
-                self.player_resources_mut()
+                self.game_state.inventory.player_resources
                     .increment_arrow_filler_by(arrows);
             }
-            10 => self.player_resources_mut().increment_arrow_filler_by(10),
+            10 => self.game_state.inventory.player_resources.increment_arrow_filler_by(10),
             11 => {
                 self.sprite_sfx_queue_sfx2_with_pan(k, 0x31);
-                self.player_resources_mut().increment_heart_filler_by(56);
+                self.game_state.inventory.player_resources.increment_heart_filler_by(56);
             }
             12 => {
-                self.player_resources_mut().increment_keys();
+                self.game_state.inventory.player_resources.increment_keys();
                 self.finish_absorbed_key_or_big_key(
                     k,
                     &SPRITE_HANDLE_ABSORPTION_BY_PLAYER_ABSORB_BIG_KEY,
@@ -2286,7 +2286,7 @@ impl ZeldaState {
             }
             14 => {
                 let shield = self.sprite_slot_view(k).subtype();
-                self.inventory_items_mut().set_shield_type(shield);
+                self.game_state.inventory.items.set_shield_type(shield);
                 if self.game_state.enhanced_features.has(4096) {
                     self.palette_load_shield();
                 }
@@ -2309,7 +2309,7 @@ impl ZeldaState {
         let idx = usize::from(self.sprite_slot_view(k).die_action());
         let bits =
             self.game_state.dungeon.savegame_state.savegame_state_bits() | absorb_big_key[idx];
-        self.dungeon_savegame_state_mut()
+        self.game_state.dungeon.savegame_state
             .set_savegame_state_bits(bits);
         self.sprite_manually_set_death_flag_uw(k);
     }

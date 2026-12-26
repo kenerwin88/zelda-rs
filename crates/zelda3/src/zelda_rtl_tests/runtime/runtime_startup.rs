@@ -101,7 +101,7 @@ fn damaging_pit_reset_restores_ground_or_permabunny_state() {
     state.follower_link_state_mut().set_pit_data_index(1);
     state.ram[SWIMMING_COUNTDOWN] = 7;
     state
-        .swim_acceleration_mut()
+        .game_state.player.swim_acceleration
         .set_speed_active_flag(0, 0x1234);
 
     state.link_reset_state_after_damaging_pit();
@@ -134,7 +134,7 @@ fn set_to_deep_water_resets_swim_state_and_latches_direction() {
     state.follower_link_state_mut().set_grabbing_wall(1);
     state.follower_link_state_mut().set_speed_setting(2);
     state.ram[SWIMMING_COUNTDOWN] = 7;
-    state.swim_acceleration_mut().set_acceleration(0, 0x1234);
+    state.game_state.player.swim_acceleration.set_acceleration(0, 0x1234);
 
     state.link_set_to_deep_water();
 
@@ -154,19 +154,19 @@ fn reset_all_acceleration_clears_swim_accel_pairs() {
     let mut state = ZeldaState::new();
     for offset in [0, 2] {
         state
-            .swim_acceleration_mut()
+            .game_state.player.swim_acceleration
             .set_speed_active_flag(offset, 0xffff);
-        state.swim_acceleration_mut().set_mode(offset, 0xffff);
+        state.game_state.player.swim_acceleration.set_mode(offset, 0xffff);
         state
-            .swim_acceleration_mut()
+            .game_state.player.swim_acceleration
             .set_acceleration(offset, 0xffff);
-        state.swim_acceleration_mut().set_max_speed(offset, 0xffff);
+        state.game_state.player.swim_acceleration.set_max_speed(offset, 0xffff);
     }
     for offset in [SWIM_STROKE_FRAME_COUNTER, SWIM_STROKE_FRAME_COUNTER + 2] {
         write_le_u16(&mut state.ram, offset, 0xffff);
     }
     state
-        .swim_acceleration_mut()
+        .game_state.player.swim_acceleration
         .set_acceleration_direction(0, 0xffff);
 
     state.reset_all_acceleration();
@@ -215,7 +215,7 @@ fn swim_movement_without_input_resets_idle_flag_moving_state() {
     state.ram[PLAYER_DEFENSE_FLAGS] = 0xff;
     state.ram[PIT_CORRECTION_ACTIVE_FLAG] = 1;
     state
-        .swim_acceleration_mut()
+        .game_state.player.swim_acceleration
         .set_speed_active_flag(0, 0x1111);
 
     state.link_handle_swim_movements();
@@ -250,7 +250,7 @@ fn exiting_dash_resets_or_counts_down_like_c_state() {
     state.follower_link_state_mut().set_speed_setting(16);
     set_link_test_byte(&mut state, LINK_CANT_CHANGE_DIRECTION, 1);
     state.follower_link_state_mut().set_button_b_frames(8);
-    state.swim_acceleration_mut().set_mode(0, 0x1234);
+    state.game_state.player.swim_acceleration.set_mode(0, 0x1234);
 
     state.link_state_exiting_dash();
 
@@ -308,7 +308,7 @@ fn intro_fade_in_bg_start_skips_to_file_select_loader() {
     state.set_indoor_flag(1);
     set_link_test_byte(&mut state, LINK_Y_COORD, 0x12);
     state.ram[LINK_Y_COORD + 0x6f] = 0x34;
-    state.save_progress_mut().set_dungeon_info_word(0, 0x56);
+    state.game_state.inventory.save_progress.set_dungeon_info_word(0, 0x56);
 
     state.module00_intro();
 

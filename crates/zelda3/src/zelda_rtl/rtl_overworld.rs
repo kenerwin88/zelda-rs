@@ -34,20 +34,20 @@ impl ZeldaState {
     }
 
     pub(crate) fn set_overworld_area_index(&mut self, value: u8) {
-        self.world_region_mut().set_overworld_area_index(value);
+        self.game_state.world.region.set_overworld_area_index(value);
     }
 
     pub(crate) fn set_overworld_area_index_word(&mut self, value: u16) {
-        self.world_region_mut().set_overworld_area_index_word(value);
+        self.game_state.world.region.set_overworld_area_index_word(value);
     }
 
     pub(crate) fn set_flag_overworld_area_changed(&mut self, value: u8) {
-        self.world_region_mut()
+        self.game_state.world.region
             .set_flag_overworld_area_changed(value);
     }
 
     pub(crate) fn clear_flag_overworld_area_changed(&mut self) {
-        self.world_region_mut().clear_flag_overworld_area_changed();
+        self.game_state.world.region.clear_flag_overworld_area_changed();
     }
 
     pub(crate) fn set_fullsize_overworld_quadrants(&mut self) {
@@ -84,15 +84,15 @@ impl ZeldaState {
     }
 
     pub(crate) fn set_overworld_map_state(&mut self, value: u8) {
-        self.overworld_map_ui_mut().set_map_state(value);
+        self.game_state.world.overworld.map_ui.set_map_state(value);
     }
 
     pub(crate) fn set_overworld_map_state_word(&mut self, value: u16) {
-        self.overworld_map_ui_mut().set_map_state_word(value);
+        self.game_state.world.overworld.map_ui.set_map_state_word(value);
     }
 
     pub(crate) fn increment_overworld_map_state(&mut self) {
-        self.overworld_map_ui_mut().increment_map_state();
+        self.game_state.world.overworld.map_ui.increment_map_state();
     }
 
     pub(crate) fn overworld_map_flags(&self) -> u8 {
@@ -100,11 +100,11 @@ impl ZeldaState {
     }
 
     pub(crate) fn set_overworld_map_flags(&mut self, value: u8) {
-        self.overworld_map_ui_mut().set_map_flags(value);
+        self.game_state.world.overworld.map_ui.set_map_flags(value);
     }
 
     pub(crate) fn and_overworld_map_flags(&mut self, value: u8) {
-        self.overworld_map_ui_mut().and_map_flags(value);
+        self.game_state.world.overworld.map_ui.and_map_flags(value);
     }
 
     pub(crate) fn overworld_is_big_area(&self) -> bool {
@@ -112,29 +112,29 @@ impl ZeldaState {
     }
 
     pub(crate) fn clear_overworld_big_area_high(&mut self) {
-        self.overworld_screen_size_mut().clear_big_area_high();
+        self.game_state.world.overworld.screen_size.clear_big_area_high();
     }
 
     pub(crate) fn set_overworld_big_area_low(&mut self, value: u8) {
-        self.overworld_screen_size_mut().set_big_area_low(value);
+        self.game_state.world.overworld.screen_size.set_big_area_low(value);
     }
 
     pub(crate) fn set_overworld_right_bottom_bound_low(&mut self, value: u8) {
-        self.overworld_screen_size_mut()
+        self.game_state.world.overworld.screen_size
             .set_right_bottom_bound_low(value);
     }
 
     pub(crate) fn set_overworld_right_bottom_bound_high(&mut self, value: u8) {
-        self.overworld_screen_size_mut()
+        self.game_state.world.overworld.screen_size
             .set_right_bottom_bound_high(value);
     }
 
     pub(crate) fn set_overworld_transition_countdown(&mut self, value: u8) {
-        self.overworld_transition_mut().set_countdown(value);
+        self.game_state.world.overworld.transition.set_countdown(value);
     }
 
     pub(crate) fn decrement_overworld_transition_countdown(&mut self) -> u8 {
-        self.overworld_transition_mut().decrement_countdown()
+        self.game_state.world.overworld.transition.decrement_countdown()
     }
 
     pub(crate) fn overworld_tile_attribute_word(&self, index: usize) -> u16 {
@@ -175,17 +175,17 @@ impl ZeldaState {
     }
 
     pub(crate) fn set_overworld_event_bits(&mut self, screen: usize, mask: u8) {
-        self.overworld_event_info_mut().set_event_bits(screen, mask);
+        self.game_state.world.overworld.event_info.set_event_bits(screen, mask);
     }
 
     #[cfg(test)]
     pub(crate) fn set_overworld_event_info(&mut self, screen: usize, value: u8) {
-        self.overworld_event_info_mut()
+        self.game_state.world.overworld.event_info
             .set_event_info(screen, value);
     }
 
     pub(crate) fn clear_overworld_event_bits(&mut self, screen: usize, mask: u8) {
-        self.overworld_event_info_mut()
+        self.game_state.world.overworld.event_info
             .clear_event_bits(screen, mask);
     }
 
@@ -197,15 +197,15 @@ impl ZeldaState {
     }
 
     pub(crate) fn copy_overworld_music_primary(&mut self, data: &[u8]) {
-        self.overworld_config_table_mut().copy_music_primary(data);
+        self.game_state.world.overworld.config_table.copy_music_primary(data);
     }
 
     pub(crate) fn copy_overworld_music_secondary(&mut self, data: &[u8]) {
-        self.overworld_config_table_mut().copy_music_secondary(data);
+        self.game_state.world.overworld.config_table.copy_music_secondary(data);
     }
 
     pub(crate) fn set_overworld_music(&mut self, screen: usize, value: u8) {
-        self.overworld_config_table_mut().set_music(screen, value);
+        self.game_state.world.overworld.config_table.set_music(screen, value);
     }
 
     pub(crate) fn clear_overworld_aux_or_main_offset(&mut self) {
@@ -262,15 +262,15 @@ impl ZeldaState {
     }
 
     pub(crate) fn set_weather_vane_countdown(&mut self, value: u16) {
-        self.weather_vane_bridge_mut().set_countdown(value);
+        self.game_state.world.overworld.weather_vane.set_countdown(value);
     }
 
     pub(crate) fn tick_weather_vane_countdown(&mut self) -> u16 {
-        self.weather_vane_bridge_mut().tick_countdown()
+        self.game_state.world.overworld.weather_vane.tick_countdown()
     }
 
     pub(crate) fn set_weather_vane_source_slot(&mut self, value: u8) {
-        self.weather_vane_bridge_mut().set_source_slot(value);
+        self.game_state.world.overworld.weather_vane.set_source_slot(value);
     }
 
     pub(crate) fn weather_vane_debris_mut(
@@ -285,7 +285,7 @@ impl ZeldaState {
     }
 
     pub(crate) fn set_overworld_sprite_presence_marker(&mut self, index: usize, value: u8) {
-        self.overworld_sprite_presence_mut()
+        self.game_state.sprites.overworld_sprite_presence
             .set_marker(index, value);
     }
 

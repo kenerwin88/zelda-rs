@@ -96,7 +96,7 @@ impl ZeldaState {
             self.LoadOverworldFromSpecialOverworld();
         }
         self.overworld_set_song_list();
-        self.player_resources_mut().set_keys(0xff);
+        self.game_state.inventory.player_resources.set_keys(0xff);
         self.hud_refill_logic();
 
         let world_location = &self.game_state.world.location;
@@ -171,11 +171,11 @@ impl ZeldaState {
         }
         self.set_bg_mode(9);
         self.dungeon_torch_mut().clear_lights_out_request();
-        self.dungeon_room_load_mut().set_header_collision(0);
+        self.game_state.dungeon.room_load.set_header_collision(0);
         self.follower_link_state_mut().clear_lower_level_states();
         self.increment_submodule();
         self.increment_hud_update_flag();
-        self.dungeon_savegame_state_mut()
+        self.game_state.dungeon.savegame_state
             .clear_savegame_state_bits();
         self.LoadOWMusicIfNeeded();
     }
@@ -186,7 +186,7 @@ impl ZeldaState {
         self.set_indoor_flag(0);
         self.dungeon_torch_mut().clear_dungeon_dark_with_lantern();
         self.set_overworld_fixed_color_adjustment(0);
-        self.save_progress_mut().set_palace_index_x2(0xff);
+        self.game_state.inventory.save_progress.set_palace_index_x2(0xff);
         self.memorized_tile_mut().clear_count();
 
         let room = self.game_state.world.location.dungeon_room();
@@ -306,7 +306,7 @@ impl ZeldaState {
             let entrance_value = read_word_from_slice(&exit_normal_door, k * 2);
             let big_rock_starting_address = read_word_from_slice(&exit_fancy_door, k * 2);
             self.set_ow_entrance_value(entrance_value);
-            self.dungeon_object_tracking_mut()
+            self.game_state.dungeon.object_tracking
                 .set_big_rock_starting_address(big_rock_starting_address);
             let screen = exit_screen[k] as u16;
             self.set_overworld_area_index_word(screen);
@@ -341,7 +341,7 @@ impl ZeldaState {
         self.set_special_exit_room_bounds(top, bottom, left, right);
         self.copy_spexit_scroll_targets();
         self.copy_spexit_scroll_counters();
-        self.world_palette_theme_mut()
+        self.game_state.world.palette_theme
             .save_special_exit_tile_themes();
         self.sprite_system_mut().save_special_exit_graphics_index();
 
@@ -358,7 +358,7 @@ impl ZeldaState {
         self.reset_incremental_vram_upload_counter();
         self.sprite_system_mut()
             .set_graphics_index(SPECIAL_EXIT_SPRITE_GRAPHICS[i]);
-        self.world_palette_theme_mut()
+        self.game_state.world.palette_theme
             .set_aux_tile_theme_index(SPECIAL_EXIT_AUX_GRAPHICS[i]);
         (
             room_bak,
@@ -990,24 +990,24 @@ impl ZeldaState {
                 }
             }
             if a == 0x0149 || a == 0x0169 || a == 0x4149 || a == 0x4169 {
-                self.dungeon_doors_mut().clear_door_open_counter_low();
+                self.game_state.dungeon.doors.clear_door_open_counter_low();
                 if a & 0x20 != 0 {
                     if self.game_state.inventory.save_progress.progress_indicator() & 0x0f < 3 {
-                        self.dungeon_doors_mut().set_door_open_counter_low(24);
-                        self.dungeon_object_tracking_mut()
+                        self.game_state.dungeon.doors.set_door_open_counter_low(24);
+                        self.game_state.dungeon.object_tracking
                             .set_big_rock_starting_address(pos.wrapping_sub(0x80));
                         self.set_sound_effect_2(21);
                         self.set_subsubmodule(0);
-                        self.dungeon_doors_mut().set_door_animation_step_low(0);
+                        self.game_state.dungeon.doors.set_door_animation_step_low(0);
                         self.set_submodule(12);
                         return;
                     }
                 } else {
-                    self.dungeon_object_tracking_mut()
+                    self.game_state.dungeon.object_tracking
                         .set_big_rock_starting_address(pos.wrapping_sub(0x80));
                     self.set_sound_effect_2(21);
                     self.set_subsubmodule(0);
-                    self.dungeon_doors_mut().set_door_animation_step_low(0);
+                    self.game_state.dungeon.doors.set_door_animation_step_low(0);
                     self.set_submodule(12);
                     return;
                 }
@@ -1041,7 +1041,7 @@ impl ZeldaState {
                 == 0
             {
                 self.set_big_key_door_message_triggered(1);
-                self.dialogue_message_index_mut().set_value(5);
+                self.game_state.messaging.dialogue_message_index.set_value(5);
                 self.main_show_text_message();
             }
         } else {
@@ -1597,7 +1597,7 @@ impl ZeldaState {
             .is_standing_in_doorway_cached();
         self.follower_link_state_mut()
             .set_doorway_state(doorway_state);
-        self.dungeon_stair_movement_mut().restore_cached_floor();
+        self.game_state.dungeon.stair_movement.restore_cached_floor();
         self.follower_link_state_mut().set_visibility_status(0);
         self.follower_link_state_mut().set_blink_countdown(0x90);
         self.dungeon_play_blip_and_cache_quadrant_visits();
@@ -1672,7 +1672,7 @@ impl ZeldaState {
         if y == cached_y && x == cached_x {
             self.increment_subsubmodule();
             self.follower_link_state_mut().set_incapacitated_timer(0);
-            self.sprite_battle_mut().clear_damaging_enemies_timer();
+            self.game_state.sprite_battle.clear_damaging_enemies_timer();
         }
         self.overworld_operate_camera_scroll();
         if self.has_screen_transition_direction_bits() {
@@ -1688,9 +1688,9 @@ impl ZeldaState {
             42
         };
         self.set_submodule(submodule);
-        let health = self.player_resources_mut().decrement_current_health_by(8);
+        let health = self.game_state.inventory.player_resources.decrement_current_health_by(8);
         if health >= 0xa8 {
-            self.player_resources_mut().set_current_health(0);
+            self.game_state.inventory.player_resources.set_current_health(0);
         }
     }
 
@@ -1727,7 +1727,7 @@ impl ZeldaState {
             }
         }
 
-        self.save_progress_mut().set_dark_world_state(0);
+        self.game_state.inventory.save_progress.set_dark_world_state(0);
         self.set_which_entrance(130);
         self.set_overworld_hole_scan_step(0);
     }
@@ -2104,7 +2104,7 @@ impl ZeldaState {
 
         self.clear_hdma_enable_mask();
 
-        self.mirror_warp_scratch_mut().initialize_hdma_wave_state();
+        self.game_state.inventory.mirror_warp.initialize_hdma_wave_state();
 
         self.hdma_set_transfer_only(0x42, 0x0d, 0x0f);
 
@@ -2154,14 +2154,14 @@ impl ZeldaState {
         let mut t = mirror.displacement().wrapping_add(mirror.velocity_delta());
         if !sign16(t.wrapping_sub(target) ^ target) {
             t = target;
-            let mut mirror = self.mirror_warp_scratch_mut();
+            let mirror = &mut self.game_state.inventory.mirror_warp;
             mirror.reset_wave_and_subpixel();
             mirror.toggle_target_index();
         }
 
-        self.mirror_warp_scratch_mut().set_displacement(t);
+        self.game_state.inventory.mirror_warp.set_displacement(t);
         t = t.wrapping_add(self.game_state.inventory.mirror_warp.subpixel());
-        self.mirror_warp_scratch_mut().set_subpixel_low_from(t);
+        self.game_state.inventory.mirror_warp.set_subpixel_low_from(t);
         if sign16(t) {
             t |= 0x00ff;
         } else {
@@ -2174,9 +2174,9 @@ impl ZeldaState {
             .mirror_warp
             .wave_offset()
             .wrapping_add(t.swap_bytes());
-        self.mirror_warp_scratch_mut().set_wave_offset(t);
+        self.game_state.inventory.mirror_warp.set_wave_offset(t);
         if self.game_state.display.palette_filter.countdown() >= 0x30 && (t & !7) == 0 {
-            self.mirror_warp_scratch_mut()
+            self.game_state.inventory.mirror_warp
                 .shrink_target_offsets_for_dewaving();
             self.increment_subsubmodule();
             t = 0;
@@ -2307,7 +2307,7 @@ impl ZeldaState {
                 self.follower_link_state_mut().set_blink_countdown(0x90);
                 self.InitializeMirrorHDMA();
 
-                self.save_progress_mut().xor_dark_world_state(0x40);
+                self.game_state.inventory.save_progress.xor_dark_world_state(0x40);
                 self.set_overworld_peg_puzzle_progress(0);
                 let screen = (self.game_state.world.location.overworld_screen_index() & 0x3f)
                     | self.game_state.inventory.save_progress.dark_world_state();
@@ -2431,7 +2431,7 @@ impl ZeldaState {
                 self.clear_overworld_aux_or_main_offset();
                 self.set_hud_palette(0);
                 self.FindPartnerWhirlpoolExit();
-                self.dungeon_room_load_mut().set_draw_width_indicator(0);
+                self.game_state.dungeon.room_load.set_draw_width_indicator(0);
                 if !self.prepare_overworld_load_overlays() {
                     self.finish_overworld_load_overlays();
                     self.complete_module09_load_overlays_case_tail();
@@ -2567,11 +2567,11 @@ impl ZeldaState {
                 .object_tracking
                 .big_rock_starting_address();
             if (self.ow_entrance_value() as u8 | big_rock as u8) != 0 && big_rock & 0xff00 != 0 {
-                self.dungeon_doors_mut()
+                self.game_state.dungeon.doors
                     .set_door_open_counter_low(if big_rock & 0x8000 != 0 { 0x18 } else { 0 });
-                self.dungeon_object_tracking_mut()
+                self.game_state.dungeon.object_tracking
                     .set_big_rock_starting_address(big_rock & 0x7fff);
-                self.dungeon_doors_mut().set_door_animation_step_low(0);
+                self.game_state.dungeon.doors.set_door_animation_step_low(0);
                 self.set_submodule(9);
                 self.set_subsubmodule(0);
                 self.set_sound_effect_2(21);
@@ -2854,7 +2854,7 @@ impl ZeldaState {
         self.set_camera_x_coord_scroll_hi(camera_x.wrapping_sub(2));
 
         self.set_ow_entrance_value(0);
-        self.dungeon_object_tracking_mut()
+        self.game_state.dungeon.object_tracking
             .set_big_rock_starting_address(0);
         self.overworld_load_new_screen_properties();
     }
@@ -2980,7 +2980,7 @@ impl ZeldaState {
             backup.exit_tile_theme(2),
             backup.exit_tile_theme(3),
         );
-        self.world_palette_theme_mut()
+        self.game_state.world.palette_theme
             .restore_exit_tile_themes(overworld, main, aux);
         self.sprite_system_mut()
             .restore_exit_graphics_index(sprite_graphics);
@@ -3020,7 +3020,7 @@ impl ZeldaState {
         );
         self.restore_spexit_scroll_targets();
         self.restore_spexit_scroll_counters();
-        self.world_palette_theme_mut()
+        self.game_state.world.palette_theme
             .restore_special_exit_tile_themes();
         self.sprite_system_mut()
             .restore_special_exit_graphics_index();
@@ -3052,7 +3052,7 @@ impl ZeldaState {
         let graphics_index = self.overworld_config_table().sprite_graphics(i);
         self.sprite_system_mut().set_graphics_index(graphics_index);
         let aux_tile_theme_index = self.asset_u8(108, i);
-        self.world_palette_theme_mut()
+        self.game_state.world.palette_theme
             .set_aux_tile_theme_index(aux_tile_theme_index);
         self.backup_overworld_big_area_low();
 
@@ -3062,10 +3062,10 @@ impl ZeldaState {
         let is_dark_world_screen =
             self.game_state.world.location.overworld_screen_index() & 0x40 != 0;
         let main_tile_theme_index = if is_dark_world_screen { 0x21 } else { 0x20 };
-        self.world_palette_theme_mut()
+        self.game_state.world.palette_theme
             .set_main_tile_theme_index(main_tile_theme_index);
         let packs = 6 + if is_dark_world_screen { 8 } else { 0 };
-        self.world_palette_theme_mut()
+        self.game_state.world.palette_theme
             .set_misc_sprites_graphics_index(VARIOUS_PACKS_OVERWORLD[packs]);
 
         let j = (self.game_state.world.location.overworld_screen_index() & 0xbf) as usize;
@@ -4136,7 +4136,7 @@ impl ZeldaState {
             .dungeon
             .object_tracking
             .big_rock_starting_address();
-        self.dungeon_object_tracking_mut()
+        self.game_state.dungeon.object_tracking
             .set_big_rock_starting_address(big_rock & 0xff00);
         self.set_transition_counter(0);
 
@@ -4667,7 +4667,7 @@ impl ZeldaState {
     fn overworld_reveal_secret_result(&mut self, pos: u16) -> (u16, bool) {
 
 
-        self.dungeon_secret_scratch_mut().clear_pending_kind();
+        self.game_state.dungeon_secret.clear_pending_kind();
 
         let screen = u16::from(self.game_state.world.location.overworld_screen_index()) as usize;
         if screen >= 0x80 {
@@ -4710,7 +4710,7 @@ impl ZeldaState {
 
 
         if data != 0 && data < 0x80 {
-            self.dungeon_secret_scratch_mut().or_pending_kind(data);
+            self.game_state.dungeon_secret.or_pending_kind(data);
         }
 
         if data < 0x80 {
@@ -4721,7 +4721,7 @@ impl ZeldaState {
         }
 
 
-        self.dungeon_secret_scratch_mut().set_pending_kind(0xff);
+        self.game_state.dungeon_secret.set_pending_kind(0xff);
         if data == 0x84 {  }
         else {
 
@@ -4768,7 +4768,7 @@ impl ZeldaState {
 
         if self.game_state.player.follower_link.item_in_hand_has(0x40) {
 
-            self.dungeon_secret_scratch_mut().set_powder_pending_kind();
+            self.game_state.dungeon_secret.set_powder_pending_kind();
         }
 
     }
@@ -4808,8 +4808,8 @@ impl ZeldaState {
             if next == 22 {
                 self.set_overworld_event_bits(0x62, 0x20);
                 self.set_sound_effect_2(27);
-                self.dungeon_doors_mut().set_door_open_counter(0x50);
-                self.dungeon_object_tracking_mut()
+                self.game_state.dungeon.doors.set_door_open_counter(0x50);
+                self.game_state.dungeon.object_tracking
                     .set_big_rock_starting_address(0x0d20);
                 self.overworld_do_map_update32x32_b();
             }
@@ -5360,8 +5360,8 @@ impl ZeldaState {
     }
 
     pub(super) fn overworld_alter_weathervane(&mut self) {
-        self.dungeon_doors_mut().set_door_open_counter(0x68);
-        self.dungeon_object_tracking_mut()
+        self.game_state.dungeon.doors.set_door_open_counter(0x68);
+        self.game_state.dungeon.object_tracking
             .set_big_rock_starting_address(0x0c3e);
         self.overworld_do_map_update32x32_b();
         self.overworld_draw_map16_persist(0x0c42, 0x0e21);
@@ -5374,7 +5374,7 @@ impl ZeldaState {
     /// ROM: `Overworld_DoMapUpdate32x32_B`
     pub(super) fn overworld_do_map_update32x32_b(&mut self) {
         self.overworld_do_map_update32x32();
-        self.dungeon_doors_mut().clear_door_open_counter_low();
+        self.game_state.dungeon.doors.clear_door_open_counter_low();
     }
 
     /// `OpenGargoylesDomain` (overworld.c): the Thieves' Town grate opens the entrance.
@@ -5410,7 +5410,7 @@ impl ZeldaState {
     /// ROM: `Overworld_DoMapUpdate32x32_conditional`
     pub(super) fn overworld_do_map_update32x32_conditional(&mut self) {
         if self.game_state.dungeon.doors.door_open_counter_low() & 7 != 0 {
-            self.dungeon_doors_mut().increment_door_open_counter_low();
+            self.game_state.dungeon.doors.increment_door_open_counter_low();
         } else {
             self.overworld_do_map_update32x32();
         }
@@ -5506,13 +5506,13 @@ impl ZeldaState {
             } else {
                 1
             });
-        self.dungeon_doors_mut().set_door_animation_step(step);
+        self.game_state.dungeon.doors.set_door_animation_step(step);
         if self.game_state.dungeon.doors.door_open_counter() == 32 {
 
         }
 
         self.set_bg_vram_load_mode(1);
-        self.dungeon_doors_mut().increment_door_open_counter_low();
+        self.game_state.dungeon.doors.increment_door_open_counter_low();
     }
 
     pub(super) fn overworld_draw_map16_persist(&mut self, pos: u16, value: u16) {

@@ -62,23 +62,20 @@ fn native_poly_structured_bridges_dual_write_projection_face_and_edge_state() {
     let mut face = PolyFaceCoordsState::load_from_ram(&ram);
     let mut edge = PolyRasterEdgeState::load_from_ram(&ram);
 
-    {
-        let mut bridge = NativePolyProjectedVerticesBridgeMut::new(&mut projected, &mut ram);
-        bridge.set_position(3, 0x55, 0x66);
-    }
-    {
-        let mut bridge = NativePolyFaceCoordsBridgeMut::new(&mut face, &mut ram);
-        bridge.set_xy_coords_count(0x08);
-        bridge.set_coord(5, 0xbb);
-    }
-    {
-        let mut bridge = NativePolyRasterEdgeBridgeMut::new(&mut edge, &mut ram);
-        bridge.set_left_current(0x01, 0x02);
-        bridge.set_right_target(0x03, 0x04);
-        bridge.set_both_cur_vertex_idx(0x09);
-        assert_eq!(bridge.decrement_total_num_steps(), 1);
-        bridge.increment_y0_cur();
-    }
+    projected.set_position(3, 0x55, 0x66);
+    
+    projected.write_to_ram(&mut ram);
+    face.set_xy_coords_count(0x08);
+        face.set_coord(5, 0xbb);
+    
+    face.write_to_ram(&mut ram);
+    edge.set_left_current(0x01, 0x02);
+        edge.set_right_target(0x03, 0x04);
+        edge.set_both_cur_vertex_idx(0x09);
+        assert_eq!(edge.decrement_total_num_steps(), 1);
+        edge.increment_y0_cur();
+    
+    edge.write_to_ram(&mut ram);
 
     assert_eq!(projected.x(3), 0x55);
     assert_eq!(projected.y(3), 0x66);

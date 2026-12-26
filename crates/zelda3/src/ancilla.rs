@@ -73,14 +73,14 @@ impl ZeldaState {
     fn ancilla_weapon_tink_after_guard(&mut self) {
 
         self.sprite_system_mut().set_alert_flag(2);
-        let anim_delay = self.garnish_state_mut().decrement_repulsespark_anim_delay();
+        let anim_delay = self.game_state.sprites.garnish_runtime.decrement_repulsespark_anim_delay();
         // $08:8F8E-8F96 LDA #$02 STA $0fdc DEC $0faf BPL (110): a negative
         // delay falls into $08:8F98-8F9D DEC $0fac LDA #$01 STA $0faf (94),
         // else the BPL is taken (+6).
         if sign8(anim_delay) {
 
-            self.garnish_state_mut().decrement_repulsespark_timer();
-            self.garnish_state_mut().set_repulsespark_anim_delay(1);
+            self.game_state.sprites.garnish_runtime.decrement_repulsespark_timer();
+            self.game_state.sprites.garnish_runtime.set_repulsespark_anim_delay(1);
         }
 
         // $08:8FA0-8FA5 LDA #$10 LDY $0fb3 BEQ (64): sorting off takes the
@@ -127,7 +127,7 @@ impl ZeldaState {
 
         }
         if x >= 0xf8 || y >= 0xf0 {
-            self.garnish_state_mut().clear_repulsespark_timer();
+            self.game_state.sprites.garnish_runtime.clear_repulsespark_timer();
             return;
         }
 

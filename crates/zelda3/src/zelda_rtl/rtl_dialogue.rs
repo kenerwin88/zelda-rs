@@ -28,15 +28,15 @@ impl ZeldaState {
     }
 
     pub(crate) fn start_shared_message_timer(&mut self, value: u16) {
-        self.shared_message_timer_bridge_mut().start(value);
+        self.game_state.messaging.shared_message_timer.start(value);
     }
 
     pub(crate) fn clear_shared_message_timer(&mut self) {
-        self.shared_message_timer_bridge_mut().clear();
+        self.game_state.messaging.shared_message_timer.clear();
     }
 
     pub(crate) fn tick_shared_message_timer(&mut self) -> u16 {
-        self.shared_message_timer_bridge_mut().tick()
+        self.game_state.messaging.shared_message_timer.tick()
     }
 
     pub(crate) fn copy_graphics_message_rows(
@@ -190,7 +190,7 @@ impl ZeldaState {
     }
 
     pub fn set_current_dialogue_message_id(&mut self, message_id: u16) {
-        self.dialogue_message_index_mut().set_value(message_id);
+        self.game_state.messaging.dialogue_message_index.set_value(message_id);
     }
 
     pub fn current_source_dialogue_ir(&self) -> Vec<crate::dialogue_ir::DialogueIrOp> {

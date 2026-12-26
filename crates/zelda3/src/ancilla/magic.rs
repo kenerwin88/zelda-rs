@@ -171,7 +171,7 @@ impl ZeldaState {
                 if sign8(self.ancilla_slot_view(k).g()) {
                     let value = 0x17;
                     self.ancilla_slot_view_mut(k).set_g(value);
-                    self.player_magic_mut().set_magic_power(r0);
+                    self.game_state.inventory.player_resources.magic.set_magic_power(r0);
                 }
                 if self.game_state.player.follower_link.filtered_joypad_h() & 0x40 != 0 {
                     self.kill_byrna_spark(k);
@@ -2123,7 +2123,7 @@ impl ZeldaState {
                 self.ancilla_slot_view_mut(j).set_floor2(value);
             }
         }
-        self.temp_counter_mut().set(0xff);
+        self.game_state.scratch_counter.set(0xff);
     }
 
     fn ancilla_draw_somaria_block(&mut self, k: usize) {
@@ -2268,7 +2268,7 @@ impl ZeldaState {
 
     fn medallion_check_sprite_damage(&mut self, k: usize) {
         let ancilla_type = self.ancilla_slot_view(k).ancilla_type();
-        self.temp_counter_mut().set(ancilla_type);
+        self.game_state.scratch_counter.set(ancilla_type);
         for j in (0..16).rev() {
             if self.sprite_slot_view(j).state() >= 9
                 && (self.sprite_slot_view(j).ignore_projectile() | self.sprite_slot_view(j).pause())

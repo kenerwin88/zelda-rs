@@ -64,7 +64,7 @@ impl ZeldaState {
         self.set_bg3_v_copy2_low(20);
         self.attract_build_backgrounds();
         self.messaging_state_mut().clear_module();
-        self.dialogue_message_index_mut().set_value(0x112);
+        self.game_state.messaging.dialogue_message_index.set_value(0x112);
         self.set_bg2_y(0);
         self.attract_scene_mut().set_legend_ctr(0x1010);
         self.attract_scene_mut().add_state(3);
@@ -125,7 +125,7 @@ impl ZeldaState {
         self.clear_hdma_enable_mask();
         self.set_color_window_selection(2);
         self.set_color_math_control(0x20);
-        self.world_palette_theme_mut()
+        self.game_state.world.palette_theme
             .set_misc_sprites_graphics_index(10);
         self.load_common_sprites();
 
@@ -144,7 +144,7 @@ impl ZeldaState {
 
         self.set_main_color_constant(0x1d, 0x3800);
         self.messaging_state_mut().clear_module();
-        self.dialogue_message_index_mut().set_value(0x113);
+        self.game_state.messaging.dialogue_message_index.set_value(0x113);
         self.attract_scene_mut().set_scene_timer(2);
         self.attract_scene_mut().set_throne_fade_timer(0xe0);
         self.oam_state_mut().set_priority_word(0x210);
@@ -171,7 +171,7 @@ impl ZeldaState {
         self.set_main_color_constant(0x1d, 0x3800);
 
         self.messaging_state_mut().clear_module();
-        self.dialogue_message_index_mut().set_value(0x114);
+        self.game_state.messaging.dialogue_message_index.set_value(0x114);
 
         self.attract_scene_mut().set_prison_zelda_y_base(148);
         self.set_attract_vram_destination_address(0x0068);
@@ -210,7 +210,7 @@ impl ZeldaState {
         self.set_main_color_constant(0x1d, 0x3800);
 
         self.messaging_state_mut().clear_module();
-        self.dialogue_message_index_mut().set_value(0x115);
+        self.game_state.messaging.dialogue_message_index.set_value(0x115);
         self.attract_scene_mut().set_scene_timer(255);
         self.set_attract_vram_destination_page_offset(112);
         self.attract_scene_mut().set_maiden_warp_timer_a(112);
@@ -355,7 +355,7 @@ impl ZeldaState {
             self.attract_scene_mut().decrement_scene_timer();
             if self.game_state.ending.attract_scene.scene_timer() == 0 {
                 self.attract_scene_mut().set_scene_timer(1);
-                self.overworld_map_zoom_mut().decrement_timer();
+                self.game_state.world.overworld.map_zoom.decrement_timer();
                 self.attract_control_map_zoom();
             }
         } else {

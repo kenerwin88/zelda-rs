@@ -29,14 +29,11 @@ fn native_inventory_items_bridge_changes_only_the_owner() {
 
     let mut items = InventoryItemsState::load_from_ram(&ram);
     let backing = ram.clone();
-    {
-        let mut bridge = NativeInventoryItemsBridgeMut::new(&mut items, &mut ram);
-        bridge.set_inventory_item(0, 3);
-        bridge.set_inventory_item(2, 1);
-        bridge.set_bottle(0, 5);
-        assert!(bridge.fill_first_empty_bottle_with(6));
-        assert!(bridge.replace_first_empty_bottle_with(8));
-    }
+    items.set_inventory_item(0, 3);
+    items.set_inventory_item(2, 1);
+    items.set_bottle(0, 5);
+    assert!(items.fill_first_empty_bottle_with(6));
+    assert!(items.replace_first_empty_bottle_with(8));
 
     assert_eq!(items.bow(), 3);
     assert_eq!(items.hookshot(), 1);
@@ -57,10 +54,7 @@ fn native_inventory_items_have_no_resource_copies_to_mask_in_coherence_check() {
     ram[LINK_ITEM_BOMBS] = 3;
     ram[LINK_ITEM_BOTTLE_INDEX] = 1;
 
-    {
-        let mut bridge = NativeInventoryItemsBridgeMut::new(&mut items, &mut ram);
-        bridge.set_inventory_item(0, 2);
-    }
+    items.set_inventory_item(0, 2);
 
     assert_eq!(items.bow(), 2);
     assert_eq!(ram[LINK_ITEM_BOW], 0);
@@ -89,21 +83,19 @@ fn dungeon_key_slots_state_loads_from_and_projects_to_ram() {
 }
 
 #[test]
-fn native_dungeon_key_slots_bridge_syncs_seeded_ram_and_dual_writes_changes() {
+fn dungeon_key_slots_state_updates_directly_and_projects_on_export() {
     let mut ram = vec![0; WRAM_SIZE];
     ram[LINK_KEYS_EARNED_PER_DUNGEON + 2] = 3;
 
     let mut slots = DungeonKeySlotsState::load_from_ram(&ram);
-    {
-        let mut bridge = NativeDungeonKeySlotsBridgeMut::new(&mut slots, &mut ram);
-        bridge.set_keys_earned(4, 7);
-        bridge.set_keys_earned_slot(5, 9);
-        bridge.set_keys_earned_slot(16, 11);
-    }
+    slots.set_keys_earned(4, 7);
+    slots.set_keys_earned_slot(5, 9);
+    slots.set_keys_earned_slot(16, 11);
 
     assert_eq!(slots.keys_earned(4), 7);
     assert_eq!(slots.keys_earned_slot(5), 9);
     assert_eq!(slots.keys_earned_slot(16), 0);
+    slots.write_to_ram(&mut ram);
     assert_eq!(ram[LINK_KEYS_EARNED_PER_DUNGEON + 2], 7);
     assert_eq!(ram[LINK_KEYS_EARNED_PER_DUNGEON + 5], 9);
     assert_eq!(ram[LINK_KEYS_EARNED_PER_DUNGEON + 15], 0);
@@ -153,26 +145,23 @@ fn mirror_warp_state_loads_from_and_projects_to_ram() {
 }
 
 #[test]
-fn native_mirror_warp_bridge_syncs_seeded_ram_and_dual_writes_changes() {
+fn mirror_warp_state_updates_directly_and_projects_on_export() {
     let mut ram = vec![0; WRAM_SIZE];
     write_le_u16(&mut ram, MIRROR_WARP_TARGET_INDEX, 2);
     ram[MIRROR_WARP_LOAD_STEP_COUNTER] = 0xff;
     ram[MIRROR_WARP_ANIMATION_COUNTER] = 0;
 
     let mut mirror = MirrorWarpState::load_from_ram(&ram);
-    {
-        let mut bridge = NativeMirrorWarpBridgeMut::new(&mut mirror, &mut ram);
-        bridge.initialize_hdma_wave_state();
-        bridge.toggle_target_index();
-        bridge.set_displacement(0x0044);
-        bridge.set_subpixel_low_from(0x0166);
-        bridge.set_wave_offset(0x0088);
-        bridge.shrink_target_offsets_for_dewaving();
-        assert_eq!(bridge.increment_load_step_counter(), 0);
-        bridge.reset_load_step_counter();
-        bridge.set_animation_counter(2);
-        assert_eq!(bridge.decrement_animation_counter(), 1);
-    }
+    mirror.initialize_hdma_wave_state();
+    mirror.toggle_target_index();
+    mirror.set_displacement(0x0044);
+    mirror.set_subpixel_low_from(0x0166);
+    mirror.set_wave_offset(0x0088);
+    mirror.shrink_target_offsets_for_dewaving();
+    assert_eq!(mirror.increment_load_step_counter(), 0);
+    mirror.reset_load_step_counter();
+    mirror.set_animation_counter(2);
+    assert_eq!(mirror.decrement_animation_counter(), 1);
 
     assert_eq!(mirror.target_index(), 1);
     assert_eq!(mirror.target_offset(), 0x0100);
@@ -181,6 +170,7 @@ fn native_mirror_warp_bridge_syncs_seeded_ram_and_dual_writes_changes() {
     assert_eq!(mirror.displacement(), 0x0044);
     assert_eq!(mirror.subpixel(), 0x0066);
     assert_eq!(mirror.animation_counter(), 1);
+    mirror.write_to_ram(&mut ram);
     assert_eq!(read_le_u16(&ram, MIRROR_WARP_TARGET_INDEX), 2);
     assert_eq!(read_le_u16(&ram, MIRROR_WARP_TARGET_OFFSETS), 0xff00);
     assert_eq!(read_le_u16(&ram, MIRROR_WARP_TARGET_OFFSETS + 2), 0x0100);
@@ -260,30 +250,27 @@ fn native_save_progress_bridge_changes_only_the_owner() {
 
     let mut progress = SaveProgressState::load_from_ram(&ram);
     let backing = ram.clone();
-    {
-        let mut bridge = NativeSaveProgressBridgeMut::new(&mut progress, &mut ram);
-        bridge.set_palace_index_x2(0xff);
-        bridge.xor_palace_index_x2(1);
-        bridge.set_which_starting_point(5);
-        bridge.set_progress_indicator(3);
-        bridge.or_progress_flags(0x20);
-        bridge.set_progress_flags(0x22);
-        bridge.or_progress_indicator_3(0x01);
-        bridge.clear_progress_indicator_3_bits(0xf0);
-        bridge.set_map_icons_indicator(6);
-        bridge.set_dark_world_state(0x40);
-        bridge.xor_dark_world_state(0x40);
-        bridge.set_hud_current_item(2);
-        bridge.set_hud_current_item_slot(3, 7);
-        bridge.set_death_count_for_palace(1, 0x0044);
-        assert_eq!(bridge.increment_pending_death_save_counter(), 1);
-        bridge.clear_pending_death_save_counter();
-        bridge.set_total_death_save_counter(0x0055);
-        bridge.request_post_message_refresh();
-        assert_eq!(bridge.or_dungeon_info_word(1, 0x0100), 0x0101);
-        bridge.set_dungeon_info_checksum(0x1234);
-        bridge.clear_post_message_refresh_flag();
-    }
+    progress.set_palace_index_x2(0xff);
+    progress.xor_palace_index_x2(1);
+    progress.set_which_starting_point(5);
+    progress.set_progress_indicator(3);
+    progress.or_progress_flags(0x20);
+    progress.set_progress_flags(0x22);
+    progress.or_progress_indicator_3(0x01);
+    progress.clear_progress_indicator_3_bits(0xf0);
+    progress.set_map_icons_indicator(6);
+    progress.set_dark_world_state(0x40);
+    progress.xor_dark_world_state(0x40);
+    progress.set_hud_current_item(2);
+    progress.set_hud_current_item_slot(3, 7);
+    progress.set_death_count_for_palace(1, 0x0044);
+    assert_eq!(progress.increment_pending_death_save_counter(), 1);
+    progress.clear_pending_death_save_counter();
+    progress.set_total_death_save_counter(0x0055);
+    progress.request_post_message_refresh();
+    assert_eq!(progress.or_dungeon_info_word(1, 0x0100), 0x0101);
+    progress.set_dungeon_info_checksum(0x1234);
+    progress.clear_post_message_refresh_flag();
 
     assert_eq!(progress.palace_index_x2(), 0xfe);
     assert_eq!(progress.which_starting_point(), 5);
@@ -317,15 +304,12 @@ fn native_save_progress_bridge_composes_edits_after_explicit_import() {
     let mut progress = SaveProgressState::load_from_ram(&ram);
     let backing = ram.clone();
 
-    {
-        let mut bridge = NativeSaveProgressBridgeMut::new(&mut progress, &mut ram);
-        bridge.xor_palace_index_x2(2);
-        bridge.or_progress_flags(0x20);
-        bridge.clear_progress_indicator_3_bits(0xf0);
-        bridge.set_hud_current_item(2);
-        // The imported native room record starts at 0x0001.
-        assert_eq!(bridge.or_dungeon_info_word(1, 0x0100), 0x0101);
-    }
+    progress.xor_palace_index_x2(2);
+    progress.or_progress_flags(0x20);
+    progress.clear_progress_indicator_3_bits(0xf0);
+    progress.set_hud_current_item(2);
+    // The imported native room record starts at 0x0001.
+    assert_eq!(progress.or_dungeon_info_word(1, 0x0100), 0x0101);
 
     // Each edit updates the imported native fields.
     assert_eq!(progress.palace_index_x2(), 8);

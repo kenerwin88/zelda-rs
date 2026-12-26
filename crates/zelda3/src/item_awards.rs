@@ -71,15 +71,15 @@ impl ZeldaState {
     pub(super) fn grant_initial_item_award(&mut self, item: u8) {
         // The first sword also grants the first shield, before the sword write.
         if item == 0 {
-            self.inventory_items_mut()
+            self.game_state.inventory.items
                 .grant_equipment(EquipmentItem::Shield, 1);
         }
         match initial_item_award(item) {
             Some(InitialItemAward::Equipment(kind, value)) => {
-                self.inventory_items_mut().grant_equipment(kind, value);
+                self.game_state.inventory.items.grant_equipment(kind, value);
             }
             Some(InitialItemAward::ArrowRefill(value)) => {
-                self.player_resources_mut().set_arrow_filler(value);
+                self.game_state.inventory.player_resources.set_arrow_filler(value);
             }
             None => {}
         }

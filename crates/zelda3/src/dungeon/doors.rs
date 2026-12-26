@@ -155,7 +155,7 @@ impl ZeldaState {
     }
 
     pub(super) fn room_draw_register_exit_door(&mut self, dsto: u16) {
-        self.dungeon_room_doors_mut()
+        self.game_state.dungeon.door_setup
             .append_exit_door_address(dsto * 2);
     }
 
@@ -173,11 +173,11 @@ impl ZeldaState {
 
             if let Some(&down_dsto_bytes) = DOOR_POSITION_DOWN.get(position - 6) {
                 let saved = self.game_state.dungeon.doors.current_door_index();
-                self.dungeon_doors_mut()
+                self.game_state.dungeon.doors
                     .set_current_door_index(saved | 0x10);
                 self.room_draw_check_if_lower_layer_doors_y(door_type, down_dsto_bytes / 2);
 
-                self.dungeon_doors_mut().set_current_door_index(saved);
+                self.game_state.dungeon.doors.set_current_door_index(saved);
             }
         }
 
@@ -216,10 +216,10 @@ impl ZeldaState {
     /// ROM: `Door_Up_StairMaskLocked`
     pub(super) fn door_up_stair_mask_locked(&mut self, door_type: u8, mut dsto: u16) {
         let door = self.game_state.dungeon.doors.current_door_index() as usize >> 1;
-        self.dungeon_doors_mut().set_door_direction_word(door, 0);
-        self.dungeon_doors_mut()
+        self.game_state.dungeon.doors.set_door_direction_word(door, 0);
+        self.game_state.dungeon.doors
             .set_door_tilemap_address(door, dsto * 2);
-        self.dungeon_doors_mut()
+        self.game_state.dungeon.doors
             .set_door_type_word(door, ((door as u16) << 8) | door_type as u16);
         if self
             .game_state
@@ -235,7 +235,7 @@ impl ZeldaState {
                 .doors
                 .current_door_index()
                 .wrapping_add(2);
-            self.dungeon_doors_mut().set_current_door_index(next);
+            self.game_state.dungeon.doors.set_current_door_index(next);
             return;
         }
         if door_type < DOOR_TYPE_STAIR_MASK_LOCKED2 {
@@ -274,9 +274,9 @@ impl ZeldaState {
             .unwrap_or(0)
             / 2;
         let door = self.game_state.dungeon.doors.current_door_index() as usize >> 1;
-        self.dungeon_doors_mut()
+        self.game_state.dungeon.doors
             .set_door_tilemap_address(door, 2 * (dsto + 10));
-        self.dungeon_doors_mut()
+        self.game_state.dungeon.doors
             .set_door_type_word(door, ((door as u16) << 8) | DOOR_TYPE_LG_EXPLOSION as u16);
         if self
             .game_state
@@ -286,14 +286,14 @@ impl ZeldaState {
             & upper_bitmask(door & 7)
             == 0
         {
-            self.dungeon_doors_mut().set_door_direction_word(door, 0);
+            self.game_state.dungeon.doors.set_door_direction_word(door, 0);
             let next = self
                 .game_state
                 .dungeon
                 .doors
                 .current_door_index()
                 .wrapping_add(2);
-            self.dungeon_doors_mut().set_current_door_index(next);
+            self.game_state.dungeon.doors.set_current_door_index(next);
             return;
         }
 
@@ -302,7 +302,7 @@ impl ZeldaState {
                 && self.game_state.dungeon.header.primary_header_tag() != 0x25
                 && self.game_state.dungeon.header.primary_header_tag() != 0x28,
         );
-        self.dungeon_header_mut().clear_header_tag(slot);
+        self.game_state.dungeon.header.clear_header_tag(slot);
         self.force_vertical_fullsize_for_blast_wall();
         self.dungeon_room_effects_mut().mark_blast_wall_y_open();
         self.room_draw_exploding_wall_segment(DOOR_TYPE_SRC_DOWN[42] as usize, dsto);
@@ -312,8 +312,8 @@ impl ZeldaState {
             .doors
             .current_door_index()
             .wrapping_add(2);
-        self.dungeon_doors_mut().set_current_door_index(next);
-        self.dungeon_room_doors_mut()
+        self.game_state.dungeon.doors.set_current_door_index(next);
+        self.game_state.dungeon.door_setup
             .add_reset_xy_check_flags(0x0200);
         self.room_draw_exploding_wall_segment(DOOR_TYPE_SRC_UP[42] as usize, dsto + xy(0, 6) as u16);
     }
@@ -324,13 +324,13 @@ impl ZeldaState {
         src += 24;
         dsto = dsto.wrapping_add(2);
         let fill = self.tile_word(src, 0);
-        self.dungeon_room_load_mut().set_draw_width_indicator_word(18);
+        self.game_state.dungeon.room_load.set_draw_width_indicator_word(18);
         for x in 0..18u16 {
             for y in 0..6u16 {
                 self.room_write_bg2(dsto + x + y * 64, fill);
             }
         }
-        self.dungeon_room_load_mut().set_draw_width_indicator_word(0);
+        self.game_state.dungeon.room_load.set_draw_width_indicator_word(0);
         self.room_draw_exploding_wall_column(src + 2, dsto + 18);
     }
 
@@ -379,11 +379,11 @@ impl ZeldaState {
 
             if let Some(&right_dsto_bytes) = DOOR_POSITION_RIGHT.get(position - 6) {
                 let saved = self.game_state.dungeon.doors.current_door_index();
-                self.dungeon_doors_mut()
+                self.game_state.dungeon.doors
                     .set_current_door_index(saved | 0x10);
                 self.room_draw_normal_ranged_doors_east(door_type, right_dsto_bytes / 2);
 
-                self.dungeon_doors_mut().set_current_door_index(saved);
+                self.game_state.dungeon.doors.set_current_door_index(saved);
             }
         }
 
@@ -474,7 +474,7 @@ impl ZeldaState {
             .wrapping_sub(2)
             >> 1) as usize;
         if index < 16 {
-            self.dungeon_doors_mut()
+            self.game_state.dungeon.doors
                 .set_door_type_word(index, ((index as u16) << 8) | door_type as u16);
         }
     }
@@ -492,11 +492,11 @@ impl ZeldaState {
 
         let slot = self.game_state.dungeon.doors.current_door_index() as usize >> 1;
         if slot < 16 {
-            self.dungeon_doors_mut()
+            self.game_state.dungeon.doors
                 .set_door_direction_word(slot, direction);
-            self.dungeon_doors_mut()
+            self.game_state.dungeon.doors
                 .set_door_tilemap_address(slot, dsto * 2);
-            self.dungeon_doors_mut()
+            self.game_state.dungeon.doors
                 .set_door_type_word(slot, ((slot as u16) << 8) | door_type as u16);
         }
         let opened = self.game_state.dungeon.doors.opened_doors_including_adjacent();
@@ -546,11 +546,11 @@ impl ZeldaState {
                     && door_type != DOOR_TYPE_REGULAR_DOOR33
                     && door_type != DOOR_TYPE_WARP_ROOM_DOOR
                 {
-                    self.dungeon_doors_mut().mark_door_opened(slot);
+                    self.game_state.dungeon.doors.mark_door_opened(slot);
                 }
             }
         }
-        self.dungeon_doors_mut()
+        self.game_state.dungeon.doors
             .set_current_door_index((slot as u16).wrapping_mul(2).wrapping_add(2));
 
 
@@ -570,7 +570,7 @@ impl ZeldaState {
             return remapped as u16;
         }
 
-        self.dungeon_room_doors_mut()
+        self.game_state.dungeon.door_setup
             .set_invisible_door_marker(slot, direction);
         let opened = self
             .game_state
@@ -578,7 +578,7 @@ impl ZeldaState {
             .doors
             .opened_doors_including_adjacent()
             | upper_bitmask(slot);
-        self.dungeon_doors_mut()
+        self.game_state.dungeon.doors
             .set_opened_doors_including_adjacent(opened);
         DOOR_TYPE_REGULAR as u16
     }
@@ -663,7 +663,7 @@ impl ZeldaState {
             >> 1) as usize;
         if index < 16 {
             let addr = self.game_state.dungeon.doors.door_tilemap_address(index) | 0x2000;
-            self.dungeon_doors_mut()
+            self.game_state.dungeon.doors
                 .set_door_tilemap_address(index, addr);
         }
     }
@@ -694,10 +694,10 @@ impl ZeldaState {
         if position >= 6 && door_type != DOOR_TYPE_WARP_ROOM_DOOR {
             if let Some(&down_dsto_bytes) = DOOR_POSITION_DOWN.get(position - 6) {
                 let saved = self.game_state.dungeon.doors.current_door_index();
-                self.dungeon_doors_mut()
+                self.game_state.dungeon.doors
                     .set_current_door_index(saved | 0x10);
                 self.room_draw_one_sided_lower_shutters_south(door_type, down_dsto_bytes / 2);
-                self.dungeon_doors_mut().set_current_door_index(saved);
+                self.game_state.dungeon.doors.set_current_door_index(saved);
             }
         }
         let mut t = self.room_draw_flag_doors_and_get_final_type(0, door_type, dsto);
@@ -761,10 +761,10 @@ impl ZeldaState {
         if position >= 6 {
             if let Some(&right_dsto_bytes) = DOOR_POSITION_RIGHT.get(position - 6) {
                 let saved = self.game_state.dungeon.doors.current_door_index();
-                self.dungeon_doors_mut()
+                self.game_state.dungeon.doors
                     .set_current_door_index(saved | 0x10);
                 self.room_draw_one_sided_lower_shutters_east(door_type, right_dsto_bytes / 2);
-                self.dungeon_doors_mut().set_current_door_index(saved);
+                self.game_state.dungeon.doors.set_current_door_index(saved);
             }
         }
         let mut t = self.room_draw_flag_doors_and_get_final_type(2, door_type, dsto);
@@ -1421,9 +1421,9 @@ impl ZeldaState {
 
     /// ROM: `DrawDoorOpening_Step1`
     pub(super) fn draw_door_opening_step1(&mut self, door: usize, dma_ptr: usize) -> usize {
-        self.dungeon_doors_mut()
+        self.game_state.dungeon.doors
             .set_current_door_index_for_slot(door);
-        self.dungeon_room_load_mut().set_selected_key_door(door);
+        self.game_state.dungeon.room_load.set_selected_key_door(door);
         match self.game_state.dungeon.doors.door_direction(door) & 3 {
             0 => self.door_door_step1_north(door, dma_ptr),
             1 => self.door_door_step1_south(door, dma_ptr),
@@ -1434,9 +1434,9 @@ impl ZeldaState {
     }
 
     pub(super) fn DrawShutterDoorSteps(&mut self, door: usize) {
-        self.dungeon_doors_mut()
+        self.game_state.dungeon.doors
             .set_current_door_index_for_slot(door);
-        self.dungeon_room_load_mut().set_selected_key_door(door);
+        self.game_state.dungeon.room_load.set_selected_key_door(door);
         match self.game_state.dungeon.doors.door_direction(door) & 3 {
             0 => self.get_door_draw_data_index_north_clean_door_index(door),
             1 => self.get_door_draw_data_index_south_clean_door_index(door),
@@ -1447,9 +1447,9 @@ impl ZeldaState {
     }
 
     pub(super) fn DrawEyeWatchDoor(&mut self, door: usize) {
-        self.dungeon_doors_mut()
+        self.game_state.dungeon.doors
             .set_current_door_index_for_slot(door);
-        self.dungeon_room_load_mut().set_selected_key_door(door);
+        self.game_state.dungeon.room_load.set_selected_key_door(door);
         match self.game_state.dungeon.doors.door_direction(door) & 3 {
             0 => self.draw_door_to_tile_map_north(door, door),
             1 => self.draw_door_to_tile_map_south(door, door),
@@ -1469,7 +1469,7 @@ impl ZeldaState {
             .doors
             .door_animation_step()
             .wrapping_add(1);
-        self.dungeon_doors_mut().set_door_animation_step(step);
+        self.game_state.dungeon.doors.set_door_animation_step(step);
         if step != 4 {
             y = if self.game_state.dungeon.environment.trapdoors_down_low() != 0 {
                 0
@@ -1485,11 +1485,11 @@ impl ZeldaState {
                 return;
             }
         }
-        self.dungeon_doors_mut().set_door_open_counter(y as u16);
+        self.game_state.dungeon.doors.set_door_open_counter(y as u16);
 
         let mut cur = 0usize;
         while cur != 0x18 {
-            self.dungeon_doors_mut().set_current_door_pos(cur as u16);
+            self.game_state.dungeon.doors.set_current_door_pos(cur as u16);
             let j = cur >> 1;
             let door_type = self.game_state.dungeon.doors.door_type_and_slot(j) & 0xfe;
             if door_type == DOOR_TYPE_SHUTTER || door_type == DOOR_TYPE_SHUTTERS_TWO_WAY {
@@ -1506,7 +1506,7 @@ impl ZeldaState {
                     } else if step == 8 {
                         self.set_sound_effect_2(21);
                         opened ^= mask;
-                        self.dungeon_doors_mut()
+                        self.game_state.dungeon.doors
                             .set_opened_doors_including_adjacent(opened);
                     }
                 } else if opened & mask == 0 {
@@ -1514,7 +1514,7 @@ impl ZeldaState {
                 } else if step == 8 {
                     self.set_sound_effect_2(22);
                     opened ^= mask;
-                    self.dungeon_doors_mut()
+                    self.game_state.dungeon.doors
                         .set_opened_doors_including_adjacent(opened);
                 }
 
@@ -1529,7 +1529,7 @@ impl ZeldaState {
             }
             cur += 2;
         }
-        self.dungeon_doors_mut().set_current_door_pos(0x16);
+        self.game_state.dungeon.doors.set_current_door_pos(0x16);
 
         if anim_dst != 0 {
             self.set_core_update_disable_flag(1);
@@ -1551,7 +1551,7 @@ impl ZeldaState {
         let mut ctr = 2u8;
         let step;
         if skip_anim {
-            self.dungeon_doors_mut().set_door_animation_step(16);
+            self.game_state.dungeon.doors.set_door_animation_step(16);
             step = 16;
         } else {
             step = self
@@ -1560,7 +1560,7 @@ impl ZeldaState {
                 .doors
                 .door_animation_step()
                 .wrapping_add(1);
-            self.dungeon_doors_mut().set_door_animation_step(step);
+            self.game_state.dungeon.doors.set_door_animation_step(step);
             if step != 4 && step != 12 {
                 if step == 16 {
                     self.finish_locked_door_opening();
@@ -1585,13 +1585,13 @@ impl ZeldaState {
                 .doors
                 .opened_doors_including_adjacent()
                 | mask;
-            self.dungeon_doors_mut()
+            self.game_state.dungeon.doors
                 .set_opened_doors_including_adjacent(opened_adj);
-            self.dungeon_doors_mut().or_opened_doors(mask);
+            self.game_state.dungeon.doors.or_opened_doors(mask);
             ctr = 4;
         }
 
-        self.dungeon_doors_mut().set_door_open_counter_low(ctr);
+        self.game_state.dungeon.doors.set_door_open_counter_low(ctr);
         let cur = self.game_state.dungeon.doors.current_door_pos() as usize;
         let k = self
             .game_state
@@ -1875,7 +1875,7 @@ impl ZeldaState {
     fn dungeon_process_key_door_at_position(&mut self, k: usize, pos: usize) -> bool {
         let dir = self.game_state.player.follower_link.facing_index();
 
-        self.dungeon_room_load_mut().set_selected_key_door(k);
+        self.game_state.dungeon.room_load.set_selected_key_door(k);
 
         if (self.game_state.dungeon.doors.door_direction(k) & 3) == dir as u8 {
 
@@ -1890,7 +1890,7 @@ impl ZeldaState {
                     | (u16::from(self.game_state.sprites.follower_runtime.event_flags()) << 8);
                 if running && dash_word < 63 {
 
-                    self.dungeon_doors_mut().set_current_door_pos(pos as u16);
+                    self.game_state.dungeon.doors.set_current_door_pos(pos as u16);
 
                     let db = {
 
@@ -1931,8 +1931,8 @@ impl ZeldaState {
 
             } else if door_type == DOOR_TYPE_1E {
 
-                self.dungeon_doors_mut().clear_door_animation_step();
-                self.dungeon_doors_mut().set_current_door_pos(pos as u16);
+                self.game_state.dungeon.doors.clear_door_animation_step();
+                self.game_state.dungeon.doors.set_current_door_pos(pos as u16);
                 let palace = (self
                     .game_state
                     .inventory
@@ -1959,7 +1959,7 @@ impl ZeldaState {
                 {
 
                     self.set_big_key_door_message_triggered(1);
-                    self.dialogue_message_index_mut().set_value(0x007a);
+                    self.game_state.messaging.dialogue_message_index.set_value(0x007a);
                     self.main_show_text_message();
 
                 }
@@ -2032,7 +2032,7 @@ impl ZeldaState {
                     .opened_doors_including_adjacent()
             {
 
-                self.dungeon_doors_mut()
+                self.game_state.dungeon.doors
                     .set_opened_doors_including_adjacent(opened);
                 {
 
@@ -2185,7 +2185,7 @@ impl ZeldaState {
              // Inline four-column draw and BRA.
         } else {
 
-            self.dungeon_doors_mut().set_current_door_pos(pos as u16);
+            self.game_state.dungeon.doors.set_current_door_pos(pos as u16);
             let k = hit.unwrap_or_default();
             if self.game_state.dungeon.doors.door_type_and_slot(k) & 0xfe != DOOR_TYPE_SLASHABLE {
 
@@ -2200,12 +2200,12 @@ impl ZeldaState {
                 .doors
                 .opened_doors_including_adjacent()
                 | upper_bitmask(k);
-            self.dungeon_doors_mut()
+            self.game_state.dungeon.doors
                 .set_opened_doors_including_adjacent(opened_adj);
-            self.dungeon_doors_mut().mark_door_opened(k);
-            self.dungeon_doors_mut().set_door_open_counter(0);
-            self.dungeon_doors_mut().set_current_door_index_for_slot(k);
-            self.dungeon_room_load_mut().set_selected_key_door(k);
+            self.game_state.dungeon.doors.mark_door_opened(k);
+            self.game_state.dungeon.doors.set_door_open_counter(0);
+            self.game_state.dungeon.doors.set_current_door_index_for_slot(k);
+            self.game_state.dungeon.room_load.set_selected_key_door(k);
             self.room_draw_object_nx4_bg2(4, DOOR_TYPE_SRC_UP[0x56 / 2] as usize, addr >> 1);
 
             {
@@ -2255,15 +2255,15 @@ impl ZeldaState {
             return false;
         }
 
-        self.player_resources_mut().decrement_keys();
+        self.game_state.inventory.player_resources.decrement_keys();
         self.dungeon_publish_key_door_open(door, pos);
         true
     }
 
     fn dungeon_publish_key_door_open(&mut self, door: usize, pos: usize) {
          // Shared $01:CF6B..CF8D publication and RTL.
-        self.dungeon_doors_mut().clear_door_animation_step();
-        self.dungeon_doors_mut().set_current_door_pos(pos as u16);
+        self.game_state.dungeon.doors.clear_door_animation_step();
+        self.game_state.dungeon.doors.set_current_door_pos(pos as u16);
         self.set_submodule(4);
         let pan = DUNGEON_PROCESS_TORCHES_AND_DOORS_OPEN_DOOR_PANNING
             [(self.game_state.dungeon.doors.door_direction(door) & 3) as usize];
@@ -2284,15 +2284,15 @@ impl ZeldaState {
             return;
         }
 
-        self.dungeon_doors_mut().clear_door_barrier_or_switch_flag();
+        self.game_state.dungeon.doors.clear_door_barrier_or_switch_flag();
         self.tile_detect_position_mut().clear_slope_collision_bits();
-        self.dungeon_doors_mut().clear_door_animation_step();
+        self.game_state.dungeon.doors.clear_door_animation_step();
         let blast_door_x2 = self
             .game_state
             .dungeon
             .room_effects
             .blast_wall_door_index_x2();
-        self.dungeon_doors_mut()
+        self.game_state.dungeon.doors
             .set_current_door_index(blast_door_x2);
 
         let door = usize::from(blast_door_x2 >> 1);
@@ -2302,7 +2302,7 @@ impl ZeldaState {
             .doors
             .door_tilemap_address(door)
             .wrapping_sub(2);
-        self.dungeon_doors_mut()
+        self.game_state.dungeon.doors
             .set_door_tilemap_address(door, addr);
         let dsto = usize::from(addr >> 1);
 
@@ -2327,9 +2327,9 @@ impl ZeldaState {
                 .doors
                 .opened_doors_including_adjacent()
                 | mask;
-            self.dungeon_doors_mut()
+            self.game_state.dungeon.doors
                 .set_opened_doors_including_adjacent(opened_adj);
-            self.dungeon_doors_mut().or_opened_doors(mask);
+            self.game_state.dungeon.doors.or_opened_doors(mask);
 
             if self.game_state.dungeon.doors.door_direction(door) & 2 != 0 {
                 self.dungeon_room_effects_mut().mark_blast_wall_x_open();

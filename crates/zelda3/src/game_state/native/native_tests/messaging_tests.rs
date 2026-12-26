@@ -20,10 +20,9 @@ fn native_dialogue_message_index_bridge_syncs_seeded_ram_and_dual_writes_changes
     write_le_u16(&mut ram, DIALOGUE_MESSAGE_INDEX, 0x0123);
 
     let mut message_index = DialogueMessageIndexState::load_from_ram(&ram);
-    {
-        let mut bridge = NativeDialogueMessageIndexBridgeMut::new(&mut message_index, &mut ram);
-        bridge.set_value(0x0140);
-    }
+    message_index.set_value(0x0140);
+    
+    message_index.write_to_ram(&mut ram);
 
     assert_eq!(message_index.value(), 0x0140);
     assert_eq!(read_le_u16(&ram, DIALOGUE_MESSAGE_INDEX), 0x0140);
@@ -148,14 +147,13 @@ fn native_multiselect_choice_bridge_syncs_seeded_ram_and_dual_writes_changes() {
     ram[MULTISELECT_CHOICE_BACKUP] = 0x07;
 
     let mut choice = MultiselectChoiceState::load_from_ram(&ram);
-    {
-        let mut bridge = NativeMultiselectChoiceBridgeMut::new(&mut choice, &mut ram);
-        bridge.increment_value();
-        bridge.save_backup();
-        bridge.set_value(0x01);
-        bridge.restore_backup();
-        bridge.decrement_value();
-    }
+    choice.increment_value();
+        choice.save_backup();
+        choice.set_value(0x01);
+        choice.restore_backup();
+        choice.decrement_value();
+    
+    choice.write_to_ram(&mut ram);
 
     assert_eq!(choice.value(), 0x04);
     assert_eq!(
@@ -194,12 +192,11 @@ fn native_dialogue_number_bridge_syncs_seeded_ram_and_dual_writes_changes() {
     ram[DIALOGUE_NUMBER_HI] = 0x34;
 
     let mut number = DialogueNumberState::load_from_ram(&ram);
-    {
-        let mut bridge = NativeDialogueNumberBridgeMut::new(&mut number, &mut ram);
-        bridge.set_low_pair(0x56);
-        bridge.set_high_pair(0x78);
-        bridge.set_packed_digits(0x9a, 0xbc);
-    }
+    number.set_low_pair(0x56);
+        number.set_high_pair(0x78);
+        number.set_packed_digits(0x9a, 0xbc);
+    
+    number.write_to_ram(&mut ram);
 
     assert_eq!(number.packed_digits(0), 0x9a);
     assert_eq!(number.packed_digits(1), 0xbc);
@@ -233,11 +230,10 @@ fn native_dialogue_source_offset_bridge_syncs_seeded_ram_and_dual_writes_changes
     ram[DIALOGUE_MSG_SRC_OFFS + 2] = 0xff;
 
     let mut source_offset = DialogueSourceOffsetState::load_from_ram(&ram);
-    {
-        let mut bridge = NativeDialogueSourceOffsetBridgeMut::new(&mut source_offset, &mut ram);
-        assert_eq!(bridge.increment_bank_offset_low_nibble(), 0);
-        assert_eq!(bridge.increment_bank_offset_low_nibble(), 1);
-    }
+    assert_eq!(source_offset.increment_bank_offset_low_nibble(), 0);
+        assert_eq!(source_offset.increment_bank_offset_low_nibble(), 1);
+    
+    source_offset.write_to_ram(&mut ram);
 
     assert_eq!(source_offset.bank_offset_low_nibble(), 1);
     assert_eq!(ram[DIALOGUE_MSG_SRC_OFFS], 0xaa);
@@ -503,13 +499,11 @@ fn native_shared_message_timer_bridge_syncs_seeded_ram_and_dual_writes_changes()
     write_le_u16(&mut ram, SHARED_MESSAGE_TIMER, 0x0000);
 
     let mut timer = SharedMessageTimerState::load_from_ram(&ram);
-    {
-        let mut bridge = NativeSharedMessageTimerBridgeMut::new(&mut timer, &mut ram);
-        assert_eq!(bridge.tick(), 0xffff);
-        bridge.start(0x0df3);
-        bridge.clear();
-        bridge.start(0x0040);
-    }
+    assert_eq!(timer.tick(), 0xffff);
+    timer.start(0x0df3);
+    timer.clear();
+    timer.start(0x0040);
+    timer.write_to_ram(&mut ram);
 
     assert_eq!(timer.timer, 0x0040);
     assert_eq!(read_le_u16(&ram, SHARED_MESSAGE_TIMER), 0x0040);

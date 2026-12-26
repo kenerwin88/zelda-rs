@@ -42,7 +42,7 @@ pub(crate) use super::follower::{
     TagalongSlotRead, TagalongTrailState,
 };
 pub(crate) use super::garnish::{
-    GarnishRuntimeState, GarnishSlotMut, GarnishSlotView, NativeGarnishRuntimeBridgeMut,
+    GarnishRuntimeState, GarnishSlotMut, GarnishSlotView,
 };
 pub(crate) use super::overlord::{OverlordSlotMut, OverlordSlotView};
 
@@ -2672,12 +2672,6 @@ impl OverworldSpriteLoadedState {
     }
 }
 
-adopting_bridge!(NativeOverworldSpritePresenceBridgeMut, state: OverworldSpritePresenceState);
-
-impl<'a> NativeOverworldSpritePresenceBridgeMut<'a> {
-    forward_synced! { state; fn set_marker(index: usize, value: u8); }
-}
-
 adopting_bridge!(NativeOverworldSpriteLoadedBridgeMut, state: OverworldSpriteLoadedState);
 
 impl<'a> NativeOverworldSpriteLoadedBridgeMut<'a> {
@@ -2922,16 +2916,6 @@ impl ChainChompHistoryState {
         if let Some(y) = self.y_positions.get_mut(position) {
             *y = value;
         }
-    }
-}
-
-adopting_bridge!(NativeChainChompHistoryBridgeMut, history: ChainChompHistoryState);
-
-impl<'a> NativeChainChompHistoryBridgeMut<'a> {
-    forward_synced! {
-        history;
-        fn set_x(position: usize, value: u16);
-        fn set_y(position: usize, value: u16);
     }
 }
 
@@ -3180,16 +3164,6 @@ impl DualLayerTileCacheState {
     }
 }
 
-adopting_bridge!(NativeDualLayerTileCacheBridgeMut, state: DualLayerTileCacheState);
-
-impl<'a> NativeDualLayerTileCacheBridgeMut<'a> {
-    pub(crate) fn set_tile(&mut self, slot: usize, value: NativeTile) {
-        if self.state.set_tile(slot, value) {
-            self.sync();
-        }
-    }
-}
-
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub(crate) struct PrizeDropCycleState {
     next_indices: [u8; SPRITE_SLOT_COUNT],
@@ -3223,12 +3197,6 @@ impl PrizeDropCycleState {
         *index = current.wrapping_add(1) & 7;
         current
     }
-}
-
-adopting_bridge!(NativePrizeDropCycleBridgeMut, state: PrizeDropCycleState);
-
-impl<'a> NativePrizeDropCycleBridgeMut<'a> {
-    forward_synced! { state; fn take_next_index(slot: usize) -> u8; }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -3295,18 +3263,6 @@ impl MazeGameTimerState {
 
 // Shared 0x1fe00 window (see SpriteState::write_to_ram): re-read before mutating
 // so a setter composes with whichever system wrote it last.
-adopting_bridge!(NativeMazeGameTimerBridgeMut, state: MazeGameTimerState);
-
-impl<'a> NativeMazeGameTimerBridgeMut<'a> {
-    forward_synced! {
-        state;
-        fn clear_elapsed();
-        fn increment_elapsed_low() -> u16;
-        fn increment_elapsed_high() -> u16;
-        fn capture_snapshot();
-    }
-}
-
 // State-v2 audit: cartridge fields (including targeted/mode-gated writes)
 // are covered by wram_image; recurse only to classify native children.
 non_wram_hash! { SpriteState {

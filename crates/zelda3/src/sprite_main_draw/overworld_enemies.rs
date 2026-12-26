@@ -1594,7 +1594,7 @@ impl ZeldaState {
         if self.sprite_slot_view(k).subtype() == 0 {
             // $1D:F3E9 JSL $06:F121: complete body, caller opcode unchanged.
             if self.sprite_check_damage_to_link(k) {
-                self.dialogue_message_index_mut().set_value(0x174);
+                self.game_state.messaging.dialogue_message_index.set_value(0x174);
                 self.sprite_show_message_minimal_c();
                 let value = 1;
                 self.sprite_slot_view_mut(k).set_subtype(value);
@@ -1984,7 +1984,7 @@ impl ZeldaState {
         if message {
 
             let subtype = self.sprite_slot_view(k).subtype();
-            self.dialogue_message_index_mut()
+            self.game_state.messaging.dialogue_message_index
                 .set_value(0x017a + u16::from(subtype & 1));
             let value = subtype.wrapping_add(1);
             self.sprite_slot_view_mut(k).set_subtype(value);
@@ -2069,7 +2069,7 @@ impl ZeldaState {
         let oam = self.game_state.oam.current_pointer_usize();
 
         let oam_byte = self.game_state.oam.entry_x(oam);
-        self.temp_counter_mut().set(oam_byte);
+        self.game_state.scratch_counter.set(oam_byte);
         let shared_scratch_a = self.game_state.oam.entry_y(oam);
         self.sprite_workspace_mut()
             .set_shared_scratch_a(shared_scratch_a);

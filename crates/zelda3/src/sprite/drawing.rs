@@ -736,7 +736,7 @@ impl ZeldaState {
         }
 
         let garnish_sprite = self.garnish_slot_view(k).sprite();
-        self.temp_counter_mut().set(garnish_sprite);
+        self.game_state.scratch_counter.set(garnish_sprite);
         let mut base = ((self.garnish_slot_view(k).countdown() >> 2) ^ 7) << 2;
         if self.game_state.scratch_counter.value() == 4
             || (self.game_state.scratch_counter.value() == 2

@@ -574,7 +574,7 @@ impl ZeldaState {
             return;
         }
 
-        if self.player_resources_mut().decrement_bombs() == 0 {
+        if self.game_state.inventory.player_resources.decrement_bombs() == 0 {
             self.hud_refresh_icon();
         }
 

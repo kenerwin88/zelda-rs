@@ -7,7 +7,6 @@ use crate::game_output::{
     EngineAudioCommandBatch, GameFrameOutput, MusicControlState, RenderOutputFacts,
     RuntimeOutputFacts, SpcSequencerState,
 };
-use crate::game_state::constants::INIDISP_COPY;
 use crate::modern_audio::{ModernAudioEngine, ModernAudioFrameStats};
 use crate::modern_audio_sequence::{ModernAudioSequenceStats, ModernAudioSequencer};
 use opus::{Channels, Decoder as OpusDecoder};
@@ -671,7 +670,7 @@ impl ZeldaState {
                 main_module: frame.main_module,
                 submodule: frame.submodule,
                 subsubmodule: frame.subsubmodule,
-                inidisp: self.ram[INIDISP_COPY],
+                inidisp: self.game_state.display.screen_brightness(),
             },
             render: RenderOutputFacts {
                 mode: self.ppu.bg_mode(),

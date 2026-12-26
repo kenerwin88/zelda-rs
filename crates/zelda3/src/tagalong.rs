@@ -825,7 +825,7 @@ impl ZeldaState {
 
                     let j = j as usize;
                     self.start_shared_message_timer(TAGALONG_MESSAGE_TIMERS[j]);
-                    self.dialogue_message_index_mut().set_value(TAGALONG_MSG[j]);
+                    self.game_state.messaging.dialogue_message_index.set_value(TAGALONG_MSG[j]);
                     self.tagalong_main_show_text_message();
                 }
             }
@@ -1136,8 +1136,8 @@ impl ZeldaState {
             self.blind_spawn_from_maiden(x, y);
             self.dungeon_environment_mut()
                 .increment_trapdoors_down_low();
-            self.dungeon_doors_mut().clear_current_door_pos();
-            self.dungeon_doors_mut().clear_door_animation_step();
+            self.game_state.dungeon.doors.clear_current_door_pos();
+            self.game_state.dungeon.doors.clear_door_animation_step();
             self.set_submodule(5);
             self.set_music_control(21);
             return;
@@ -1536,7 +1536,7 @@ impl ZeldaState {
                     return;
                 }
                 self.follower_state_mut().or_event_flags(info.bit);
-                self.dialogue_message_index_mut().set_value(info.msg);
+                self.game_state.messaging.dialogue_message_index.set_value(info.msg);
                 if info.msg == 0xffff {
                     if info.bit & 3 == 0 {
                         self.kiki_revert_to_sprite(st as usize);
@@ -1838,7 +1838,7 @@ impl ZeldaState {
         maiden.set_graphics(21);
         maiden.set_direction(2);
         maiden.set_ignore_projectile(2);
-        self.dungeon_savegame_state_mut()
+        self.game_state.dungeon.savegame_state
             .or_savegame_state_bits(0x2000);
         self.sprite_system_mut().set_blind_head_anim_counter(0);
     }

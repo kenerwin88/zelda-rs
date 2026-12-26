@@ -107,7 +107,7 @@ impl ZeldaState {
                 return;
             }
 
-            if self.player_magic_mut().decrement_magic_power() != 0 {
+            if self.game_state.inventory.player_resources.magic.decrement_magic_power() != 0 {
 
                 return;
             }
@@ -144,12 +144,12 @@ impl ZeldaState {
     pub(super) fn link_check_magic_cost(&mut self, item: u8) -> bool {
         let idx = item as usize * 3 + self.magic_consumption_level() as usize;
         let cost = LINK_CHECK_MAGIC_COST_LINK_ITEM_MAGIC_COSTS[idx];
-        if self.player_magic_mut().spend_magic(cost) {
+        if self.game_state.inventory.player_resources.magic.spend_magic(cost) {
             return true;
         }
         if item != 3 {
             self.ancilla_sfx2_near(60);
-            self.dialogue_message_index_mut().set_value(123);
+            self.game_state.messaging.dialogue_message_index.set_value(123);
             self.main_show_text_message();
         }
         false
@@ -163,7 +163,7 @@ impl ZeldaState {
             .game_state
             .enhanced_features
             .has(REFUND_MAGIC_FEATURES0_MISC_BUG_FIXES);
-        self.player_magic_mut().refund_magic(cost, clamp_full);
+        self.game_state.inventory.player_resources.magic.refund_magic(cost, clamp_full);
     }
 
     pub(in crate::zelda_rtl) fn link_item_reset_from_overworld_things(&mut self) {
@@ -192,7 +192,7 @@ impl ZeldaState {
                 .clear_button_mask_b_y_bits(0x40);
             if self.game_state.inventory.player_resources.magic.amount() == 0 {
                 self.ancilla_sfx2_near(60);
-                self.dialogue_message_index_mut().set_value(123);
+                self.game_state.messaging.dialogue_message_index.set_value(123);
                 self.main_show_text_message();
                 return;
             }
@@ -235,7 +235,7 @@ impl ZeldaState {
                 self.link_force_unequip_cape();
                 return;
             }
-            if self.player_magic_mut().decrement_magic_power() == 0 {
+            if self.game_state.inventory.player_resources.magic.decrement_magic_power() == 0 {
                 self.link_force_unequip_cape();
                 return;
             }
@@ -415,8 +415,8 @@ impl ZeldaState {
             let k = k as usize;
             if self.game_state.archery_game.arrows_left() != 0 {
 
-                self.archery_game_mut().decrement_arrows_left();
-                self.player_resources_mut().increment_arrows_by(2);
+                self.game_state.archery_game.decrement_arrows_left();
+                self.game_state.inventory.player_resources.increment_arrows_by(2);
             }
 
             if self.game_state.archery_game.out_of_arrows()!=0 {  }
@@ -425,7 +425,7 @@ impl ZeldaState {
                 && self.game_state.inventory.player_resources.arrows() != 0
             {
 
-                if self.player_resources_mut().decrement_arrows() == 0 {
+                if self.game_state.inventory.player_resources.decrement_arrows() == 0 {
 
                     self.hud_refresh_icon();
 
@@ -612,7 +612,7 @@ impl ZeldaState {
                 return;
             }
             let value = 2;
-            self.inventory_items_mut().set_bottle(btidx, value);
+            self.game_state.inventory.items.set_bottle(btidx, value);
             self.follower_link_state_mut().clear_item_in_hand();
             let main_module = self.game_state.frame.main_module;
             self.set_submodule(4);
@@ -626,7 +626,7 @@ impl ZeldaState {
                 return;
             }
             let value = 2;
-            self.inventory_items_mut().set_bottle(btidx, value);
+            self.game_state.inventory.items.set_bottle(btidx, value);
             self.follower_link_state_mut().clear_item_in_hand();
             let main_module = self.game_state.frame.main_module;
             self.set_submodule(8);
@@ -643,7 +643,7 @@ impl ZeldaState {
                 return;
             }
             let value = 2;
-            self.inventory_items_mut().set_bottle(btidx, value);
+            self.game_state.inventory.items.set_bottle(btidx, value);
             self.follower_link_state_mut().clear_item_in_hand();
             let main_module = self.game_state.frame.main_module;
             self.set_submodule(9);
@@ -658,7 +658,7 @@ impl ZeldaState {
                 return;
             }
             let value = 2;
-            self.inventory_items_mut().set_bottle(btidx, value);
+            self.game_state.inventory.items.set_bottle(btidx, value);
             self.hud_rebuild();
         } else if bottle == 7 || bottle == 8 {
             if self.release_bee_from_bottle(btidx) == 0 {
@@ -666,7 +666,7 @@ impl ZeldaState {
                 return;
             }
             let value = 2;
-            self.inventory_items_mut().set_bottle(btidx, value);
+            self.game_state.inventory.items.set_bottle(btidx, value);
             self.hud_rebuild();
         }
     }
@@ -1028,7 +1028,7 @@ impl ZeldaState {
                     .hud_current_item_slot(btn_index);
                 if hud_item != 0 {
                     if hud_item >= 21 {
-                        self.player_resources_mut()
+                        self.game_state.inventory.player_resources
                             .set_equipped_bottle_index(hud_item - 20);
                     }
                     item = self.hud_lookup_inventory_item(hud_item);
@@ -1063,7 +1063,7 @@ impl ZeldaState {
         self.follower_link_state_mut().set_joypad1h_last(old_down);
         self.follower_link_state_mut()
             .set_filtered_joypad_h(old_pressed);
-        self.player_resources_mut()
+        self.game_state.inventory.player_resources
             .set_equipped_bottle_index(old_bottle);
     }
 
@@ -1398,7 +1398,7 @@ impl ZeldaState {
                 return;
             }
             if self.game_state.sprites.follower_runtime.indicator() == 10 {
-                self.dialogue_message_index_mut().set_value(289);
+                self.game_state.messaging.dialogue_message_index.set_value(289);
                 self.main_show_text_message();
                 return;
             }
@@ -1434,9 +1434,9 @@ impl ZeldaState {
             }
             self.mirror_save_room_data();
             if self.game_state.system_signals.sound_effect_1() != 60 {
-                self.dungeon_object_tracking_mut()
+                self.game_state.dungeon.object_tracking
                     .clear_changeable_object_index(0);
-                self.dungeon_object_tracking_mut()
+                self.game_state.dungeon.object_tracking
                     .clear_changeable_object_index(1);
             }
             return;
@@ -1445,7 +1445,7 @@ impl ZeldaState {
             return;
         }
         let screen = u16::from(self.game_state.world.location.overworld_screen_index());
-        self.world_palette_theme_mut()
+        self.game_state.world.palette_theme
             .set_last_light_vs_dark_world((screen & 0x40) as u8);
         if self
             .game_state
@@ -1508,7 +1508,7 @@ impl ZeldaState {
         self.follower_link_state_mut().set_button_mask_b_y(0);
         self.follower_link_state_mut().set_button_b_frames(0);
         self.follower_link_state_mut().clear_direction_lock();
-        self.swim_acceleration_mut().set_mode(0, 0);
+        self.game_state.player.swim_acceleration.set_mode(0, 0);
         self.follower_link_state_mut().set_actual_y_velocity(0);
         if world_changed {
             self.memorized_tile_mut().set_count(0);
@@ -1679,7 +1679,7 @@ impl ZeldaState {
         if self.ancilla_slot_view(hei).work_byte_1() != 0 {
             self.follower_link_state_mut()
                 .toggle_lower_level_mirror_state();
-            self.dungeon_stair_movement_mut().decrement_current_floor();
+            self.game_state.dungeon.stair_movement.decrement_current_floor();
             if self
                 .game_state
                 .dungeon
@@ -1688,7 +1688,7 @@ impl ZeldaState {
                 == 0
             {
                 let dungeon_room_index = self.game_state.world.location.dungeon_room_index();
-                self.dungeon_room_tracking_mut()
+                self.game_state.dungeon.room_tracking
                     .set_room_index2(dungeon_room_index);
                 self.increment_dungeon_room_index_by(0x10);
             }

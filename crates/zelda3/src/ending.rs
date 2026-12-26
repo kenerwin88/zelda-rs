@@ -92,8 +92,8 @@ impl ZeldaState {
     }
 
     pub(super) fn credits_load_cool_background(&mut self) {
-        self.world_palette_theme_mut().set_main_tile_theme_index(33);
-        self.world_palette_theme_mut().set_aux_tile_theme_index(59);
+        self.game_state.world.palette_theme.set_main_tile_theme_index(33);
+        self.game_state.world.palette_theme.set_aux_tile_theme_index(59);
         self.sprite_system_mut().set_graphics_index(45);
         self.initialize_tilesets();
         self.set_overworld_screen(0x5b);
@@ -128,7 +128,7 @@ impl ZeldaState {
         self.sprite_system_mut()
             .set_graphics_index(ENDING_SPRITE_PACKS[i]);
         self.apply_dung_pal_info(ENDING_SPRITE_PALETTES[i] & 0x3f);
-        self.world_palette_theme_mut()
+        self.game_state.world.palette_theme
             .set_misc_sprites_graphics_index(10);
         self.initialize_tilesets();
         self.set_sp6r_indoors(10);
@@ -200,7 +200,7 @@ impl ZeldaState {
             5 => {
                 self.increment_screen_brightness();
                 if self.game_state.display.screen_brightness == 15 {
-                    self.dungeon_savegame_state_mut()
+                    self.game_state.dungeon.savegame_state
                         .clear_savegame_state_bits();
                     self.clear_modal_pause_flag();
                     self.sprite_spawn_bat_crash_cutscene();
@@ -209,7 +209,7 @@ impl ZeldaState {
                     self.set_indoor_flag(0);
                     self.increment_overworld_map_state();
                     self.set_subsubmodule(128);
-                    self.save_progress_mut().set_palace_index_x2(255);
+                    self.game_state.inventory.save_progress.set_palace_index_x2(255);
                 }
             }
             6 => {}
@@ -251,9 +251,9 @@ impl ZeldaState {
                 self.set_submodule(0);
             }
             3 => {
-                self.world_palette_theme_mut().set_main_tile_theme_index(36);
+                self.game_state.world.palette_theme.set_main_tile_theme_index(36);
                 self.sprite_system_mut().set_graphics_index(125);
-                self.world_palette_theme_mut().set_aux_tile_theme_index(81);
+                self.game_state.world.palette_theme.set_aux_tile_theme_index(81);
                 self.initialize_tilesets();
                 self.overworld_load_area_palettes_ex(4);
                 self.overworld_load_palettes(14, 0);
@@ -304,7 +304,7 @@ impl ZeldaState {
             }
             7 => {
                 self.triforce_room_prep_gfx_slot_for_poly();
-                self.dialogue_message_index_mut().set_value(0x173);
+                self.game_state.messaging.dialogue_message_index.set_value(0x173);
                 self.main_show_text_message();
                 self.RenderText();
                 self.ending_scratch_mut().set_primary_low(0x80);
@@ -368,7 +368,7 @@ impl ZeldaState {
                     self.set_irq_control_flag(0xff);
                     self.deactivate_nmi_thread();
                     self.clear_pending_polyhedral_update();
-                    self.save_progress_mut().set_dark_world_state(0);
+                    self.game_state.inventory.save_progress.set_dark_world_state(0);
                 }
             }
             _ => {}
@@ -432,7 +432,7 @@ impl ZeldaState {
     }
 
     pub(super) fn triforce_room_prep_gfx_slot_for_poly(&mut self) {
-        self.world_palette_theme_mut()
+        self.game_state.world.palette_theme
             .set_misc_sprites_graphics_index(8);
         self.load_common_sprites();
         self.intro_init_gfx_helper();
@@ -447,7 +447,7 @@ impl ZeldaState {
     }
 
     pub(super) fn credits_initialize_polyhedral(&mut self) {
-        self.world_palette_theme_mut()
+        self.game_state.world.palette_theme
             .set_misc_sprites_graphics_index(8);
         self.load_common_sprites();
         self.intro_init_gfx_helper();
@@ -815,8 +815,8 @@ impl ZeldaState {
         let base_x = area.wrapping_shl(9) & 0x0f00;
         let base_y = area.wrapping_shl(6) & 0x0e00;
         for k in (0..num).rev() {
-            self.garnish_state_mut().set_sprcoll_x_size(0xffff);
-            self.garnish_state_mut().set_sprcoll_y_size(0xffff);
+            self.game_state.sprites.garnish_runtime.set_sprcoll_x_size(0xffff);
+            self.game_state.sprites.garnish_runtime.set_sprcoll_y_size(0xffff);
             let x = base_x.wrapping_add(ENDING_SPRITE_X_OFFSETS[idx + k]);
             let y = base_y.wrapping_add(ENDING_SPRITE_Y_OFFSETS[idx + k]);
             self.sprite_slot_view_mut(k).set_x_low(x as u8);
@@ -835,8 +835,8 @@ impl ZeldaState {
         self.sprite_workspace_mut()
             .set_room_origin_x_high(((room & 15) << 1) as u8);
         for k in (0..num).rev() {
-            self.garnish_state_mut().set_sprcoll_x_size(0xffff);
-            self.garnish_state_mut().set_sprcoll_y_size(0xffff);
+            self.game_state.sprites.garnish_runtime.set_sprcoll_x_size(0xffff);
+            self.game_state.sprites.garnish_runtime.set_sprcoll_y_size(0xffff);
             let x = ((self.game_state.sprites.workspace.room_origin_x_high() as u16) << 8)
                 .wrapping_add(ENDING_SPRITE_X_OFFSETS[idx + k]);
             let y = ((self.game_state.sprites.workspace.room_origin_y_high() as u16) << 8)
@@ -1767,7 +1767,7 @@ impl ZeldaState {
         self.set_hud_palette(1);
         self.palette_load_hud();
         self.increment_cgram_update_flag();
-        self.save_progress_mut().set_death_count_for_palace(4, 0);
+        self.game_state.inventory.save_progress.set_death_count_for_palace(4, 0);
         let palace_13 = self
             .game_state
             .inventory
@@ -1779,7 +1779,7 @@ impl ZeldaState {
                     .save_progress
                     .pending_death_save_counter(),
             );
-        self.save_progress_mut()
+        self.game_state.inventory.save_progress
             .set_death_count_for_palace(13, palace_13);
         let mut sum = palace_13;
         for i in (0..=12).rev() {
@@ -1790,12 +1790,12 @@ impl ZeldaState {
                     .death_count_for_palace(i),
             );
         }
-        self.save_progress_mut().set_total_death_save_counter(sum);
-        self.save_progress_mut().clear_pending_death_save_counter();
+        self.game_state.inventory.save_progress.set_total_death_save_counter(sum);
+        self.game_state.inventory.save_progress.clear_pending_death_save_counter();
         let health = END_SEQUENCE_32_HEALTH_AFTER_DEATH
             [(self.game_state.inventory.player_resources.health_capacity() >> 3) as usize];
-        self.player_resources_mut().set_current_health(health);
-        self.save_progress_mut().set_dark_world_state(0x40);
+        self.game_state.inventory.player_resources.set_current_health(health);
+        self.game_state.inventory.save_progress.set_dark_world_state(0x40);
 
         self.SaveGameFile();
 
@@ -2445,10 +2445,10 @@ impl ZeldaState {
     pub(super) fn intro_initialize_memory_darken(&mut self) {
         self.enable_force_blank();
         self.erase_tile_maps_normal();
-        self.world_palette_theme_mut().set_main_tile_theme_index(35);
+        self.game_state.world.palette_theme.set_main_tile_theme_index(35);
         self.sprite_system_mut().set_graphics_index(125);
-        self.world_palette_theme_mut().set_aux_tile_theme_index(81);
-        self.world_palette_theme_mut()
+        self.game_state.world.palette_theme.set_aux_tile_theme_index(81);
+        self.game_state.world.palette_theme
             .set_misc_sprites_graphics_index(8);
         self.load_default_graphics();
         self.initialize_tilesets();
@@ -2466,7 +2466,7 @@ impl ZeldaState {
     }
 
     pub(super) fn intro_initialize_triforce_poly_thread(&mut self) {
-        self.world_palette_theme_mut()
+        self.game_state.world.palette_theme
             .set_misc_sprites_graphics_index(8);
         self.load_common_sprites();
         self.intro_init_gfx_helper();

@@ -19,33 +19,33 @@ fn save_progress_effects_match_frozen_baseline() {
         game.sync_native_game_state_from_ram();
         let mut digest = Sha256::new();
         for room in 0..320 {
-            game.save_progress_mut()
+            game.game_state.inventory.save_progress
                 .or_dungeon_info_word(room, (room as u16).wrapping_mul(73));
         }
-        game.player_resources_mut().set_current_health(seed as u8);
-        game.inventory_items_mut()
+        game.game_state.inventory.player_resources.set_current_health(seed as u8);
+        game.game_state.inventory.items
             .grant_equipment(EquipmentItem::Bow, seed as u8);
-        game.save_progress_mut().xor_palace_index_x2(7);
-        game.save_progress_mut()
+        game.game_state.inventory.save_progress.xor_palace_index_x2(7);
+        game.game_state.inventory.save_progress
             .set_hud_current_item_slot(8, seed as u8);
-        game.save_progress_mut().set_progress_indicator(seed as u8);
-        game.save_progress_mut().or_progress_flags(0x81);
-        game.save_progress_mut().xor_progress_flags(0x40);
-        game.save_progress_mut().or_progress_indicator_3(0x92);
-        game.save_progress_mut()
+        game.game_state.inventory.save_progress.set_progress_indicator(seed as u8);
+        game.game_state.inventory.save_progress.or_progress_flags(0x81);
+        game.game_state.inventory.save_progress.xor_progress_flags(0x40);
+        game.game_state.inventory.save_progress.or_progress_indicator_3(0x92);
+        game.game_state.inventory.save_progress
             .clear_progress_indicator_3_bits(0x10);
-        game.save_progress_mut().set_map_icons_indicator(seed as u8);
-        game.save_progress_mut().set_which_starting_point(3);
-        game.save_progress_mut().xor_dark_world_state(0x40);
-        game.save_progress_mut()
+        game.game_state.inventory.save_progress.set_map_icons_indicator(seed as u8);
+        game.game_state.inventory.save_progress.set_which_starting_point(3);
+        game.game_state.inventory.save_progress.xor_dark_world_state(0x40);
+        game.game_state.inventory.save_progress
             .increment_pending_death_save_counter();
         for palace in 0..16 {
-            game.save_progress_mut()
+            game.game_state.inventory.save_progress
                 .set_death_count_for_palace(palace, (palace as u16) * 113 + seed);
         }
-        game.save_progress_mut()
+        game.game_state.inventory.save_progress
             .set_total_death_save_counter(0xffff);
-        game.save_progress_mut().set_dungeon_info_checksum(0x5a5a);
+        game.game_state.inventory.save_progress.set_dungeon_info_checksum(0x5a5a);
         digest.update(&game.wram_image());
         // The former runtime publication is now an unchanged wire observation.
         digest.update(&game.wram_image());
@@ -54,12 +54,12 @@ fn save_progress_effects_match_frozen_baseline() {
             .collect();
         game.replace_live_save(&save);
         digest.update(&game.wram_image());
-        game.save_progress_mut().request_post_message_refresh();
+        game.game_state.inventory.save_progress.request_post_message_refresh();
         digest.update(&game.wram_image());
         game.clear_live_save();
         digest.update(&game.wram_image());
-        game.save_progress_mut().set_progress_indicator(2);
-        game.save_progress_mut().or_dungeon_info_word(0x109, 0x82);
+        game.game_state.inventory.save_progress.set_progress_indicator(2);
+        game.game_state.inventory.save_progress.or_dungeon_info_word(0x109, 0x82);
         digest.update(&game.wram_image());
         results.push_str(&format!("{:x}\n", digest.finalize()));
     }
@@ -128,10 +128,10 @@ fn native_progress_owns_only_its_records_and_mutates_without_save_bank_reload() 
     let old_room = captured.dungeon_info_word(319);
     game.ram[0xf3c6] ^= 0xff;
     game.ram[0xf27e] ^= 0xff;
-    game.player_resources_mut().set_current_health(0x38);
+    game.game_state.inventory.player_resources.set_current_health(0x38);
     let foreign_before = game.wram_image()[0xf280..0xf3c5].to_vec();
-    game.save_progress_mut().or_progress_flags(0x80);
-    game.save_progress_mut().or_dungeon_info_word(319, 0x8000);
+    game.game_state.inventory.save_progress.or_progress_flags(0x80);
+    game.game_state.inventory.save_progress.or_dungeon_info_word(319, 0x8000);
     assert_eq!(
         game.game_state.inventory.save_progress.progress_flags(),
         old_flags | 0x80

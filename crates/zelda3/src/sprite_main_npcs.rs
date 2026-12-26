@@ -639,7 +639,7 @@ impl ZeldaState {
             let j = self.sprite_find_empty_bottle();
             if j >= 0 {
                 let value = 7u8.wrapping_add(self.sprite_slot_view(k).head_direction());
-                self.inventory_items_mut().set_bottle(j as usize, value);
+                self.game_state.inventory.items.set_bottle(j as usize, value);
                 self.hud_refresh_icon();
                 self.sprite_slot_view_mut(k).clear();
                 return;
@@ -809,14 +809,14 @@ impl ZeldaState {
     /// Keeping it as one semantic unit lets the live timing authority suspend
     /// the call without publishing any of these writes early.
     pub(super) fn complete_bottle_vendor_item_receipt(&mut self, k: usize) {
-        self.save_progress_mut().or_progress_indicator_3(2);
+        self.game_state.inventory.save_progress.or_progress_indicator_3(2);
         let rupees = self
             .game_state
             .inventory
             .player_resources
             .rupees_goal()
             .wrapping_sub(100);
-        self.player_resources_mut().set_rupees_goal(rupees);
+        self.game_state.inventory.player_resources.set_rupees_goal(rupees);
         self.sprite_slot_view_mut(k).set_ai_state(0);
     }
 
@@ -910,7 +910,7 @@ impl ZeldaState {
     // }
     pub(super) fn bottle_merchant_buy_fish(&mut self, k: usize) {
         self.sprite_sfx_queue_sfx3_with_pan(k, 0x13);
-        self.temp_counter_mut().set(4);
+        self.game_state.scratch_counter.set(4);
         loop {
             let i = self.game_state.scratch_counter.value() as usize;
             let mut info = SpriteSpawnInfo::default();
@@ -925,7 +925,7 @@ impl ZeldaState {
                 BOTTLE_MERCHANT_REWARD_X_VELOCITIES[i],
                 BOTTLE_MERCHANT_REWARD_Y_VELOCITIES[i],
             );
-            self.temp_counter_mut().decrement();
+            self.game_state.scratch_counter.decrement();
             if (self.game_state.scratch_counter.value() as i8) < 0 {
                 break;
             }
@@ -953,7 +953,7 @@ impl ZeldaState {
     // }
     pub(super) fn bottle_merchant_buy_bee(&mut self, k: usize) {
         self.sprite_sfx_queue_sfx3_with_pan(k, 0x13);
-        self.temp_counter_mut().set(4);
+        self.game_state.scratch_counter.set(4);
         loop {
             let i = self.game_state.scratch_counter.value() as usize;
             let mut info = SpriteSpawnInfo::default();
@@ -966,7 +966,7 @@ impl ZeldaState {
                     BOTTLE_MERCHANT_REWARD_Y_VELOCITIES[i],
                 );
             }
-            self.temp_counter_mut().decrement();
+            self.game_state.scratch_counter.decrement();
             if (self.game_state.scratch_counter.value() as i8) < 0 {
                 break;
             }

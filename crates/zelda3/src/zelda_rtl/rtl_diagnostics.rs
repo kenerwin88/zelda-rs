@@ -226,7 +226,7 @@ impl ZeldaState {
                 }
                 let wanted = self.wanted_zelda_features;
                 if self.game_state.enhanced_features.bits() != wanted {
-                    self.enhanced_features_mut().set_bits(wanted);
+                    self.game_state.enhanced_features.set_bits(wanted);
                     Self::state_recorder_record_patch_byte(
                         &mut state_recorder,
                         ENHANCED_FEATURES0 as u32,
