@@ -3,13 +3,15 @@
 use super::*;
 
 impl ZeldaState {
-    pub fn parity_probe_direct_entrance(&mut self, entrance_index: u16) -> u16 {
+    #[cfg(test)]
+    pub(crate) fn parity_probe_direct_entrance(&mut self, entrance_index: u16) -> u16 {
         self.set_which_entrance_word(entrance_index);
         self.dungeon_load_entrance();
         self.game_state.dungeon.room_tracking.room_index2_word()
     }
 
-    pub fn parity_probe_dungeon_room(&mut self, room: u16) -> u16 {
+    #[cfg(test)]
+    pub(crate) fn parity_probe_dungeon_room(&mut self, room: u16) -> u16 {
         self.set_indoor_flag(1);
         self.set_dungeon_room(room);
         self.game_state.dungeon.room_tracking.set_room_index2_word(room);

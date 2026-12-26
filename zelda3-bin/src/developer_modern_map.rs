@@ -17,12 +17,6 @@ use std::path::Path;
 
 #[derive(serde::Deserialize)]
 struct RoomTilemap {
-    // width and height are present in the JSON schema for documentation purposes but are
-    // not used at runtime — the row/column iteration drives the screen positions directly.
-    #[allow(dead_code)]
-    width: u16,
-    #[allow(dead_code)]
-    height: u16,
     rows: Vec<Vec<u32>>,
 }
 
@@ -30,7 +24,6 @@ struct RoomTilemap {
 ///
 /// Uses no SNES VRAM, CGRAM, or OAM addresses — only the room's JSON tilemap and the
 /// prebuilt overworld tile atlas on disk.
-#[allow(dead_code)]
 pub fn load_developer_modern_frame(room_id: &str) -> Result<ModernFrame, String> {
     let room = crate::developer_destinations::synthetic_room(room_id)
         .ok_or_else(|| format!("unknown developer room: {room_id}"))?;

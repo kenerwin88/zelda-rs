@@ -186,6 +186,14 @@ impl ZeldaState {
 
     /// ROM: `Dungeon_LoadObjectAttribute`
     fn dungeon_load_object_attribute(&mut self) {
+        self.dungeon_load_star_and_inter_room_stair_attributes();
+        self.dungeon_load_in_room_stair_attributes();
+        self.dungeon_load_misc_torch_and_chest_attributes();
+        self.dungeon_load_table2_stair_attributes();
+        self.increment_overworld_map_state();
+    }
+
+    fn dungeon_load_star_and_inter_room_stair_attributes(&mut self) {
         let mut i = 0usize;
         while i != self.game_state.dungeon.room_parser.star_switch_count_x2() as usize {
             let j = self
@@ -446,15 +454,17 @@ impl ZeldaState {
             i += 2;
             attr = attr.next_identity();
         }
+    }
 
-        i = 0;
+    fn dungeon_load_in_room_stair_attributes(&mut self) {
+        let mut i = 0usize;
         let mut stair_type = 0u16;
         let mut iend = self
             .game_state
             .dungeon
             .stair_lists
             .stair_list_count(DungeonStairList::InRoomUpNorth) as usize;
-        attr = TilePair::from_cartridge(0x1f1f);
+        let mut attr = TilePair::from_cartridge(0x1f1f);
         if iend == 0 {
             stair_type = 1;
             attr = TilePair::from_cartridge(0x1e1e);
@@ -639,7 +649,9 @@ impl ZeldaState {
                 i += 2;
             }
         }
+    }
 
+    fn dungeon_load_misc_torch_and_chest_attributes(&mut self) {
         let mut i = 0usize;
         let mut attr = TilePair::from_cartridge(0x7070);
         let misc_end = self.game_state.dungeon.object_tracking.misc_object_index() as usize;
@@ -726,15 +738,17 @@ impl ZeldaState {
                 attr = attr.next_identity();
             }
         }
+    }
 
-        i = 0;
+    fn dungeon_load_table2_stair_attributes(&mut self) {
+        let mut i = 0usize;
         let mut stair_type = 0u16;
         let mut iend = self
             .game_state
             .dungeon
             .stair_lists
             .stair_list_count(DungeonStairList::Stairs1) as usize;
-        attr = TilePair::from_cartridge(0x3f3f);
+        let mut attr = TilePair::from_cartridge(0x3f3f);
         if iend == 0 {
             stair_type = 1;
             attr = TilePair::from_cartridge(0x3e3e);
@@ -836,7 +850,6 @@ impl ZeldaState {
                 i += 2;
             }
         }
-        self.increment_overworld_map_state();
     }
 
     fn hud_tags_suppress_big_key_locks(&self) -> bool {

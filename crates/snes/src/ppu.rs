@@ -1991,27 +1991,6 @@ impl PpuState {
         (layer, self.cgram[(pixel & 0xff) as usize])
     }
 
-    pub fn debug_pixel_old_summary(&mut self, x: i32, y: i32, sub: bool) -> String {
-        let (has_sprites, buffer) = self.sprite_buffer_for_line(y);
-        self.line_has_sprites = has_sprites;
-        self.obj_buffer = buffer;
-        let (layer, color) = self.get_pixel_old(x, y, sub);
-        format!(
-            "old layer={} color={:04x} screen={:02x}/{:02x} scroll=bg1({:04x},{:04x}) bg2({:04x},{:04x}) bg3({:04x},{:04x}) obj={}",
-            layer,
-            color,
-            self.screen_enabled[0],
-            self.screen_enabled[1],
-            self.bg_layer[0].h_scroll,
-            self.bg_layer[0].v_scroll,
-            self.bg_layer[1].h_scroll,
-            self.bg_layer[1].v_scroll,
-            self.bg_layer[2].h_scroll,
-            self.bg_layer[2].v_scroll,
-            has_sprites,
-        )
-    }
-
     fn handle_pixel_old(&mut self, x: i32, y: i32) {
         let mut color = 0u16;
         let trace_pixel = crate::debug_env::var_os!("TRACE_OBJ_EDGE").is_some()
@@ -2334,93 +2313,6 @@ impl PpuState {
             }
         }
         self.render_buffer = Some(buffer);
-    }
-
-    pub fn debug_pixel_compose_summary(&self, x: usize) -> String {
-        let cwin = self.ppu_windows_calc(5);
-        const CW_BITS_MOD: [u8; 8] = [0x00, 0xff, 0xff, 0x00, 0xff, 0x00, 0xff, 0x00];
-        let mut cw_clip_math = (((cwin.bits & CW_BITS_MOD[self.clip_mode as usize]) as u32)
-            ^ CW_BITS_MOD[self.clip_mode as usize + 4] as u32)
-            | ((((cwin.bits & CW_BITS_MOD[self.prevent_math_mode as usize]) as u32)
-                ^ CW_BITS_MOD[self.prevent_math_mode as usize + 4] as u32)
-                << 8);
-        let ppu_x = x.saturating_add(self.extra_left_right as usize);
-        let fixed_color = self.fixed_color_r as u16
-            | ((self.fixed_color_g as u16) << 5)
-            | ((self.fixed_color_b as u16) << 10);
-        let clear_left = self.extra_left_right.saturating_sub(self.extra_left_cur) as usize;
-        let clear_right = self.extra_left_right.saturating_sub(self.extra_right_cur) as usize;
-        let right_start = PPU_X_PIXELS.saturating_sub(clear_right);
-
-        for windex in 0..cwin.nr as usize {
-            let left = (cwin.edges[windex] as i32 + PPU_EXTRA_LEFT_RIGHT as i32) as usize;
-            let right = (cwin.edges[windex + 1] as i32 + PPU_EXTRA_LEFT_RIGHT as i32) as usize;
-            if ppu_x >= left && ppu_x < right {
-                let clip_color_mask = if cw_clip_math & 1 != 0 { 0x1f } else { 0 };
-                let mut math_enabled_cur = if cw_clip_math & 0x100 != 0 {
-                    self.math_enabled as u32
-                } else {
-                    0
-                };
-                let main = self.bg_buffers[0].data[ppu_x];
-                let sub = self.bg_buffers[1].data[ppu_x];
-                let main_layer = ((main >> 8) & 0x0f) as u32;
-                let main_color = self.cgram[(main & 0xff) as usize];
-                let mut color2 = fixed_color;
-                let mut use_half_map = false;
-                let mut math_applies = false;
-                if math_enabled_cur != 0
-                    && (fixed_color != 0 || self.half_color || self.add_subscreen)
-                {
-                    math_enabled_cur |= (self.add_subscreen as u32) << 8;
-                    math_enabled_cur |= (self.subtract_color as u32) << 9;
-                    math_applies = math_enabled_cur & (1 << main_layer) != 0;
-                    if math_applies {
-                        if math_enabled_cur & 0x100 != 0 {
-                            let sub_color_index = sub & 0xff;
-                            if sub_color_index != 0 {
-                                use_half_map = self.half_color;
-                                color2 = self.cgram[sub_color_index as usize];
-                            }
-                        } else {
-                            use_half_map = self.half_color;
-                        }
-                    }
-                }
-
-                return format!(
-                    "cwin=nr:{}/bits:{:02x}/edge:{}..{}/cw:{:03x} clip:{:02x} math_cur:{:03x} math_applies:{} half:{} sub_add:{} subtract:{} main:{:04x}/layer:{}/color:{:04x} sub:{:04x}/color2:{:04x} fixed:{:04x} clear:l{} r{} rs{} ppu_x{} halfmap:{}",
-                    cwin.nr,
-                    cwin.bits,
-                    cwin.edges[windex],
-                    cwin.edges[windex + 1],
-                    cw_clip_math,
-                    clip_color_mask,
-                    math_enabled_cur,
-                    math_applies,
-                    self.half_color,
-                    self.add_subscreen,
-                    self.subtract_color,
-                    main,
-                    main_layer,
-                    main_color,
-                    sub,
-                    color2,
-                    fixed_color,
-                    clear_left,
-                    clear_right,
-                    right_start,
-                    ppu_x,
-                    use_half_map,
-                );
-            }
-            cw_clip_math >>= 1;
-        }
-
-        format!(
-            "cwin=nr:{}/bits:{:02x}/miss ppu_x{} clear:l{} r{}",
-            cwin.nr, cwin.bits, ppu_x, clear_left, clear_right
-        )
     }
 
     /// `ppu_runLine`.

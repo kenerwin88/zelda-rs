@@ -33,6 +33,17 @@ struct SwordResult {
     r12: u8,
 }
 
+#[derive(Clone, Copy)]
+struct LinkOamDrawCtx {
+    r4loc: usize,
+    xcoord: u8,
+    ycoord: u8,
+    scratch_0_var: bool,
+    sort_sprites_offset_into_oam_buffer: u16,
+    oam_priority_value: u16,
+    link_palette_bits_of_oam: u16,
+}
+
 fn add_i8(v: u8, delta: i8) -> u8 {
     v.wrapping_add(delta as u8)
 }
@@ -477,7 +488,7 @@ impl ZeldaState {
 
         let dir = self.game_state.player.follower_link.facing_index();
         let r2 = PLAYER_OAM_OTHER_OFFS[dir * 40 + yt as usize] as usize + rt as usize;
-        let mut r4loc = PLAYER_OAM_SPRITE_LOCS[r2] as usize;
+        let r4loc = PLAYER_OAM_SPRITE_LOCS[r2] as usize;
 
         self.follower_link_state_mut()
             .set_palette_bits_of_oam_word(0x0e00);
@@ -561,244 +572,287 @@ impl ZeldaState {
             }
         }
 
+        let mut ctx = LinkOamDrawCtx {
+            r4loc,
+            xcoord,
+            ycoord,
+            scratch_0_var,
+            sort_sprites_offset_into_oam_buffer,
+            oam_priority_value,
+            link_palette_bits_of_oam,
+        };
         let mut sr = SwordResult { r6: 0, r12: 0 };
+        self.link_oam_draw_sword(ctx, r2, &mut sr);
+        self.link_oam_draw_shield(ctx, r2, &mut sr);
+        ctx.r4loc = self.link_oam_draw_foot_or_shadow(ctx, handler_state);
+        self.link_oam_draw_body_and_visibility(ctx, r2, submodule);
+
+        if submodule == 18 || submodule == 19 {
+            self.follower_link_state_mut().set_y(y_coord_backup);
+        }
+    }
+
+    fn link_oam_draw_sword(&mut self, ctx: LinkOamDrawCtx, r2: usize, sr: &mut SwordResult) {
         if self
             .game_state
             .player
             .follower_link
             .picking_throw_state_has(4)
         {
-            self.link_oam_unused_weapon_settings(r4loc, xcoord, ycoord);
-        } else if self.player_oam_want_invoke_sword()
-            && !self.link_oam_set_weapon_vram_offsets(r2, &mut sr)
-        {
-            let zcoord = self.game_state.player.follower_link.z_for_oam();
-            let mut oam_y = add_i8(ycoord, DRAW_SWORD_Y[r2]).wrapping_sub(zcoord);
-            let mut oam_x = add_i8(xcoord, DRAW_SWORD_X[r2]);
+            self.link_oam_unused_weapon_settings(ctx.r4loc, ctx.xcoord, ctx.ycoord);
+            return;
+        }
+        if !self.player_oam_want_invoke_sword() || self.link_oam_set_weapon_vram_offsets(r2, sr) {
+            return;
+        }
 
-            if if self.game_state.player.follower_link.item_in_hand_has(2) {
-                self.game_state.player.follower_link.action_handler_timer() == 2
-                    && self
-                        .game_state
-                        .player
-                        .follower_link
-                        .spin_attack_delay_timer()
-                        == 15
-            } else {
-                !self.game_state.player.follower_link.item_in_hand_has(5)
-            } {
-                self.follower_link_state_mut()
-                    .set_oam_y_offset(SWORD_OAM_Y_OFFS[r2] as u8);
-                self.follower_link_state_mut()
-                    .set_oam_x_offset(SWORD_OAM_X_OFFS[r2] as u8);
-            }
-            let mut oam_pal = 0;
-            if self.game_state.player.follower_link.item_in_hand_has(5) {
-                oam_pal = (PLAYER_OAM_ROD[self
+        let zcoord = self.game_state.player.follower_link.z_for_oam();
+        let mut oam_y = add_i8(ctx.ycoord, DRAW_SWORD_Y[r2]).wrapping_sub(zcoord);
+        let mut oam_x = add_i8(ctx.xcoord, DRAW_SWORD_X[r2]);
+
+        if if self.game_state.player.follower_link.item_in_hand_has(2) {
+            self.game_state.player.follower_link.action_handler_timer() == 2
+                && self
                     .game_state
                     .player
                     .follower_link
-                    .selected_rod()
-                    .wrapping_sub(1) as usize] as u16)
-                    << 8;
+                    .spin_attack_delay_timer()
+                    == 15
+        } else {
+            !self.game_state.player.follower_link.item_in_hand_has(5)
+        } {
+            self.follower_link_state_mut()
+                .set_oam_y_offset(SWORD_OAM_Y_OFFS[r2] as u8);
+            self.follower_link_state_mut()
+                .set_oam_x_offset(SWORD_OAM_X_OFFS[r2] as u8);
+        }
+        let mut oam_pal = 0;
+        if self.game_state.player.follower_link.item_in_hand_has(5) {
+            oam_pal = (PLAYER_OAM_ROD[self
+                .game_state
+                .player
+                .follower_link
+                .selected_rod()
+                .wrapping_sub(1) as usize] as u16)
+                << 8;
+        }
+        if self.game_state.player.follower_link.position_mode_has(8)
+            && self.game_state.player.follower_link.current_item_y() == 13
+        {
+            oam_pal = 0x400;
+        }
+        let oam_pos = ((if ctx.scratch_0_var {
+            SWORD_STUFF_OAM_INDEX_PTRS_1[ctx.r4loc]
+        } else {
+            SWORD_STUFF_OAM_INDEX_PTRS_0[ctx.r4loc]
+        } as u16
+            + ctx.sort_sprites_offset_into_oam_buffer)
+            >> 2) as usize;
+        let oam_pos =
+            self.link_oam_calculate_sword_sparkle_position(oam_pos, ctx.xcoord, ctx.ycoord);
+        let mut oam_slots = VisibleSwordOamSlotCursor::new(oam_pos);
+        let mut j = sr.r6 * 3;
+        for i in 0..3 {
+            let mut td = SWORD_TILEDATA[j];
+            if let Some(oam_pos) = oam_slots.claim(td) {
+                td = (td & !0x3000) | ctx.oam_priority_value;
+                if (td & 0x0e00) != 0x0200 && ctx.link_palette_bits_of_oam == 0 {
+                    td = (td & !0x0e00) | 0x0600;
+                }
+                if oam_pal != 0 {
+                    td = (td & !0x0e00) | oam_pal;
+                }
+                self.set_oam_charnum(oam_pos, td);
+                self.oam_state_mut()
+                    .set_entry_xy(oam_addr(oam_pos), oam_x, oam_y);
+                let xt = (ctx.xcoord as i16 - oam_x as i16).unsigned_abs();
+                self.oam_state_mut()
+                    .set_extended_byte(oam_pos, sr.r12 | u8::from(xt >= 0x80));
             }
-            if self.game_state.player.follower_link.position_mode_has(8)
-                && self.game_state.player.follower_link.current_item_y() == 13
-            {
-                oam_pal = 0x400;
+            oam_x = oam_x.wrapping_add(8);
+            if i == 1 {
+                oam_x = oam_x.wrapping_sub(16);
+                oam_y = oam_y.wrapping_add(8);
             }
-            let oam_pos = ((if scratch_0_var {
-                SWORD_STUFF_OAM_INDEX_PTRS_1[r4loc]
-            } else {
-                SWORD_STUFF_OAM_INDEX_PTRS_0[r4loc]
-            } as u16
-                + sort_sprites_offset_into_oam_buffer)
-                >> 2) as usize;
-            let oam_pos = self.link_oam_calculate_sword_sparkle_position(oam_pos, xcoord, ycoord);
-            let mut oam_slots = VisibleSwordOamSlotCursor::new(oam_pos);
-            let mut j = sr.r6 * 3;
-            for i in 0..3 {
-                let mut td = SWORD_TILEDATA[j];
-                if let Some(oam_pos) = oam_slots.claim(td) {
-                    td = (td & !0x3000) | oam_priority_value;
-                    if (td & 0x0e00) != 0x0200 && link_palette_bits_of_oam == 0 {
-                        td = (td & !0x0e00) | 0x0600;
-                    }
-                    if oam_pal != 0 {
-                        td = (td & !0x0e00) | oam_pal;
-                    }
-                    self.set_oam_charnum(oam_pos, td);
-                    self.oam_state_mut()
-                        .set_entry_xy(oam_addr(oam_pos), oam_x, oam_y);
-                    let xt = (xcoord as i16 - oam_x as i16).unsigned_abs();
-                    self.oam_state_mut().set_extended_byte(oam_pos, sr.r12 | u8::from(xt >= 0x80));
-                    // Sword tile loop $0D:A6E3-$0D:A755, a visible tile:
+            j += 1;
+        }
+    }
 
-                } 
+    fn link_oam_draw_shield(&mut self, ctx: LinkOamDrawCtx, r2: usize, sr: &mut SwordResult) {
+        if self.game_state.inventory.items.shield_type() == 0
+            || self.game_state.inventory.save_progress.progress_indicator() == 0
+            || self.link_oam_set_equipment_vram_offsets(r2, sr)
+        {
+            return;
+        }
+
+        let zcoord = self.game_state.player.follower_link.z_for_oam();
+        let mut oam_y = add_i8(ctx.ycoord, SHIELD_STUFF_Y[r2])
+            .wrapping_sub(1)
+            .wrapping_sub(zcoord);
+        let mut oam_x = add_i8(ctx.xcoord, SHIELD_STUFF_X[r2]);
+        self.link_oam_calculate_x_offset_relative_link(SHIELD_STUFF_X[r2] as u8);
+        let oam_pal = if ctx.link_palette_bits_of_oam >> 8 != 0 {
+            0x0a00
+        } else {
+            0x0600
+        };
+
+        let oam_pos = ((if ctx.scratch_0_var {
+            SHIELD_STUFF_OAM_INDEX_PTRS_1[ctx.r4loc]
+        } else {
+            SHIELD_STUFF_OAM_INDEX_PTRS_0[ctx.r4loc]
+        } as u16
+            + ctx.sort_sprites_offset_into_oam_buffer)
+            >> 2) as usize;
+        let mut j = sr.r6 * 3;
+        for i in 0..3 {
+            let mut td = SHIELD_STUFF_OAM_DATA[j];
+            if td != 0xffff {
+                td = (td & 0xc1ff) | oam_pal | ctx.oam_priority_value;
+                self.set_oam_charnum(oam_pos, td);
+                self.set_oam_word_xy(oam_pos, oam_x, oam_y);
+                let value = sr.r12 | self.game_state.player.follower_link.bit9_of_xcoord();
+                self.oam_state_mut().set_extended_byte(oam_pos, value);
                 oam_x = oam_x.wrapping_add(8);
                 if i == 1 {
                     oam_x = oam_x.wrapping_sub(16);
                     oam_y = oam_y.wrapping_add(8);
                 }
-
-                j += 1;
             }
+            j += 1;
+        }
+    }
+
+    fn link_oam_draw_foot_or_shadow(&mut self, ctx: LinkOamDrawCtx, handler_state: u8) -> usize {
+        let mut r4loc = ctx.r4loc;
+        if self.game_state.player.follower_link.visibility_status() == 12
+            || handler_state == PLAYER_HANDLER_STATE_ASLEEP_IN_BED
+        {
+            return r4loc;
         }
 
-        if self.game_state.inventory.items.shield_type() != 0
-            && self.game_state.inventory.save_progress.progress_indicator() != 0
-            && !self.link_oam_set_equipment_vram_offsets(r2, &mut sr)
-        {
-            let zcoord = self.game_state.player.follower_link.z_for_oam();
-            let mut oam_y = add_i8(ycoord, SHIELD_STUFF_Y[r2])
-                .wrapping_sub(1)
-                .wrapping_sub(zcoord);
-            let mut oam_x = add_i8(xcoord, SHIELD_STUFF_X[r2]);
-            self.link_oam_calculate_x_offset_relative_link(SHIELD_STUFF_X[r2] as u8);
-            let oam_pal = if link_palette_bits_of_oam >> 8 != 0 {
-                0x0a00
-            } else {
-                0x0600
-            };
-
-            let oam_pos = ((if scratch_0_var {
-                SHIELD_STUFF_OAM_INDEX_PTRS_1[r4loc]
-            } else {
-                SHIELD_STUFF_OAM_INDEX_PTRS_0[r4loc]
-            } as u16
-                + sort_sprites_offset_into_oam_buffer)
-                >> 2) as usize;
-            let mut j = sr.r6 * 3;
-            for i in 0..3 {
-                let mut td = SHIELD_STUFF_OAM_DATA[j];
-                // Shield tile loop $0D:A802-$0D:A853: $0D:A802-$0D:A80C (140;
-                // `BEQ $0DA831` taken +6 on $FFFF, else the tile store
-
-                if td != 0xffff {
-                    td = (td & 0xc1ff) | oam_pal | oam_priority_value;
-                    self.set_oam_charnum(oam_pos, td);
-                    self.set_oam_word_xy(oam_pos, oam_x, oam_y);
-                    let value = sr.r12 | self.game_state.player.follower_link.bit9_of_xcoord();
-                    self.oam_state_mut().set_extended_byte(oam_pos, value);
-                    oam_x = oam_x.wrapping_add(8);
-                    if i == 1 {
-                        oam_x = oam_x.wrapping_sub(16);
-                        oam_y = oam_y.wrapping_add(8);
-                    }
-                }
-                j += 1;
-            }
-        }
-
-        if self.game_state.player.follower_link.visibility_status() != 12
-            && handler_state != PLAYER_HANDLER_STATE_ASLEEP_IN_BED
-        {
-            if self.game_state.oam.player_oam_computed_value() != 5
-                && self
-                    .game_state
-                    .player
-                    .follower_link
-                    .water_ripple_or_grass_state()
-                    != 0
-            {
-                self.link_oam_draw_foot_object(r4loc, xcoord, ycoord);
-            } else if !self
+        if self.game_state.oam.player_oam_computed_value() != 5
+            && self
                 .game_state
                 .player
                 .follower_link
-                .is_in_auxiliary_state(4)
-                && handler_state != PLAYER_HANDLER_STATE_SWIMMING
+                .water_ripple_or_grass_state()
+                != 0
+        {
+            self.link_oam_draw_foot_object(r4loc, ctx.xcoord, ctx.ycoord);
+        } else if !self
+            .game_state
+            .player
+            .follower_link
+            .is_in_auxiliary_state(4)
+            && handler_state != PLAYER_HANDLER_STATE_SWIMMING
+        {
+            if self.game_state.player.follower_link.is_near_pit()
+                && !self.game_state.player.follower_link.near_pit_state_is(1)
             {
-                if self.game_state.player.follower_link.is_near_pit()
-                    && !self.game_state.player.follower_link.near_pit_state_is(1)
-                {
-                    if self.game_state.player.follower_link.pit_data_index() >= 6 {
-                        self.link_oam_draw_dungeon_fall_shadow(r4loc, xcoord);
-                        r4loc = 2;
-                    }
-                } else {
-                    let shadow_idx = usize::from(
-                        self.game_state.player.follower_link.has_auxiliary_state()
-                            && (!self
-                                .game_state
-                                .player
-                                .follower_link
-                                .is_in_auxiliary_state(1)
-                                || !self.game_state.player.follower_link.is_cape_active()),
+                if self.game_state.player.follower_link.pit_data_index() >= 6 {
+                    self.link_oam_draw_dungeon_fall_shadow(r4loc, ctx.xcoord);
+                    r4loc = 2;
+                }
+            } else {
+                let shadow_idx = usize::from(
+                    self.game_state.player.follower_link.has_auxiliary_state()
+                        && (!self
+                            .game_state
+                            .player
+                            .follower_link
+                            .is_in_auxiliary_state(1)
+                            || !self.game_state.player.follower_link.is_cape_active()),
+                );
+                let oam_y = self
+                    .game_state
+                    .player
+                    .follower_link
+                    .y()
+                    .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_v_copy2())
+                    .wrapping_add(
+                        OFFS_TO_SHADOW_GIVEN_DIR_Y
+                            [self.game_state.player.follower_link.facing_mirror_index()]
+                            as i16 as u16,
                     );
-                    let oam_y = self
-                        .game_state
-                        .player
-                        .follower_link
-                        .y()
-                        .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_v_copy2())
-                        .wrapping_add(
-                            OFFS_TO_SHADOW_GIVEN_DIR_Y
-                                [self.game_state.player.follower_link.facing_mirror_index()]
-                                as i16 as u16,
-                        );
 
-                    if oam_y < 256 {
-                        let oam_x = add_i8(
-                            xcoord,
-                            OFFS_TO_SHADOW_GIVEN_DIR_X
-                                [self.game_state.player.follower_link.facing_mirror_index()],
-                        );
-                        let oam_pos = ((if scratch_0_var {
-                            SHADOW_OAM_INDEXES_1[r4loc]
-                        } else {
-                            SHADOW_OAM_INDEXES_0[r4loc]
-                        } as u16
-                            + sort_sprites_offset_into_oam_buffer)
-                            >> 2) as usize;
-                        let mut td = (LINK_SHADOWS_CHARDATA[shadow_idx * 2] & !0x3000)
-                            | self.game_state.oam.priority_value_2();
-                        if link_palette_bits_of_oam == 0 {
-                            td = (td & !0x0e00) | 0x0600;
-                        }
-                        self.set_oam_charnum(oam_pos, td);
-                        self.set_oam_charnum(oam_pos + 1, (td & !0xc000) | 0x4000);
-                        self.set_oam_word_xy(oam_pos, oam_x, oam_y as u8);
-                        self.set_oam_word_xy(oam_pos + 1, oam_x.wrapping_add(8), oam_y as u8);
-                        self.oam_state_mut().set_extended_byte(oam_pos, 0);
-                        self.oam_state_mut().set_extended_byte(oam_pos + 1, 0);
+                if oam_y < 256 {
+                    let oam_x = add_i8(
+                        ctx.xcoord,
+                        OFFS_TO_SHADOW_GIVEN_DIR_X
+                            [self.game_state.player.follower_link.facing_mirror_index()],
+                    );
+                    let oam_pos = ((if ctx.scratch_0_var {
+                        SHADOW_OAM_INDEXES_1[r4loc]
+                    } else {
+                        SHADOW_OAM_INDEXES_0[r4loc]
+                    } as u16
+                        + ctx.sort_sprites_offset_into_oam_buffer)
+                        >> 2) as usize;
+                    let mut td = (LINK_SHADOWS_CHARDATA[shadow_idx * 2] & !0x3000)
+                        | self.game_state.oam.priority_value_2();
+                    if ctx.link_palette_bits_of_oam == 0 {
+                        td = (td & !0x0e00) | 0x0600;
                     }
+                    self.set_oam_charnum(oam_pos, td);
+                    self.set_oam_charnum(oam_pos + 1, (td & !0xc000) | 0x4000);
+                    self.set_oam_word_xy(oam_pos, oam_x, oam_y as u8);
+                    self.set_oam_word_xy(oam_pos + 1, oam_x.wrapping_add(8), oam_y as u8);
+                    self.oam_state_mut().set_extended_byte(oam_pos, 0);
+                    self.oam_state_mut().set_extended_byte(oam_pos + 1, 0);
                 }
             }
         }
+        r4loc
+    }
 
+    fn link_oam_draw_body_and_visibility(
+        &mut self,
+        ctx: LinkOamDrawCtx,
+        r2: usize,
+        submodule: u8,
+    ) {
         let j = LINK_DMA_GRAPHICS_INDICES[r2] as usize;
         self.follower_link_state_mut()
             .set_link_dma_graphics_index_word((j as u16) * 2);
 
-        let oam_pos = ((if scratch_0_var {
-            LINK_BODY_OAM_INDEX_1[r4loc]
+        let oam_pos = ((if ctx.scratch_0_var {
+            LINK_BODY_OAM_INDEX_1[ctx.r4loc]
         } else {
-            LINK_BODY_OAM_INDEX_0[r4loc]
+            LINK_BODY_OAM_INDEX_0[ctx.r4loc]
         } as u16
-            + sort_sprites_offset_into_oam_buffer)
+            + ctx.sort_sprites_offset_into_oam_buffer)
             >> 2) as usize;
         if self.game_state.player.follower_link.visibility_status() != 12 {
             let zcoord = self.game_state.player.follower_link.z_for_oam();
             let sp = LINK_SPRITE_BODYS[j];
-            let oam_y = add_i8(ycoord, sp.y).wrapping_sub(zcoord);
-            let oam_x = add_i8(xcoord, sp.x);
+            let oam_y = add_i8(ctx.ycoord, sp.y).wrapping_sub(zcoord);
+            let oam_x = add_i8(ctx.xcoord, sp.x);
             let td = (sp.tile as u16) << 8;
 
             if (td & 0xf000) != 0xf000 {
                 self.set_oam_charnum(
                     oam_pos,
-                    (td & 0xf000) | oam_priority_value | link_palette_bits_of_oam,
+                    (td & 0xf000) | ctx.oam_priority_value | ctx.link_palette_bits_of_oam,
                 );
                 self.set_oam_word_xy(oam_pos, oam_x, oam_y);
-                self.oam_state_mut().set_extended_byte(oam_pos, 2 + u8::from(oam_x >= 0xf8));
+                self.oam_state_mut()
+                    .set_extended_byte(oam_pos, 2 + u8::from(oam_x >= 0xf8));
             }
             if ((td << 4) & 0xf000) != 0xf000 {
                 self.set_oam_charnum(
                     oam_pos + 1,
-                    ((td << 4) & 0xf000) | oam_priority_value | link_palette_bits_of_oam | 2,
+                    ((td << 4) & 0xf000)
+                        | ctx.oam_priority_value
+                        | ctx.link_palette_bits_of_oam
+                        | 2,
                 );
-                self.set_oam_word_xy(oam_pos + 1, xcoord, ycoord.wrapping_sub(zcoord).wrapping_add(8));
+                self.set_oam_word_xy(
+                    oam_pos + 1,
+                    ctx.xcoord,
+                    ctx.ycoord.wrapping_sub(zcoord).wrapping_add(8),
+                );
                 self.oam_state_mut().set_extended_byte(oam_pos + 1, 2);
             }
         }
@@ -832,10 +886,10 @@ impl ZeldaState {
         if hide {
             let shadow_oam_pos =
                 if !hide_shadow && self.game_state.player.follower_link.visibility_status() != 12 {
-                    (if scratch_0_var {
-                        SHADOW_OAM_INDEXES_1[r4loc]
+                    (if ctx.scratch_0_var {
+                        SHADOW_OAM_INDEXES_1[ctx.r4loc]
                     } else {
-                        SHADOW_OAM_INDEXES_0[r4loc]
+                        SHADOW_OAM_INDEXES_0[ctx.r4loc]
                     } >> 2) as isize
                 } else {
                     -10
@@ -845,14 +899,14 @@ impl ZeldaState {
                 .enhanced_features
                 .has(FEATURES0_WIDESCREEN_VISUAL_FIXES)
             {
-                let base = (sort_sprites_offset_into_oam_buffer >> 2) as usize;
+                let base = (ctx.sort_sprites_offset_into_oam_buffer >> 2) as usize;
                 for i in 0..12 {
                     if (i as isize) < shadow_oam_pos || (i as isize) > shadow_oam_pos + 1 {
                         self.oam_state_mut().hide_entry(oam_addr(base + i));
                     }
                 }
             } else {
-                let base = (sort_sprites_offset_into_oam_buffer >> 2) as usize;
+                let base = (ctx.sort_sprites_offset_into_oam_buffer >> 2) as usize;
                 for off in [0usize, 2, 4, 6, 8, 10] {
                     self.oam_state_mut().set_extended_word(base + off, 0x0101);
                 }
@@ -861,10 +915,6 @@ impl ZeldaState {
                         .set_extended_word(base + shadow_oam_pos as usize, 0);
                 }
             }
-        }
-
-        if submodule == 18 || submodule == 19 {
-            self.follower_link_state_mut().set_y(y_coord_backup);
         }
     }
 

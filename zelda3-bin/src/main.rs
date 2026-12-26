@@ -7,6 +7,7 @@ mod asset_palette_commands;
 mod asset_source_dump_commands;
 mod audio_trace;
 mod developer_destinations;
+#[cfg(test)]
 mod developer_modern_map;
 mod developer_room_commands;
 mod frame_dump_commands;

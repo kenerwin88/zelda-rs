@@ -1060,41 +1060,12 @@ impl ModernAudioEngine {
         &self.debug_mix_samples.0
     }
 
-    pub fn debug_staged_output_components(&self) -> [i16; 6] {
-        [
-            self.dsp_output_left,
-            self.dsp_output_right,
-            self.dsp_output_raw_main_left,
-            self.dsp_output_raw_main_right,
-            self.dsp_output_filtered_left,
-            self.dsp_output_filtered_right,
-        ]
-    }
-
     pub fn debug_voice_positions(&self) -> &[Vec<u64>; MODERN_AUDIO_VOICES] {
         &self.debug_voice_positions.0
     }
 
     pub fn debug_voice_pitch_words(&self) -> &[Vec<u16>; MODERN_AUDIO_VOICES] {
         &self.debug_voice_pitch_words.0
-    }
-
-    pub fn debug_dsp_global_counter(&self) -> u16 {
-        self.dsp_global_counter
-    }
-
-    pub fn debug_dsp_rendered_samples(&self) -> u64 {
-        self.dsp_rendered_samples
-    }
-
-    pub fn debug_checkpoint_sample_offset(&self) -> u16 {
-        self.checkpoint_sample_offset
-    }
-
-    pub fn debug_voice_sample_data(&self, voice: usize) -> Option<&[i16]> {
-        self.voices
-            .get(voice)
-            .map(|voice| voice.sample_data.as_slice())
     }
 
     pub fn seed_echo_checkpoint_state(

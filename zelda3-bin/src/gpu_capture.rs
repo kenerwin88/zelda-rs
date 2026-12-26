@@ -55,9 +55,6 @@ pub struct LiveGpuFrameCapture {
     dialogue_ir: Vec<zelda3::dialogue_ir::DialogueIrOp>,
     dialogue_layout: Vec<zelda3::dialogue_ir::DialogueGlyphPlacement>,
     dialogue_layout_origin_tile_number: Option<u16>,
-    #[allow(dead_code)]
-    mode7_source_chars: Option<Vec<u8>>,
-    #[allow(dead_code)]
     main_module: u8,
     player_indoors: u8,
     cgram_provenance: zelda3_palette::CgramProvenanceSnapshot,
@@ -362,7 +359,6 @@ impl LiveGpuFrameCapture {
         } else {
             Vec::new()
         };
-        let mode7_source_chars = game.mode7_character_source().map(<[u8]>::to_vec);
         let main_module = game.wram_image()[MAIN_MODULE_INDEX];
         let player_indoors = game.wram_image()[PLAYER_IS_INDOORS];
         let cgram_provenance = game.cgram_provenance_snapshot();
@@ -379,7 +375,6 @@ impl LiveGpuFrameCapture {
             dialogue_ir,
             dialogue_layout,
             dialogue_layout_origin_tile_number,
-            mode7_source_chars,
             main_module,
             player_indoors,
             cgram_provenance,
@@ -1622,7 +1617,6 @@ mod tests {
             dialogue_ir: Vec::new(),
             dialogue_layout: Vec::new(),
             dialogue_layout_origin_tile_number: None,
-            mode7_source_chars: None,
             main_module: 0,
             player_indoors: 1,
             cgram_provenance: Default::default(),
@@ -1708,7 +1702,6 @@ mod tests {
             dialogue_ir: Vec::new(),
             dialogue_layout: Vec::new(),
             dialogue_layout_origin_tile_number: None,
-            mode7_source_chars: None,
             main_module: 0,
             player_indoors: 1,
             cgram_provenance: Default::default(),
@@ -1779,7 +1772,6 @@ mod tests {
             dialogue_ir: Vec::new(),
             dialogue_layout: Vec::new(),
             dialogue_layout_origin_tile_number: None,
-            mode7_source_chars: None,
             main_module: 0,
             player_indoors: 1,
             cgram_provenance: Default::default(),
@@ -1889,7 +1881,6 @@ mod tests {
             dialogue_ir: Vec::new(),
             dialogue_layout: Vec::new(),
             dialogue_layout_origin_tile_number: None,
-            mode7_source_chars: None,
             main_module: 0,
             player_indoors: 1,
             cgram_provenance: Default::default(),
@@ -2045,7 +2036,6 @@ mod tests {
             dialogue_ir: Vec::new(),
             dialogue_layout: Vec::new(),
             dialogue_layout_origin_tile_number: None,
-            mode7_source_chars: None,
             main_module: 0,
             player_indoors: 0,
             cgram_provenance: Default::default(),

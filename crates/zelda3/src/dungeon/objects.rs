@@ -8,6 +8,23 @@ impl ZeldaState {
         let Some(src) = object_subtype1_param(idx) else {
             panic!("load_type1_object_subtype1 invalid object id {idx:#04x}");
         };
+        if self.try_load_type1_subtype1_horizontal(idx, width, height, src, dsto)
+            || self.try_load_type1_subtype1_vertical(idx, width, height, src, dsto)
+            || self.try_load_type1_subtype1_area(idx, width, height, src, dsto)
+        {
+            return;
+        }
+        panic!("load_type1_object_subtype1 unhandled object id {idx:#04x}");
+    }
+
+    fn try_load_type1_subtype1_horizontal(
+        &mut self,
+        idx: u8,
+        width: u8,
+        height: u8,
+        src: usize,
+        dsto: u16,
+    ) -> bool {
         match idx {
             0x00 | 0xb8 | 0xb9 => {
                 let count = size_1to15_or(width, height, 32);
@@ -289,6 +306,20 @@ impl ZeldaState {
                 self.room_object_fill_row_advance(count, src + 2, dsto + 1);
                 self.room_write_current(dsto + count + 1, self.tile_word(src, 2));
             }
+            _ => return false,
+        }
+        true
+    }
+
+    fn try_load_type1_subtype1_vertical(
+        &mut self,
+        idx: u8,
+        width: u8,
+        height: u8,
+        src: usize,
+        dsto: u16,
+    ) -> bool {
+        match idx {
             0x60 | 0x92 | 0x93 => {
                 let count = size_1to15_or(width, height, 32);
                 for i in 0..count {
@@ -572,6 +603,20 @@ impl ZeldaState {
                     pos = pos.wrapping_add(2);
                 }
             }
+            _ => return false,
+        }
+        true
+    }
+
+    fn try_load_type1_subtype1_area(
+        &mut self,
+        idx: u8,
+        width: u8,
+        height: u8,
+        src: usize,
+        dsto: u16,
+    ) -> bool {
+        match idx {
             0xc5..=0xca | 0xd1 | 0xd2 | 0xd9 | 0xdf..=0xe8 => {
                 let count_x = width as u16 + 1;
                 let count_y = height as u16 + 1;
@@ -800,8 +845,9 @@ impl ZeldaState {
                     }
                 }
             }
-            _ => panic!("load_type1_object_subtype1 unhandled object id {idx:#04x}"),
+            _ => return false,
         }
+        true
     }
 
     pub(super) fn load_type1_object_subtype3(&mut self, idx: u8, dsto: u16) {

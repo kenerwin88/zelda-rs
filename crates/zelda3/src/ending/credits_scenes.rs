@@ -236,6 +236,40 @@ impl ZeldaState {
         let i = (self.game_state.frame.submodule >> 1) as usize;
         let r16 = self.game_state.dungeon.scratch_word.primary_word();
         match i {
+            0..=4 => self.credits_fade_scenes_0_to_4(i, r16),
+            5..=8 => self.credits_fade_scenes_5_to_8(i, r16),
+            9..=11 => self.credits_fade_scenes_9_to_11(i, r16),
+            12..=15 => self.credits_fade_scenes_12_to_15(i, r16),
+            _ => {}
+        }
+
+        let k = (self.game_state.frame.submodule >> 1) as usize;
+        let r16 = self.game_state.dungeon.scratch_word.primary_word();
+        if r16 >= CREDITS_HANDLE_SCENE_FADE_CREDITS_SCENE_FADE_SCROLL_LIMITS[k] {
+            if r16 & 1 == 0 {
+                self.decrement_screen_brightness();
+                if self.game_state.display.screen_brightness == 0 {
+                    self.increment_submodule();
+                } else {
+                    self.ending_scratch_mut()
+                        .set_primary_word(r16.wrapping_add(1));
+                }
+            } else {
+                self.ending_scratch_mut()
+                    .set_primary_word(r16.wrapping_add(1));
+            }
+        } else {
+            if r16 & 1 == 0 && self.game_state.display.screen_brightness != 15 {
+                self.increment_screen_brightness();
+            }
+            self.ending_scratch_mut()
+                .set_primary_word(r16.wrapping_add(1));
+        }
+        self.copy_live_to_ppu_copy();
+    }
+
+    fn credits_fade_scenes_0_to_4(&mut self, i: usize, r16: u16) {
+        match i {
             0 => {
                 for k in (8..=11).rev() {
                     self.sprite_slot_view_mut(k)
@@ -388,6 +422,12 @@ impl ZeldaState {
                     k -= 1;
                 }
             }
+            _ => {}
+        }
+    }
+
+    fn credits_fade_scenes_5_to_8(&mut self, i: usize, r16: u16) {
+        match i {
             5 => {
                 if r16 == 0x200 {
                     self.set_sound_effect_1(1);
@@ -494,6 +534,12 @@ impl ZeldaState {
                 self.sprite_slot_view_mut(k).set_graphics(graphics);
                 self.sprite_active_main_long(k);
             }
+            _ => {}
+        }
+    }
+
+    fn credits_fade_scenes_9_to_11(&mut self, i: usize, r16: u16) {
+        match i {
             9 => {
                 let mut k = 0usize;
                 while k < 5 {
@@ -623,6 +669,12 @@ impl ZeldaState {
                     }
                 }
             }
+            _ => {}
+        }
+    }
+
+    fn credits_fade_scenes_12_to_15(&mut self, i: usize, r16: u16) {
+        match i {
             12 => {
                 let mut k = 6usize;
                 let graphics = self.game_state.frame.frame_counter & 1;
@@ -807,30 +859,6 @@ impl ZeldaState {
             }
             _ => {}
         }
-
-        let k = (self.game_state.frame.submodule >> 1) as usize;
-        let r16 = self.game_state.dungeon.scratch_word.primary_word();
-        if r16 >= CREDITS_HANDLE_SCENE_FADE_CREDITS_SCENE_FADE_SCROLL_LIMITS[k] {
-            if r16 & 1 == 0 {
-                self.decrement_screen_brightness();
-                if self.game_state.display.screen_brightness == 0 {
-                    self.increment_submodule();
-                } else {
-                    self.ending_scratch_mut()
-                        .set_primary_word(r16.wrapping_add(1));
-                }
-            } else {
-                self.ending_scratch_mut()
-                    .set_primary_word(r16.wrapping_add(1));
-            }
-        } else {
-            if r16 & 1 == 0 && self.game_state.display.screen_brightness != 15 {
-                self.increment_screen_brightness();
-            }
-            self.ending_scratch_mut()
-                .set_primary_word(r16.wrapping_add(1));
-        }
-        self.copy_live_to_ppu_copy();
     }
 
     pub(in crate::zelda_rtl) fn credits_sprite_draw_draw_shadow(&mut self, k: usize) {

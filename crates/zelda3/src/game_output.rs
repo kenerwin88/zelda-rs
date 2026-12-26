@@ -91,23 +91,6 @@ impl MusicControlState {
             last_music_control: game.read_wram_byte(0x0133),
         }
     }
-
-    pub fn legacy_apui_fields(&self) -> [u8; 4] {
-        [
-            self.apui00,
-            self.music_control,
-            self.sound_effect_ambient,
-            self.sound_effect_1,
-        ]
-    }
-
-    pub fn legacy_music_fields(&self) -> [u8; 3] {
-        [
-            self.sound_effect_2,
-            self.queued_music_control,
-            self.last_music_control,
-        ]
-    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
