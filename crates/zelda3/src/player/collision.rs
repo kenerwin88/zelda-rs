@@ -1388,11 +1388,12 @@ impl ZeldaState {
             }
         }
 
-        if if self.game_state.player.follower_link.is_in_deep_water() {
+        let hits_water_ledge = if self.game_state.player.follower_link.is_in_deep_water() {
             self.game_state.player.tile_detection.horizontal_ledge() & 7 == 7
         } else {
             self.game_state.player.tile_detection.vertical_ledge() & 0x42 != 0
-        } {
+        };
+        if hits_water_ledge {
             self.tile_detect_position_mut().set_collision_bits(7);
             self.handle_pushing_bonking_snaps_x();
             return;

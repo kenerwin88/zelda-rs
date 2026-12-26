@@ -366,14 +366,11 @@ impl ZeldaState {
                 }
             }
             0x85 | 0x86 => {
-                let mut count = size_1to16(width, height);
+                let count = size_1to16(width, height);
                 let mut dst = dsto;
                 self.object_draw_3x2(src, dst);
                 dst = dst.wrapping_add(2 * 64);
-                while {
-                    count -= 1;
-                    count != 0
-                } {
+                for _ in 1..count {
                     self.object_draw_3x2(src + 12, dst);
                     dst = dst.wrapping_add(2 * 64);
                 }
@@ -854,19 +851,28 @@ impl ZeldaState {
         let Some(src) = object_subtype3_param(idx) else {
             panic!("load_type1_object_subtype3 invalid object id {idx:#04x}");
         };
+        if self.try_load_type1_subtype3_low(idx, src, dsto)
+            || self.try_load_type1_subtype3_high(idx, src, dsto)
+        {
+            return;
+        }
+        panic!("load_type1_object_subtype3 unhandled object id {idx:#04x}");
+    }
+
+    fn try_load_type1_subtype3_low(&mut self, idx: u8, src: usize, dsto: u16) -> bool {
         match idx {
             0x00 => {
                 if self.game_state.dungeon.header.header_tag(1) == 27 {
                     let room = self.game_state.world.location.dungeon_room() as usize;
                     if self.saved_room_flags(room) & 0x0100 != 0 {
                         self.room_draw_water_holding_object(5, 0x162c, dsto);
-                        return;
+                        return true;
                     }
                 } else if self.game_state.dungeon.header.header_tag(1) == 25
                     && self.game_state.dungeon.savegame_state.savegame_state_bits() & 0x0800 != 0
                 {
                     self.room_draw_water_holding_object(5, 0x162c, dsto);
-                    return;
+                    return true;
                 }
                 self.game_state.dungeon.room_items
                     .set_replacement_tile_source_x2(dsto * 2);
@@ -1009,6 +1015,13 @@ impl ZeldaState {
             0x27 => self.room_draw_lower_door_stairs_up(src, dsto, false),
             0x28 => self.room_draw_lower_door_stairs_down(src, dsto, true),
             0x29 => self.room_draw_lower_door_stairs_down(src, dsto, false),
+            _ => return false,
+        }
+        true
+    }
+
+    fn try_load_type1_subtype3_high(&mut self, idx: u8, src: usize, dsto: u16) -> bool {
+        match idx {
             0x2a => {
                 self.room_draw_single_lamp_cone(0x0514, 0x16dc);
 
@@ -1195,14 +1208,29 @@ impl ZeldaState {
                 self.room_draw_a_many32x32_blocks(5, src, dsto);
                 self.room_draw_a_many_32x32_blocks_body(5, src, dsto + 4 * 64);
             }
-            _ => panic!("load_type1_object_subtype3 unhandled object id {idx:#04x}"),
+            _ => return false,
         }
+        true
     }
 
     pub(super) fn load_type1_object_subtype2(&mut self, idx: u8, dsto: u16) {
         let Some(src) = object_subtype2_param(idx) else {
             panic!("load_type1_object_subtype2 invalid object id {idx:#04x}");
         };
+        if self.try_load_type1_subtype2_decor_and_switches(idx, src, dsto)
+            || self.try_load_type1_subtype2_stairs_and_water(idx, src, dsto)
+        {
+            return;
+        }
+        panic!("load_type1_object_subtype2 unhandled object id {idx:#04x}");
+    }
+
+    fn try_load_type1_subtype2_decor_and_switches(
+        &mut self,
+        idx: u8,
+        src: usize,
+        dsto: u16,
+    ) -> bool {
         match idx {
             0x00..=0x07 | 0x1c | 0x24 | 0x25 | 0x29 => {
                 // The subtype-2 table points straight at RoomDraw_4x4 $0197ED, so
@@ -1233,6 +1261,21 @@ impl ZeldaState {
                 self.room_draw_downwards4x2_variable_spacing(1, src, dsto, 1);
             }
             0x2c => self.room_draw_1x3_rightwards(src, dsto, 6),
+            0x08..=0x0f => {
+                self.room_data_draw_object_nx4_both_bgs(src, dsto, 4);
+            }
+            _ => return false,
+        }
+        true
+    }
+
+    fn try_load_type1_subtype2_stairs_and_water(
+        &mut self,
+        idx: u8,
+        src: usize,
+        dsto: u16,
+    ) -> bool {
+        match idx {
             0x2d => {
                 let plane = self.room_plane_offset();
                 let next = self
@@ -1273,9 +1316,6 @@ impl ZeldaState {
                 );
                 // RoomDraw_InterRoomFatStairsDown_A/_B $01A483/$01A4B1: JMP RoomDraw_4x4.
                 self.room_draw_4x4_by_jump(0x10a8, dsto);
-            }
-            0x08..=0x0f => {
-                self.room_data_draw_object_nx4_both_bgs(src, dsto, 4);
             }
             0x31 => {
                 let next = self
@@ -1528,8 +1568,9 @@ impl ZeldaState {
                     s += 14;
                 }
             }
-            _ => panic!("load_type1_object_subtype2 unhandled object id {idx:#04x}"),
+            _ => return false,
         }
+        true
     }
 }
 

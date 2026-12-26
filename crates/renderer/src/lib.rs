@@ -175,6 +175,7 @@ impl PresentationMode {
         }
     }
 
+    #[cfg(test)]
     fn next(self) -> Self {
         match self {
             Self::Off => Self::Sharp,
@@ -213,6 +214,7 @@ impl LightingMode {
         }
     }
 
+    #[cfg(test)]
     fn next(self) -> Self {
         match self {
             Self::Off => Self::Ambient,
@@ -256,6 +258,7 @@ impl ShadowMode {
         }
     }
 
+    #[cfg(test)]
     fn next(self) -> Self {
         match self {
             Self::Off => Self::Raycast,
@@ -307,14 +310,17 @@ impl PresentationParams {
         )
     }
 
+    #[cfg(test)]
     fn cycle_presentation(&mut self) {
         self.presentation = self.presentation.next();
     }
 
+    #[cfg(test)]
     fn cycle_lighting(&mut self) {
         self.lighting = self.lighting.next();
     }
 
+    #[cfg(test)]
     fn cycle_shadows(&mut self) {
         self.shadows = self.shadows.next();
     }
@@ -1466,28 +1472,6 @@ impl FrameRenderer {
         self.hd_scale.get()
     }
 
-    pub fn cycle_presentation_mode(&mut self) {
-        self.presentation_params.cycle_presentation();
-        self.presentation_notice
-            .show_presentation(self.presentation_params.presentation);
-        self.rebuild_presentation_bind_groups();
-        self.write_cpu_presentation_params();
-    }
-
-    pub fn cycle_lighting_mode(&mut self) {
-        self.presentation_params.cycle_lighting();
-        self.presentation_notice
-            .show_lighting(self.presentation_params.lighting);
-        self.write_cpu_presentation_params();
-    }
-
-    pub fn cycle_shadow_mode(&mut self) {
-        self.presentation_params.cycle_shadows();
-        self.presentation_notice
-            .show_shadows(self.presentation_params.shadows);
-        self.write_cpu_presentation_params();
-    }
-
     pub fn apply_runtime_settings(&mut self, settings: RendererRuntimeSettings) {
         let next_scale_mode = ViewportScaleMode::from_runtime_choice(settings.viewport);
         let next = PresentationParams::from_runtime_settings(settings);
@@ -2481,16 +2465,6 @@ impl FrameRenderer {
             );
         }
         Ok(modern_gpu::ModernGpuVariantLiveRender { stats, rendered })
-    }
-
-    /// Present a source-backed Mode-7 frame through the live GPU PPU path, then
-    /// GPU-copy the native 256x224 result into the standard presentation texture.
-    pub fn present_modern_mode7_source_gpu(
-        &mut self,
-        frame: &GpuFrame<'_>,
-        mode7_source_chars: &[u8],
-    ) -> Result<(), RenderError> {
-        self.render_modern_mode7_source_gpu(frame, mode7_source_chars, true)
     }
 
     fn render_modern_mode7_source_gpu(

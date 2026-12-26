@@ -755,23 +755,12 @@ impl SpotlightHdmaState {
         self.dynamic_table.get(index).copied().unwrap_or(0)
     }
 
-    pub(crate) fn saveload_scratch_bytes(ram: &[u8]) -> Vec<u8> {
-        let mut out =
-            ram[SAVELOAD_HDMA_TABLE..SAVELOAD_HDMA_TABLE + SAVELOAD_HDMA_SCRATCH_LEN].to_vec();
-        out.push(ram[SAVELOAD_HDMA_SCRATCH_EXTRA]);
-        out
-    }
-
     pub(crate) fn restore_saveload_scratch_bytes(ram: &mut [u8], bytes: &[u8]) {
         let n = bytes.len().min(SAVELOAD_HDMA_SCRATCH_LEN);
         ram[SAVELOAD_HDMA_TABLE..SAVELOAD_HDMA_TABLE + n].copy_from_slice(&bytes[..n]);
         if bytes.len() > SAVELOAD_HDMA_SCRATCH_LEN {
             ram[SAVELOAD_HDMA_SCRATCH_EXTRA] = bytes[SAVELOAD_HDMA_SCRATCH_LEN];
         }
-    }
-
-    pub(crate) fn dynamic_table_bytes(ram: &[u8]) -> Vec<u8> {
-        ram[HDMA_TABLE_DYNAMIC..HDMA_TABLE_DYNAMIC + HDMA_DYNAMIC_TABLE_LEN].to_vec()
     }
 
     pub(super) fn set_low_byte(word: &mut u16, value: u8) {

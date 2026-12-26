@@ -3,7 +3,7 @@
 use super::*;
 use crate::config::{config_value_path, MSU_FEATURE_MSU_DELUXE, MSU_FEATURE_OPUZ};
 use crate::game_output::{
-    AudioEventFrame, AudioQueueState, AudioRouteState, DspWriteEvent, EngineAudioCommand,
+    AudioEventFrame, AudioQueueState, AudioRouteState, EngineAudioCommand,
     EngineAudioCommandBatch, GameFrameOutput, MusicControlState, RenderOutputFacts,
     RuntimeOutputFacts, SpcSequencerState,
 };
@@ -366,12 +366,6 @@ impl ModernAudioCommandQueue {
         }
     }
 
-    /// Total pushes so far and the ports of the newest one.
-    fn last_push(&self) -> (u8, [u8; 4]) {
-        let pos = self.write_position.wrapping_sub(1) & 0xf;
-        (self.total_writes, self.write_history[pos as usize].legacy_ports())
-    }
-
     fn pop(&mut self) {
         self.music_request_input = false;
         if self.write_count != 0 {
@@ -579,14 +573,6 @@ impl ZeldaState {
         queue.prepare_vwf_glyph_tone_boundary(effect2);
     }
 
-    pub fn zelda_debug_apu_write_ports(&self) -> [u8; 4] {
-        self.audio.modern.queue.pending_write.legacy_ports()
-    }
-
-    pub fn zelda_engine_audio_commands(&self) -> EngineAudioCommandBatch {
-        self.audio.modern.queue.input_commands
-    }
-
     pub fn zelda_audio_command_acknowledged(&self, command: EngineAudioCommand) -> bool {
         let acknowledged = self.audio.modern.queue.acknowledged_commands;
         match command {
@@ -634,13 +620,6 @@ impl ZeldaState {
         None
     }
 
-    pub fn zelda_audio_event_frame_from_dsp_writes(
-        &self,
-        writes: &[DspWriteEvent],
-    ) -> AudioEventFrame {
-        AudioEventFrame::from_route_and_dsp_writes(self.zelda_audio_route_state(), writes)
-    }
-
     pub fn zelda_game_frame_output(&self) -> GameFrameOutput {
         let frame = &self.game_state.frame;
         GameFrameOutput {
@@ -667,33 +646,6 @@ impl ZeldaState {
 
     pub fn zelda_modern_audio_sequence_last_stats(&self) -> ModernAudioSequenceStats {
         self.audio.modern.sequencer.last_stats()
-    }
-
-    pub fn zelda_audio_route_debug_json(&self) -> String {
-        let queue = &self.audio.modern.queue;
-        let write = queue.pending_write.legacy_ports();
-        let pending = queue.pending_commands().legacy_ports();
-        let input = queue.input_commands.legacy_ports();
-        let mut out = format!(
-            "\"queue\":{{\"pos\":{},\"count\":{},\"total\":{},\"write\":[{},{},{},{}],\"pending\":[{},{},{},{}],\"input\":[{},{},{},{}]",
-            queue.write_position,
-            queue.write_count,
-            queue.total_writes,
-            write[0],
-            write[1],
-            write[2],
-            write[3],
-            pending[0],
-            pending[1],
-            pending[2],
-            pending[3],
-            input[0],
-            input[1],
-            input[2],
-            input[3],
-        );
-        out.push('}');
-        out
     }
 
     /// Bincode-serialize the full live audio state (SPC player POD + DSP value +
@@ -725,16 +677,6 @@ impl ZeldaState {
             self.audio.modern.sequencer.clone(),
             self.audio.modern.renderer.clone(),
         )
-    }
-
-    pub fn zelda_modern_audio_voice_debug_states(
-        &self,
-    ) -> [crate::modern_audio::ModernVoiceDebugState; 8] {
-        self.audio.modern.renderer.voice_debug_states()
-    }
-
-    pub fn zelda_modern_audio_sfx_clock_checkpoint(&self) -> (u32, u8, u8) {
-        self.audio.modern.sequencer.sfx_clock_checkpoint()
     }
 
     pub fn zelda_modern_audio_compat_ram(&self) -> Cow<'_, [u8]> {
@@ -849,13 +791,6 @@ impl ZeldaState {
         let _ = self.audio.modern.queue.push(true);
     }
 
-    /// Total APU port pushes so far and the ports of the newest one (music,
-    /// ambient, SFX1, SFX2): the command stream the cartridge's NMI writes
-    /// to `$2140-$2143`.
-    pub fn zelda_last_pushed_apu_ports(&self) -> (u8, [u8; 4]) {
-        self.audio.modern.queue.last_push()
-    }
-
     fn zelda_pop_apu_state(&mut self) {
         self.audio.modern.queue.pop();
         if crate::spc_driver_clock::sound_owner_trace_selected(u64::from(self.frame_ctr_dbg)) {
@@ -872,10 +807,6 @@ impl ZeldaState {
 
     fn zelda_reset_apu_queue(&mut self) {
         self.audio.modern.queue.reset();
-    }
-
-    pub fn zelda_read_apui00(&self) -> u8 {
-        self.game_state.system_signals.apui00()
     }
 
     /// The APUI00 value the ROM's mid-frame song-end poll observes.
@@ -994,17 +925,6 @@ impl ZeldaState {
         frame
     }
 
-    pub fn zelda_set_rom_startup_audio_phase(&mut self, enabled: bool) {
-        let phase = if enabled { 72 } else { 0 };
-        self.zelda_set_spc_startup_phase(phase, 0);
-        if enabled {
-            // The SPC startup loop consumes its bootstrap timer work before
-            // the first rendered frame. This is the equivalent phase at the
-            // modern scheduler's first audio-frame boundary.
-            self.audio.modern.sequencer.set_sfx_clock_phase(0, 200);
-        }
-    }
-
     pub fn zelda_set_spc_startup_phase(&mut self, sfx_timer_accum: u8, timer_cycles: u8) {
         self.audio.legacy_compatibility.startup_sfx_timer_accum = sfx_timer_accum;
         self.audio
@@ -1071,17 +991,6 @@ impl ZeldaState {
             }
         }
         self.zelda_reset_apu_queue();
-    }
-
-    /// Seed the legacy music-port restore source from a foreign (Snes9x)
-    /// WRAM image: the ROM's music-control byte ($0130) is the last music
-    /// command the game issued to APU port 0; sound-effect ports are left
-    /// idle. `zelda_restore_music_after_load_locked` then rebuilds the
-    /// modern sequencer around that song.
-    pub(crate) fn seed_saved_music_ports_from_wram(&mut self, wram: &[u8]) {
-        let music = wram.get(0x130).copied().unwrap_or(0);
-        self.audio.legacy_compatibility.saved_music_ports = [music, 0, 0, 0];
-        self.audio.legacy_compatibility.startup_sfx_timer_accum = 0;
     }
 
     pub fn zelda_save_music_state_to_ram_locked(&mut self) {
@@ -1165,50 +1074,6 @@ impl ZeldaState {
 
     pub(crate) fn clear_spc_driver_clock(&mut self) {
         self.audio.modern.driver_clock = None;
-    }
-
-    pub fn zelda_spc_driver_clock_debug_summary(&self) -> Option<String> {
-        self.audio
-            .modern
-            .driver_clock
-            .as_ref()
-            .map(|clock| clock.debug_state_summary())
-    }
-
-    /// Diagnostic machine/clock observation, not a resumable SMP checkpoint.
-    pub fn zelda_spc_receiver_observation(&self)
-        -> Option<(snes::apu::ApuState, Option<snes::Snes9xApuClockCheckpoint>, u64, u64)> {
-        self.audio.modern.driver_clock.as_ref().map(|clock| clock.receiver_observation())
-    }
-
-    pub fn zelda_begin_spc_driver_instruction_trace(&mut self) {
-        if let Some(clock) = self.audio.modern.driver_clock.as_mut() {
-            clock.begin_debug_instruction_trace();
-        }
-    }
-
-    pub fn zelda_take_spc_driver_instruction_trace(
-        &mut self,
-    ) -> Option<(u64, Vec<snes::apu::SpcInstructionTrace>)> {
-        self.audio
-            .modern
-            .driver_clock
-            .as_mut()
-            .map(|clock| clock.take_debug_instruction_trace())
-    }
-
-    pub fn zelda_audio_debug_summary(&self) -> String {
-        "modern audio runtime active".to_string()
-    }
-
-    pub fn zelda_debug_full_apu_from_spc(&self) -> snes::apu::ApuState {
-        let mut apu = snes::apu::ApuState::new();
-        apu.reset();
-        let spc_ram = self.audio.legacy_compatibility.export_legacy_ram();
-        apu.ram.copy_from_slice(&spc_ram);
-        apu.rom_readable = false;
-        apu.spc.pc = 0x800;
-        apu
     }
 
     pub(super) fn save_audio_apu_ram_c_saveload(&self) -> [u8; 0x10000] {

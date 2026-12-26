@@ -1020,22 +1020,12 @@ pub(crate) fn forbid_live_cgram_mode() -> ForbidLiveCgramMode {
     )
 }
 
-static LIVE_CGRAM_FALLBACKS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-
-/// Modern-path frames that had to read live CGRAM because the provenance
-/// mirror was absent or incomplete. The zero-CGRAM end state is this staying
-/// at 0 over the full route.
-pub fn live_cgram_fallback_count() -> u64 {
-    LIVE_CGRAM_FALLBACKS.load(std::sync::atomic::Ordering::Relaxed)
-}
-
 /// Record (and under enforcement, reject) a modern-path fallback to live
 /// CGRAM.
 pub(crate) fn note_live_cgram_fallback(
     context: &str,
     provenance: Option<&zelda3_palette::CgramProvenanceSnapshot>,
 ) {
-    LIVE_CGRAM_FALLBACKS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     if forbid_live_cgram_mode() == ForbidLiveCgramMode::Enforce {
         let reason = match provenance {
             None => "no provenance snapshot attached to the frame".to_string(),

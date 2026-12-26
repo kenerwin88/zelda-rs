@@ -34,7 +34,9 @@ pub fn dungeon_snapshot(
         room: game.game_state.world.location.dungeon_room(),
         bg1: (0..4096).map(|i| tiles.bg1_tile(i)).collect(),
         bg2: (0..4096).map(|i| tiles.bg2_tile(i)).collect(),
-        bg1_attributes: (0..4096).map(|i| attributes.bg1_attr(i)).collect(),
+        bg1_attributes: (0..4096)
+            .map(|i| attributes.bg1_tile(i).cartridge_attribute())
+            .collect(),
         bg2_attributes: (0..4096).map(|i| attributes.bg2_attr(i)).collect(),
         vram: game.ppu.vram.to_vec(),
         // The loader fills the target (auxiliary) palette; the live game fades

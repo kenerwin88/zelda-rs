@@ -83,78 +83,6 @@ impl ZeldaState {
         self.sync_overworld_map16_state_from_ram();
     }
 
-    pub fn seed_memory_from_foreign_image(
-        &mut self,
-        wram: &[u8],
-        vram: &[u8],
-        sram: &[u8],
-        cgram: &[u16],
-        oam: &[u8],
-        host_frame: u32,
-    ) -> Result<(), String> {
-        if wram.len() != self.ram.len() {
-            return Err(format!(
-                "seed WRAM has {} bytes, expected {}",
-                wram.len(),
-                self.ram.len()
-            ));
-        }
-        if vram.len() != 0x1_0000 {
-            return Err(format!(
-                "seed VRAM has {} bytes, expected 65536",
-                vram.len()
-            ));
-        }
-        if cgram.len() != 0x100 {
-            return Err(format!(
-                "seed CGRAM has {} colors, expected 256",
-                cgram.len()
-            ));
-        }
-        if oam.len() != 0x220 {
-            return Err(format!("seed OAM has {} bytes, expected 544", oam.len()));
-        }
-        if sram.is_empty() || sram.len() > self.sram.len() {
-            return Err(format!(
-                "seed SRAM has {} bytes, expected 1..={}",
-                sram.len(),
-                self.sram.len()
-            ));
-        }
-        self.pacing.reset();
-        self.import_wram_image(wram);
-        self.sram[..sram.len()].copy_from_slice(sram);
-        self.ppu.vram = vram
-            .chunks_exact(2)
-            .map(|w| u16::from_le_bytes([w[0], w[1]]))
-            .collect();
-        self.ppu.cgram = cgram.to_vec();
-        self.ppu.oam = oam
-            .chunks_exact(2)
-            .map(|w| u16::from_le_bytes([w[0], w[1]]))
-            .collect();
-        self.frame_ctr_dbg = host_frame;
-        self.state_recorder.replay_frame_counter = host_frame;
-        let bank = usize::from(wram[crate::game_state::constants::RESIDENT_SONG_BANK_KIND] != 0);
-        let bank_stream = self
-            .asset_raw(bank)
-            .ok_or("foreign seed needs its resident song bank")?
-            .to_vec();
-        self.load_song_bank(&bank_stream);
-        self.seed_saved_music_ports_from_wram(wram);
-        self.zelda_restore_music_after_load_locked(false);
-        self.sync_native_game_state_from_ram();
-        self.reconstitute_palette_mirror_from_shadow();
-        self.assert_native_world_location_state_matches_ram();
-        self.assert_native_display_state_matches_ram();
-        self.sync_overworld_map16_state_from_ram();
-        Ok(())
-    }
-
-    pub fn state_recorder_init(sr: &mut StateRecorder) {
-        *sr = StateRecorder::default();
-    }
-
     pub fn state_recorder_record_cmd(sr: &mut StateRecorder, cmd: u8) {
         let frames = sr.frames_since_last;
         sr.frames_since_last = 0;
@@ -301,10 +229,6 @@ impl ZeldaState {
             self.load_snes_state(&mut load);
             assert_eq!(state.remaining(), 0);
         }
-    }
-
-    pub fn input_state_read_from_file(&self) -> i32 {
-        0
     }
 
     /// Match Snes9x libretro's opposing-direction handling.

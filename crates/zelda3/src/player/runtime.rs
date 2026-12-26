@@ -831,37 +831,6 @@ impl ZeldaState {
         if self.game_state.player.follower_link.has_pull_action_state() {
             self.follower_link_state_mut().set_direction(0);
             clear_vel_after = true;
-        } else {
-            let p = &self.game_state.player.follower_link;
-            if p.is_transforming() {  }
-            else {
-                if p.grabbing_wall() & !2 != 0 {  }
-                else {
-                    if p.state_bits() & 0x7f != 0 {  }
-                    else {
-                        let mut skip = false;
-                        if p.state_bits() & 0x80 == 0 {  }
-                        else {
-                            if p.picking_throw_state() & 1 != 0 {  skip = true; }
-                        }
-                        if !skip {
-                            if p.item_in_hand() != 0 {  }
-                            else {
-                                if p.position_mode() != 0 {  }
-                                else {
-                                    if p.button_b_frames() >= 9 {  }
-                                    else {
-                                        if p.button_mask_b_y() & 0x20 != 0 {  }
-                                        else {
-                                            if p.button_mask_b_y() & 0x80 == 0 {  }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
         }
         if !self.game_state.player.follower_link.has_pull_action_state()
             && !self.game_state.player.follower_link.is_transforming()

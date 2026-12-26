@@ -23,22 +23,6 @@ impl ModernAudioSequencer {
         )
     }
 
-    pub fn synchronize_sfx_clock_checkpoint(
-        &mut self,
-        epoch: u32,
-        timer_cycles: u8,
-        sfx_timer_accum: u8,
-    ) {
-        if self.sfx_clock_epoch == epoch {
-            return;
-        }
-        self.sfx_clock_epoch = epoch;
-        self.dsp_timer_cycles = timer_cycles.min(64);
-        self.sfx_timer_accum = sfx_timer_accum;
-        self.previous_sfx_clock = Some((self.dsp_timer_cycles, self.sfx_timer_accum));
-        self.timer_initialized = true;
-    }
-
     /// Compatibility entry point for oracle traces and older callers that only
     /// expose APUI state. The playable runtime uses `sequence_engine_commands`.
     pub fn sequence_route(&mut self, route: AudioRouteState) -> AudioEventFrame {
@@ -69,21 +53,6 @@ impl ModernAudioSequencer {
         samples_per_channel: u32,
     ) -> AudioEventFrame {
         self.sequence_commands_with_writes(route, commands, &[], false, samples_per_channel)
-    }
-
-    pub fn sequence_parity_writes(
-        &mut self,
-        route: AudioRouteState,
-        writes: &[DspWriteEvent],
-    ) -> AudioEventFrame {
-        let commands = EngineAudioCommandBatch::from_legacy_ports(route.queue.input);
-        self.sequence_commands_with_writes(
-            route,
-            commands,
-            writes,
-            true,
-            default_music_window_samples(),
-        )
     }
 
     pub(super) fn sequence_commands_with_writes(
@@ -469,10 +438,6 @@ impl ModernAudioSequencer {
 
     pub fn last_stats(&self) -> ModernAudioSequenceStats {
         self.last_stats
-    }
-
-    pub fn sfx_clock_phase(&self) -> (u8, u8) {
-        (self.dsp_timer_cycles, self.sfx_timer_accum)
     }
 
     pub(super) fn initialize_timer(&mut self, route: AudioRouteState) {

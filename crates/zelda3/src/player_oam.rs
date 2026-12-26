@@ -610,7 +610,7 @@ impl ZeldaState {
         let mut oam_y = add_i8(ctx.ycoord, DRAW_SWORD_Y[r2]).wrapping_sub(zcoord);
         let mut oam_x = add_i8(ctx.xcoord, DRAW_SWORD_X[r2]);
 
-        if if self.game_state.player.follower_link.item_in_hand_has(2) {
+        let update_sword_offsets = if self.game_state.player.follower_link.item_in_hand_has(2) {
             self.game_state.player.follower_link.action_handler_timer() == 2
                 && self
                     .game_state
@@ -620,7 +620,8 @@ impl ZeldaState {
                     == 15
         } else {
             !self.game_state.player.follower_link.item_in_hand_has(5)
-        } {
+        };
+        if update_sword_offsets {
             self.follower_link_state_mut()
                 .set_oam_y_offset(SWORD_OAM_Y_OFFS[r2] as u8);
             self.follower_link_state_mut()

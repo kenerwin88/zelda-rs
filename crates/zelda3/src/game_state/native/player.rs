@@ -527,7 +527,6 @@ impl FollowerLinkState {
         pub(crate) fn item_in_hand(&self) -> u8;
         pub(crate) fn has_item_in_hand(&self) -> bool;
         pub(crate) fn item_in_hand_has(&self, mask: u8) -> bool;
-        pub(crate) fn picking_throw_state(&self) -> u8;
         pub(crate) fn picking_throw_state_has(&self, mask: u8) -> bool;
         pub(crate) fn has_picking_throw_state(&self) -> bool;
         pub(crate) fn is_lift_throw_primed(&self) -> bool;

@@ -16,17 +16,6 @@ impl ZeldaState {
             .audit_cgram(ppu_cgram)
     }
 
-    /// Diagnostic: compact per-bank source-tag histogram of the provenance mirror. Confirms a
-    /// checkpoint-restored mirror carries its true derivation tags (asset/constant/computed)
-    /// rather than an all-`Copied` shadow reconstitution.
-    pub fn palette_mirror_tag_histogram(&self) -> String {
-        self.game_state
-            .display
-            .palette_provenance
-            .0
-            .tag_histogram_line()
-    }
-
     /// Snapshot the palette-provenance mirror at a CGRAM upload (the mirror's
     /// equivalent of `memcpy(cgram, main_palette_buffer)`), and under
     /// `ZELDA3_PALETTE_PROVENANCE_CHECK=1|panic` audit the mirror's main bank
@@ -309,57 +298,6 @@ impl ZeldaState {
         self.ppu.m7_matrix = saved_m7_matrix;
         self.ppu.m7_prev = saved_m7_prev;
 
-        result
-    }
-
-    /// Simulate 224 HDMA scanlines and capture a full CGRAM snapshot per scanline.
-    pub fn ppu_scanline_cgram(&mut self) -> Vec<Vec<u16>> {
-        for i in 0..8 {
-            self.dma.channel[i].hdma_active = self.game_state.display.is_hdma_channel_enabled(i);
-        }
-        let saved_cgram = self.ppu.cgram.clone();
-        let saved_cgram_pointer = self.ppu.cgram_pointer;
-        let saved_cgram_second_write = self.ppu.cgram_second_write;
-        let saved_cgram_buffer = self.ppu.cgram_buffer;
-        let saved_forced_blank = self.ppu.forced_blank;
-        let saved_brightness = self.ppu.brightness;
-        let saved_screen_enabled = self.ppu.screen_enabled;
-        let saved_window1_left = self.ppu.window1_left;
-        let saved_window1_right = self.ppu.window1_right;
-        let saved_window2_left = self.ppu.window2_left;
-        let saved_window2_right = self.ppu.window2_right;
-        let saved_fcr = self.ppu.fixed_color_r;
-        let saved_fcg = self.ppu.fixed_color_g;
-        let saved_fcb = self.ppu.fixed_color_b;
-
-        let channels: [_; 8] = std::array::from_fn(|i| self.dma.channel[i]);
-        let mut hdma: [SimpleHdma; 8] = Default::default();
-        for i in 0..8 {
-            self.simple_hdma_init(&mut hdma[i], &channels[i]);
-        }
-
-        let mut result = Vec::with_capacity(224);
-        for _ in 0..224 {
-            for channel in hdma.iter_mut() {
-                self.simple_hdma_do_line(channel);
-            }
-            result.push(self.ppu.cgram.clone());
-        }
-
-        self.ppu.cgram = saved_cgram;
-        self.ppu.cgram_pointer = saved_cgram_pointer;
-        self.ppu.cgram_second_write = saved_cgram_second_write;
-        self.ppu.cgram_buffer = saved_cgram_buffer;
-        self.ppu.forced_blank = saved_forced_blank;
-        self.ppu.brightness = saved_brightness;
-        self.ppu.screen_enabled = saved_screen_enabled;
-        self.ppu.window1_left = saved_window1_left;
-        self.ppu.window1_right = saved_window1_right;
-        self.ppu.window2_left = saved_window2_left;
-        self.ppu.window2_right = saved_window2_right;
-        self.ppu.fixed_color_r = saved_fcr;
-        self.ppu.fixed_color_g = saved_fcg;
-        self.ppu.fixed_color_b = saved_fcb;
         result
     }
 

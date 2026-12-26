@@ -36,7 +36,7 @@ const SPC_CYCLES_PER_OPCODE: [u8; 256] = [
 
 mod dsp;
 pub use dsp::{dsp_gaussian_interpolate, DspChannel, DspState, DSP_SAVELOAD_SIZE};
-use dsp::{get_u32, put_u32};
+use dsp::put_u32;
 
 pub const SPC_SAVELOAD_SIZE: usize = 15;
 pub const APU_SAVELOAD_PREFIX_SIZE: usize = 65_576;
@@ -592,40 +592,6 @@ impl ApuState {
         out
     }
 
-    pub fn load_c_saveload_prefix(&mut self, data: &[u8]) -> Result<(), String> {
-        if data.len() != APU_SAVELOAD_PREFIX_SIZE {
-            return Err(format!(
-                "invalid APU saveload prefix size {}, expected {}",
-                data.len(),
-                APU_SAVELOAD_PREFIX_SIZE
-            ));
-        }
-        if self.ram.len() != 0x10000 {
-            self.ram.resize(0x10000, 0);
-        }
-        self.ram[..0x10000].copy_from_slice(&data[..0x10000]);
-        self.rom_readable = data[0x10000] != 0;
-        self.dsp_adr = data[0x10001];
-        self.cycles = get_u32(data, 0x10004);
-        self.in_ports.copy_from_slice(&data[0x10008..0x1000e]);
-        self.out_ports.copy_from_slice(&data[0x1000e..0x10012]);
-        let mut pos = 0x10012;
-        for timer in &mut self.timer {
-            timer.cycles = data[pos];
-            timer.divider = data[pos + 1];
-            timer.target = data[pos + 2];
-            timer.counter = data[pos + 3];
-            timer.enabled = data[pos + 4] != 0;
-            pos += 5;
-        }
-        self.cpu_cycles_left = data[0x10021];
-        // The C save format is instruction-boundary state and has no retained
-        // Snes9x `op_step` continuation.
-        self.smp_coroutine = SmpCoroutineState::default();
-        self.snes9x_dsp = None;
-        Ok(())
-    }
-
     pub fn cycle(&mut self) {
         self.cycle_inner(true);
     }
@@ -812,14 +778,6 @@ impl ApuState {
         self.spc.i = state.i;
         self.spc.b = state.b;
         self.spc.stopped = state.stopped;
-    }
-
-    /// Latch the host's four input ports immediately before the given local
-    /// SMP cycle, including when it falls inside a multi-cycle instruction.
-    pub fn schedule_input_port_write(&mut self, local_cycle: u32, ports: [u8; 4]) {
-        self.schedule_input_port_writes(std::array::from_fn(|port| {
-            (local_cycle, port as u8, ports[port])
-        }));
     }
 
     /// Schedule one host-port write on the SPC hardware clock.
@@ -2199,16 +2157,6 @@ impl ApuState {
 
     pub fn write_snes_port(&mut self, port: u8, val: u8) {
         self.in_ports[(port & 3) as usize] = val;
-    }
-
-    /// Pinned Snes9x `DSP::synchronize()`: drain every pending DSP clock
-    /// against this APU's sole RAM image and retain phase-27 samples until a
-    /// caller explicitly takes their publication receipt.
-    /// Whether the exact Snes9x DSP owner is attached to this machine. A
-    /// legacy machine drives its own `dsp` instead and publishes no phase-27
-    /// samples.
-    pub fn has_exact_dsp_owner(&self) -> bool {
-        self.snes9x_dsp.is_some()
     }
 
     pub(crate) fn synchronize_snes9x_dsp(&mut self) {

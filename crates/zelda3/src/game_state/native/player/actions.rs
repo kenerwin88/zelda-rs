@@ -161,10 +161,6 @@ impl PlayerActionsState {
         self.item_in_hand & mask != 0
     }
 
-    pub(crate) fn picking_throw_state(&self) -> u8 {
-        self.picking_throw_state
-    }
-
     pub(crate) fn picking_throw_state_has(&self, mask: u8) -> bool {
         self.picking_throw_state & mask != 0
     }

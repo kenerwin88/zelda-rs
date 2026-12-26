@@ -237,21 +237,6 @@ impl ZeldaState {
 
     /// Dialogue render IR that is actually on screen right now.
     ///
-    /// Returns empty unless the text engine is currently handling a message
-    /// (`MESSAGING_MODULE != 0`). The message id, read position, cached layout, and even the
-    /// game's live BG3 glyph-run list all persist after a message closes, so a renderer keying off
-    /// any of those would paint phantom glyphs over a closed box. The messaging module is the
-    /// game's own "message open/rendering" state — what classic's BG3 content reflects — so gating
-    /// on it keeps the hi-res VWF overlay in step with what the box actually shows.
-    pub fn current_displayed_source_render_dialogue_ir(
-        &self,
-    ) -> Vec<crate::dialogue_ir::DialogueIrOp> {
-        if !self.is_dialogue_display_active() {
-            return Vec::new();
-        }
-        self.current_visible_source_render_dialogue_ir()
-    }
-
     /// Source dialogue semantics corresponding to the BG3 generation most
     /// recently committed by NMI_UploadBG3Text.
     pub fn published_displayed_source_render_dialogue_ir(

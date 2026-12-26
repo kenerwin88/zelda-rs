@@ -320,35 +320,6 @@ impl ZeldaState {
         f.write_all(&arr.data).expect("fwrite failed");
     }
 
-    pub fn save_load_slot(&mut self, cmd: SaveLoadCommand, which: i32) {
-        if let Some(path) = Self::save_slot_path(cmd, which) {
-            if cmd == SaveLoadCommand::Save {
-                if let Ok(mut file) = fs::File::create(path) {
-                    println!("*** Saving slot {which}");
-                    let mut state_recorder = std::mem::take(&mut self.state_recorder);
-                    self.state_recorder_save(&mut state_recorder, &mut file);
-                    self.state_recorder = state_recorder;
-                }
-            } else {
-                if let Ok(mut file) = fs::File::open(path) {
-                    let action = if cmd == SaveLoadCommand::Load {
-                        "Loading"
-                    } else {
-                        "Replaying"
-                    };
-                    println!("*** {action} slot {which}");
-                    let mut state_recorder = std::mem::take(&mut self.state_recorder);
-                    self.state_recorder_load(
-                        &mut state_recorder,
-                        &mut file,
-                        cmd == SaveLoadCommand::Replay,
-                    );
-                    self.state_recorder = state_recorder;
-                }
-            }
-        }
-    }
-
     pub fn replay_save_file(&mut self, path: &Path) -> std::io::Result<()> {
         let mut file = fs::File::open(path)?;
         let mut state_recorder = std::mem::take(&mut self.state_recorder);

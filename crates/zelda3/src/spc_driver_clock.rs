@@ -1212,30 +1212,6 @@ impl AbsoluteDspEventClock {
         )
     }
 
-    pub(crate) fn receiver_observation(&self)
-        -> (ApuState, Option<Snes9xApuClockCheckpoint>, u64, u64) {
-        let apu = self.cpu_ports.as_ref().map_or(&self.apu, |owner| owner.machine());
-        let clock = self.cpu_ports.as_ref().map(|owner| owner.clock().checkpoint())
-            .or(self.cpu_port_clock.map(|(clock, _)| clock));
-        (apu.clone(), clock, self.absolute_apu_cycle, self.apu_cycle_origin)
-    }
-
-    pub(crate) fn begin_debug_instruction_trace(&mut self) {
-        self.apu.debug_spc_instruction_trace = Some(Vec::new());
-    }
-
-    pub(crate) fn take_debug_instruction_trace(
-        &mut self,
-    ) -> (u64, Vec<snes::apu::SpcInstructionTrace>) {
-        (
-            self.apu_cycle_origin,
-            self.apu
-                .debug_spc_instruction_trace
-                .take()
-                .unwrap_or_default(),
-        )
-    }
-
     fn synchronize_after_driver_initialization(&mut self) -> Result<(), String> {
         for _ in 0..MAX_INITIALIZATION_APU_CYCLES {
             self.apu.run_cycle_sequenced_instruction_without_dsp();

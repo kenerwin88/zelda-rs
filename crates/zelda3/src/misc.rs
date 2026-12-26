@@ -279,52 +279,6 @@ impl ZeldaState {
         self.select_modern_sample_bank(asset as u8);
     }
 
-    pub fn zelda_debug_song_bank_summary(&self, asset: usize) -> String {
-        let Some(bank) = self.asset_raw(asset) else {
-            return format!("song_bank[{asset}]=missing");
-        };
-        let mut ram = [0u8; 0x10000];
-        let mut cursor = 0usize;
-        let mut blocks = 0usize;
-        let mut total_bytes = 0usize;
-        let mut first_target = None;
-        let mut min_target = 0xffffusize;
-        let mut max_written = 0usize;
-        while cursor + 4 <= bank.len() {
-            let num_bytes = u16::from_le_bytes([bank[cursor], bank[cursor + 1]]) as usize;
-            if num_bytes == 0 {
-                cursor += 2;
-                break;
-            }
-            let mut target = u16::from_le_bytes([bank[cursor + 2], bank[cursor + 3]]) as usize;
-            cursor += 4;
-            if cursor + num_bytes > bank.len() {
-                return format!(
-                    "song_bank[{asset}] malformed blocks={blocks} target={target:04x} len={num_bytes} remaining={}",
-                    bank.len().saturating_sub(cursor)
-                );
-            }
-            first_target.get_or_insert(target);
-            min_target = min_target.min(target);
-            for &byte in &bank[cursor..cursor + num_bytes] {
-                ram[target & 0xffff] = byte;
-                target = target.wrapping_add(1);
-            }
-            max_written = max_written.max(target.wrapping_sub(1) & 0xffff);
-            cursor += num_bytes;
-            blocks += 1;
-            total_bytes += num_bytes;
-        }
-        let first_target = first_target.unwrap_or(0);
-        let reset_vector = u16::from_le_bytes([ram[0xfffe], ram[0xffff]]);
-        let code800 = &ram[0x800..0x808];
-        let code878 = &ram[0x878..0x880];
-        format!(
-            "song_bank[{asset}] size={} blocks={blocks} total_bytes={total_bytes} first_target={first_target:04x} range={min_target:04x}-{max_written:04x} reset={reset_vector:04x} ram0800={code800:02x?} ram0878={code878:02x?} parse_end={cursor}",
-            bank.len()
-        )
-    }
-
     fn kill_agahnim_load_music(&mut self) {
         self.clear_core_update_disable_flag();
         self.increment_overworld_map_state();

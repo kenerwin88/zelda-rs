@@ -364,22 +364,16 @@ impl ZeldaState {
 
     // -----------------------------------------------------------------------
     pub(super) fn sprite_27_deadrock(&mut self, k: usize) {
-        if self.sprite_slot_view(k).delay_aux2() != 0 {
-            if self.sprite_slot_view(k).delay_aux2() & 4 != 0 {   }
-        } else {
-            if self.sprite_slot_view(k).ai_state() == 2 {   }
-        }
-
-        let j = if if self.sprite_slot_view(k).delay_aux2() != 0 {
+        let use_active_frame = if self.sprite_slot_view(k).delay_aux2() != 0 {
             (self.sprite_slot_view(k).delay_aux2() & 4) != 0
         } else {
             self.sprite_slot_view(k).ai_state() != 2
-        } {
+        };
+        let j = usize::from(if use_active_frame {
             self.sprite_slot_view(k).a()
         } else {
             8
-        };
-        let j = usize::from(j);
+        });
         self.sprite_slot_view_mut(k).set_graphics(DEAD_ROCK_GRAPHICS[j]);
         let value = (self.sprite_slot_view(k).oam_flags() & !0x40) | DEAD_ROCK_OAM_FLAGS[j];
         self.sprite_slot_view_mut(k).set_oam_flags(value);

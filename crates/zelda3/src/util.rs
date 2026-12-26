@@ -1,6 +1,5 @@
 //! Utility ports from `src/util.c`.
 
-use std::fmt;
 use std::fs;
 use std::path::Path;
 
@@ -124,19 +123,6 @@ pub fn split_key_value(p: &str) -> Option<(&str, &str)> {
 
 pub fn skip_prefix<'a>(big: &'a str, little: &str) -> Option<&'a str> {
     big.strip_prefix(little)
-}
-
-pub fn str_set(rv: &mut String, s: &str) {
-    rv.clear();
-    rv.push_str(s);
-}
-
-pub fn str_fmt(args: fmt::Arguments<'_>) -> String {
-    let formatted = args.to_string();
-    if formatted.len() >= 4096 {
-        panic!("vsnprintf failed");
-    }
-    formatted
 }
 
 /// ROM: `ByteArray_Resize`

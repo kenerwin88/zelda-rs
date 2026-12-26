@@ -1052,41 +1052,6 @@ impl ModernAudioEngine {
         )
     }
 
-    pub fn echo_debug_value(&self) -> (i16, i16) {
-        (
-            self.echo_left
-                .get(self.echo_ring_index)
-                .copied()
-                .unwrap_or(0),
-            self.echo_right
-                .get(self.echo_ring_index)
-                .copied()
-                .unwrap_or(0),
-        )
-    }
-
-    pub fn echo_debug_ring(&self) -> (&[i16], &[i16]) {
-        (&self.echo_left, &self.echo_right)
-    }
-
-    pub fn echo_debug_fir_history(&self) -> (&[i16; 8], &[i16; 8]) {
-        (&self.fir_history_left, &self.fir_history_right)
-    }
-
-    pub fn global_debug_state(&self) -> (i8, i8, i8, i8, i8, u8, u8, u8, [i8; 8]) {
-        (
-            self.master_volume_left,
-            self.master_volume_right,
-            self.echo_mix_left,
-            self.echo_mix_right,
-            self.echo_feedback,
-            self.dsp_flags,
-            self.pitch_modulation_mask,
-            self.noise_enable_mask,
-            self.fir_coefficients,
-        )
-    }
-
     pub fn debug_voice_samples(&self) -> &[Vec<i16>; MODERN_AUDIO_VOICES] {
         &self.debug_voice_samples.0
     }
@@ -1105,39 +1070,6 @@ impl ModernAudioEngine {
 
     pub fn debug_voice_pitch_words(&self) -> &[Vec<u16>; MODERN_AUDIO_VOICES] {
         &self.debug_voice_pitch_words.0
-    }
-
-    pub fn seed_echo_checkpoint_state(
-        &mut self,
-        sample_ram: &[u8],
-        start_page: u8,
-        delay_register: u8,
-        ring_index: u16,
-        echo_remaining: u16,
-        fir_index: u8,
-        fir_left: [i16; 8],
-        fir_right: [i16; 8],
-        rewind_samples: u16,
-    ) {
-        self.echo_start_page = start_page;
-        self.echo_delay_samples = u16::from(delay_register & 0x0f).saturating_mul(512).max(1);
-        self.echo_delay_register_samples = self.echo_delay_samples;
-        self.echo_ram_initialized = false;
-        self.initialize_echo_ring_from_source(Some(sample_ram));
-        let echo_len = self.echo_left.len().max(1);
-        self.echo_ring_index = (usize::from(ring_index) + echo_len
-            - usize::from(rewind_samples) % echo_len)
-            % echo_len;
-        self.echo_remaining_samples = if rewind_samples == 0 {
-            echo_remaining.max(1)
-        } else {
-            self.echo_delay_samples
-                .saturating_sub(self.echo_ring_index as u16)
-                .max(1)
-        };
-        self.fir_history_index = fir_index.wrapping_sub(rewind_samples as u8) & 7;
-        self.fir_history_left = fir_left;
-        self.fir_history_right = fir_right;
     }
 
     fn handle_music_state(&mut self, music: MusicControlState, stats: &mut ModernAudioFrameStats) {

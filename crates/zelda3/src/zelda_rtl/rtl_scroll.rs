@@ -241,19 +241,6 @@ impl ZeldaState {
             .set_name_scroll_x_direction(value);
     }
 
-    /// Single-byte HDMA scratch (0x654) that the C-style snapshot save/restore
-    /// also leaves divergent on resume (a known tiny artifact). Restoring it keeps
-    /// resume byte-faithful; it is otherwise transient HDMA scratch.
-    /// Returns the pristine scratch bytes: the contiguous 0x1b00 region followed by
-    /// one trailing byte for 0x654.
-    pub fn saveload_hdma_scratch_bytes(&self) -> Vec<u8> {
-        SpotlightHdmaState::saveload_scratch_bytes(&self.ram)
-    }
-
-    pub fn hdma_dynamic_table_bytes(&self) -> Vec<u8> {
-        SpotlightHdmaState::dynamic_table_bytes(&self.ram)
-    }
-
     pub(super) fn simple_hdma_get_ptr(&self, p: u32) -> Option<Vec<u8>> {
         Self::simple_hdma_get_ptr_from_ram(&self.ram, p)
     }
@@ -396,33 +383,6 @@ impl ZeldaState {
     /// The HDMA enable mask main last published (HDMAEN copy).
     pub fn hdma_enable_mask(&self) -> u8 {
         self.game_state.display.hdma_enable_mask
-    }
-
-    /// `ppu_scanline_windows` with HDMA channels 6/7 and the enable mask
-    /// replaced, reading `ram` (when given) in place of the current WRAM:
-    /// the picture an HDMA setup draws over another frame's tables.
-    pub fn ppu_scanline_windows_with_hdma(
-        &mut self,
-        channels: [snes::dma::DmaChannel; 2],
-        hdma_enable_mask: u8,
-        ram: Option<&mut Vec<u8>>,
-    ) -> Box<[ScanlineWindowState; 224]> {
-        let saved_channels = [self.dma.channel[6], self.dma.channel[7]];
-        let saved_mask = self.game_state.display.hdma_enable_mask;
-        [self.dma.channel[6], self.dma.channel[7]] = channels;
-        self.game_state.display.hdma_enable_mask = hdma_enable_mask;
-        let lines = match ram {
-            Some(ram) => {
-                std::mem::swap(&mut self.ram, ram);
-                let lines = self.ppu_scanline_windows();
-                std::mem::swap(&mut self.ram, ram);
-                lines
-            }
-            None => self.ppu_scanline_windows(),
-        };
-        [self.dma.channel[6], self.dma.channel[7]] = saved_channels;
-        self.game_state.display.hdma_enable_mask = saved_mask;
-        lines
     }
 
     /// Returns `(window1_left, window1_right, window2_left, window2_right,
@@ -595,9 +555,5 @@ impl ZeldaState {
             return;
         }
         self.handle_indoor_camera_and_doors();
-    }
-
-    pub fn mode7_character_source(&self) -> Option<&[u8]> {
-        self.asset_raw(66)
     }
 }

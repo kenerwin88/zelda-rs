@@ -66,12 +66,6 @@ impl ZeldaState {
         self.zelda_reset(preserve_sram);
     }
 
-    pub fn zelda_initialize(&mut self) {
-        self.dma.reset();
-        self.ppu.reset();
-        self.initialized = true;
-    }
-
     pub fn zelda_reset(&mut self, preserve_sram: bool) {
         self.pacing.reset();
         self.frame_ctr_dbg = 0;
@@ -91,9 +85,6 @@ impl ZeldaState {
         self.apply_links_movement_to_camera_called = false;
         self.sync_native_game_state_from_ram();
     }
-
-    /// Native builds always run in modern lag-free mode with declarative pacing.
-    pub fn set_lag_free(&mut self, _enabled: bool) {}
 
     pub fn lag_free(&self) -> bool {
         true
@@ -145,10 +136,6 @@ impl ZeldaState {
         self.sync_overworld_map16_state_from_ram();
     }
 
-    pub fn zelda_run_frame_internal(&mut self, input: u16, run_what: u8) {
-        self.run_frame_internal(input, run_what);
-    }
-
     pub(super) fn zelda_ppu_write(&mut self, adr: u32, val: u8) {
         debug_assert!((0x2100..=0x213f).contains(&adr));
         self.ppu.write(adr as u8, val);
@@ -172,62 +159,6 @@ impl ZeldaState {
         bytes
             .get(byte_offset..)
             .map_or_else(Vec::new, |s| s.to_vec())
-    }
-
-    /// Simulate 224 HDMA scanlines and capture (fixed_color_r, fixed_color_g, fixed_color_b)
-    /// per scanline.  Used for GPU color math parity diagnostics.
-    pub fn ppu_scanline_fixed_color(&mut self) -> Box<[(u8, u8, u8); 224]> {
-        for i in 0..8 {
-            self.dma.channel[i].hdma_active = self.game_state.display.is_hdma_channel_enabled(i);
-        }
-        let saved_cgram = self.ppu.cgram.clone();
-        let saved_cgram_pointer = self.ppu.cgram_pointer;
-        let saved_cgram_second_write = self.ppu.cgram_second_write;
-        let saved_cgram_buffer = self.ppu.cgram_buffer;
-        let saved_forced_blank = self.ppu.forced_blank;
-        let saved_brightness = self.ppu.brightness;
-        let saved_screen_enabled = self.ppu.screen_enabled;
-        let saved_window1_left = self.ppu.window1_left;
-        let saved_window1_right = self.ppu.window1_right;
-        let saved_window2_left = self.ppu.window2_left;
-        let saved_window2_right = self.ppu.window2_right;
-        let saved_fcr = self.ppu.fixed_color_r;
-        let saved_fcg = self.ppu.fixed_color_g;
-        let saved_fcb = self.ppu.fixed_color_b;
-
-        let channels: [_; 8] = std::array::from_fn(|i| self.dma.channel[i]);
-        let mut hdma: [SimpleHdma; 8] = Default::default();
-        for i in 0..8 {
-            self.simple_hdma_init(&mut hdma[i], &channels[i]);
-        }
-
-        let mut result = Box::new([(0u8, 0u8, 0u8); 224]);
-        for entry in result.iter_mut() {
-            for channel in hdma.iter_mut() {
-                self.simple_hdma_do_line(channel);
-            }
-            *entry = (
-                self.ppu.fixed_color_r,
-                self.ppu.fixed_color_g,
-                self.ppu.fixed_color_b,
-            );
-        }
-
-        self.ppu.cgram = saved_cgram;
-        self.ppu.cgram_pointer = saved_cgram_pointer;
-        self.ppu.cgram_second_write = saved_cgram_second_write;
-        self.ppu.cgram_buffer = saved_cgram_buffer;
-        self.ppu.forced_blank = saved_forced_blank;
-        self.ppu.brightness = saved_brightness;
-        self.ppu.screen_enabled = saved_screen_enabled;
-        self.ppu.window1_left = saved_window1_left;
-        self.ppu.window1_right = saved_window1_right;
-        self.ppu.window2_left = saved_window2_left;
-        self.ppu.window2_right = saved_window2_right;
-        self.ppu.fixed_color_r = saved_fcr;
-        self.ppu.fixed_color_g = saved_fcg;
-        self.ppu.fixed_color_b = saved_fcb;
-        result
     }
 
     pub(super) fn configure_ppu_side_space(&mut self) {

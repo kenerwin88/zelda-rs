@@ -309,16 +309,6 @@ impl<'a> GpuFrame<'a> {
         }
     }
 
-    /// Attach the game's provenance-clean CGRAM mirror snapshot (builder-style
-    /// so construction sites without game state stay unchanged).
-    pub fn with_cgram_provenance(
-        mut self,
-        snapshot: Option<&'a zelda3_palette::CgramProvenanceSnapshot>,
-    ) -> Self {
-        self.cgram_provenance = snapshot;
-        self
-    }
-
     /// The provenance mirror's CGRAM words, only when EVERY word is known —
     /// the condition under which the modern path may substitute them for live
     /// CGRAM (incomplete mirrors fall back; M7 enforcement forbids that).

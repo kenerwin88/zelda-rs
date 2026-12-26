@@ -369,11 +369,12 @@ impl ZeldaState {
             };
             let mut new_vol = mp.volume + step * n as f32;
             let mut curn = n;
-            if if step >= 0.0 {
+            let reached_target = if step >= 0.0 {
                 new_vol >= mp.volume_target
             } else {
                 new_vol < mp.volume_target
-            } {
+            };
+            if reached_target {
                 let maxn = ((mp.volume_target - mp.volume) / step) as u32;
                 curn = maxn.min(curn);
                 new_vol = mp.volume_target;

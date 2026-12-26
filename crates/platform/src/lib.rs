@@ -27,7 +27,7 @@ use winit::event::{ElementState, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, EventLoop};
 use winit::keyboard::{KeyCode, PhysicalKey};
 use winit::platform::pump_events::{EventLoopExtPumpEvents, PumpStatus};
-use winit::window::{Fullscreen, UserAttentionType, Window, WindowAttributes, WindowId};
+use winit::window::{Fullscreen, Window, WindowAttributes, WindowId};
 
 pub mod host_menu;
 pub use host_menu::{
@@ -210,36 +210,12 @@ impl NativeFrontend {
         self.handler.quit
     }
 
-    pub fn set_window_title(&self, title: &str) {
-        if let Some(window) = &self.handler.window {
-            window.set_title(title);
-        }
-    }
-
-    pub fn request_window_attention(&self) {
-        if let Some(window) = &self.handler.window {
-            window.focus_window();
-            window.request_user_attention(Some(UserAttentionType::Informational));
-        }
-    }
-
     pub fn audio_samples_per_frame(&self) -> usize {
         self.audio_samples_per_frame
     }
 
     pub fn audio_channels(&self) -> usize {
         self.audio_channels
-    }
-
-    pub fn audio_queued_bytes(&self) -> u32 {
-        self.audio
-            .as_ref()
-            .map(AudioOutput::queued_bytes)
-            .unwrap_or(0)
-    }
-
-    pub fn audio_target_bytes(&self) -> u32 {
-        self.audio_queue_target_bytes
     }
 
     pub fn audio_underflow_samples(&self) -> u64 {
@@ -377,36 +353,6 @@ impl NativeFrontend {
         input.stats.record_present_output(&present, input.resources)
     }
 
-    /// Render one live modern-asset frame into the production renderer's
-    /// persistent offscreen target. Unlike the interactive presentation path,
-    /// this does not acquire a surface texture, submit a presentation blit, or
-    /// call `present`, so parity/readback workloads cannot be display-paced.
-    pub fn render_modern_asset_live_frame_offscreen_from_entries<T>(
-        &mut self,
-        input: renderer::ModernAssetFrameLivePresentInput<'_, '_, T>,
-    ) -> Result<renderer::ModernAssetLiveFrameReport, RenderError>
-    where
-        T: Copy + Into<(u8, u16, u16)>,
-    {
-        let gpu_frame = renderer::GpuFrame::from_capture_input(input.frame);
-        let output = if let Some(renderer) = &mut self.handler.renderer {
-            renderer.render_modern_asset_frame_offscreen_from_entries(
-                renderer::ModernAssetFramePresentInput {
-                    frame: &gpu_frame,
-                    source_entries: input.source_entries,
-                    resources: input.resources,
-                    player_indoors: input.player_indoors,
-                },
-            )?
-        } else {
-            renderer::ModernAssetFramePresentOutput {
-                result: renderer::ModernAssetFramePresentResult::Unhandled,
-                in_dungeon: input.player_indoors != 0,
-            }
-        };
-        Ok(input.stats.record_present_output(&output, input.resources))
-    }
-
     pub fn set_menu_open(&mut self, open: bool) {
         self.handler.menu_open = open;
         if open {
@@ -419,10 +365,6 @@ impl NativeFrontend {
 
     pub fn drain_host_menu_inputs(&mut self) -> Vec<HostMenuInput> {
         self.handler.host_menu_inputs.drain(..).collect()
-    }
-
-    pub fn drain_recorder_controls(&mut self) -> Vec<RecorderControl> {
-        self.handler.recorder_controls.drain(..).collect()
     }
 
     pub fn poll_input_with_menu(&mut self, menu_open: bool) -> u16 {

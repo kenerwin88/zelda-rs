@@ -21,12 +21,6 @@ impl ZeldaState {
         self.player_tile_detect_nearby();
     }
 
-    /// Encoded export for the replay summary; gameplay reads the definition.
-    pub fn overworld_tile_attribute_at_location(&self, x: u16, y: u16) -> u8 {
-        self.overworld_tile_definition_at_location(x, y)
-            .cartridge_attribute()
-    }
-
     pub(super) fn overworld_tile_definition_at_location(&self, x: u16, y: u16) -> NativeTile {
         let map16 = self.overworld_map16_at_location(x, y);
         let map8_index = (map16 as usize) * 4 + (((y & 8) >> 2) | (x & 1)) as usize;

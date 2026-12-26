@@ -1,7 +1,7 @@
 //! Config/keymap ports from `src/config.c`.
 
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use crate::util::{
     next_delim, next_line_strip_comments, next_possibly_quoted_string, replace_filename_with_new_path,
@@ -1192,10 +1192,6 @@ pub fn parse_config_file_context(filename: Option<&str>) -> ConfigContext {
     let mut ctx = ConfigContext::default();
     ctx.parse_config_file(filename);
     ctx
-}
-
-pub fn parse_config_file_from_path(path: impl AsRef<Path>) -> ConfigContext {
-    parse_config_file_context(path.as_ref().to_str())
 }
 
 pub fn config_value_bytes(value: &str) -> Vec<u8> {

@@ -900,66 +900,6 @@ impl ZeldaState {
     }
 
     pub(super) fn link_handle_y_item(&mut self) {
-
-
-        let p = &self.game_state.player.follower_link;
-
-        if p.button_b_frames() == 0 {  }
-        else {
-
-            if p.button_b_frames() < 9 {   return self.link_handle_y_item_body(); }
-        }
-
-        if !p.is_bunny_mirror() {  }
-        else {
-
-            if p.current_item_y() == 11 {  }
-            else {
-
-                if p.current_item_y() == 20 {  }
-                else {  return self.link_handle_y_item_body(); }
-            }
-        }
-
-        let game = self.game_state.minigame.is_archer_or_shovel_game();
-        if game == 0 {  }
-        else {
-
-            if p.is_bunny_mirror() {  }
-            else {
-
-
-                return self.link_handle_y_item_body();
-            }
-        }
-
-        let old = p.current_item_active();
-        if old == p.current_item_y() {  }
-        else {
-
-            if old != 8 {  }
-            else {
-
-                if self.game_state.inventory.items.flute() & 2 == 0 {  }
-            }
-
-            if old != 19 {  }
-            else {
-
-                if !p.is_cape_active() {  }
-            }
-        }
-
-        let active = if !p.has_item_in_hand() && !p.has_position_mode() {
-             p.current_item_y()
-        } else {  old };
-
-        if active == 0 && !p.has_item_in_hand() && !p.has_position_mode() {   }
-        else {
-
-
-            if active.wrapping_sub(1) & 0x80 != 0 {   }
-        }
         self.link_handle_y_item_body();
     }
 

@@ -217,12 +217,6 @@ impl ApuHostPortTiming {
         self.probe.apu.take_snes9x_dsp_samples()
     }
 
-    /// Transfer register writes already executed by this sole SMP owner.
-    /// Publishing an audio window must not finish or replay a suspended step.
-    pub fn take_dsp_register_writes(&mut self) -> Vec<(u32, u8, u8)> {
-        self.probe.apu.debug_dsp_write_trace.as_mut().map(std::mem::take).unwrap_or_default()
-    }
-
     /// Adopt a retained continuation with explicit clock provenance.
     ///
     /// A completed instruction boundary has already been executed, so pinned

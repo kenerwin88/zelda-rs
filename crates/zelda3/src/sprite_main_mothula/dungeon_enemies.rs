@@ -237,16 +237,11 @@ impl ZeldaState {
                     }
 
                     return;
-                } else if if self.sprite_slot_view(k).sprite_type() != 0xa6 {  false }
-                else {
-                    let face = self.sprite_direction_to_face_link(k);
-
-                    if self.sprite_slot_view(k).direction() != face {  false }
-                    else {
-                        
-                         self.sprite_slot_view(k).floor() == self.game_state.player.follower_link.lower_level_state()
-                    }
-                }
+                } else if self.sprite_slot_view(k).sprite_type() == 0xa6
+                    && self.sprite_slot_view(k).direction()
+                        == self.sprite_direction_to_face_link(k)
+                    && self.sprite_slot_view(k).floor()
+                        == self.game_state.player.follower_link.lower_level_state()
                 {
                     self.sprite_slot_view_mut(k).set_ai_state(2);
                     self.sprite_slot_view_mut(k).set_delay_main(48);

@@ -398,15 +398,6 @@ impl Snes9xDspPhaseMachine {
         })
     }
 
-    pub fn restore_checkpoint(
-        &mut self,
-        state: Snes9xDspPhaseState,
-    ) -> Result<(), Snes9xDspCheckpointError> {
-        state.validate()?;
-        self.state = state;
-        Ok(())
-    }
-
     #[cfg(test)]
     fn from_snes9x_copy_state(bytes: &[u8]) -> Result<Self, String> {
         if bytes.len() != 642 {
@@ -689,17 +680,6 @@ impl Snes9xDspPhaseMachine {
         }
     }
 
-    pub fn soft_reset(&mut self) {
-        self.state.registers[FLG] = 0xe0;
-        self.state.noise = 0x4000;
-        self.state.echo_history_position = 0;
-        self.state.every_other_sample = 1;
-        self.state.echo_offset = 0;
-        self.state.phase = 0;
-        self.state.counter = 0;
-        self.state.separate_echo_buffer.fill(0);
-    }
-
     pub fn read_register(&self, address: u8) -> u8 {
         assert!(usize::from(address) < REGISTER_COUNT);
         self.state.external_registers[usize::from(address)]
@@ -724,12 +704,6 @@ impl Snes9xDspPhaseMachine {
             }
             _ => {}
         }
-    }
-
-    pub fn check_kon(&mut self) -> bool {
-        let occurred = self.state.kon_check;
-        self.state.kon_check = false;
-        occurred
     }
 
     /// Execute exactly one of the 32 source phases. A stereo sample is returned

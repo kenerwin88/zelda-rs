@@ -120,17 +120,10 @@ impl ZeldaState {
         };
 
         let info = PrepOamCoordsRet::from_tuple(t);
-        let mut j: i32 = 29;
-        while {
-            let old = j as usize;
-            let filled = self.garnish_slot_view(old).garnish_type() != 0;
-
-            j -= 1;
-
-            filled && j >= 0
-        } {}
-        j += 1;
-        let j = j as usize;
+        let j = (0..=29)
+            .rev()
+            .find(|&slot| self.garnish_slot_view(slot).garnish_type() == 0)
+            .unwrap_or(0);
 
         self.garnish_slot_view_mut(j).set_garnish_type(22);
         self.game_state.sprites.garnish_runtime.set_active_type(22);

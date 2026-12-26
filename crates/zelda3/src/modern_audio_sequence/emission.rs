@@ -682,6 +682,170 @@ impl ModernAudioSequencer {
         }
     }
 
+    fn prune_conflicting_events_for_owned_receipt(
+        &mut self,
+        spc: &crate::game_output::SpcSequencerState,
+        event_index: usize,
+        processed_mask: u8,
+        frame: &mut AudioEventFrame,
+    ) {
+        let receipt_mask = spc.sfx_kon_owned_masks[event_index];
+        let receipt_offset = i32::from(spc.sfx_kon_offsets[event_index]);
+        for voice in 0..8 {
+            if receipt_mask & processed_mask & (1 << voice) == 0 {
+                continue;
+            }
+            let has_semantic_key_on = frame.events.iter().any(|event| {
+                event.sample_offset == receipt_offset
+                    && matches!(
+                        event.kind,
+                        AudioEventKind::KeyOnVoice {
+                            voice: event_voice,
+                            ..
+                        } if usize::from(event_voice) == voice
+                    )
+            });
+            // The pre-sequence receipt already transferred this voice to the
+            // engine. `sequence_sfx` may nevertheless have expanded the
+            // just-received command and queued catalog pitch changes before
+            // this post-sequence cleanup pass. Drop those future synthetic
+            // writes as well as the frame-local events below.
+            self.pending_sfx_pitch_changes[voice].clear();
+            let ownership_start = (0..event_index)
+                .filter(|&index| spc.sfx_kon_masks[index] & (1 << voice) != 0)
+                .map(|index| i32::from(spc.sfx_kon_offsets[index]) + 1)
+                .max()
+                .unwrap_or(0);
+            frame.events.retain(|event| {
+                let conflicting_note_on = event.sample_offset >= ownership_start
+                    && (has_semantic_key_on || event.sample_offset != receipt_offset)
+                    && matches!(
+                        event.kind,
+                        AudioEventKind::NoteOn {
+                            voice: event_voice,
+                            ..
+                        } if usize::from(event_voice) == voice
+                    );
+                let conflicting_automation = (event.sample_offset > receipt_offset
+                    || (has_semantic_key_on && event.sample_offset == receipt_offset)
+                    || (event.sample_offset >= ownership_start
+                        && event.sample_offset < receipt_offset))
+                    && matches!(
+                        event.kind,
+                        AudioEventKind::SetNoteOrigin { voice: event_voice, .. }
+                            | AudioEventKind::SetPitchWord { voice: event_voice, .. }
+                            | AudioEventKind::SetPitchRegisterWord { voice: event_voice, .. }
+                            | AudioEventKind::SetNoise { voice: event_voice, .. }
+                            | AudioEventKind::SetPan { voice: event_voice, .. }
+                            | AudioEventKind::SetEchoSend { voice: event_voice, .. }
+                            | AudioEventKind::SetEnvelope { voice: event_voice, .. }
+                            | AudioEventKind::SetStereoVolume { voice: event_voice, .. }
+                            | AudioEventKind::SetDspEnvelope { voice: event_voice, .. }
+                            | AudioEventKind::PitchSlide { voice: event_voice, .. }
+                            | AudioEventKind::SetDuration { voice: event_voice, .. }
+                            if usize::from(event_voice) == voice
+                    );
+                !conflicting_note_on && !conflicting_automation
+            });
+        }
+    }
+
+    fn emit_semantic_sfx_setup_keyon(
+        &mut self,
+        spc: &crate::game_output::SpcSequencerState,
+        event_index: usize,
+        voice: usize,
+        setup_index: usize,
+        receipt_pitch: Option<u16>,
+        frame: &mut AudioEventFrame,
+    ) {
+        let sample_offset = i32::from(spc.sfx_kon_offsets[event_index]);
+        let receipt_echo_mask = semantic_echo_mask_at(spc, sample_offset);
+        self.pending_sfx_pitch_changes[voice].clear();
+        self.engine_automated_sfx_volume_mask |= 1 << voice;
+        let setup_offset = i32::from(spc.sfx_setup_offsets[setup_index]);
+        let ownership_start = (0..event_index)
+            .filter(|&index| spc.sfx_kon_masks[index] & (1 << voice) != 0)
+            .map(|index| i32::from(spc.sfx_kon_offsets[index]) + 1)
+            .max()
+            .unwrap_or(0);
+        frame.events.retain(|event| {
+            !(event.sample_offset >= ownership_start
+                && matches!(
+                    event.kind,
+                    AudioEventKind::NoteOn {
+                        voice: event_voice,
+                        ..
+                    } if usize::from(event_voice) == voice
+                ))
+        });
+        push_event_at(
+            frame,
+            sample_offset,
+            AudioEventKind::SetNoteOrigin {
+                voice: voice as u8,
+                origin: AudioNoteOrigin::Sfx,
+            },
+        );
+        if let Some(pitch_word) = receipt_pitch {
+            push_event_at(
+                frame,
+                sample_offset,
+                AudioEventKind::SetPitchWord {
+                    voice: voice as u8,
+                    pitch_word,
+                },
+            );
+        }
+        let setup_volume_index = (0..usize::from(spc.sfx_volume_count.min(32)))
+            .rev()
+            .find(|&index| {
+                spc.sfx_volume_masks[index] & (1 << voice) != 0
+                    && i32::from(spc.sfx_volume_offsets[index]) <= sample_offset
+                    && i32::from(spc.sfx_volume_offsets[index]) >= setup_offset
+            });
+        if let Some(volume_index) = setup_volume_index {
+            push_event_at(
+                frame,
+                i32::from(spc.sfx_volume_offsets[volume_index]),
+                AudioEventKind::SetStereoVolume {
+                    voice: voice as u8,
+                    left: spc.sfx_volume_left[volume_index],
+                    right: spc.sfx_volume_right[volume_index],
+                },
+            );
+        }
+        push_event_at(
+            frame,
+            sample_offset,
+            receipt_keyon_event(spc, event_index, voice),
+        );
+        if let Some(mut repeat) = self.semantic_sfx_repeat_steps[voice] {
+            repeat.step.instrument = spc.sfx_setup_sources[setup_index];
+            repeat.step.echo = receipt_echo_mask & (1 << voice) != 0;
+            if let Some(mut exact) = repeat.exact {
+                exact.instrument = spc.sfx_setup_sources[setup_index];
+                exact.adsr1 = spc.sfx_setup_adsr1[setup_index];
+                exact.adsr2 = spc.sfx_setup_adsr2[setup_index];
+                exact.gain = spc.sfx_setup_gain[setup_index];
+                if let Some(pitch_word) = receipt_pitch {
+                    exact.dsp_pitch = pitch_word;
+                }
+                exact.echo = repeat.step.echo;
+                if let Some(volume_index) = setup_volume_index {
+                    repeat.step.volume = spc.sfx_volume_left[volume_index]
+                        .unsigned_abs()
+                        .max(spc.sfx_volume_right[volume_index].unsigned_abs());
+                    exact.volume = repeat.step.volume;
+                    exact.volume_left = spc.sfx_volume_left[volume_index];
+                    exact.volume_right = spc.sfx_volume_right[volume_index];
+                }
+                repeat.exact = Some(exact);
+            }
+            self.semantic_sfx_repeat_steps[voice] = Some(repeat);
+        }
+    }
+
     pub(super) fn emit_semantic_sfx_keyons(
         &mut self,
         spc: Option<crate::game_output::SpcSequencerState>,
@@ -700,69 +864,12 @@ impl ModernAudioSequencer {
         {
             let receipt_mask = spc.sfx_kon_owned_masks[event_index];
             let receipt_offset = i32::from(spc.sfx_kon_offsets[event_index]);
-            for voice in 0..8 {
-                if receipt_mask & *processed_mask & (1 << voice) == 0 {
-                    continue;
-                }
-                let has_semantic_key_on = frame.events.iter().any(|event| {
-                    event.sample_offset == receipt_offset
-                        && matches!(
-                            event.kind,
-                            AudioEventKind::KeyOnVoice {
-                                voice: event_voice,
-                                ..
-                            } if usize::from(event_voice) == voice
-                        )
-                });
-                // The pre-sequence receipt already transferred this voice to
-                // the engine. `sequence_sfx` may nevertheless have expanded
-                // the just-received command and queued catalog pitch changes
-                // before this post-sequence cleanup pass. Drop those future
-                // synthetic writes as well as the frame-local events below;
-                // otherwise they leak into the next frame and retune the
-                // engine-owned voice after its KON.
-                self.pending_sfx_pitch_changes[voice].clear();
-                // A semantic KON already emitted on the pre-sequence pass owns
-                // this voice for the remainder of the frame. Discard catalog
-                // automation queued later in the same frame without a
-                // corresponding engine receipt.
-                let ownership_start = (0..event_index)
-                    .filter(|&index| spc.sfx_kon_masks[index] & (1 << voice) != 0)
-                    .map(|index| i32::from(spc.sfx_kon_offsets[index]) + 1)
-                    .max()
-                    .unwrap_or(0);
-                frame.events.retain(|event| {
-                    let conflicting_note_on = event.sample_offset >= ownership_start
-                        && (has_semantic_key_on || event.sample_offset != receipt_offset)
-                        && matches!(
-                            event.kind,
-                            AudioEventKind::NoteOn {
-                                voice: event_voice,
-                                ..
-                            } if usize::from(event_voice) == voice
-                        );
-                    let conflicting_automation = (event.sample_offset > receipt_offset
-                        || (has_semantic_key_on && event.sample_offset == receipt_offset)
-                        || (event.sample_offset >= ownership_start
-                            && event.sample_offset < receipt_offset))
-                        && matches!(
-                            event.kind,
-                            AudioEventKind::SetNoteOrigin { voice: event_voice, .. }
-                                | AudioEventKind::SetPitchWord { voice: event_voice, .. }
-                                | AudioEventKind::SetPitchRegisterWord { voice: event_voice, .. }
-                                | AudioEventKind::SetNoise { voice: event_voice, .. }
-                                | AudioEventKind::SetPan { voice: event_voice, .. }
-                                | AudioEventKind::SetEchoSend { voice: event_voice, .. }
-                                | AudioEventKind::SetEnvelope { voice: event_voice, .. }
-                                | AudioEventKind::SetStereoVolume { voice: event_voice, .. }
-                                | AudioEventKind::SetDspEnvelope { voice: event_voice, .. }
-                                | AudioEventKind::PitchSlide { voice: event_voice, .. }
-                                | AudioEventKind::SetDuration { voice: event_voice, .. }
-                                if usize::from(event_voice) == voice
-                        );
-                    !conflicting_note_on && !conflicting_automation
-                });
-            }
+            self.prune_conflicting_events_for_owned_receipt(
+                &spc,
+                event_index,
+                *processed_mask,
+                frame,
+            );
             let mask = spc.sfx_kon_owned_masks[event_index] & !*processed_mask;
             let sample_offset = i32::from(spc.sfx_kon_offsets[event_index]);
             for (voice, pitch_latch_release_offset) in
@@ -824,146 +931,69 @@ impl ModernAudioSequencer {
                 if !self.semantic_sfx_pending_steps[voice].is_empty()
                     || self.semantic_sfx_repeat_steps[voice].is_some()
                 {
-                    // Loop automation runs before semantic receipts. Replace a
-                    // coincident synthetic trigger with the engine-confirmed
-                    // pending/repeat definition instead of layering both.
                     frame.events.retain(|event| {
                         !(event.sample_offset >= sample_offset
                             && matches!(
+                                event.kind,
+                                AudioEventKind::NoteOn {
+                                    voice: event_voice,
+                                    ..
+                                } if usize::from(event_voice) == voice
+                            ))
+                    });
+                }
+                let setup_index = (0..usize::from(spc.sfx_setup_count.min(8)))
+                    .rev()
+                    .find(|&index| {
+                        spc.sfx_setup_masks[index] & (1 << voice) != 0
+                            && i32::from(spc.sfx_setup_offsets[index]) <= sample_offset
+                    })
+                    .filter(|&index| {
+                        if i32::from(spc.sfx_setup_offsets[index]) < sample_offset {
+                            return true;
+                        }
+                        if frame.events.iter().any(|event| {
+                            event.sample_offset < i32::from(spc.sfx_setup_offsets[index])
+                                && matches!(
                                     event.kind,
                                     AudioEventKind::NoteOn {
                                         voice: event_voice,
                                         ..
                                     } if usize::from(event_voice) == voice
-                            ))
-                    });
-                }
-                let setup_index =
-                    (0..usize::from(spc.sfx_setup_count.min(8)))
-                        .rev()
-                        .find(|&index| {
-                            spc.sfx_setup_masks[index] & (1 << voice) != 0
-                                && i32::from(spc.sfx_setup_offsets[index]) <= sample_offset
-                        });
-                let setup_index = setup_index.filter(|&index| {
-                    if i32::from(spc.sfx_setup_offsets[index]) < sample_offset {
-                        return true;
-                    }
-                    if frame.events.iter().any(|event| {
-                        event.sample_offset < i32::from(spc.sfx_setup_offsets[index])
-                            && matches!(
-                                event.kind,
-                                AudioEventKind::NoteOn {
-                                    voice: event_voice,
-                                    ..
-                                } if usize::from(event_voice) == voice
-                            )
-                    }) {
-                        return true;
-                    }
-                    let source = spc.sfx_setup_sources[index];
-                    let pending_matches =
-                        self.semantic_sfx_pending_steps[voice]
-                            .iter()
-                            .any(|pending| {
-                                pending.step.instrument == source
+                                )
+                        }) {
+                            return true;
+                        }
+                        let source = spc.sfx_setup_sources[index];
+                        let pending_matches =
+                            self.semantic_sfx_pending_steps[voice]
+                                .iter()
+                                .any(|pending| {
+                                    pending.step.instrument == source
+                                        && receipt_pitch.is_none_or(|pitch| {
+                                            pending
+                                                .exact
+                                                .is_some_and(|exact| exact.dsp_pitch == pitch)
+                                        })
+                                });
+                        let repeat_matches =
+                            self.semantic_sfx_repeat_steps[voice].is_some_and(|repeat| {
+                                repeat.step.instrument == source
                                     && receipt_pitch.is_none_or(|pitch| {
-                                        pending.exact.is_some_and(|exact| exact.dsp_pitch == pitch)
+                                        repeat.exact.is_some_and(|exact| exact.dsp_pitch == pitch)
                                     })
                             });
-                    let repeat_matches =
-                        self.semantic_sfx_repeat_steps[voice].is_some_and(|repeat| {
-                            repeat.step.instrument == source
-                                && receipt_pitch.is_none_or(|pitch| {
-                                    repeat.exact.is_some_and(|exact| exact.dsp_pitch == pitch)
-                                })
-                        });
-                    !pending_matches && !repeat_matches
-                });
-                if let Some(setup_index) = setup_index {
-                    self.pending_sfx_pitch_changes[voice].clear();
-                    self.engine_automated_sfx_volume_mask |= 1 << voice;
-                    let setup_offset = i32::from(spc.sfx_setup_offsets[setup_index]);
-                    let ownership_start = (0..event_index)
-                        .filter(|&index| spc.sfx_kon_masks[index] & (1 << voice) != 0)
-                        .map(|index| i32::from(spc.sfx_kon_offsets[index]) + 1)
-                        .max()
-                        .unwrap_or(0);
-                    frame.events.retain(|event| {
-                        !(event.sample_offset >= ownership_start
-                            && matches!(
-                                event.kind,
-                                AudioEventKind::NoteOn {
-                                    voice: event_voice,
-                                    ..
-                                } if usize::from(event_voice) == voice
-                            ))
+                        !pending_matches && !repeat_matches
                     });
-                    push_event_at(
+                if let Some(setup_index) = setup_index {
+                    self.emit_semantic_sfx_setup_keyon(
+                        &spc,
+                        event_index,
+                        voice,
+                        setup_index,
+                        receipt_pitch,
                         frame,
-                        sample_offset,
-                        AudioEventKind::SetNoteOrigin {
-                            voice: voice as u8,
-                            origin: AudioNoteOrigin::Sfx,
-                        },
                     );
-                    if let Some(pitch_word) = receipt_pitch {
-                        push_event_at(
-                            frame,
-                            sample_offset,
-                            AudioEventKind::SetPitchWord {
-                                voice: voice as u8,
-                                pitch_word,
-                            },
-                        );
-                    }
-                    let setup_volume_index = (0..usize::from(spc.sfx_volume_count.min(32)))
-                        .rev()
-                        .find(|&index| {
-                            spc.sfx_volume_masks[index] & (1 << voice) != 0
-                                && i32::from(spc.sfx_volume_offsets[index]) <= sample_offset
-                                && i32::from(spc.sfx_volume_offsets[index]) >= setup_offset
-                        });
-                    if let Some(volume_index) = setup_volume_index {
-                        push_event_at(
-                            frame,
-                            i32::from(spc.sfx_volume_offsets[volume_index]),
-                            AudioEventKind::SetStereoVolume {
-                                voice: voice as u8,
-                                left: spc.sfx_volume_left[volume_index],
-                                right: spc.sfx_volume_right[volume_index],
-                            },
-                        );
-                    }
-                    push_event_at(
-                        frame,
-                        sample_offset,
-                        receipt_keyon_event(&spc, event_index, voice),
-                    );
-                    if let Some(mut repeat) = self.semantic_sfx_repeat_steps[voice] {
-                        repeat.step.instrument = spc.sfx_setup_sources[setup_index];
-                        repeat.step.echo = receipt_echo_mask & (1 << voice) != 0;
-                        if let Some(mut exact) = repeat.exact {
-                            exact.instrument = spc.sfx_setup_sources[setup_index];
-                            exact.adsr1 = spc.sfx_setup_adsr1[setup_index];
-                            exact.adsr2 = spc.sfx_setup_adsr2[setup_index];
-                            exact.gain = spc.sfx_setup_gain[setup_index];
-                            if let Some(pitch_word) = receipt_pitch {
-                                exact.dsp_pitch = pitch_word;
-                            }
-                            exact.echo = repeat.step.echo;
-                            if let Some(volume_index) = setup_volume_index {
-                                repeat.step.volume = spc.sfx_volume_left[volume_index]
-                                    .unsigned_abs()
-                                    .max(spc.sfx_volume_right[volume_index].unsigned_abs());
-                                exact.volume = repeat.step.volume;
-                                exact.volume_left = spc.sfx_volume_left[volume_index];
-                                exact.volume_right = spc.sfx_volume_right[volume_index];
-                            }
-                            repeat.exact = Some(exact);
-                        }
-                        self.semantic_sfx_repeat_steps[voice] = Some(repeat);
-                    }
                     *processed_mask |= 1 << voice;
                     stats.note_events += 1;
                     continue;
@@ -1697,6 +1727,300 @@ impl ModernAudioSequencer {
         }
     }
 
+    fn build_port3_id15_action_schedule(
+        mapped_mask: u8,
+        chord_mask: u8,
+        special_mask: u8,
+        has_aux_voice: bool,
+    ) -> Vec<(usize, Port3Id15Action)> {
+        let mut actions = vec![
+            (4, Port3Id15Action::Chord { index: 0 }),
+            (
+                18,
+                Port3Id15Action::KeyOff {
+                    mask: chord_mask,
+                    release: false,
+                },
+            ),
+            (20, Port3Id15Action::Chord { index: 1 }),
+            (
+                34,
+                Port3Id15Action::KeyOff {
+                    mask: chord_mask,
+                    release: false,
+                },
+            ),
+            (36, Port3Id15Action::Chord { index: 2 }),
+            (
+                50,
+                Port3Id15Action::KeyOff {
+                    mask: mapped_mask,
+                    release: false,
+                },
+            ),
+            (52, Port3Id15Action::Chord { index: 3 }),
+            (
+                56,
+                Port3Id15Action::KeyOff {
+                    mask: special_mask,
+                    release: false,
+                },
+            ),
+            (
+                58,
+                Port3Id15Action::Voice3Note {
+                    pitch_word: 801,
+                    volume: -1,
+                    rate_counter: 135,
+                },
+            ),
+            (
+                62,
+                Port3Id15Action::KeyOff {
+                    mask: special_mask,
+                    release: false,
+                },
+            ),
+            (
+                64,
+                Port3Id15Action::Voice3Note {
+                    pitch_word: 1_071,
+                    volume: 12,
+                    rate_counter: 199,
+                },
+            ),
+            (
+                68,
+                Port3Id15Action::KeyOff {
+                    mask: special_mask,
+                    release: false,
+                },
+            ),
+            (
+                70,
+                Port3Id15Action::Voice3Note {
+                    pitch_word: 801,
+                    volume: -1,
+                    rate_counter: 135,
+                },
+            ),
+            (
+                74,
+                Port3Id15Action::KeyOff {
+                    mask: special_mask,
+                    release: false,
+                },
+            ),
+            (
+                76,
+                Port3Id15Action::Voice3Note {
+                    pitch_word: 1_071,
+                    volume: 25,
+                    rate_counter: 199,
+                },
+            ),
+            (
+                80,
+                Port3Id15Action::KeyOff {
+                    mask: special_mask,
+                    release: false,
+                },
+            ),
+            (
+                82,
+                Port3Id15Action::Voice3Note {
+                    pitch_word: 801,
+                    volume: -1,
+                    rate_counter: 135,
+                },
+            ),
+            (
+                86,
+                Port3Id15Action::KeyOff {
+                    mask: special_mask,
+                    release: false,
+                },
+            ),
+            (
+                88,
+                Port3Id15Action::Voice3Note {
+                    pitch_word: 1_071,
+                    volume: 50,
+                    rate_counter: 135,
+                },
+            ),
+            (
+                92,
+                Port3Id15Action::KeyOff {
+                    mask: special_mask,
+                    release: false,
+                },
+            ),
+            (
+                94,
+                Port3Id15Action::Voice3Note {
+                    pitch_word: 801,
+                    volume: -1,
+                    rate_counter: 135,
+                },
+            ),
+            (
+                98,
+                Port3Id15Action::KeyOff {
+                    mask: special_mask,
+                    release: false,
+                },
+            ),
+            (
+                100,
+                Port3Id15Action::Voice3Note {
+                    pitch_word: 1_071,
+                    volume: -1,
+                    rate_counter: 135,
+                },
+            ),
+            (
+                104,
+                Port3Id15Action::KeyOff {
+                    mask: special_mask,
+                    release: false,
+                },
+            ),
+            (
+                106,
+                Port3Id15Action::Voice3Note {
+                    pitch_word: 801,
+                    volume: -1,
+                    rate_counter: 199,
+                },
+            ),
+            (
+                110,
+                Port3Id15Action::KeyOff {
+                    mask: special_mask,
+                    release: false,
+                },
+            ),
+            (
+                112,
+                Port3Id15Action::Voice3Note {
+                    pitch_word: 1_071,
+                    volume: -1,
+                    rate_counter: 135,
+                },
+            ),
+            (
+                116,
+                Port3Id15Action::KeyOff {
+                    mask: special_mask,
+                    release: false,
+                },
+            ),
+            (
+                118,
+                Port3Id15Action::Voice3Note {
+                    pitch_word: 801,
+                    volume: -1,
+                    rate_counter: 199,
+                },
+            ),
+            (
+                146,
+                Port3Id15Action::KeyOff {
+                    mask: chord_mask,
+                    release: true,
+                },
+            ),
+            (
+                164,
+                Port3Id15Action::KeyOff {
+                    mask: special_mask,
+                    release: true,
+                },
+            ),
+        ];
+        if has_aux_voice {
+            actions.extend([
+                (
+                    4,
+                    Port3Id15Action::AuxVoice6Note {
+                        pitch_word: 5_412,
+                        rate_counter: 199,
+                        write_volume: true,
+                    },
+                ),
+                (
+                    8,
+                    Port3Id15Action::KeyOff {
+                        mask: 0x40,
+                        release: false,
+                    },
+                ),
+                (
+                    10,
+                    Port3Id15Action::AuxVoice6Note {
+                        pitch_word: 3_213,
+                        rate_counter: 199,
+                        write_volume: false,
+                    },
+                ),
+                (
+                    14,
+                    Port3Id15Action::KeyOff {
+                        mask: 0x40,
+                        release: false,
+                    },
+                ),
+                (
+                    16,
+                    Port3Id15Action::AuxVoice6Note {
+                        pitch_word: 3_822,
+                        rate_counter: 135,
+                        write_volume: false,
+                    },
+                ),
+                (
+                    20,
+                    Port3Id15Action::KeyOff {
+                        mask: 0x40,
+                        release: false,
+                    },
+                ),
+                (
+                    22,
+                    Port3Id15Action::AuxVoice6Note {
+                        pitch_word: 4_545,
+                        rate_counter: 199,
+                        write_volume: false,
+                    },
+                ),
+                (
+                    26,
+                    Port3Id15Action::KeyOff {
+                        mask: 0x40,
+                        release: false,
+                    },
+                ),
+                (
+                    28,
+                    Port3Id15Action::AuxVoice6Note {
+                        pitch_word: 5_412,
+                        rate_counter: 135,
+                        write_volume: false,
+                    },
+                ),
+                (
+                    32,
+                    Port3Id15Action::KeyOff {
+                        mask: 0x40,
+                        release: true,
+                    },
+                ),
+            ]);
+        }
+        actions
+    }
+
     pub(super) fn reconcile_port3_id15_command(
         &mut self,
         command: bool,
@@ -1725,329 +2049,33 @@ impl ModernAudioSequencer {
                     managed_mask & (1 << voice) == 0 || event.sample_offset < takeover_offset
                 })
             });
-            for voice in self.port3_id15_voices {
+            for voice in self
+                .port3_id15_voices
+                .into_iter()
+                .chain(aux_voice)
+            {
                 self.cancel_sfx_schedules(voice);
                 push_event_at(
                     frame,
-                    positions[1] as i32,
+                    takeover_offset,
                     AudioEventKind::SetNoteOrigin {
                         voice,
                         origin: AudioNoteOrigin::Sfx,
                     },
                 );
-                push_event_at(
-                    frame,
-                    positions[1] as i32,
-                    AudioEventKind::NoteOff { voice },
-                );
-                stats.note_events += 1;
-            }
-            if let Some(voice) = aux_voice {
-                self.cancel_sfx_schedules(voice);
-                push_event_at(
-                    frame,
-                    positions[1] as i32,
-                    AudioEventKind::SetNoteOrigin {
-                        voice,
-                        origin: AudioNoteOrigin::Sfx,
-                    },
-                );
-                push_event_at(
-                    frame,
-                    positions[1] as i32,
-                    AudioEventKind::NoteOff { voice },
-                );
+                push_event_at(frame, takeover_offset, AudioEventKind::NoteOff { voice });
                 stats.note_events += 1;
             }
             self.port3_id15_owned_mask = managed_mask;
             self.port3_id15_active = true;
             self.port3_id15_voice3_volume = 63;
             self.pending_port3_id15_actions.clear();
-            let mut actions = vec![
-                (4, Port3Id15Action::Chord { index: 0 }),
-                (
-                    18,
-                    Port3Id15Action::KeyOff {
-                        mask: chord_mask,
-                        release: false,
-                    },
-                ),
-                (20, Port3Id15Action::Chord { index: 1 }),
-                (
-                    34,
-                    Port3Id15Action::KeyOff {
-                        mask: chord_mask,
-                        release: false,
-                    },
-                ),
-                (36, Port3Id15Action::Chord { index: 2 }),
-                (
-                    50,
-                    Port3Id15Action::KeyOff {
-                        mask: mapped_mask,
-                        release: false,
-                    },
-                ),
-                (52, Port3Id15Action::Chord { index: 3 }),
-                (
-                    56,
-                    Port3Id15Action::KeyOff {
-                        mask: special_mask,
-                        release: false,
-                    },
-                ),
-                (
-                    58,
-                    Port3Id15Action::Voice3Note {
-                        pitch_word: 801,
-                        volume: -1,
-                        rate_counter: 135,
-                    },
-                ),
-                (
-                    62,
-                    Port3Id15Action::KeyOff {
-                        mask: special_mask,
-                        release: false,
-                    },
-                ),
-                (
-                    64,
-                    Port3Id15Action::Voice3Note {
-                        pitch_word: 1_071,
-                        volume: 12,
-                        rate_counter: 199,
-                    },
-                ),
-                (
-                    68,
-                    Port3Id15Action::KeyOff {
-                        mask: special_mask,
-                        release: false,
-                    },
-                ),
-                (
-                    70,
-                    Port3Id15Action::Voice3Note {
-                        pitch_word: 801,
-                        volume: -1,
-                        rate_counter: 135,
-                    },
-                ),
-                (
-                    74,
-                    Port3Id15Action::KeyOff {
-                        mask: special_mask,
-                        release: false,
-                    },
-                ),
-                (
-                    76,
-                    Port3Id15Action::Voice3Note {
-                        pitch_word: 1_071,
-                        volume: 25,
-                        rate_counter: 199,
-                    },
-                ),
-                (
-                    80,
-                    Port3Id15Action::KeyOff {
-                        mask: special_mask,
-                        release: false,
-                    },
-                ),
-                (
-                    82,
-                    Port3Id15Action::Voice3Note {
-                        pitch_word: 801,
-                        volume: -1,
-                        rate_counter: 135,
-                    },
-                ),
-                (
-                    86,
-                    Port3Id15Action::KeyOff {
-                        mask: special_mask,
-                        release: false,
-                    },
-                ),
-                (
-                    88,
-                    Port3Id15Action::Voice3Note {
-                        pitch_word: 1_071,
-                        volume: 50,
-                        rate_counter: 135,
-                    },
-                ),
-                (
-                    92,
-                    Port3Id15Action::KeyOff {
-                        mask: special_mask,
-                        release: false,
-                    },
-                ),
-                (
-                    94,
-                    Port3Id15Action::Voice3Note {
-                        pitch_word: 801,
-                        volume: -1,
-                        rate_counter: 135,
-                    },
-                ),
-                (
-                    98,
-                    Port3Id15Action::KeyOff {
-                        mask: special_mask,
-                        release: false,
-                    },
-                ),
-                (
-                    100,
-                    Port3Id15Action::Voice3Note {
-                        pitch_word: 1_071,
-                        volume: -1,
-                        rate_counter: 135,
-                    },
-                ),
-                (
-                    104,
-                    Port3Id15Action::KeyOff {
-                        mask: special_mask,
-                        release: false,
-                    },
-                ),
-                (
-                    106,
-                    Port3Id15Action::Voice3Note {
-                        pitch_word: 801,
-                        volume: -1,
-                        rate_counter: 199,
-                    },
-                ),
-                (
-                    110,
-                    Port3Id15Action::KeyOff {
-                        mask: special_mask,
-                        release: false,
-                    },
-                ),
-                (
-                    112,
-                    Port3Id15Action::Voice3Note {
-                        pitch_word: 1_071,
-                        volume: -1,
-                        rate_counter: 135,
-                    },
-                ),
-                (
-                    116,
-                    Port3Id15Action::KeyOff {
-                        mask: special_mask,
-                        release: false,
-                    },
-                ),
-                (
-                    118,
-                    Port3Id15Action::Voice3Note {
-                        pitch_word: 801,
-                        volume: -1,
-                        rate_counter: 199,
-                    },
-                ),
-                (
-                    146,
-                    Port3Id15Action::KeyOff {
-                        mask: chord_mask,
-                        release: true,
-                    },
-                ),
-                (
-                    164,
-                    Port3Id15Action::KeyOff {
-                        mask: special_mask,
-                        release: true,
-                    },
-                ),
-            ];
-            if aux_voice.is_some() {
-                actions.extend([
-                    (
-                        4,
-                        Port3Id15Action::AuxVoice6Note {
-                            pitch_word: 5_412,
-                            rate_counter: 199,
-                            write_volume: true,
-                        },
-                    ),
-                    (
-                        8,
-                        Port3Id15Action::KeyOff {
-                            mask: 0x40,
-                            release: false,
-                        },
-                    ),
-                    (
-                        10,
-                        Port3Id15Action::AuxVoice6Note {
-                            pitch_word: 3_213,
-                            rate_counter: 199,
-                            write_volume: false,
-                        },
-                    ),
-                    (
-                        14,
-                        Port3Id15Action::KeyOff {
-                            mask: 0x40,
-                            release: false,
-                        },
-                    ),
-                    (
-                        16,
-                        Port3Id15Action::AuxVoice6Note {
-                            pitch_word: 3_822,
-                            rate_counter: 135,
-                            write_volume: false,
-                        },
-                    ),
-                    (
-                        20,
-                        Port3Id15Action::KeyOff {
-                            mask: 0x40,
-                            release: false,
-                        },
-                    ),
-                    (
-                        22,
-                        Port3Id15Action::AuxVoice6Note {
-                            pitch_word: 4_545,
-                            rate_counter: 199,
-                            write_volume: false,
-                        },
-                    ),
-                    (
-                        26,
-                        Port3Id15Action::KeyOff {
-                            mask: 0x40,
-                            release: false,
-                        },
-                    ),
-                    (
-                        28,
-                        Port3Id15Action::AuxVoice6Note {
-                            pitch_word: 5_412,
-                            rate_counter: 135,
-                            write_volume: false,
-                        },
-                    ),
-                    (
-                        32,
-                        Port3Id15Action::KeyOff {
-                            mask: 0x40,
-                            release: true,
-                        },
-                    ),
-                ]);
-            }
+            let actions = Self::build_port3_id15_action_schedule(
+                mapped_mask,
+                chord_mask,
+                special_mask,
+                aux_voice.is_some(),
+            );
             self.pending_port3_id15_actions
                 .extend(actions.into_iter().map(|(overflow_index, action)| {
                     PendingPort3Id15Action {

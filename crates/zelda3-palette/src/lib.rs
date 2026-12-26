@@ -329,12 +329,6 @@ impl PaletteMirror {
         }
     }
 
-    pub fn copy_range(&mut self, from_bank: Bank, to_bank: Bank, start_word: usize, words: usize) {
-        for index in start_word..(start_word + words).min(PALETTE_WORDS) {
-            self.copy_word((from_bank, index), (to_bank, index));
-        }
-    }
-
     pub fn fill_constant_range(&mut self, bank: Bank, start_word: usize, words: usize, value: u16) {
         for index in start_word..(start_word + words).min(PALETTE_WORDS) {
             self.set_constant_word(bank, index, value);

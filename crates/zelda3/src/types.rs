@@ -191,42 +191,6 @@ pub fn abs16(t: u16) -> u16 {
     }
 }
 
-pub fn int_min(a: i32, b: i32) -> i32 {
-    if a < b {
-        a
-    } else {
-        b
-    }
-}
-
-pub fn int_max(a: i32, b: i32) -> i32 {
-    if a > b {
-        a
-    } else {
-        b
-    }
-}
-
-pub fn uint_min(a: u32, b: u32) -> u32 {
-    if a < b {
-        a
-    } else {
-        b
-    }
-}
-
-pub fn uint_max(a: u32, b: u32) -> u32 {
-    if a > b {
-        a
-    } else {
-        b
-    }
-}
-
-pub fn swap16(v: u16) -> u16 {
-    v.rotate_right(8)
-}
-
 pub fn load24(bytes: &[u8]) -> u32 {
     assert!(bytes.len() >= 3);
     bytes[0] as u32 | ((bytes[1] as u32) << 8) | ((bytes[2] as u32) << 16)

@@ -785,14 +785,6 @@ impl PpuState {
         }
     }
 
-    pub fn finish_drawing(&mut self) {
-        self.obj_previous_frame_vram = Some(
-            self.obj_vram_latch
-                .take()
-                .unwrap_or_else(|| self.vram.clone()),
-        );
-    }
-
     fn refresh_mosaic_modulo(&mut self) {
         if self.mosaic_size == self.last_mosaic_modulo {
             return;
