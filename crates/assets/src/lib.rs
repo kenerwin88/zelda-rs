@@ -4,8 +4,6 @@
 //! `scripts/extract_assets.py` creates `generated/zelda3_assets/`, and
 //! `zelda3-bin` embeds the split files into the standalone executable.
 
-#![allow(dead_code)]
-
 pub const GENERATED_ASSET_DIR: &str = "generated/zelda3_assets";
 pub const ASSET_FILES_DIR: &str = "assets";
 pub const MANIFEST_FILE: &str = "manifest.json";

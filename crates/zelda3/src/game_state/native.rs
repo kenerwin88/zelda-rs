@@ -50,10 +50,10 @@ mod world;
 pub(crate) use display::{
     palette_provenance_check_mode, DisplayState, GraphicsDecompressionScratch, HudStateRead,
     HudTilemapState, LinkDmaSourceSlot, NativeAttractVramDestinationBridgeMut,
-    NativeDisplayStateBridgeMut, NativeHudInventoryOrderBridgeMut, NativeHudStateBridgeMut,
+    NativeDisplayStateBridgeMut, NativeHudStateBridgeMut,
     NativePaletteBufferBridgeMut,
     NativePaletteFilterBridgeMut, NativePpuScrollCopyBridgeMut, NativeSpotlightHdmaBridgeMut,
-    NativeTrinexxPaletteBridgeMut, NativeVramUploadBufferBridgeMut, NativeWaterHdmaWindowBridgeMut,
+    NativeVramUploadBufferBridgeMut, NativeWaterHdmaWindowBridgeMut,
     PaletteSliceSource, PaletteTransform, PpuScrollCopyState, ProvenanceCheckMode,
     SpotlightHdmaState,
 };
@@ -112,8 +112,7 @@ pub use sprites::CachedSpriteCacheField;
 pub(crate) use sprites::{
     ArmosKnightHomePositionMut, BossHomePositionRead, CachedSpriteRead, GarnishSlotMut,
     GarnishSlotView, NativeAncillaSlotBridgeMut, NativeAncillaSlotView,
-    NativeCachedSpriteBridgeMut, NativeEnemyDamageSubclassTableBridgeMut,
-    NativeEtherOrbitBridgeMut, NativeFailedSpinSparkleSpawnBridgeMut,
+    NativeCachedSpriteBridgeMut, NativeEtherOrbitBridgeMut, NativeFailedSpinSparkleSpawnBridgeMut,
     NativeFollowerRuntimeBridgeMut, NativeOverworldSpriteLoadedBridgeMut, NativeSpriteDrawWorkPositionBridgeMut,
     NativeSpriteHitboxWorkOffsetBridgeMut, NativeSpriteSlotBridgeMut, NativeSpriteSlotView,
     NativeSpriteSystemBridgeMut, NativeSpriteWorkspaceBridgeMut, NativeTagalongSlotBridgeMut,

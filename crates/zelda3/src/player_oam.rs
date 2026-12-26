@@ -1,5 +1,4 @@
 // Generated mechanically from zelda3/src/player_oam.c static tables.
-#![allow(non_upper_case_globals)]
 
 use super::*;
 
@@ -116,11 +115,11 @@ impl ZeldaState {
         if sword_type >= 2 && self.game_state.player.follower_link.button_b_frames() < 9 {
             let i = self.game_state.player.follower_link.button_b_frames_index()
                 + self.game_state.player.follower_link.facing_index() * 9;
-            if kSwordTipSomething[i] as u8 != 0xff {
+            if SWORD_TIP_SOMETHING[i] as u8 != 0xff {
                 self.follower_link_state_mut()
-                    .set_oam_y_offset(kSwordOamYOffs_Good[i] as u8);
+                    .set_oam_y_offset(SWORD_OAM_Y_OFFS_GOOD[i] as u8);
                 self.follower_link_state_mut()
-                    .set_oam_x_offset(kSwordOamXOffs_Good[i] as u8);
+                    .set_oam_x_offset(SWORD_OAM_X_OFFS_GOOD[i] as u8);
                 return;
             }
         }
@@ -133,13 +132,13 @@ impl ZeldaState {
             offs = offs.wrapping_sub(10);
             y = 3;
         }
-        let i = kPlayerOamOtherOffs[self.game_state.player.follower_link.facing_index() * 40 + y]
+        let i = PLAYER_OAM_OTHER_OFFS[self.game_state.player.follower_link.facing_index() * 40 + y]
             as usize
             + offs as usize;
         self.follower_link_state_mut()
-            .set_oam_y_offset(kSwordOamYOffs[i] as u8);
+            .set_oam_y_offset(SWORD_OAM_Y_OFFS[i] as u8);
         self.follower_link_state_mut()
-            .set_oam_x_offset(kSwordOamXOffs[i] as u8);
+            .set_oam_x_offset(SWORD_OAM_X_OFFS[i] as u8);
     }
 
     pub(crate) fn link_oam_main(&mut self) {
@@ -176,7 +175,7 @@ impl ZeldaState {
             if self.game_state.player.follower_link.animation_step() < 6 {
                 t += self.game_state.player.follower_link.animation_step_index();
             }
-            let y = y_coord_backup.wrapping_add(kPlayerOam_StairsOffsY[t] as i16 as u16);
+            let y = y_coord_backup.wrapping_add(PLAYER_OAM_STAIRS_OFFS_Y[t] as i16 as u16);
             self.follower_link_state_mut().set_y(y);
         }
 
@@ -202,11 +201,11 @@ impl ZeldaState {
             .water_ripple_or_grass_state()
             != 0;
 
-        let mut oam_priority_value = kPlayerOam_FloorOamPrio
+        let mut oam_priority_value = PLAYER_OAM_FLOOR_OAM_PRIO
             [self.game_state.player.follower_link.lower_level_state() as usize];
         self.oam_state_mut().set_priority_word(oam_priority_value);
         let mut sort_sprites_offset_into_oam_buffer =
-            kPlayerOam_SortSpritesOffs[self.game_state.oam.sprite_sorting_offset_index()];
+            PLAYER_OAM_SORT_SPRITES_OFFS[self.game_state.oam.sprite_sorting_offset_index()];
         self.oam_state_mut()
             .set_sort_sprites_offset(sort_sprites_offset_into_oam_buffer);
 
@@ -253,7 +252,7 @@ impl ZeldaState {
                 if self.game_state.player.follower_link.facing() != 4
                     && self.game_state.player.follower_link.facing() != 6
                 {
-                    rt = kPlayerOam_Tab1
+                    rt = PLAYER_OAM_TAB1
                         [self.game_state.player.follower_link.animation_step_index()]
                         as u8;
                     yt = if self.game_state.dungeon.stair_movement.staircase_index() & 4 != 0 {
@@ -384,7 +383,7 @@ impl ZeldaState {
                             if bit < 6 {
                                 self.follower_link_state_mut().set_facing_mirror(2);
                             }
-                            yt = kPlayerOam_Tab4[bit] as u8;
+                            yt = PLAYER_OAM_TAB4[bit] as u8;
                             let mut keep_selected_rt = false;
                             if yt >= 0x0d {
                                 if self
@@ -430,12 +429,12 @@ impl ZeldaState {
                             yt = 0x17;
                             rt = pull_action_state.wrapping_sub(1);
                         } else if self.game_state.player.follower_link.has_item_in_hand() {
-                            yt = kPlayerOam_Tab2[self.find_most_significant_bit(
+                            yt = PLAYER_OAM_TAB2[self.find_most_significant_bit(
                                 self.game_state.player.follower_link.item_in_hand(),
                             ) as usize] as u8;
                             rt = self.game_state.player.follower_link.action_handler_timer();
                         } else if self.game_state.player.follower_link.has_position_mode() {
-                            yt = kPlayerOam_Tab3[self.find_most_significant_bit(
+                            yt = PLAYER_OAM_TAB3[self.find_most_significant_bit(
                                 self.game_state.player.follower_link.position_mode(),
                             ) as usize] as u8;
                             rt = self.game_state.player.follower_link.action_handler_timer();
@@ -477,8 +476,8 @@ impl ZeldaState {
             .set_interacting_tile(u16::from(rt));
 
         let dir = self.game_state.player.follower_link.facing_index();
-        let r2 = kPlayerOamOtherOffs[dir * 40 + yt as usize] as usize + rt as usize;
-        let mut r4loc = kPlayerOamSpriteLocs[r2] as usize;
+        let r2 = PLAYER_OAM_OTHER_OFFS[dir * 40 + yt as usize] as usize + rt as usize;
+        let mut r4loc = PLAYER_OAM_SPRITE_LOCS[r2] as usize;
 
         self.follower_link_state_mut()
             .set_palette_bits_of_oam_word(0x0e00);
@@ -493,11 +492,11 @@ impl ZeldaState {
             .set_palette_bits_of_oam_word(link_palette_bits_of_oam);
         self.follower_link_state_mut().clear_link_dma_sprite_banks();
 
-        if let Some(xt) = kPlayerOam_Tab5.iter().position(|&v| v == yt) {
-            let j = kPlayerOam_Tab6[xt + dir * 7] as usize + rt as usize;
+        if let Some(xt) = PLAYER_OAM_TAB5.iter().position(|&v| v == yt) {
+            let j = PLAYER_OAM_TAB6[xt + dir * 7] as usize + rt as usize;
             self.follower_link_state_mut()
                 .set_link_sprite_index_scratch(j as u16);
-            let bank1 = kPlayerOam_Spr1Bank[j];
+            let bank1 = PLAYER_OAM_SPR1_BANK[j];
 
             if bank1 >= 0 {
                 let bank1u = bank1 as usize;
@@ -505,20 +504,20 @@ impl ZeldaState {
                 self.follower_link_state_mut()
                     .set_link_dma_left_sprite_bank_word((bank1u as u16) * 2);
                 let oam_pos = ((if scratch_0_var {
-                    kPlayerOam_Tab19B[r4loc]
+                    PLAYER_OAM_TAB19_B[r4loc]
                 } else {
-                    kPlayerOam_Tab19A[r4loc]
+                    PLAYER_OAM_TAB19_A[r4loc]
                 } as u16
                     + sort_sprites_offset_into_oam_buffer)
                     >> 2) as usize;
                 let zt = self.game_state.player.follower_link.z_for_oam();
                 self.oam_state_mut().set_entry_y(
                     oam_addr(oam_pos),
-                    add_i8(ycoord, kPlayerOam_Spr1Y[j]).wrapping_sub(zt),
+                    add_i8(ycoord, PLAYER_OAM_SPR1_Y[j]).wrapping_sub(zt),
                 );
                 self.oam_state_mut()
-                    .set_entry_x(oam_addr(oam_pos), add_i8(xcoord, kPlayerOam_Spr1X[j]));
-                let mut q = read_u16_from_u8_table(&kPlayerOam_Prio, bank1u >> 1);
+                    .set_entry_x(oam_addr(oam_pos), add_i8(xcoord, PLAYER_OAM_SPR1_X[j]));
+                let mut q = read_u16_from_u8_table(&PLAYER_OAM_PRIO, bank1u >> 1);
                 if bank1u & 1 != 0 {
                     q <<= 4;
                 }
@@ -530,7 +529,7 @@ impl ZeldaState {
                 self.oam_state_mut().set_extended_byte(oam_pos, value);
             }
 
-            let bank2 = kPlayerOam_Spr2Bank[j];
+            let bank2 = PLAYER_OAM_SPR2_BANK[j];
 
             if bank2 >= 0 {
                 let bank2u = bank2 as usize;
@@ -538,20 +537,20 @@ impl ZeldaState {
                 self.follower_link_state_mut()
                     .set_link_dma_right_sprite_bank_word((bank2u as u16) * 2);
                 let oam_pos = ((if scratch_0_var {
-                    kPlayerOam_Tab20B[r4loc]
+                    PLAYER_OAM_TAB20_B[r4loc]
                 } else {
-                    kPlayerOam_Tab20A[r4loc]
+                    PLAYER_OAM_TAB20_A[r4loc]
                 } as u16
                     + sort_sprites_offset_into_oam_buffer)
                     >> 2) as usize;
                 let zt = self.game_state.player.follower_link.z_for_oam();
                 self.oam_state_mut().set_entry_y(
                     oam_addr(oam_pos),
-                    add_i8(ycoord, kPlayerOam_Spr2Y[j]).wrapping_sub(zt),
+                    add_i8(ycoord, PLAYER_OAM_SPR2_Y[j]).wrapping_sub(zt),
                 );
                 self.oam_state_mut()
-                    .set_entry_x(oam_addr(oam_pos), add_i8(xcoord, kPlayerOam_Spr2X[j]));
-                let mut q = read_u16_from_u8_table(&kPlayerOam_Prio, bank2u >> 1);
+                    .set_entry_x(oam_addr(oam_pos), add_i8(xcoord, PLAYER_OAM_SPR2_X[j]));
+                let mut q = read_u16_from_u8_table(&PLAYER_OAM_PRIO, bank2u >> 1);
                 if bank2u & 1 != 0 {
                     q <<= 4;
                 }
@@ -576,8 +575,8 @@ impl ZeldaState {
             && !self.link_oam_set_weapon_vram_offsets(r2, &mut sr)
         {
             let zcoord = self.game_state.player.follower_link.z_for_oam();
-            let mut oam_y = add_i8(ycoord, kDrawSword_y[r2]).wrapping_sub(zcoord);
-            let mut oam_x = add_i8(xcoord, kDrawSword_x[r2]);
+            let mut oam_y = add_i8(ycoord, DRAW_SWORD_Y[r2]).wrapping_sub(zcoord);
+            let mut oam_x = add_i8(xcoord, DRAW_SWORD_X[r2]);
 
             if if self.game_state.player.follower_link.item_in_hand_has(2) {
                 self.game_state.player.follower_link.action_handler_timer() == 2
@@ -591,13 +590,13 @@ impl ZeldaState {
                 !self.game_state.player.follower_link.item_in_hand_has(5)
             } {
                 self.follower_link_state_mut()
-                    .set_oam_y_offset(kSwordOamYOffs[r2] as u8);
+                    .set_oam_y_offset(SWORD_OAM_Y_OFFS[r2] as u8);
                 self.follower_link_state_mut()
-                    .set_oam_x_offset(kSwordOamXOffs[r2] as u8);
+                    .set_oam_x_offset(SWORD_OAM_X_OFFS[r2] as u8);
             }
             let mut oam_pal = 0;
             if self.game_state.player.follower_link.item_in_hand_has(5) {
-                oam_pal = (kPlayerOam_Rod[self
+                oam_pal = (PLAYER_OAM_ROD[self
                     .game_state
                     .player
                     .follower_link
@@ -611,9 +610,9 @@ impl ZeldaState {
                 oam_pal = 0x400;
             }
             let oam_pos = ((if scratch_0_var {
-                kSwordStuff_oam_index_ptrs_1[r4loc]
+                SWORD_STUFF_OAM_INDEX_PTRS_1[r4loc]
             } else {
-                kSwordStuff_oam_index_ptrs_0[r4loc]
+                SWORD_STUFF_OAM_INDEX_PTRS_0[r4loc]
             } as u16
                 + sort_sprites_offset_into_oam_buffer)
                 >> 2) as usize;
@@ -621,7 +620,7 @@ impl ZeldaState {
             let mut oam_slots = VisibleSwordOamSlotCursor::new(oam_pos);
             let mut j = sr.r6 * 3;
             for i in 0..3 {
-                let mut td = kSwordTiledata[j];
+                let mut td = SWORD_TILEDATA[j];
                 if let Some(oam_pos) = oam_slots.claim(td) {
                     td = (td & !0x3000) | oam_priority_value;
                     if (td & 0x0e00) != 0x0200 && link_palette_bits_of_oam == 0 {
@@ -655,11 +654,11 @@ impl ZeldaState {
             && !self.link_oam_set_equipment_vram_offsets(r2, &mut sr)
         {
             let zcoord = self.game_state.player.follower_link.z_for_oam();
-            let mut oam_y = add_i8(ycoord, kShieldStuff_y[r2])
+            let mut oam_y = add_i8(ycoord, SHIELD_STUFF_Y[r2])
                 .wrapping_sub(1)
                 .wrapping_sub(zcoord);
-            let mut oam_x = add_i8(xcoord, kShieldStuff_x[r2]);
-            self.link_oam_calculate_x_offset_relative_link(kShieldStuff_x[r2] as u8);
+            let mut oam_x = add_i8(xcoord, SHIELD_STUFF_X[r2]);
+            self.link_oam_calculate_x_offset_relative_link(SHIELD_STUFF_X[r2] as u8);
             let oam_pal = if link_palette_bits_of_oam >> 8 != 0 {
                 0x0a00
             } else {
@@ -667,15 +666,15 @@ impl ZeldaState {
             };
 
             let oam_pos = ((if scratch_0_var {
-                kShieldStuff_oam_index_ptrs_1[r4loc]
+                SHIELD_STUFF_OAM_INDEX_PTRS_1[r4loc]
             } else {
-                kShieldStuff_oam_index_ptrs_0[r4loc]
+                SHIELD_STUFF_OAM_INDEX_PTRS_0[r4loc]
             } as u16
                 + sort_sprites_offset_into_oam_buffer)
                 >> 2) as usize;
             let mut j = sr.r6 * 3;
             for i in 0..3 {
-                let mut td = kShieldStuff_OamData[j];
+                let mut td = SHIELD_STUFF_OAM_DATA[j];
                 // Shield tile loop $0D:A802-$0D:A853: $0D:A802-$0D:A80C (140;
                 // `BEQ $0DA831` taken +6 on $FFFF, else the tile store
 
@@ -738,7 +737,7 @@ impl ZeldaState {
                         .y()
                         .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_v_copy2())
                         .wrapping_add(
-                            kOffsToShadowGivenDir_Y
+                            OFFS_TO_SHADOW_GIVEN_DIR_Y
                                 [self.game_state.player.follower_link.facing_mirror_index()]
                                 as i16 as u16,
                         );
@@ -746,17 +745,17 @@ impl ZeldaState {
                     if oam_y < 256 {
                         let oam_x = add_i8(
                             xcoord,
-                            kOffsToShadowGivenDir_X
+                            OFFS_TO_SHADOW_GIVEN_DIR_X
                                 [self.game_state.player.follower_link.facing_mirror_index()],
                         );
                         let oam_pos = ((if scratch_0_var {
-                            kShadow_oam_indexes_1[r4loc]
+                            SHADOW_OAM_INDEXES_1[r4loc]
                         } else {
-                            kShadow_oam_indexes_0[r4loc]
+                            SHADOW_OAM_INDEXES_0[r4loc]
                         } as u16
                             + sort_sprites_offset_into_oam_buffer)
                             >> 2) as usize;
-                        let mut td = (kLinkShadows_Chardata[shadow_idx * 2] & !0x3000)
+                        let mut td = (LINK_SHADOWS_CHARDATA[shadow_idx * 2] & !0x3000)
                             | self.game_state.oam.priority_value_2();
                         if link_palette_bits_of_oam == 0 {
                             td = (td & !0x0e00) | 0x0600;
@@ -774,20 +773,20 @@ impl ZeldaState {
             }
         }
 
-        let j = kLinkDmaGraphicsIndices[r2] as usize;
+        let j = LINK_DMA_GRAPHICS_INDICES[r2] as usize;
         self.follower_link_state_mut()
             .set_link_dma_graphics_index_word((j as u16) * 2);
 
         let oam_pos = ((if scratch_0_var {
-            kLinkBody_oam_index_1[r4loc]
+            LINK_BODY_OAM_INDEX_1[r4loc]
         } else {
-            kLinkBody_oam_index_0[r4loc]
+            LINK_BODY_OAM_INDEX_0[r4loc]
         } as u16
             + sort_sprites_offset_into_oam_buffer)
             >> 2) as usize;
         if self.game_state.player.follower_link.visibility_status() != 12 {
             let zcoord = self.game_state.player.follower_link.z_for_oam();
-            let sp = kLinkSpriteBodys[j];
+            let sp = LINK_SPRITE_BODYS[j];
             let oam_y = add_i8(ycoord, sp.y).wrapping_sub(zcoord);
             let oam_x = add_i8(xcoord, sp.x);
             let td = (sp.tile as u16) << 8;
@@ -841,9 +840,9 @@ impl ZeldaState {
             let shadow_oam_pos =
                 if !hide_shadow && self.game_state.player.follower_link.visibility_status() != 12 {
                     (if scratch_0_var {
-                        kShadow_oam_indexes_1[r4loc]
+                        SHADOW_OAM_INDEXES_1[r4loc]
                     } else {
-                        kShadow_oam_indexes_0[r4loc]
+                        SHADOW_OAM_INDEXES_0[r4loc]
                     } >> 2) as isize
                 } else {
                     -10
@@ -893,7 +892,7 @@ impl ZeldaState {
     }
 
     fn link_oam_set_weapon_vram_offsets(&mut self, r2: usize, sr: &mut SwordResult) -> bool {
-        let j = kPlayerOam_Main_SwordStuff_array1[r2];
+        let j = PLAYER_OAM_MAIN_SWORD_STUFF_ARRAY1[r2];
         if j < 0 {
             sr.r6 = 0xff;
             return true;
@@ -901,14 +900,14 @@ impl ZeldaState {
 
         let j = j as usize;
         sr.r6 = j;
-        sr.r12 = kPlayerOam_Main_SwordStuff_array2[j];
-        let mut y = kPlayerOam_Main_SwordStuff_array3[j];
+        sr.r12 = PLAYER_OAM_MAIN_SWORD_STUFF_ARRAY2[j];
+        let mut y = PLAYER_OAM_MAIN_SWORD_STUFF_ARRAY3[j];
         if j < 29 {
             self.follower_link_state_mut()
                 .set_sword_dma_graphics_index(y);
         } else {
             if self.game_state.player.follower_link.item_in_hand_has(5) {
-                y = kPlayerOam_Main_SwordStuff_array4[j - 29];
+                y = PLAYER_OAM_MAIN_SWORD_STUFF_ARRAY4[j - 29];
             }
 
             self.follower_link_state_mut().set_link_dma_staging_index(y);
@@ -918,7 +917,7 @@ impl ZeldaState {
     }
 
     fn link_oam_set_equipment_vram_offsets(&mut self, r2: usize, sr: &mut SwordResult) -> bool {
-        let j = kPlayerOam_ShieldStuff_array1[r2];
+        let j = PLAYER_OAM_SHIELD_STUFF_ARRAY1[r2];
         if j < 0 {
             sr.r6 = 0xff;
             return true;
@@ -926,10 +925,10 @@ impl ZeldaState {
 
         let j = j as usize;
         sr.r6 = j;
-        let mut y = kPlayerOam_ShieldStuff_array2[j];
+        let mut y = PLAYER_OAM_SHIELD_STUFF_ARRAY2[j];
         if j >= 8 {
             if self.game_state.player.follower_link.item_in_hand_has(5) {
-                y = kPlayerOam_ShieldStuff_array3[j - 8];
+                y = PLAYER_OAM_SHIELD_STUFF_ARRAY3[j - 8];
             }
 
             self.follower_link_state_mut().set_link_dma_staging_index(y);
@@ -971,7 +970,7 @@ impl ZeldaState {
         }
 
         let i = self.game_state.player.follower_link.facing_index() * 9 + self.game_state.player.follower_link.button_b_frames_index();
-        let mut td = kSwordTipSomething[i];
+        let mut td = SWORD_TIP_SOMETHING[i];
         if td == 0xffff {
             return oam_pos;
         }
@@ -982,8 +981,8 @@ impl ZeldaState {
         }
 
         self.set_oam_charnum(oam_pos, td);
-        self.follower_link_state_mut().set_oam_x_offset(kSwordOamXOffs_Good[i] as u8);
-        self.follower_link_state_mut().set_oam_y_offset(kSwordOamYOffs_Good[i] as u8);
+        self.follower_link_state_mut().set_oam_x_offset(SWORD_OAM_X_OFFS_GOOD[i] as u8);
+        self.follower_link_state_mut().set_oam_y_offset(SWORD_OAM_Y_OFFS_GOOD[i] as u8);
         let x = oam_x.wrapping_add(self.game_state.player.follower_link.oam_x_offset());
         let y = oam_y.wrapping_add(self.game_state.player.follower_link.oam_y_offset());
         self.oam_state_mut()
@@ -1005,14 +1004,14 @@ impl ZeldaState {
             .water_ripple_or_grass_state()
             != 0
         {
-            kSwordStuff_oam_index_ptrs_1[r4loc]
+            SWORD_STUFF_OAM_INDEX_PTRS_1[r4loc]
         } else {
-            kSwordStuff_oam_index_ptrs_0[r4loc]
+            SWORD_STUFF_OAM_INDEX_PTRS_0[r4loc]
         } as u16
             + self.game_state.oam.sort_sprites_offset())
             >> 2) as usize;
         for _ in 0..4 {
-            let st = kPlayerOam_DrawOam_Throwing_State[j];
+            let st = PLAYER_OAM_DRAW_OAM_THROWING_STATE[j];
             if st != -1 {
                 self.set_oam_charnum(
                     oam_pos,
@@ -1020,8 +1019,8 @@ impl ZeldaState {
                 );
                 self.oam_state_mut().set_entry_xy(
                     oam_addr(oam_pos),
-                    add_i8(oam_x, kPlayerOam_DrawOam_Throwing_X[j]),
-                    add_i8(oam_y, kPlayerOam_DrawOam_Throwing_Y[j]),
+                    add_i8(oam_x, PLAYER_OAM_DRAW_OAM_THROWING_X[j]),
+                    add_i8(oam_y, PLAYER_OAM_DRAW_OAM_THROWING_Y[j]),
                 );
                 let value = 0;
                 self.oam_state_mut().set_extended_byte(oam_pos, value);
@@ -1048,7 +1047,7 @@ impl ZeldaState {
         } else {
             0
         };
-        xcoord = xcoord.wrapping_add(kPlayerOam_DrawOam_2X[yv]);
+        xcoord = xcoord.wrapping_add(PLAYER_OAM_DRAW_OAM_2_X[yv]);
         let ycoord = self
             .game_state
             .player
@@ -1064,15 +1063,15 @@ impl ZeldaState {
             .water_ripple_or_grass_state()
             != 0
         {
-            kShadow_oam_indexes_1[r4loc]
+            SHADOW_OAM_INDEXES_1[r4loc]
         } else {
-            kShadow_oam_indexes_0[r4loc]
+            SHADOW_OAM_INDEXES_0[r4loc]
         } as u16
             + self.game_state.oam.sort_sprites_offset())
             >> 2) as usize;
         yv *= 2;
         for _ in 0..2 {
-            let td = kLinkShadows_Chardata[yv];
+            let td = LINK_SHADOWS_CHARDATA[yv];
             if td != 0xffff {
                 self.set_oam_charnum(
                     oam_pos,
@@ -1131,10 +1130,10 @@ impl ZeldaState {
         // $A11C, the $A0FC shadow-index table) stays within its page.
 
         let i = self.game_state.player.follower_link.facing_mirror_index()
-            + kShieldTypeToOffs[self.game_state.inventory.items.shield_type() as usize] as usize;
-        oam_x = add_i8(oam_x, kOffsToShadowGivenDir_X[i]);
-        oam_y = add_i8(oam_y, kOffsToShadowGivenDir_Y[i]);
-        let oam_pos = ((kShadow_oam_indexes_1[r4loc] as u16
+            + SHIELD_TYPE_TO_OFFS[self.game_state.inventory.items.shield_type() as usize] as usize;
+        oam_x = add_i8(oam_x, OFFS_TO_SHADOW_GIVEN_DIR_X[i]);
+        oam_y = add_i8(oam_y, OFFS_TO_SHADOW_GIVEN_DIR_Y[i]);
+        let oam_pos = ((SHADOW_OAM_INDEXES_1[r4loc] as u16
             + self.game_state.oam.sort_sprites_offset())
             >> 2) as usize;
         let yv = if self
@@ -1191,11 +1190,11 @@ impl ZeldaState {
         } else {
             self.set_oam_charnum(
                 oam_pos,
-                (kLinkShadows_Chardata[yv * 2] & !0x3000) | self.game_state.oam.priority_value_2(),
+                (LINK_SHADOWS_CHARDATA[yv * 2] & !0x3000) | self.game_state.oam.priority_value_2(),
             );
             self.set_oam_charnum(
                 oam_pos + 1,
-                kLinkShadows_Chardata[yv * 2 + 1] | self.game_state.oam.priority_value_2(),
+                LINK_SHADOWS_CHARDATA[yv * 2 + 1] | self.game_state.oam.priority_value_2(),
             );
         }
         self.oam_state_mut().set_entry_x(oam_addr(oam_pos), oam_x);

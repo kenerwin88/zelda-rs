@@ -2761,7 +2761,7 @@ impl EnemyDamageSubclassTableState {
         self.subclasses.get(index).copied().unwrap_or(0)
     }
 
-    fn set_entry(&mut self, index: usize, value: u8) -> bool {
+    pub(crate) fn set_entry(&mut self, index: usize, value: u8) -> bool {
         let Some(entry) = self.subclasses.get_mut(index) else {
             return false;
         };
@@ -2769,53 +2769,12 @@ impl EnemyDamageSubclassTableState {
         true
     }
 
-    fn load_from_packed_nibbles(&mut self, data: &[u8]) {
+    pub(crate) fn load_from_packed_nibbles(&mut self, data: &[u8]) {
         for index in (0..ENEMY_DAMAGE_SUBCLASS_COUNT).step_by(2) {
             let packed = data.get(index >> 1).copied().unwrap_or(0);
             self.subclasses[index] = packed >> 4;
             self.subclasses[index + 1] = packed & 0x0f;
         }
-    }
-}
-
-pub(crate) struct NativeEnemyDamageSubclassTableBridgeMut<'a> {
-    state: &'a mut EnemyDamageSubclassTableState,
-    ram: &'a mut [u8],
-}
-
-impl<'a> NativeEnemyDamageSubclassTableBridgeMut<'a> {
-    pub(crate) fn new(state: &'a mut EnemyDamageSubclassTableState, ram: &'a mut [u8]) -> Self {
-        Self { state, ram }
-    }
-
-    pub(crate) fn set_entry(&mut self, index: usize, value: u8) {
-        if self.state.set_entry(index, value) {
-            self.ram[ENEMY_DAMAGE_DATA + index] = value;
-            self.debug_assert_entry_matches_ram(index);
-        }
-    }
-
-    pub(crate) fn load_from_packed_nibbles(&mut self, data: &[u8]) {
-        self.state.load_from_packed_nibbles(data);
-        self.state.write_to_ram(self.ram);
-        self.debug_assert_matches_ram();
-    }
-
-    fn debug_assert_entry_matches_ram(&self, index: usize) {
-        debug_assert_eq!(
-            self.state.entry(index),
-            self.ram
-                .get(ENEMY_DAMAGE_DATA + index)
-                .copied()
-                .unwrap_or(0)
-        );
-    }
-
-    fn debug_assert_matches_ram(&self) {
-        debug_assert_eq!(
-            *self.state,
-            EnemyDamageSubclassTableState::load_from_ram(self.ram)
-        );
     }
 }
 

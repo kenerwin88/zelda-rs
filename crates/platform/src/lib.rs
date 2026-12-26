@@ -9,8 +9,6 @@
 //! - `FrameRenderer` (wgpu 29) instead of `pixels` crate
 //! - `Arc<Window>` held by the handler; no `Box::leak`
 
-#![allow(dead_code)]
-
 use std::collections::VecDeque;
 use std::env;
 use std::ffi::OsString;
@@ -1142,7 +1140,6 @@ struct AudioOutput {
     stream: cpal::Stream,
     sample_rate: u32,
     channels: u16,
-    buffer_frames: u32,
     started: bool,
 }
 
@@ -1190,7 +1187,6 @@ impl AudioOutput {
             stream,
             sample_rate,
             channels,
-            buffer_frames: buffer_frames.unwrap_or(2048),
             started: false,
         })
     }

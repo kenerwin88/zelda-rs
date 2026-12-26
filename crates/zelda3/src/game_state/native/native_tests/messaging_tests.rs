@@ -294,15 +294,16 @@ fn native_decoded_message_text_bridge_syncs_seeded_ram_and_dual_writes_changes()
     ram[TEXT_DIALOGUE_POINTERS + 2] = 0x33;
 
     let mut messaging = MessagingState::load_from_ram(&ram);
-    {
-        let mut bridge = NativeDecodedMessageTextBridgeMut::new(&mut messaging, &mut ram);
-        assert_eq!(bridge.load_decoded_dialogue(&[1, 2, 3]), 3);
-        assert_eq!(
-            bridge.write_decoded_text_at(MESSAGING_TEXT_BUFFER + 1, &[0xaa, 0xbb]),
-            2
-        );
-        bridge.set_dialogue_pointer(0, 0xffc0de);
-    }
+    assert_eq!(messaging.decoded_text.load_decoded_dialogue(&[1, 2, 3]), 3);
+    assert_eq!(
+        messaging
+            .decoded_text
+            .write_decoded_text_at(MESSAGING_TEXT_BUFFER + 1, &[0xaa, 0xbb]),
+        2
+    );
+    messaging.dialogue_pointers.set_pointer(0, 0xffc0de);
+    messaging.decoded_text.write_to_ram(&mut ram);
+    messaging.dialogue_pointers.write_to_ram(&mut ram);
 
     assert_eq!(messaging.decoded_text.byte(0), 1);
     assert_eq!(messaging.decoded_text.byte(1), 0xaa);

@@ -3947,45 +3947,6 @@ impl<'a> NativePaletteFilterBridgeMut<'a> {
     }
 }
 
-pub(crate) struct NativeHudInventoryOrderBridgeMut<'a> {
-    display: &'a mut DisplayState,
-    ram: &'a mut [u8],
-}
-
-impl<'a> NativeHudInventoryOrderBridgeMut<'a> {
-    pub(crate) fn new(display: &'a mut DisplayState, ram: &'a mut [u8]) -> Self {
-        Self { display, ram }
-    }
-
-    fn debug_assert_matches_ram(&self) {
-        debug_assert_eq!(
-            self.display.hud_inventory_order,
-            HudInventoryOrderState::load_from_ram(self.ram)
-        );
-    }
-
-    pub(crate) fn initialize_default_order(&mut self, count: usize) {
-        self.display
-            .hud_inventory_order
-            .initialize_default_order(count);
-        for index in 0..count.min(HUD_INVENTORY_ORDER_CAPACITY) {
-            self.ram[HUD_INVENTORY_ORDER + index] = index as u8 + 1;
-        }
-        self.debug_assert_matches_ram();
-    }
-
-    pub(crate) fn swap_items(&mut self, old_pos: usize, new_pos: usize) {
-        self.display
-            .hud_inventory_order
-            .swap_items(old_pos, new_pos);
-        if old_pos < HUD_INVENTORY_ORDER_CAPACITY && new_pos < HUD_INVENTORY_ORDER_CAPACITY {
-            self.ram
-                .swap(HUD_INVENTORY_ORDER + old_pos, HUD_INVENTORY_ORDER + new_pos);
-        }
-        self.debug_assert_matches_ram();
-    }
-}
-
 pub(crate) struct NativeHudStateBridgeMut<'a> {
     display: &'a mut DisplayState,
     ram: &'a mut [u8],
@@ -4105,45 +4066,6 @@ impl<'a> NativeHudStateBridgeMut<'a> {
     pub(crate) fn clear_floor_changed_timer_low(&mut self) {
         self.display.hud_tilemap.clear_floor_changed_timer_low();
         self.ram[HUD_FLOOR_CHANGED_TIMER] = 0;
-    }
-}
-
-pub(crate) struct NativeTrinexxPaletteBridgeMut<'a> {
-    display: &'a mut DisplayState,
-    ram: &'a mut [u8],
-}
-
-impl<'a> NativeTrinexxPaletteBridgeMut<'a> {
-    pub(crate) fn new(display: &'a mut DisplayState, ram: &'a mut [u8]) -> Self {
-        display.trinexx_palette = TrinexxPaletteState::load_from_ram(&*ram);
-        Self { display, ram }
-    }
-
-    fn debug_assert_matches_ram(&self) {
-        debug_assert_eq!(
-            self.display.trinexx_palette,
-            TrinexxPaletteState::load_from_ram(self.ram)
-        );
-    }
-
-    fn sync(&mut self) {
-        self.display.trinexx_palette
-            .write_to_ram(&mut crate::game_state::native::ram_target::DiffTarget::new(
-                self.ram,
-            ));
-        self.debug_assert_matches_ram();
-    }
-
-    forward_synced! {
-        display.trinexx_palette;
-        fn set_red_shell_delay(value: u8);
-        fn set_blue_shell_delay(value: u8);
-        fn set_red_shell_step(value: u8);
-        fn set_blue_shell_step(value: u8);
-        fn decrement_red_shell_delay();
-        fn decrement_blue_shell_delay();
-        fn increment_red_shell_step() -> u8;
-        fn increment_blue_shell_step() -> u8;
     }
 }
 

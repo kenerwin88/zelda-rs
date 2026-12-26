@@ -166,6 +166,9 @@ impl ZeldaState {
         gs.sprites.dual_layer_tile_cache.write_to_ram(image);
         gs.world.camera_boundaries.write_to_ram(image);
         gs.world.overworld.config_table.write_to_ram(image);
+        gs.display.hud_inventory_order.write_to_ram(image);
+        gs.display.trinexx_palette.write_to_ram(image);
+        gs.sprites.enemy_damage_subclasses.write_to_ram(image);
     }
 
     /// Load all direct-native state structs (whose WRAM shadow bridges were retired)
@@ -240,6 +243,10 @@ impl ZeldaState {
         to.world.overworld.transition = from.world.overworld.transition;
         to.world.overworld.config_table = std::mem::take(&mut from.world.overworld.config_table);
         to.display.overworld_palette_backup = from.display.overworld_palette_backup;
+        to.display.hud_inventory_order = from.display.hud_inventory_order;
+        to.display.trinexx_palette = from.display.trinexx_palette;
+        to.sprites.enemy_damage_subclasses =
+            std::mem::take(&mut from.sprites.enemy_damage_subclasses);
         to.ending.intro_scene = from.ending.intro_scene;
         to.ending.credits = from.ending.credits;
     }

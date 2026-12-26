@@ -916,17 +916,15 @@ fn native_trinexx_palette_bridge_syncs_seeded_ram_and_dual_writes_changes() {
     ram[TRINEXX_BLUE_SHELL_PALETTE_STEP] = 0xfe;
 
     let mut display = DisplayState::load_from_ram(&ram);
-    {
-        let mut bridge = NativeTrinexxPaletteBridgeMut::new(&mut display, &mut ram);
-        bridge.set_red_shell_delay(3);
-        bridge.set_blue_shell_delay(4);
-        bridge.decrement_red_shell_delay();
-        bridge.decrement_blue_shell_delay();
-        assert_eq!(bridge.increment_red_shell_step(), 0);
-        assert_eq!(bridge.increment_blue_shell_step(), 0xff);
-        bridge.set_red_shell_step(2);
-        bridge.set_blue_shell_step(5);
-    }
+    display.trinexx_palette.set_red_shell_delay(3);
+    display.trinexx_palette.set_blue_shell_delay(4);
+    display.trinexx_palette.decrement_red_shell_delay();
+    display.trinexx_palette.decrement_blue_shell_delay();
+    assert_eq!(display.trinexx_palette.increment_red_shell_step(), 0);
+    assert_eq!(display.trinexx_palette.increment_blue_shell_step(), 0xff);
+    display.trinexx_palette.set_red_shell_step(2);
+    display.trinexx_palette.set_blue_shell_step(5);
+    display.trinexx_palette.write_to_ram(&mut ram);
 
     assert_eq!(
         display.trinexx_palette,
@@ -969,11 +967,9 @@ fn native_hud_inventory_order_bridge_syncs_seeded_ram_and_dual_writes_changes() 
     let mut ram = vec![0; WRAM_SIZE];
     let mut display = DisplayState::load_from_ram(&ram);
 
-    {
-        let mut bridge = NativeHudInventoryOrderBridgeMut::new(&mut display, &mut ram);
-        bridge.initialize_default_order(24);
-        bridge.swap_items(1, 22);
-    }
+    display.hud_inventory_order.initialize_default_order(24);
+    display.hud_inventory_order.swap_items(1, 22);
+    display.hud_inventory_order.write_to_ram(&mut ram);
 
     assert_eq!(display.hud_inventory_order.item(0), 1);
     assert_eq!(display.hud_inventory_order.item(1), 23);

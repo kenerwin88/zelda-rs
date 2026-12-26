@@ -1190,18 +1190,6 @@ impl<'a> NativeDecodedMessageTextBridgeMut<'a> {
         len
     }
 
-    pub(crate) fn write_decoded_text_at(&mut self, dst: usize, decoded: &[u8]) -> usize {
-        let len = self
-            .messaging
-            .decoded_text
-            .write_decoded_text_at(dst, decoded);
-        if len != 0 {
-            self.sync();
-        }
-        self.debug_assert_matches_ram();
-        len
-    }
-
     pub(crate) fn set_dialogue_pointer(&mut self, index: usize, pointer: u32) {
         self.messaging.dialogue_pointers.set_pointer(index, pointer);
         self.sync();

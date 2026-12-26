@@ -1,43 +1,42 @@
 //! Static OAM pose, sword, shield, and animation tables for Link.
-#![allow(non_upper_case_globals)]
 
 use super::LinkSpriteBody;
 
-pub(super) const kPlayerOam_StairsOffsY: [i8; 24] = [
+pub(super) const PLAYER_OAM_STAIRS_OFFS_Y: [i8; 24] = [
     0, -2, -3, 0, -2, -3, 0, 0, 0, 0, 0, 0, 0, -2, -3, 0, -2, -3, 0, 0, 0, 0, 0, 0,
 ];
 
-pub(super) const kPlayerOam_FloorOamPrio: [u16; 4] = [0x2000, 0x1000, 0x3000, 0x2000];
+pub(super) const PLAYER_OAM_FLOOR_OAM_PRIO: [u16; 4] = [0x2000, 0x1000, 0x3000, 0x2000];
 
-pub(super) const kPlayerOam_SortSpritesOffs: [u16; 2] = [0x190, 0xe0];
+pub(super) const PLAYER_OAM_SORT_SPRITES_OFFS: [u16; 2] = [0x190, 0xe0];
 
-pub(super) const kPlayerOam_Tab1: [i8; 9] = [0, 1, 2, 0, 1, 2, 0, 1, 2];
+pub(super) const PLAYER_OAM_TAB1: [i8; 9] = [0, 1, 2, 0, 1, 2, 0, 1, 2];
 
-pub(super) const kPlayerOam_Tab2: [i8; 8] = [6, 6, 6, 6, 7, 7, 8, 9];
+pub(super) const PLAYER_OAM_TAB2: [i8; 8] = [6, 6, 6, 6, 7, 7, 8, 9];
 
-pub(super) const kPlayerOam_Tab3: [i8; 6] = [12, 11, 32, 34, 35, 37];
+pub(super) const PLAYER_OAM_TAB3: [i8; 6] = [12, 11, 32, 34, 35, 37];
 
-pub(super) const kPlayerOam_Tab4: [i8; 8] = [38, 11, 11, 12, 11, 11, 11, 13];
+pub(super) const PLAYER_OAM_TAB4: [i8; 8] = [38, 11, 11, 12, 11, 11, 11, 13];
 
-pub(super) const kPlayerOam_Tab5: [u8; 7] = [4, 16, 18, 21, 23, 24, 39];
+pub(super) const PLAYER_OAM_TAB5: [u8; 7] = [4, 16, 18, 21, 23, 24, 39];
 
-pub(super) const kSwordTipSomething: [u16; 36] = [
+pub(super) const SWORD_TIP_SOMETHING: [u16; 36] = [
     0xFFFF, 0xFFFF, 0x6A3E, 0x6A2F, 0x6A2F, 0x2A05, 0x2A2F, 0x2A3E, 0xFFFF, 0xFFFF, 0xFFFF, 0xAA3E,
     0xAA2F, 0xAA2F, 0xAA05, 0xEA2F, 0xEA3E, 0xFFFF, 0xFFFF, 0xFFFF, 0x2A3E, 0x2A3F, 0x2A3F, 0x2A05,
     0xAA3F, 0xAA3E, 0xFFFF, 0xFFFF, 0xFFFF, 0x6A3E, 0x6A3F, 0x6A3F, 0x6A05, 0xEA3F, 0xEA3E, 0xFFFF,
 ];
 
-pub(super) const kSwordOamYOffs_Good: [i8; 36] = [
+pub(super) const SWORD_OAM_Y_OFFS_GOOD: [i8; 36] = [
     -1, -1, -5, -13, -15, -21, -13, -5, -1, -1, -1, 22, 27, 29, 35, 27, 24, -1, -1, -1, -1, 2, 5,
     12, 20, 26, -1, -1, -1, -1, 2, 5, 12, 20, 26, -1,
 ];
 
-pub(super) const kSwordOamXOffs_Good: [i8; 36] = [
+pub(super) const SWORD_OAM_X_OFFS_GOOD: [i8; 36] = [
     -1, -1, 15, 13, 8, -1, -10, -14, -1, -1, -1, -6, -3, 1, 8, 16, 21, -1, -1, -1, -11, -15, -18,
     -24, -17, -12, -1, -1, -1, 19, 23, 26, 32, 25, 20, -1,
 ];
 
-pub(super) const kPlayerOamOtherOffs: [u16; 160] = [
+pub(super) const PLAYER_OAM_OTHER_OFFS: [u16; 160] = [
     0, 36, 72, 96, 108, 118, 122, 134, 36, 146, 154, 178, 185, 188, 212, 236, 252, 264, 272, 288,
     300, 316, 339, 363, 374, 390, 396, 402, 408, 420, 421, 422, 424, 428, 444, 456, 468, 469, 470,
     475, 9, 45, 78, 99, 108, 119, 125, 137, 45, 148, 160, 178, 185, 194, 218, 236, 255, 266, 276,
@@ -49,7 +48,7 @@ pub(super) const kPlayerOamOtherOffs: [u16; 160] = [
     468, 469, 470, 502,
 ];
 
-pub(super) const kSwordOamYOffs: [i8; 511] = [
+pub(super) const SWORD_OAM_Y_OFFS: [i8; 511] = [
     -128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -128,
     -128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -128,
     -128, -128, -128, -128, 9, 5, -2, -6, -8, -5, -3, 7, 9, 11, 15, 21, 25, 27, 25, 23, 13, 11, -2,
@@ -81,7 +80,7 @@ pub(super) const kSwordOamYOffs: [i8; 511] = [
     -2, -1, 0, 8, 9, 12, 16, 24, 30,
 ];
 
-pub(super) const kSwordOamXOffs: [i8; 511] = [
+pub(super) const SWORD_OAM_X_OFFS: [i8; 511] = [
     -128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -128,
     -128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -128,
     -128, -128, -128, -128, 19, 18, 14, 10, 0, -4, -10, -13, -15, -8, -6, -5, 5, 8, 12, 18, 22, 23,
@@ -113,7 +112,7 @@ pub(super) const kSwordOamXOffs: [i8; 511] = [
     10, 16, 21, 24, 28, 23, 20, 7,
 ];
 
-pub(super) const kPlayerOam_Main_SwordStuff_array1: [i8; 511] = [
+pub(super) const PLAYER_OAM_MAIN_SWORD_STUFF_ARRAY1: [i8; 511] = [
     -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
     -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 1, 5, 14, 26, 6, 8, 16, 20, 0, 0, 2, 13, 25, 7,
     11, 19, 23, 1, 6, 8, 16, 20, 0, 2, 13, 25, 7, 6, 10, 18, 22, 1, 4, 15, 27, 7, 10, 10, 10, 10,
@@ -137,21 +136,21 @@ pub(super) const kPlayerOam_Main_SwordStuff_array1: [i8; 511] = [
     18, 22, 5, 1, 4, 15, 27,
 ];
 
-pub(super) const kPlayerOam_Main_SwordStuff_array2: [u8; 76] = [
+pub(super) const PLAYER_OAM_MAIN_SWORD_STUFF_ARRAY2: [u8; 76] = [
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0,
     0, 0, 0, 2, 0, 2, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 0, 2, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2,
     2, 2, 2, 0, 0, 0, 0, 2, 0, 2, 0, 2,
 ];
 
-pub(super) const kPlayerOam_Main_SwordStuff_array3: [u8; 76] = [
+pub(super) const PLAYER_OAM_MAIN_SWORD_STUFF_ARRAY3: [u8; 76] = [
     6, 6, 4, 4, 4, 4, 0, 0, 8, 8, 8, 8, 2, 2, 2, 2, 10, 10, 10, 10, 12, 12, 12, 12, 14, 14, 14, 14,
     0, 9, 12, 9, 12, 14, 10, 8, 13, 8, 13, 18, 18, 17, 17, 16, 16, 16, 16, 64, 65, 64, 65, 24, 24,
     25, 25, 36, 33, 37, 35, 34, 32, 38, 35, 37, 38, 34, 40, 42, 41, 41, 44, 40, 43, 40, 43, 48,
 ];
 
-pub(super) const kPlayerOam_Main_SwordStuff_array4: [u8; 10] = [1, 4, 1, 4, 6, 2, 0, 5, 0, 5];
+pub(super) const PLAYER_OAM_MAIN_SWORD_STUFF_ARRAY4: [u8; 10] = [1, 4, 1, 4, 6, 2, 0, 5, 0, 5];
 
-pub(super) const kPlayerOam_ShieldStuff_array1: [i8; 511] = [
+pub(super) const PLAYER_OAM_SHIELD_STUFF_ARRAY1: [i8; 511] = [
     1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 3, 3, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2,
     2, 2, 2, 2, 0, 0, 0, 0, 2, 2, 2, 2, 2, 1, 1, 1, 1, 3, 3, 3, 3, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
     1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, -1, -1, -1, -1, -1, -1, -1, -1, -1,
@@ -174,12 +173,12 @@ pub(super) const kPlayerOam_ShieldStuff_array1: [i8; 511] = [
     -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
 ];
 
-pub(super) const kPlayerOam_ShieldStuff_array2: [u8; 18] =
+pub(super) const PLAYER_OAM_SHIELD_STUFF_ARRAY2: [u8; 18] =
     [0, 2, 4, 4, 4, 4, 4, 4, 9, 12, 9, 12, 14, 10, 8, 13, 8, 13];
 
-pub(super) const kPlayerOam_ShieldStuff_array3: [u8; 10] = [1, 4, 1, 4, 6, 2, 0, 5, 0, 5];
+pub(super) const PLAYER_OAM_SHIELD_STUFF_ARRAY3: [u8; 10] = [1, 4, 1, 4, 6, 2, 0, 5, 0, 5];
 
-pub(super) const kPlayerOamSpriteLocs: [u8; 511] = [
+pub(super) const PLAYER_OAM_SPRITE_LOCS: [u8; 511] = [
     2, 2, 2, 2, 2, 2, 2, 2, 2, 10, 10, 10, 10, 10, 10, 10, 10, 10, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
     2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 1, 0, 0, 0, 0, 11, 11, 11, 11, 11, 2, 2, 2, 2, 2,
     2, 0, 0, 0, 2, 2, 2, 2, 2, 2, 0, 0, 0, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0,
@@ -199,12 +198,12 @@ pub(super) const kPlayerOamSpriteLocs: [u8; 511] = [
     0, 2, 2, 2, 2, 2, 0, 0, 0, 0,
 ];
 
-pub(super) const kPlayerOam_Tab6: [u16; 28] = [
+pub(super) const PLAYER_OAM_TAB6: [u16; 28] = [
     0, 10, 22, 38, 61, 72, 88, 0, 13, 26, 38, 61, 76, 97, 0, 16, 30, 38, 61, 80, 106, 0, 19, 34,
     38, 61, 84, 115,
 ];
 
-pub(super) const kPlayerOam_Spr1Bank: [i8; 124] = [
+pub(super) const PLAYER_OAM_SPR1_BANK: [i8; 124] = [
     0, -1, -1, 2, 3, 4, -1, -1, -1, -1, -1, 21, 23, -1, 21, 23, -1, 22, 24, -1, 21, 23, 19, 11, 15,
     -1, 17, 9, 13, -1, 9, 18, 13, -1, 10, 17, 15, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
     4, 3, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 23, 23, -1, -1, -1, -1, -1, -1, -1, -1, -1,
@@ -213,7 +212,7 @@ pub(super) const kPlayerOam_Spr1Bank: [i8; 124] = [
     25, -1, -1,
 ];
 
-pub(super) const kPlayerOam_Spr2Bank: [i8; 124] = [
+pub(super) const PLAYER_OAM_SPR2_BANK: [i8; 124] = [
     1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 22, 24, -1, 22, 24, -1, -1, -1, -1, -1, -1, 20, 12,
     16, -1, 18, 10, 14, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
     -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 24, 24, -1, -1, -1, -1, -1, -1, -1, -1,
@@ -222,11 +221,11 @@ pub(super) const kPlayerOam_Spr2Bank: [i8; 124] = [
     -1, -1, -1, -1,
 ];
 
-pub(super) const kPlayerOam_Tab19B: [u8; 12] = [20, 28, 8, 16, 16, 20, 28, 16, 8, 8, 8, 20];
+pub(super) const PLAYER_OAM_TAB19_B: [u8; 12] = [20, 28, 8, 16, 16, 20, 28, 16, 8, 8, 8, 20];
 
-pub(super) const kPlayerOam_Tab19A: [u8; 12] = [0, 8, 0, 8, 8, 12, 20, 8, 8, 0, 0, 0];
+pub(super) const PLAYER_OAM_TAB19_A: [u8; 12] = [0, 8, 0, 8, 8, 12, 20, 8, 8, 0, 0, 0];
 
-pub(super) const kPlayerOam_Spr1X: [i8; 124] = [
+pub(super) const PLAYER_OAM_SPR1_X: [i8; 124] = [
     8, -1, -1, 4, 4, 4, -1, -1, -1, -1, -1, -7, -9, -1, -8, -10, -1, 13, 16, -1, -5, -8, -2, -6,
     -5, -1, -1, -5, -6, -1, -3, 4, 9, -1, 11, 4, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
     -1, 4, 4, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -5, -8, -1, -1, -1, -1, -1, -1, -1, -1,
@@ -235,7 +234,7 @@ pub(super) const kPlayerOam_Spr1X: [i8; 124] = [
     15, 11, -1, -1,
 ];
 
-pub(super) const kPlayerOam_Spr1Y: [i8; 124] = [
+pub(super) const PLAYER_OAM_SPR1_Y: [i8; 124] = [
     0, -1, -1, 8, 8, 8, -1, -1, -1, -1, -1, 7, 10, -1, 5, 8, -1, 8, 12, -1, 8, 12, 2, 7, 13, -1,
     20, 14, 7, -1, 20, 21, 20, -1, 20, 21, 20, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -8,
     -8, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 5, 11, -1, -1, -1, -1, -1, -1, -1, -1, -1, 5,
@@ -244,7 +243,7 @@ pub(super) const kPlayerOam_Spr1Y: [i8; 124] = [
     -1, -1,
 ];
 
-pub(super) const kPlayerOam_Spr2X: [i8; 124] = [
+pub(super) const PLAYER_OAM_SPR2_X: [i8; 124] = [
     -8, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 15, 17, -1, 16, 18, -1, -1, -1, -1, -1, -1, 10, 14,
     13, -1, 9, 14, 14, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
     -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 13, 16, -1, -1, -1, -1, -1, -1, -1, -1,
@@ -253,7 +252,7 @@ pub(super) const kPlayerOam_Spr2X: [i8; 124] = [
     -1, -1, -1, -1,
 ];
 
-pub(super) const kPlayerOam_Spr2Y: [i8; 124] = [
+pub(super) const PLAYER_OAM_SPR2_Y: [i8; 124] = [
     16, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 7, 10, -1, 5, 8, -1, -1, -1, -1, -1, -1, 2, 7, 13,
     -1, 20, 14, 7, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
     -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 5, 11, -1, -1, -1, -1, -1, -1, -1, -1, -1,
@@ -262,15 +261,15 @@ pub(super) const kPlayerOam_Spr2Y: [i8; 124] = [
     -1, -1, -1,
 ];
 
-pub(super) const kPlayerOam_Tab20A: [u8; 12] = [4, 12, 4, 12, 12, 16, 24, 12, 12, 12, 4, 4];
+pub(super) const PLAYER_OAM_TAB20_A: [u8; 12] = [4, 12, 4, 12, 12, 16, 24, 12, 12, 12, 4, 4];
 
-pub(super) const kPlayerOam_Tab20B: [u8; 12] = [24, 32, 12, 20, 20, 24, 32, 20, 12, 20, 12, 24];
+pub(super) const PLAYER_OAM_TAB20_B: [u8; 12] = [24, 32, 12, 20, 20, 24, 32, 20, 12, 20, 12, 24];
 
-pub(super) const kPlayerOam_Prio: [u8; 15] = [
+pub(super) const PLAYER_OAM_PRIO: [u8; 15] = [
     0x0, 0x0, 0x0, 0x0, 0x40, 0x40, 0x48, 0xc0, 0x48, 0xc0, 0x48, 0xc0, 0x48, 0xc0, 0x40,
 ];
 
-pub(super) const kDrawSword_y: [i8; 511] = [
+pub(super) const DRAW_SWORD_Y: [i8; 511] = [
     -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
     -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 9, 5, -2, -6, -8, -5, -3, -1, 9, 11, 15, 13,
     17, 19, 17, 15, 13, 11, -2, 2, 3, 4, 12, 15, 14, 19, 19, -2, 2, 3, 4, 12, 15, 14, 19, 19, -5,
@@ -294,7 +293,7 @@ pub(super) const kDrawSword_y: [i8; 511] = [
     17, 19, 23, 17, 15, 13, -2, -1, 0, 0, 9, 12, 16, 16, 19, -2, -1, 0, 0, 9, 12, 16, 16, 19,
 ];
 
-pub(super) const kDrawSword_x: [i8; 511] = [
+pub(super) const DRAW_SWORD_X: [i8; 511] = [
     -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
     -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 11, 10, 6, 2, 0, -4, -10, -13, -15, -8, -6, -5,
     -3, 8, 12, 10, 14, 15, 3, -2, -7, -11, -14, -11, -9, -7, 3, 5, 10, 7, 11, 14, 11, 9, 7, 5, 0,
@@ -319,9 +318,9 @@ pub(super) const kDrawSword_x: [i8; 511] = [
     15, 12, 7,
 ];
 
-pub(super) const kPlayerOam_Rod: [i8; 3] = [0x2, 0x4, 0x4];
+pub(super) const PLAYER_OAM_ROD: [i8; 3] = [0x2, 0x4, 0x4];
 
-pub(super) const kSwordTiledata: [u16; 228] = [
+pub(super) const SWORD_TILEDATA: [u16; 228] = [
     0x2a05, 0x2a06, 0xffff, 0x6a06, 0x6a05, 0xffff, 0xaa05, 0xaa06, 0xffff, 0x2a05, 0x2a06, 0xffff,
     0xea06, 0xea05, 0xffff, 0x6a06, 0x6a05, 0xffff, 0x2a05, 0xffff, 0x2a15, 0xaa15, 0xffff, 0xaa05,
     0x2a05, 0xffff, 0x2a15, 0xaa15, 0xffff, 0xaa05, 0x6a05, 0xffff, 0x6a15, 0xea15, 0xffff, 0xea05,
@@ -343,7 +342,7 @@ pub(super) const kSwordTiledata: [u16; 228] = [
     0xa219, 0xa209, 0xffff, 0x6209, 0xffff, 0xffff, 0xe209, 0xe219, 0xffff, 0x2809, 0xffff, 0xffff,
 ];
 
-pub(super) const kShieldStuff_x: [i8; 511] = [
+pub(super) const SHIELD_STUFF_X: [i8; 511] = [
     5, 5, 5, 5, 5, 5, 5, 5, 5, -4, -4, -4, -4, -4, -4, -4, -4, -4, -8, -8, -8, -8, -8, -8, -8, -8,
     -8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 6, 6, 8, 8, 10, 10, 10, 10, 10, -5, -5, -7, -7, -10, -10, -10,
     -10, -10, 1, 1, 1, 1, 0, 0, 0, 0, 0, -1, -1, -1, -1, 0, 0, 0, 0, 0, 9, 9, 9, 9, 9, 9, -9, -9,
@@ -367,7 +366,7 @@ pub(super) const kShieldStuff_x: [i8; 511] = [
     -10, -10, -10, -10, 1, 1, 1, 2, 2, 2, 1, 2, 2, -1, -1, -1, -2, -2, -2, -1, -2, -2,
 ];
 
-pub(super) const kShieldStuff_y: [i8; 511] = [
+pub(super) const SHIELD_STUFF_Y: [i8; 511] = [
     5, 5, 4, 3, 5, 5, 4, 3, 5, 9, 10, 9, 7, 8, 10, 9, 7, 8, 5, 5, 4, 3, 4, 5, 4, 3, 4, 5, 5, 4, 3,
     4, 5, 4, 3, 4, 12, 12, 8, 8, 6, 6, 6, 6, 6, 1, 1, 3, 3, 7, 7, 7, 7, 7, 5, 5, 5, 5, 5, 5, 5, 5,
     5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 6, 7, 5, 6, 7, 6, 7, 8, 6, 7, 8, -1, -1, -1, -1, -1, -1, -1,
@@ -390,11 +389,11 @@ pub(super) const kShieldStuff_y: [i8; 511] = [
     4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4,
 ];
 
-pub(super) const kShieldStuff_oam_index_ptrs_1: [u8; 12] = [36, 20, 36, 8, 32, 36, 20, 36, 36, 36, 16, 28];
+pub(super) const SHIELD_STUFF_OAM_INDEX_PTRS_1: [u8; 12] = [36, 20, 36, 8, 32, 36, 20, 36, 36, 36, 16, 28];
 
-pub(super) const kShieldStuff_oam_index_ptrs_0: [u8; 12] = [28, 0, 28, 0, 24, 28, 12, 28, 36, 28, 8, 8];
+pub(super) const SHIELD_STUFF_OAM_INDEX_PTRS_0: [u8; 12] = [28, 0, 28, 0, 24, 28, 12, 28, 36, 28, 8, 8];
 
-pub(super) const kShieldStuff_OamData: [u16; 54] = [
+pub(super) const SHIELD_STUFF_OAM_DATA: [u16; 54] = [
     0x2a07, 0xffff, 0xffff, 0x2a07, 0xffff, 0xffff, 0x2a07, 0xffff, 0xffff, 0x6a07, 0xffff, 0xffff,
     0x2a07, 0xffff, 0xffff, 0x6a07, 0xffff, 0xffff, 0x2a07, 0xffff, 0xffff, 0x6a07, 0xffff, 0xffff,
     0x2809, 0xffff, 0x2819, 0x2809, 0xffff, 0x2819, 0x281a, 0xffff, 0x2819, 0xa819, 0xffff, 0xa809,
@@ -402,11 +401,11 @@ pub(super) const kShieldStuff_OamData: [u16; 54] = [
     0x6809, 0xffff, 0xffff, 0x6809, 0x6819, 0xffff,
 ];
 
-pub(super) const kLinkBody_oam_index_0: [u8; 12] = [20, 28, 8, 16, 0, 20, 24, 0, 16, 4, 16, 28];
+pub(super) const LINK_BODY_OAM_INDEX_0: [u8; 12] = [20, 28, 8, 16, 0, 20, 24, 0, 16, 4, 16, 28];
 
-pub(super) const kLinkBody_oam_index_1: [u8; 12] = [28, 36, 16, 24, 8, 28, 36, 8, 16, 12, 24, 36];
+pub(super) const LINK_BODY_OAM_INDEX_1: [u8; 12] = [28, 36, 16, 24, 8, 28, 36, 8, 16, 12, 24, 36];
 
-pub(super) const kLinkDmaGraphicsIndices: [u16; 511] = [
+pub(super) const LINK_DMA_GRAPHICS_INDICES: [u16; 511] = [
     0, 174, 175, 176, 177, 178, 179, 180, 181, 5, 182, 183, 184, 185, 182, 186, 187, 188, 10, 10,
     189, 190, 191, 192, 193, 194, 195, 13, 13, 196, 197, 198, 199, 200, 201, 202, 16, 16, 17, 17,
     18, 18, 19, 19, 19, 20, 20, 21, 21, 22, 22, 23, 23, 23, 24, 24, 25, 25, 26, 26, 27, 27, 27, 28,
@@ -434,38 +433,38 @@ pub(super) const kLinkDmaGraphicsIndices: [u16; 511] = [
     28, 28, 29, 121, 122, 123, 124, 129, 129,
 ];
 
-pub(super) const kSwordStuff_oam_index_ptrs_1: [u8; 12] = [0, 0, 24, 32, 24, 0, 0, 24, 24, 24, 32, 0];
+pub(super) const SWORD_STUFF_OAM_INDEX_PTRS_1: [u8; 12] = [0, 0, 24, 32, 24, 0, 0, 24, 24, 24, 32, 0];
 
-pub(super) const kSwordStuff_oam_index_ptrs_0: [u8; 12] = [8, 16, 16, 24, 16, 0, 0, 16, 24, 16, 24, 16];
+pub(super) const SWORD_STUFF_OAM_INDEX_PTRS_0: [u8; 12] = [8, 16, 16, 24, 16, 0, 0, 16, 24, 16, 24, 16];
 
-pub(super) const kPlayerOam_DrawOam_Throwing_State: [i8; 16] =
+pub(super) const PLAYER_OAM_DRAW_OAM_THROWING_STATE: [i8; 16] =
     [-1, -1, -1, -1, 0, -1, -1, -1, 0, 0, -1, -1, 0, 0, 0, -1];
 
-pub(super) const kPlayerOam_DrawOam_Throwing_X: [i8; 16] =
+pub(super) const PLAYER_OAM_DRAW_OAM_THROWING_X: [i8; 16] =
     [-1, -1, -1, -1, 8, -1, -1, -1, 8, 5, -1, -1, 8, 5, 2, -1];
 
-pub(super) const kPlayerOam_DrawOam_Throwing_Y: [i8; 16] = [
+pub(super) const PLAYER_OAM_DRAW_OAM_THROWING_Y: [i8; 16] = [
     -1, -1, -1, -1, 14, -1, -1, -1, 14, 22, -1, -1, 14, 22, 30, -1,
 ];
 
-pub(super) const kShieldTypeToOffs: [u8; 4] = [4, 4, 8, 8];
+pub(super) const SHIELD_TYPE_TO_OFFS: [u8; 4] = [4, 4, 8, 8];
 
-pub(super) const kOffsToShadowGivenDir_X: [i8; 12] = [0, 0, -1, 1, 0, 0, 0, 0, 0, 0, 0, 0];
+pub(super) const OFFS_TO_SHADOW_GIVEN_DIR_X: [i8; 12] = [0, 0, -1, 1, 0, 0, 0, 0, 0, 0, 0, 0];
 
-pub(super) const kOffsToShadowGivenDir_Y: [i8; 12] = [16, 16, 17, 17, 16, 16, 16, 16, 18, 18, 18, 18];
+pub(super) const OFFS_TO_SHADOW_GIVEN_DIR_Y: [i8; 12] = [16, 16, 17, 17, 16, 16, 16, 16, 18, 18, 18, 18];
 
-pub(super) const kShadow_oam_indexes_1: [u8; 12] = [12, 12, 0, 0, 0, 12, 12, 0, 0, 0, 0, 12];
+pub(super) const SHADOW_OAM_INDEXES_1: [u8; 12] = [12, 12, 0, 0, 0, 12, 12, 0, 0, 0, 0, 12];
 
-pub(super) const kShadow_oam_indexes_0: [u8; 12] = [40, 40, 40, 40, 40, 40, 40, 40, 0, 40, 40, 40];
+pub(super) const SHADOW_OAM_INDEXES_0: [u8; 12] = [40, 40, 40, 40, 40, 40, 40, 40, 0, 40, 40, 40];
 
-pub(super) const kLinkShadows_Chardata: [u16; 22] = [
+pub(super) const LINK_SHADOWS_CHARDATA: [u16; 22] = [
     0x286c, 0x686c, 0x2828, 0x6828, 0x2838, 0xffff, 0x286e, 0x686e, 0x287e, 0x687e, 0x24d8, 0x64d8,
     0x24d9, 0x64d9, 0x24da, 0x64da, 0x22c8, 0x62c8, 0x22c9, 0x62c9, 0x22ca, 0x62ca,
 ];
 
-pub(super) const kPlayerOam_DrawOam_2X: [u8; 3] = [0, 0, 4];
+pub(super) const PLAYER_OAM_DRAW_OAM_2_X: [u8; 3] = [0, 0, 4];
 
-pub(super) const kLinkSpriteBodys: [LinkSpriteBody; 303] = [
+pub(super) const LINK_SPRITE_BODYS: [LinkSpriteBody; 303] = [
     LinkSpriteBody {
         y: 0,
         x: 0,

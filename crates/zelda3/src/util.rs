@@ -1,7 +1,5 @@
 //! Utility ports from `src/util.c`.
 
-#![allow(non_camel_case_types)]
-
 use std::fmt;
 use std::fs;
 use std::path::Path;

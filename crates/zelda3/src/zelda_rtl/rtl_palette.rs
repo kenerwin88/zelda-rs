@@ -191,38 +191,58 @@ impl ZeldaState {
     }
 
     pub(crate) fn set_trinexx_red_shell_palette_delay(&mut self, value: u8) {
-        self.trinexx_palette_bridge_mut().set_red_shell_delay(value);
+        self.game_state
+            .display
+            .trinexx_palette
+            .set_red_shell_delay(value);
     }
 
     pub(crate) fn set_trinexx_blue_shell_palette_delay(&mut self, value: u8) {
-        self.trinexx_palette_bridge_mut()
+        self.game_state
+            .display
+            .trinexx_palette
             .set_blue_shell_delay(value);
     }
 
     pub(crate) fn set_trinexx_red_shell_palette_step(&mut self, value: u8) {
-        self.trinexx_palette_bridge_mut().set_red_shell_step(value);
+        self.game_state
+            .display
+            .trinexx_palette
+            .set_red_shell_step(value);
     }
 
     pub(crate) fn set_trinexx_blue_shell_palette_step(&mut self, value: u8) {
-        self.trinexx_palette_bridge_mut().set_blue_shell_step(value);
+        self.game_state
+            .display
+            .trinexx_palette
+            .set_blue_shell_step(value);
     }
 
     pub(crate) fn decrement_trinexx_red_shell_palette_delay(&mut self) {
-        self.trinexx_palette_bridge_mut()
+        self.game_state
+            .display
+            .trinexx_palette
             .decrement_red_shell_delay();
     }
 
     pub(crate) fn decrement_trinexx_blue_shell_palette_delay(&mut self) {
-        self.trinexx_palette_bridge_mut()
+        self.game_state
+            .display
+            .trinexx_palette
             .decrement_blue_shell_delay();
     }
 
     pub(crate) fn increment_trinexx_red_shell_palette_step(&mut self) -> u8 {
-        self.trinexx_palette_bridge_mut().increment_red_shell_step()
+        self.game_state
+            .display
+            .trinexx_palette
+            .increment_red_shell_step()
     }
 
     pub(crate) fn increment_trinexx_blue_shell_palette_step(&mut self) -> u8 {
-        self.trinexx_palette_bridge_mut()
+        self.game_state
+            .display
+            .trinexx_palette
             .increment_blue_shell_step()
     }
 

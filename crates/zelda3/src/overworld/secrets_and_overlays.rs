@@ -704,7 +704,9 @@ impl ZeldaState {
         self.copy_overworld_map16_decode_source_from(&data);
         let packed_damage =
             self.graphics_primary_decompression_buffer(PACKED_ENEMY_DAMAGE_SOURCE_BYTES);
-        self.enemy_damage_subclass_table_mut()
+        self.game_state
+            .sprites
+            .enemy_damage_subclasses
             .load_from_packed_nibbles(&packed_damage);
     }
 
