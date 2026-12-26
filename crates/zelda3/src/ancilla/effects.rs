@@ -386,7 +386,7 @@ impl ZeldaState {
                     if self.game_state.player.follower_link.is_bunny() {
                         self.load_gear_palettes_bunny();
                     } else {
-                        self.LoadActualGearPalettes();
+                        self.load_actual_gear_palettes();
                     }
                 }
                 return;

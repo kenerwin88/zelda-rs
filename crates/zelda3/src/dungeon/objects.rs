@@ -5,9 +5,9 @@ use crate::game_state::ObjectRecord;
 
 impl ZeldaState {
 
-    pub(super) fn LoadType1ObjectSubtype1(&mut self, idx: u8, width: u8, height: u8, dsto: u16) {
+    pub(super) fn load_type1_object_subtype1(&mut self, idx: u8, width: u8, height: u8, dsto: u16) {
         let Some(src) = object_subtype1_param(idx) else {
-            panic!("LoadType1ObjectSubtype1 invalid object id {idx:#04x}");
+            panic!("load_type1_object_subtype1 invalid object id {idx:#04x}");
         };
         match idx {
             0x00 | 0xb8 | 0xb9 => {
@@ -612,7 +612,7 @@ impl ZeldaState {
                     let water_dsto = dsto
                         .wrapping_add((count_x - 1) << 1)
                         .wrapping_add((count_y - 1) << 7);
-                    self.DrawWaterThingBg(0x4000, water_dsto, 0x1438);
+                    self.draw_water_thing_bg(0x4000, water_dsto, 0x1438);
                 } else {
                     let mut dst = dsto;
                     for _ in 0..count_y {
@@ -811,13 +811,13 @@ impl ZeldaState {
                     }
                 }
             }
-            _ => panic!("LoadType1ObjectSubtype1 unhandled object id {idx:#04x}"),
+            _ => panic!("load_type1_object_subtype1 unhandled object id {idx:#04x}"),
         }
     }
 
-    pub(super) fn LoadType1ObjectSubtype3(&mut self, idx: u8, dsto: u16) {
+    pub(super) fn load_type1_object_subtype3(&mut self, idx: u8, dsto: u16) {
         let Some(src) = object_subtype3_param(idx) else {
-            panic!("LoadType1ObjectSubtype3 invalid object id {idx:#04x}");
+            panic!("load_type1_object_subtype3 invalid object id {idx:#04x}");
         };
         match idx {
             0x00 => {
@@ -996,21 +996,21 @@ impl ZeldaState {
                 self.room_draw_single_lamp_cone(0x1554, 0x1a2a);
             }
             0x2b => {
-                self.DrawBigGraySegment(ObjectRecord::liftable(0), src, dsto);
+                self.draw_big_gray_segment(ObjectRecord::liftable(0), src, dsto);
             }
             0x2c => {
-                self.DrawBigGraySegment(ObjectRecord::big_rock_segment(0), 0x0e62, dsto);
-                self.DrawBigGraySegment(
+                self.draw_big_gray_segment(ObjectRecord::big_rock_segment(0), 0x0e62, dsto);
+                self.draw_big_gray_segment(
                     ObjectRecord::big_rock_segment(1),
                     0x0e6a,
                     dsto + xy(2, 0) as u16,
                 );
-                self.DrawBigGraySegment(
+                self.draw_big_gray_segment(
                     ObjectRecord::big_rock_segment(2),
                     0x0e72,
                     dsto + xy(0, 2) as u16,
                 );
-                self.DrawBigGraySegment(
+                self.draw_big_gray_segment(
                     ObjectRecord::big_rock_segment(3),
                     0x0e7a,
                     dsto + xy(2, 2) as u16,
@@ -1022,7 +1022,7 @@ impl ZeldaState {
                 self.room_draw_single_pot(0x0e82, dsto);
             }
             0x30 => {
-                self.DrawBigGraySegment(ObjectRecord::liftable(2), src, dsto);
+                self.draw_big_gray_segment(ObjectRecord::liftable(2), src, dsto);
             }
             0x31 => {
                 let loc = (dsto * 2) | 0x8000 | self.room_plane_tilemap_bit();
@@ -1178,13 +1178,13 @@ impl ZeldaState {
                 self.room_draw_a_many32x32_blocks(5, src, dsto);
                 self.room_draw_a_many_32x32_blocks_body(5, src, dsto + 4 * 64);
             }
-            _ => panic!("LoadType1ObjectSubtype3 unhandled object id {idx:#04x}"),
+            _ => panic!("load_type1_object_subtype3 unhandled object id {idx:#04x}"),
         }
     }
 
-    pub(super) fn LoadType1ObjectSubtype2(&mut self, idx: u8, dsto: u16) {
+    pub(super) fn load_type1_object_subtype2(&mut self, idx: u8, dsto: u16) {
         let Some(src) = object_subtype2_param(idx) else {
-            panic!("LoadType1ObjectSubtype2 invalid object id {idx:#04x}");
+            panic!("load_type1_object_subtype2 invalid object id {idx:#04x}");
         };
         match idx {
             0x00..=0x07 | 0x1c | 0x24 | 0x25 | 0x29 => {
@@ -1516,7 +1516,7 @@ impl ZeldaState {
                     s += 14;
                 }
             }
-            _ => panic!("LoadType1ObjectSubtype2 unhandled object id {idx:#04x}"),
+            _ => panic!("load_type1_object_subtype2 unhandled object id {idx:#04x}"),
         }
     }
 }

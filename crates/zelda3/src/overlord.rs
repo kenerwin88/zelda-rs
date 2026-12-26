@@ -552,7 +552,7 @@ impl ZeldaState {
     }
 
     pub(super) fn spawn_falling_tile(&mut self, k: usize) {
-        if let Some(j) = self.GarnishAlloc() {
+        if let Some(j) = self.overlord_garnish_alloc() {
             let x_high = self.overlord_slot_view(k).x_high();
             let x_low = self.overlord_slot_view(k).x_low();
             {
@@ -991,7 +991,7 @@ impl ZeldaState {
         }
     }
 
-    fn GarnishAlloc(&self) -> Option<usize> {
+    fn overlord_garnish_alloc(&self) -> Option<usize> {
         (0..30)
             .rev()
             .find(|&j| self.garnish_slot_view(j).is_empty())

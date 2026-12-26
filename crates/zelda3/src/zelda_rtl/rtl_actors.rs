@@ -335,7 +335,7 @@ impl ZeldaState {
                 self.set_submodule(0);
                 self.set_subsubmodule(0);
             } else {
-                self.TakeDamageFromPit();
+                self.take_damage_from_pit();
             }
         }
     }

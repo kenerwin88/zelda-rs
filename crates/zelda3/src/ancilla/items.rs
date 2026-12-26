@@ -197,7 +197,7 @@ impl ZeldaState {
         self.set_sound_effect_2_with_link_pan(0x13);
         let graphics = RECEIVE_ITEM_GRAPHICS[xin as usize];
         if graphics == 0x20 {
-            self.DecompressShieldGraphics();
+            self.decompress_shield_graphics();
         }
         Some((k, graphics))
     }
@@ -212,7 +212,7 @@ impl ZeldaState {
     ) {
         self.decode_animated_sprite_tile_variable(if graphics == 0xff { 0 } else { graphics });
         if graphics == 6 {
-            self.DecompressSwordGraphics();
+            self.decompress_sword_graphics();
         }
 
         self.follower_link_state_mut().enter_item_hold_pose();

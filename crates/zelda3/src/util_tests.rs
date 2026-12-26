@@ -29,34 +29,34 @@ fn source_read_bps(src: &[u8]) -> Vec<u8> {
 
 #[test]
 fn string_helpers_match_c_shape() {
-    assert!(StringEqualsNoCase("Zelda", "zelDA"));
-    assert!(!StringEqualsNoCase("Zelda", "zelda3"));
+    assert!(string_equals_no_case("Zelda", "zelDA"));
+    assert!(!string_equals_no_case("Zelda", "zelda3"));
     assert_eq!(
-        StringStartsWithNoCase("Dialogue.en", "dialogue"),
+        string_starts_with_no_case("Dialogue.en", "dialogue"),
         Some(".en")
     );
-    assert_eq!(SkipPrefix("abc", "ab"), Some("c"));
-    assert_eq!(SkipPrefix("abc", "ac"), None);
+    assert_eq!(skip_prefix("abc", "ab"), Some("c"));
+    assert_eq!(skip_prefix("abc", "ac"), None);
 }
 
 #[test]
 fn tokenizers_match_c_shape() {
     let mut comma = Some(" \talpha,beta");
-    assert_eq!(NextDelim(&mut comma, ','), Some("alpha"));
+    assert_eq!(next_delim(&mut comma, ','), Some("alpha"));
     assert_eq!(comma, Some("beta"));
-    assert_eq!(NextDelim(&mut comma, ','), Some("beta"));
+    assert_eq!(next_delim(&mut comma, ','), Some("beta"));
     assert_eq!(comma, None);
 
     let mut lines = Some("  key = value \t# comment\r\n next");
-    assert_eq!(NextLineStripComments(&mut lines), Some("key = value"));
+    assert_eq!(next_line_strip_comments(&mut lines), Some("key = value"));
     assert_eq!(lines, Some(" next"));
 
     let mut words = " \t\"two words\" tail";
-    assert_eq!(NextPossiblyQuotedString(&mut words), "two words");
+    assert_eq!(next_possibly_quoted_string(&mut words), "two words");
     assert_eq!(words, "tail");
-    assert_eq!(SplitKeyValue("key \t= \tvalue"), Some(("key", "value")));
+    assert_eq!(split_key_value("key \t= \tvalue"), Some(("key", "value")));
     assert_eq!(
-        ReplaceFilenameWithNewPath("dir\\old.sfc", "new.sfc"),
+        replace_filename_with_new_path("dir\\old.sfc", "new.sfc"),
         "dir\\new.sfc"
     );
 }
@@ -65,7 +65,7 @@ fn tokenizers_match_c_shape() {
 fn read_whole_file_zero_terminates_like_c() {
     let path = std::env::temp_dir().join(format!("zelda3-rs-util-{}", std::process::id()));
     std::fs::write(&path, b"abc").unwrap();
-    let (data, length) = ReadWholeFile(&path).unwrap();
+    let (data, length) = read_whole_file(&path).unwrap();
     std::fs::remove_file(&path).unwrap();
     assert_eq!(length, 3);
     assert_eq!(data, b"abc\0");
@@ -91,9 +91,9 @@ fn find_index_in_16_bit_memblk() {
     data.extend_from_slice(b"abbccc");
     data.extend_from_slice(&2u16.to_le_bytes());
 
-    let first = FindIndexInMemblk(MemBlk { ptr: &data }, 0);
-    let second = FindIndexInMemblk(MemBlk { ptr: &data }, 1);
-    let third = FindIndexInMemblk(MemBlk { ptr: &data }, 2);
+    let first = find_index_in_memblk(MemBlk { ptr: &data }, 0);
+    let second = find_index_in_memblk(MemBlk { ptr: &data }, 1);
+    let third = find_index_in_memblk(MemBlk { ptr: &data }, 2);
 
     assert_eq!(first.ptr, b"a");
     assert_eq!(second.ptr, b"bb");
@@ -104,13 +104,13 @@ fn find_index_in_16_bit_memblk() {
 fn bps_decode_source_read_patch() {
     let src = b"zelda";
     let bps = source_read_bps(src);
-    assert_eq!(ApplyBps(src, &bps).as_deref(), Some(&src[..]));
-    assert_eq!(ApplyBps(b"wrong", &bps), None);
+    assert_eq!(apply_bps(src, &bps).as_deref(), Some(&src[..]));
+    assert_eq!(apply_bps(b"wrong", &bps), None);
 }
 
 #[test]
 fn bps_int_and_crc32_match_known_values() {
     let mut stream = [0x80].as_slice();
-    assert_eq!(BpsDecodeInt(&mut stream), Some(0));
+    assert_eq!(bps_decode_int(&mut stream), Some(0));
     assert_eq!(crc32_impl(b"123456789"), 0xcbf43926);
 }

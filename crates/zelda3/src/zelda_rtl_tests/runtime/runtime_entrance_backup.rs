@@ -30,7 +30,7 @@ fn overworld_restore_reads_the_entrance_backup_owner() {
         .set_aux_tile_theme_index(0x33);
     state.sprite_system_mut().set_graphics_index(0x34);
 
-    state.LoadCachedEntranceProperties();
+    state.load_cached_entrance_properties();
 
     let image = state.wram_image();
     assert_eq!(image[OVERWORLD_TILE_THEME_INDEX], 0x21);

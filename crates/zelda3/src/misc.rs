@@ -340,13 +340,13 @@ impl ZeldaState {
         self.clear_core_update_disable_flag();
         self.increment_overworld_map_state();
         self.increment_submodule();
-        self.LoadOWMusicIfNeeded();
+        self.load_ow_music_if_needed();
     }
 
     fn kill_aghanim_init(&mut self) {
         self.set_music_control(8);
         self.set_edge_transition_direction_bits(8);
-        self.InitializeMirrorHDMA();
+        self.initialize_mirror_hdma();
         self.set_overworld_map_state(0);
         self.palette_filter_initialize_white_filter();
         self.overworld_load_gfx_and_screen_size();
@@ -395,7 +395,7 @@ impl ZeldaState {
         self.set_darkening_or_lightening_screen(0);
         self.game_state.messaging.dialogue_message_index.set_value(0x35);
         self.main_show_text_message();
-        self.ReloadPreviouslyLoadedSheets();
+        self.reload_previously_loaded_sheets();
         self.hud_rebuild_indoor();
         self.set_hdma_enable_mask(0x80);
         self.set_main_module(21);
@@ -412,7 +412,7 @@ impl ZeldaState {
     }
 
     fn kill_aghanim_func7(&mut self) {
-        self.RenderText();
+        self.render_text();
         if self.game_state.frame.submodule == 0 {
             self.set_overworld_map_state(0);
             self.set_ambient_sound_effect(5);
@@ -429,7 +429,7 @@ impl ZeldaState {
     }
 
     fn kill_aghanim_func8(&mut self) {
-        self.RenderText();
+        self.render_text();
         if self.game_state.frame.submodule == 0 {
             self.set_subsubmodule(32);
             self.set_submodule(12);
@@ -441,7 +441,7 @@ impl ZeldaState {
         if self.game_state.frame.subsubmodule != 0 {
             return;
         }
-        self.ResetAncillaAndCutscene();
+        self.reset_ancilla_and_cutscene();
         self.overworld_set_song_list();
         self.set_overworld_event_bits(0x1b, 32);
         self.game_state.inventory.save_progress.set_palace_index_x2(255);
@@ -995,12 +995,12 @@ impl ZeldaState {
         if gfx == 0xff {
             gfx = 0;
         } else if gfx == 0x20 || gfx == 0x2d || gfx == 0x2e {
-            self.DecompressShieldGraphics();
+            self.decompress_shield_graphics();
             self.palette_load_shield();
         }
         self.decode_animated_sprite_tile_variable(gfx);
         if (gfx == 6 || gfx == 0x18) && item != 0 {
-            self.DecompressSwordGraphics();
+            self.decompress_sword_graphics();
             self.palette_load_sword();
         }
 

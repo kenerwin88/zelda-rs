@@ -7,10 +7,10 @@ impl ZeldaState {
     /// ROM: `ResetTransitionPropsAndAdvance_ResetInterface`
     pub(in crate::zelda_rtl) fn reset_transition_props_and_advance_reset_interface(&mut self) {
         self.set_overworld_map_state(0);
-        self.ResetTransitionPropsAndAdvanceSubmodule();
+        self.reset_transition_props_and_advance_submodule();
     }
 
-    pub(super) fn ResetTransitionPropsAndAdvanceSubmodule(&mut self) {
+    pub(super) fn reset_transition_props_and_advance_submodule(&mut self) {
 
          // $8CAC-$8CCD, through the darkness branch.
         self.clear_mosaic_level_word();
@@ -78,7 +78,7 @@ impl ZeldaState {
         self.follower_link_state_mut().toggle_quadrant_x();
         self.dungeon_adjust_quadrant();
         self.room_bounds_add_x_a();
-        self.SetAndSaveVisitedQuadrantFlags();
+        self.set_and_save_visited_quadrant_flags();
     }
 
     /// ROM: `AdjustQuadrantAndCamera_left`
@@ -86,7 +86,7 @@ impl ZeldaState {
         self.follower_link_state_mut().toggle_quadrant_x();
         self.dungeon_adjust_quadrant();
         self.room_bounds_sub_x_a();
-        self.SetAndSaveVisitedQuadrantFlags();
+        self.set_and_save_visited_quadrant_flags();
     }
 
     /// ROM: `AdjustQuadrantAndCamera_down`
@@ -94,7 +94,7 @@ impl ZeldaState {
         self.follower_link_state_mut().toggle_quadrant_y();
         self.dungeon_adjust_quadrant();
         self.room_bounds_add_y_a();
-        self.SetAndSaveVisitedQuadrantFlags();
+        self.set_and_save_visited_quadrant_flags();
     }
 
     /// ROM: `AdjustQuadrantAndCamera_up`
@@ -102,7 +102,7 @@ impl ZeldaState {
         self.follower_link_state_mut().toggle_quadrant_y();
         self.dungeon_adjust_quadrant();
         self.room_bounds_sub_y_a();
-        self.SetAndSaveVisitedQuadrantFlags();
+        self.set_and_save_visited_quadrant_flags();
     }
 
     /// ROM: `Dungeon_AdjustQuadrant`
@@ -173,7 +173,7 @@ impl ZeldaState {
         self.set_saved_room_flags(room, saved);
     }
 
-    pub(super) fn SaveQuadrantsToSram(&mut self) {
+    pub(super) fn save_quadrants_to_sram(&mut self) {
         let room = self.game_state.world.location.dungeon_room() as usize;
         let saved =
             self.saved_room_flags(room) | self.game_state.dungeon.room_load.quadrants_visited();
@@ -182,8 +182,8 @@ impl ZeldaState {
 
     /// ROM: `Dung_HandleExitToOverworld`
     pub(super) fn dung_handle_exit_to_overworld(&mut self) {
-        self.SaveDungeonKeys();
-        self.SaveQuadrantsToSram();
+        self.save_dungeon_keys();
+        self.save_quadrants_to_sram();
         self.set_saved_module_for_menu(8);
         self.set_main_module(15);
         self.set_submodule(0);
@@ -378,7 +378,7 @@ impl ZeldaState {
                 return;
             }
             if self.game_state.world.location.dungeon_room_index() == 0 {
-                self.SaveDungeonKeys();
+                self.save_dungeon_keys();
                 self.set_main_module(25);
                 self.set_submodule(0);
                 self.set_subsubmodule(0);
@@ -527,7 +527,7 @@ impl ZeldaState {
         }
     }
 
-    pub(in crate::zelda_rtl) fn CalculateTransitionLanding(&mut self) -> u8 {
+    pub(in crate::zelda_rtl) fn calculate_transition_landing(&mut self) -> u8 {
         let mut pos = ((self.game_state.player.follower_link.y().wrapping_add(12) & 0x01f8) << 3)
             | ((self.game_state.player.follower_link.x().wrapping_add(8) & 0x01f8) >> 3);
         pos |= self
@@ -546,7 +546,7 @@ impl ZeldaState {
         result
     }
 
-    pub(super) fn MirrorBg1Bg2Offs(&mut self) {
+    pub(super) fn mirror_bg1_bg2_offs(&mut self) {
         let h = self.game_state.display.ppu_scroll_copy.bg2_h_copy2();
         let v = self.game_state.display.ppu_scroll_copy.bg2_v_copy2();
         self.set_bg1_x(h);
@@ -618,7 +618,7 @@ impl ZeldaState {
             .dungeon
             .torch
             .dungeon_dark_with_lantern_raw();
-        self.ResetTransitionPropsAndAdvanceSubmodule();
+        self.reset_transition_props_and_advance_submodule();
         self.dungeon_torch_mut()
             .set_dungeon_dark_with_lantern_raw(bak);
     }
@@ -626,7 +626,7 @@ impl ZeldaState {
     /// ROM: `Module07_02_01_LoadNextRoom`
     pub(super) fn module07_02_01_load_next_room(&mut self) {
         self.dungeon_load_room();
-        self.ResetStarTileGraphics();
+        self.reset_star_tile_graphics();
         self.load_trans_aux_gfx_sprite();
         self.increment_subsubmodule();
         self.set_overworld_map_state(0);
@@ -635,7 +635,7 @@ impl ZeldaState {
             .set_room_index2(dungeon_room_index);
         self.dungeon_reset_sprites();
         if !self.game_state.dungeon.torch.dungeon_dark_with_lantern() {
-            self.MirrorBg1Bg2Offs();
+            self.mirror_bg1_bg2_offs();
         }
         self.dungeon_torch_mut().clear_dungeon_dark_with_lantern();
     }
@@ -646,8 +646,8 @@ impl ZeldaState {
             self.set_sub_screen_layers(0);
         }
         self.dungeon_adjust_for_room_layout();
-        self.LoadNewSpriteGFXSet();
-        self.MirrorBg1Bg2Offs();
+        self.load_new_sprite_gfx_set();
+        self.mirror_bg1_bg2_offs();
         self.water_flood_build_one_quadrant_for_vram();
         self.increment_subsubmodule();
     }
@@ -700,7 +700,7 @@ impl ZeldaState {
             if self.overworld_map_state() != 5 {
                 return;
             }
-            self.SubtileTransitionCalculateLanding();
+            self.subtile_transition_calculate_landing();
             if self.game_state.dungeon.torch.any_lights_out_request() != 0 {
                 self.apply_palette_filter_bounce();
             }
@@ -717,7 +717,7 @@ impl ZeldaState {
 
     /// ROM: `Dungeon_InterRoomTrans_State7`
     pub(super) fn dungeon_inter_room_trans_state7(&mut self) {
-        self.MirrorBg1Bg2Offs();
+        self.mirror_bg1_bg2_offs();
         if self.game_state.world.location.dungeon_room() != 54
             && self.game_state.world.location.dungeon_room() != 56
         {
@@ -747,18 +747,18 @@ impl ZeldaState {
     /// ROM: `DungeonTransition_FindSubtileLanding`
     pub(super) fn dungeon_transition_find_subtile_landing(&mut self) {
         self.dungeon_reset_torch_background_and_player_inner();
-        self.SubtileTransitionCalculateLanding();
+        self.subtile_transition_calculate_landing();
         self.increment_subsubmodule();
         let room = self.game_state.world.location.dungeon_room() as usize;
         let visited = self.game_state.dungeon.room_load.quadrants_visited();
         self.add_saved_room_flags(room, visited);
     }
 
-    pub(super) fn SubtileTransitionCalculateLanding(&mut self) {
+    pub(super) fn subtile_transition_calculate_landing(&mut self) {
 
 
         let st = self.screen_transition();
-        let mut a = self.CalculateTransitionLanding();
+        let mut a = self.calculate_transition_landing();
 
         if a == 2 {
 
@@ -869,7 +869,7 @@ impl ZeldaState {
         self.dungeon_environment_mut().set_trapdoors_down_low(0);
         self.game_state.dungeon.doors.set_door_animation_step_low(7);
         let bak = self.game_state.frame.submodule;
-        self.OperateShutterDoors();
+        self.operate_shutter_doors();
         self.set_submodule(bak);
         self.set_countdown(31);
         self.clear_mosaic_target_level();
@@ -878,7 +878,7 @@ impl ZeldaState {
 
     /// ROM: `DungeonTransition_Subtile_TriggerShutters`
     pub(super) fn dungeon_transition_subtile_trigger_shutters(&mut self) {
-        self.ResetThenCacheRoomEntryProperties();
+        self.reset_then_cache_room_entry_properties();
         if self.game_state.dungeon.environment.trapdoors_down_low() == 0 {
             self.dungeon_environment_mut().set_trapdoors_down_low(1);
             self.game_state.dungeon.doors.clear_current_door_pos();
@@ -919,7 +919,7 @@ impl ZeldaState {
 
     /// ROM: `Dungeon_InterRoomTrans_State15`
     pub(in crate::zelda_rtl) fn dungeon_inter_room_trans_state15(&mut self) {
-        self.ResetThenCacheRoomEntryProperties();
+        self.reset_then_cache_room_entry_properties();
         if self.game_state.dungeon.environment.trapdoors_down_low() == 0
             && (self.game_state.world.location.dungeon_room_index() != 172
                 || self.game_state.dungeon.savegame_state.savegame_state_bits() & 0x3000 != 0)
@@ -937,7 +937,7 @@ impl ZeldaState {
 
     /// ROM: `DungeonTransition_LoadSpriteGFX`
     pub(in crate::zelda_rtl) fn dungeon_transition_load_sprite_gfx(&mut self) {
-        self.LoadNewSpriteGFXSet();
+        self.load_new_sprite_gfx_set();
         self.dungeon_reset_sprites();
         self.dungeon_transition_run_filtering();
     }
@@ -997,7 +997,7 @@ impl ZeldaState {
 
     /// ROM: `Module07_05_ControlShutters`
     pub(in crate::zelda_rtl) fn module07_05_control_shutters(&mut self) {
-        self.OperateShutterDoors();
+        self.operate_shutter_doors();
     }
 
     /// ROM: `Module07_06_FatInterRoomStairs`
@@ -1076,7 +1076,7 @@ impl ZeldaState {
                     == 0
                     && self.overworld_map_state() == 5
                 {
-                    self.ResetThenCacheRoomEntryProperties();
+                    self.reset_then_cache_room_entry_properties();
                 }
             }
             _ => panic!("invalid fat inter-room stair index"),
@@ -1087,8 +1087,8 @@ impl ZeldaState {
     pub(super) fn dungeon_initialize_room_from_special(&mut self) {
         self.dungeon_adjust_after_spiral_stairs();
         self.dungeon_load_room();
-        self.ResetStarTileGraphics();
-        self.LoadTransAuxGFX();
+        self.reset_star_tile_graphics();
+        self.load_trans_aux_gfx();
         self.dungeon_load_custom_tile_attr();
         let dungeon_room_index = self.game_state.world.location.dungeon_room_index();
         self.game_state.dungeon.room_tracking
@@ -1099,7 +1099,7 @@ impl ZeldaState {
 
     /// ROM: `DungeonTransition_AdjustForFatStairScroll`
     pub(super) fn dungeon_transition_adjust_for_fat_stair_scroll(&mut self) {
-        self.MirrorBg1Bg2Offs();
+        self.mirror_bg1_bg2_offs();
         self.dungeon_adjust_for_room_layout();
         let mut ts = SPIRAL_SUBSCREEN_LAYER_BY_BG2
             [self.game_state.dungeon.room_load.bg2_properties() as usize];
@@ -1175,7 +1175,7 @@ impl ZeldaState {
                 .camera_boundaries
                 .up_down_scroll_target(i)
         {
-            self.SetAndSaveVisitedQuadrantFlags();
+            self.set_and_save_visited_quadrant_flags();
             self.increment_subsubmodule();
             self.set_transition_counter(0);
             if self.game_state.frame.submodule == 2 {
@@ -1186,7 +1186,7 @@ impl ZeldaState {
 
     /// ROM: `DungeonTransition_TriggerBGC34UpdateAndAdvance`
     pub(in crate::zelda_rtl) fn dungeon_transition_trigger_bgc34_update_and_advance(&mut self) {
-        self.PrepTransAuxGfx();
+        self.prep_trans_aux_gfx();
         self.set_pending_nmi_subroutine(9);
         self.set_core_update_disable_flag(9);
         self.increment_subsubmodule();

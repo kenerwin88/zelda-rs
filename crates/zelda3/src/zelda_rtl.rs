@@ -4,8 +4,6 @@
 //! compares and exposes the same frame entry point that later module ports
 //! will fill in.
 
-#![allow(non_snake_case)]
-
 use std::ffi::OsString;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};

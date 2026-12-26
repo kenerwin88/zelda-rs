@@ -1055,12 +1055,12 @@ impl ZeldaState {
 
     }
 
-    pub(super) fn GetRoomDoorInfo(&self, room: usize) -> Option<&[u8]> {
+    pub(super) fn get_room_door_info(&self, room: usize) -> Option<&[u8]> {
         let offset = self.asset_u16(5, room) as usize;
         self.asset_raw(3)?.get(offset..)
     }
 
-    pub(super) fn GetRoomHeaderPtr(&self, room: usize) -> Option<&[u8]> {
+    pub(super) fn get_room_header_ptr(&self, room: usize) -> Option<&[u8]> {
         self.dungeon_room_header(room)
     }
 
@@ -1137,7 +1137,7 @@ impl ZeldaState {
 
     /// ROM: `DrawDoorToTileMap_North`
     pub(super) fn draw_door_to_tile_map_north(&mut self, door: usize, r4_door: usize) {
-        let index = self.GetDoorGraphicsIndex(door, r4_door) as usize >> 1;
+        let index = self.get_door_graphics_index(door, r4_door) as usize >> 1;
         let src = DOOR_TYPE_SRC_UP[index];
         self.object_draw_door_up_4x3(src, door);
     }
@@ -1198,7 +1198,7 @@ impl ZeldaState {
 
     /// ROM: `DrawDoorToTileMap_South`
     pub(super) fn draw_door_to_tile_map_south(&mut self, door: usize, r4_door: usize) {
-        let index = self.GetDoorGraphicsIndex(door, r4_door) as usize >> 1;
+        let index = self.get_door_graphics_index(door, r4_door) as usize >> 1;
         let src = DOOR_TYPE_SRC_DOWN[index];
         self.object_draw_door_down_4x3(src, door);
     }
@@ -1259,7 +1259,7 @@ impl ZeldaState {
 
     /// ROM: `DrawDoorToTileMap_West`
     pub(super) fn draw_door_to_tile_map_west(&mut self, door: usize, r4_door: usize) {
-        let index = self.GetDoorGraphicsIndex(door, r4_door) as usize >> 1;
+        let index = self.get_door_graphics_index(door, r4_door) as usize >> 1;
         let src = DOOR_TYPE_SRC_LEFT[index];
         self.object_draw_door_left_3x4(src, door);
     }
@@ -1306,12 +1306,12 @@ impl ZeldaState {
 
     /// ROM: `DrawDoorToTileMap_East`
     pub(super) fn draw_door_to_tile_map_east(&mut self, door: usize, r4_door: usize) {
-        let index = self.GetDoorGraphicsIndex(door, r4_door) as usize >> 1;
+        let index = self.get_door_graphics_index(door, r4_door) as usize >> 1;
         let src = DOOR_TYPE_SRC_RIGHT[index];
         self.object_draw_door_right_3x4(src, door);
     }
 
-    pub(super) fn GetDoorGraphicsIndex(&self, door: usize, r4_door: usize) -> u8 {
+    pub(super) fn get_door_graphics_index(&self, door: usize, r4_door: usize) -> u8 {
         let mut door_type = self.game_state.dungeon.doors.door_type_and_slot(door) & 0xfe;
         if self
             .game_state
@@ -1362,7 +1362,7 @@ impl ZeldaState {
         self.clear_exploding_wall_from_tile_map_clear_one_pair(dst, src + 50);
     }
 
-    pub(super) fn ClearAndStripeExplodingWall(&mut self, mut dsto: u16) {
+    pub(super) fn clear_and_stripe_exploding_wall(&mut self, mut dsto: u16) {
         let mut r6 = 0x80u16;
         let mut r14 = 0u16;
         let mut r10 = self
@@ -1433,7 +1433,7 @@ impl ZeldaState {
         }
     }
 
-    pub(super) fn DrawShutterDoorSteps(&mut self, door: usize) {
+    pub(super) fn draw_shutter_door_steps(&mut self, door: usize) {
         self.game_state.dungeon.doors
             .set_current_door_index_for_slot(door);
         self.game_state.dungeon.room_load.set_selected_key_door(door);
@@ -1446,7 +1446,7 @@ impl ZeldaState {
         }
     }
 
-    pub(super) fn DrawEyeWatchDoor(&mut self, door: usize) {
+    pub(super) fn draw_eye_watch_door(&mut self, door: usize) {
         self.game_state.dungeon.doors
             .set_current_door_index_for_slot(door);
         self.game_state.dungeon.room_load.set_selected_key_door(door);
@@ -1459,7 +1459,7 @@ impl ZeldaState {
         }
     }
 
-    pub(super) fn OperateShutterDoors(&mut self) {
+    pub(super) fn operate_shutter_doors(&mut self) {
         let mut anim_dst = 0usize;
         let mut y = 2u8;
 
@@ -1519,7 +1519,7 @@ impl ZeldaState {
                 }
 
                 if should_draw {
-                    self.DrawShutterDoorSteps(j);
+                    self.draw_shutter_door_steps(j);
                     let addr = self.game_state.dungeon.doors.door_tilemap_address(j);
                     anim_dst = self.dungeon_prep_overlay_dma_next_prep(anim_dst, addr);
                     if step == 8 {
@@ -1542,7 +1542,7 @@ impl ZeldaState {
         self.clear_nmi_copy_packets_request();
     }
 
-    pub(super) fn OpenCrackedDoor(&mut self) {
+    pub(super) fn open_cracked_door(&mut self) {
         self.dungeon_opening_locked_door_combined(true);
     }
 
@@ -1618,13 +1618,13 @@ impl ZeldaState {
         if matches!(door.dungeon_role(), DungeonRole::ClosedDoor { .. }) {
             let door_type = self.game_state.dungeon.doors.door_type_and_slot(k);
             if (DOOR_TYPE_STAIR_MASK_LOCKED0..=DOOR_TYPE_STAIR_MASK_LOCKED3).contains(&door_type) {
-                self.DrawCompletelyOpenDoor();
+                self.draw_completely_open_door();
             }
         }
         self.set_submodule(0);
     }
 
-    pub(super) fn DrawCompletelyOpenDoor(&mut self) {
+    pub(super) fn draw_completely_open_door(&mut self) {
         let mut i = 0usize;
         let mut attr = TilePair::stair_landing(0);
         while i
@@ -2036,7 +2036,7 @@ impl ZeldaState {
                     .set_opened_doors_including_adjacent(opened);
                 {
 
-                    self.DrawEyeWatchDoor(j);
+                    self.draw_eye_watch_door(j);
                 }
                 let addr = self.game_state.dungeon.doors.door_tilemap_address(j);
 
@@ -2307,7 +2307,7 @@ impl ZeldaState {
         let dsto = usize::from(addr >> 1);
 
         self.door_blast_wall_exploding_draw(dsto);
-        self.ClearAndStripeExplodingWall(dsto as u16);
+        self.clear_and_stripe_exploding_wall(dsto as u16);
 
         self.set_core_update_disable_flag_word(0xffff);
         let walls2 = self

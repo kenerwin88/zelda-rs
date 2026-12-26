@@ -1,5 +1,3 @@
-#![allow(non_snake_case)]
-
 use super::*;
 
 const POLY_ROTATION_SIN_COS: [i8; 320] = [

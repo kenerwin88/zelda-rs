@@ -6,7 +6,7 @@ use crate::zelda_rtl::sprite::SpriteSpawnInfo;
 
 impl ZeldaState {
 
-    pub(in crate::zelda_rtl) fn LoadOWMusicIfNeeded(&mut self) -> bool {
+    pub(in crate::zelda_rtl) fn load_ow_music_if_needed(&mut self) -> bool {
         if !self.resident_song_bank_is_dungeon() {
             return false;
         }
@@ -22,7 +22,7 @@ impl ZeldaState {
             return false;
         }
         if queued == 3 || queued == 7 || queued == 14 {
-            self.LoadOWMusicIfNeeded()
+            self.load_ow_music_if_needed()
         } else {
             if self.resident_song_bank_is_dungeon() {
                 return false;
@@ -64,7 +64,7 @@ impl ZeldaState {
 
     /// ROM: `Module07_0A_ChangeBrightness`
     pub(in crate::zelda_rtl) fn module07_0a_change_brightness(&mut self) {
-        self.OrientLampLightCone();
+        self.orient_lamp_light_cone();
         self.apply_grayscale_fixed_incremental();
         if self.game_state.display.palette_filter.fixed_color_red() & 0x1f
             != self.game_state.dungeon.room_effects.fixed_color_plusminus()
@@ -111,7 +111,7 @@ impl ZeldaState {
                 }
                 self.game_state.dungeon.moving_floor
                     .increment_water_transition_counter();
-                self.AdjustWaterHDMAWindow();
+                self.adjust_water_hdma_window();
             }
             1 => {
                 // $01:EFEC..F045. Sixteen long stores per X position,
@@ -215,7 +215,7 @@ impl ZeldaState {
                 }
                 self.game_state.dungeon.moving_floor
                     .increment_water_transition_counter();
-                self.AdjustWaterHDMAWindow();
+                self.adjust_water_hdma_window();
             }
             _ => {}
         }
@@ -423,7 +423,7 @@ impl ZeldaState {
         );
     }
 
-    pub(in crate::zelda_rtl) fn OrientLampLightCone(&mut self) {
+    pub(in crate::zelda_rtl) fn orient_lamp_light_cone(&mut self) {
         // Cycle ledger: OrientLampLightCone $00:F567 (JSL target, m8 x8).
         // $00:F567 LDA $0458 : BEQ (48; taken +6 into the $00:F566 RTL, 44,
         // without the lantern), $00:F56C LDA $11 : CMP #$14 : BEQ (56; taken
@@ -539,7 +539,7 @@ impl ZeldaState {
         match self.game_state.frame.subsubmodule >> 2 {
             0 | 1 => self.module07_16_update_pegs_step1(),
             2 => self.module07_16_update_pegs_step2(),
-            3 => self.RecoverPegGFXFromMapping(),
+            3 => self.recover_peg_gfx_from_mapping(),
             4 => {
                 self.dungeon_flip_crystal_peg_attribute();
                 self.set_subsubmodule(0);
@@ -632,7 +632,7 @@ impl ZeldaState {
                 self.activate_nmi_thread();
                 self.polyhedral_initialize_thread();
                 self.crystal_cutscene_initialize_before_follower_graphics();
-                self.LoadFollowerGraphics();
+                self.load_follower_graphics();
                 self.crystal_cutscene_spawn_maiden_after_follower_graphics();
                 self.crystal_cutscene_initialize_polyhedral();
                 self.set_submodule(0);
@@ -1089,7 +1089,7 @@ impl ZeldaState {
         if self.game_state.world.location.dungeon_room() == 0x17 {
             self.game_state.dungeon.stair_movement.set_current_floor(4);
         }
-        self.MirrorBg1Bg2Offs();
+        self.mirror_bg1_bg2_offs();
         self.dungeon_adjust_for_room_layout();
         let mut ts = SPIRAL_SUBSCREEN_LAYER_BY_BG2
             [self.game_state.dungeon.room_load.bg2_properties() as usize]
@@ -1120,13 +1120,10 @@ impl ZeldaState {
     /// ROM: `Module07_15_0F_FinalizeAndCacheEntry`
     pub(super) fn module07_15_0f_finalize_and_cache_entry(&mut self) {
         if self.overworld_map_state() == 5 {
-            self.SetAndSaveVisitedQuadrantFlags();
+            self.set_and_save_visited_quadrant_flags();
             self.set_submodule(0);
-            self.ResetThenCacheRoomEntryProperties();
+            self.reset_then_cache_room_entry_properties();
         }
     }
 
-    pub(in crate::zelda_rtl) fn orient_lamp_light_cone(&mut self) {
-        self.OrientLampLightCone();
-    }
 }

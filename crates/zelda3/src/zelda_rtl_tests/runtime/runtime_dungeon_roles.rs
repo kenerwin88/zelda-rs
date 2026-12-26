@@ -161,7 +161,7 @@ fn transition_landing_reads_the_tile_under_the_player() {
     for a in [0x00, 0x09, 0x80, 0x82, 0x84, 0x88, 0x86, 0xa0, 0x01, 0x8f] {
         state.dungeon_bg2_attributes_mut().set_bg2_attr(pos, a);
         assert_eq!(
-            state.CalculateTransitionLanding(),
+            state.calculate_transition_landing(),
             tile(a).transition_landing(),
             "{a:#04x}"
         );

@@ -6,8 +6,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use crate::util::{
-    NextDelim, NextLineStripComments, NextPossiblyQuotedString, ReplaceFilenameWithNewPath,
-    SplitKeyValue, StringEqualsNoCase, StringStartsWithNoCase,
+    next_delim, next_line_strip_comments, next_possibly_quoted_string, replace_filename_with_new_path,
+    split_key_value, string_equals_no_case, string_starts_with_no_case,
 };
 
 pub type SdlKeycode = i32;
@@ -451,19 +451,19 @@ impl ConfigContext {
         let mut value = Some(value);
         let mut i = 0;
         while i < size {
-            let Some(mut s) = NextDelim(&mut value, ',') else {
+            let Some(mut s) = next_delim(&mut value, ',') else {
                 break;
             };
             if !s.is_empty() {
                 let mut key_with_mod = 0;
                 loop {
-                    if let Some(rest) = StringStartsWithNoCase(s, "Shift+") {
+                    if let Some(rest) = string_starts_with_no_case(s, "Shift+") {
                         key_with_mod |= KEY_MODIFIER_SHIFT;
                         s = rest;
-                    } else if let Some(rest) = StringStartsWithNoCase(s, "Ctrl+") {
+                    } else if let Some(rest) = string_starts_with_no_case(s, "Ctrl+") {
                         key_with_mod |= KEY_MODIFIER_CTRL;
                         s = rest;
-                    } else if let Some(rest) = StringStartsWithNoCase(s, "Alt+") {
+                    } else if let Some(rest) = string_starts_with_no_case(s, "Alt+") {
                         key_with_mod |= KEY_MODIFIER_ALT;
                         s = rest;
                     } else {
@@ -536,7 +536,7 @@ impl ConfigContext {
         let mut value = Some(value);
         let mut i = 0;
         while i < size {
-            let Some(s) = NextDelim(&mut value, ',') else {
+            let Some(s) = next_delim(&mut value, ',') else {
                 break;
             };
             if !s.is_empty() {
@@ -586,7 +586,7 @@ impl ConfigContext {
     fn handle_ini_config(&mut self, section: i32, key: &str, value: &str) -> bool {
         if section == 0 {
             for (i, item) in KEY_NAME_ID.iter().enumerate() {
-                if StringEqualsNoCase(key, item.name) {
+                if string_equals_no_case(key, item.name) {
                     self.has_keynameid[i] = true;
                     self.parse_key_array(value, item.id, item.size);
                     return true;
@@ -594,7 +594,7 @@ impl ConfigContext {
             }
         } else if section == 5 {
             for (i, item) in KEY_NAME_ID.iter().enumerate() {
-                if StringEqualsNoCase(key, item.name) {
+                if string_equals_no_case(key, item.name) {
                     if i == 1 {
                         self.has_joypad_controls = true;
                     }
@@ -603,14 +603,14 @@ impl ConfigContext {
                 }
             }
         } else if section == 1 {
-            if StringEqualsNoCase(key, "WindowSize") {
-                if StringEqualsNoCase(value, "Auto") {
+            if string_equals_no_case(key, "WindowSize") {
+                if string_equals_no_case(value, "Auto") {
                     self.config.window_width = 0;
                     self.config.window_height = 0;
                     return true;
                 }
                 let mut parts = Some(value);
-                while let Some(s) = NextDelim(&mut parts, 'x') {
+                while let Some(s) = next_delim(&mut parts, 'x') {
                     if self.config.window_width == 0 {
                         self.config.window_width = parse_i32(s);
                     } else {
@@ -618,64 +618,64 @@ impl ConfigContext {
                         return true;
                     }
                 }
-            } else if StringEqualsNoCase(key, "EnhancedMode7") {
+            } else if string_equals_no_case(key, "EnhancedMode7") {
                 return parse_bool_str(value, Some(&mut self.config.enhanced_mode7));
-            } else if StringEqualsNoCase(key, "NewRenderer") {
+            } else if string_equals_no_case(key, "NewRenderer") {
                 return parse_bool_str(value, Some(&mut self.config.new_renderer));
-            } else if StringEqualsNoCase(key, "IgnoreAspectRatio") {
+            } else if string_equals_no_case(key, "IgnoreAspectRatio") {
                 return parse_bool_str(value, Some(&mut self.config.ignore_aspect_ratio));
-            } else if StringEqualsNoCase(key, "Fullscreen") {
+            } else if string_equals_no_case(key, "Fullscreen") {
                 self.config.fullscreen = parse_i32(value) as u8;
                 return true;
-            } else if StringEqualsNoCase(key, "WindowScale") {
+            } else if string_equals_no_case(key, "WindowScale") {
                 self.config.window_scale = parse_i32(value) as u8;
                 return true;
-            } else if StringEqualsNoCase(key, "OutputMethod") {
-                self.config.output_method = if StringEqualsNoCase(value, "SDL-Software") {
+            } else if string_equals_no_case(key, "OutputMethod") {
+                self.config.output_method = if string_equals_no_case(value, "SDL-Software") {
                     OUTPUT_METHOD_SDL_SOFTWARE
-                } else if StringEqualsNoCase(value, "OpenGL") {
+                } else if string_equals_no_case(value, "OpenGL") {
                     OUTPUT_METHOD_OPENGL
-                } else if StringEqualsNoCase(value, "OpenGL ES") {
+                } else if string_equals_no_case(value, "OpenGL ES") {
                     OUTPUT_METHOD_OPENGL_ES
                 } else {
                     OUTPUT_METHOD_SDL
                 };
                 return true;
-            } else if StringEqualsNoCase(key, "LinearFiltering") {
+            } else if string_equals_no_case(key, "LinearFiltering") {
                 return parse_bool_str(value, Some(&mut self.config.linear_filtering));
-            } else if StringEqualsNoCase(key, "NoSpriteLimits") {
+            } else if string_equals_no_case(key, "NoSpriteLimits") {
                 return parse_bool_str(value, Some(&mut self.config.no_sprite_limits));
-            } else if StringEqualsNoCase(key, "LinkGraphics") {
+            } else if string_equals_no_case(key, "LinkGraphics") {
                 self.config.link_graphics = Some(value.to_string());
                 return true;
-            } else if StringEqualsNoCase(key, "Shader") {
+            } else if string_equals_no_case(key, "Shader") {
                 self.config.shader = if value.is_empty() {
                     None
                 } else {
                     Some(value.to_string())
                 };
                 return true;
-            } else if StringEqualsNoCase(key, "DimFlashes") {
+            } else if string_equals_no_case(key, "DimFlashes") {
                 return parse_bool_bit_str(value, &mut self.config.features0, FEATURE_DIM_FLASHES);
             }
         } else if section == 2 {
-            if StringEqualsNoCase(key, "EnableAudio") {
+            if string_equals_no_case(key, "EnableAudio") {
                 return parse_bool_str(value, Some(&mut self.config.enable_audio));
-            } else if StringEqualsNoCase(key, "AudioFreq") {
+            } else if string_equals_no_case(key, "AudioFreq") {
                 self.config.audio_freq = parse_i32(value) as u16;
                 return true;
-            } else if StringEqualsNoCase(key, "AudioChannels") {
+            } else if string_equals_no_case(key, "AudioChannels") {
                 self.config.audio_channels = parse_i32(value) as u8;
                 return true;
-            } else if StringEqualsNoCase(key, "AudioSamples") {
+            } else if string_equals_no_case(key, "AudioSamples") {
                 self.config.audio_samples = parse_i32(value) as u16;
                 return true;
-            } else if StringEqualsNoCase(key, "EnableMSU") {
-                if StringEqualsNoCase(value, "opuz") {
+            } else if string_equals_no_case(key, "EnableMSU") {
+                if string_equals_no_case(value, "opuz") {
                     self.config.enable_msu = MSU_FEATURE_OPUZ;
-                } else if StringEqualsNoCase(value, "deluxe") {
+                } else if string_equals_no_case(value, "deluxe") {
                     self.config.enable_msu = MSU_FEATURE_MSU_DELUXE;
-                } else if StringEqualsNoCase(value, "deluxe-opuz") {
+                } else if string_equals_no_case(value, "deluxe-opuz") {
                     self.config.enable_msu = MSU_FEATURE_MSU_DELUXE | MSU_FEATURE_OPUZ;
                 } else {
                     let mut enabled = self.config.enable_msu != 0;
@@ -685,25 +685,25 @@ impl ConfigContext {
                     self.config.enable_msu = u8::from(enabled);
                 }
                 return true;
-            } else if StringEqualsNoCase(key, "MSUPath") {
+            } else if string_equals_no_case(key, "MSUPath") {
                 self.config.msu_path = Some(value.to_string());
                 return true;
-            } else if StringEqualsNoCase(key, "MSUVolume") {
+            } else if string_equals_no_case(key, "MSUVolume") {
                 self.config.msuvolume = parse_i32(value) as u8;
                 return true;
-            } else if StringEqualsNoCase(key, "ResumeMSU") {
+            } else if string_equals_no_case(key, "ResumeMSU") {
                 return parse_bool_str(value, Some(&mut self.config.resume_msu));
             }
         } else if section == 3 {
-            if StringEqualsNoCase(key, "Autosave") {
+            if string_equals_no_case(key, "Autosave") {
                 self.config.autosave = parse_i32(value) != 0;
                 return true;
-            } else if StringEqualsNoCase(key, "ExtendedAspectRatio") {
+            } else if string_equals_no_case(key, "ExtendedAspectRatio") {
                 let mut value = Some(value);
                 let mut h = 224u32;
                 let mut nospr = false;
                 let mut novis = false;
-                while let Some(s) = NextDelim(&mut value, ',') {
+                while let Some(s) = next_delim(&mut value, ',') {
                     if s == "extend_y" {
                         h = 240;
                         self.config.extend_y = true;
@@ -730,42 +730,42 @@ impl ConfigContext {
                     self.config.features0 |= FEATURE_WIDESCREEN_VISUAL_FIXES;
                 }
                 return true;
-            } else if StringEqualsNoCase(key, "DisplayPerfInTitle") {
+            } else if string_equals_no_case(key, "DisplayPerfInTitle") {
                 return parse_bool_str(value, Some(&mut self.config.display_perf_title));
-            } else if StringEqualsNoCase(key, "DisableFrameDelay") {
+            } else if string_equals_no_case(key, "DisableFrameDelay") {
                 return parse_bool_str(value, Some(&mut self.config.disable_frame_delay));
-            } else if StringEqualsNoCase(key, "Language") {
+            } else if string_equals_no_case(key, "Language") {
                 self.config.language = Some(value.to_string());
                 return true;
             }
         } else if section == 4 {
-            let mask = if StringEqualsNoCase(key, "ItemSwitchLR") {
+            let mask = if string_equals_no_case(key, "ItemSwitchLR") {
                 Some(FEATURE_SWITCH_LR)
-            } else if StringEqualsNoCase(key, "ItemSwitchLRLimit") {
+            } else if string_equals_no_case(key, "ItemSwitchLRLimit") {
                 Some(FEATURE_SWITCH_LR_LIMIT)
-            } else if StringEqualsNoCase(key, "TurnWhileDashing") {
+            } else if string_equals_no_case(key, "TurnWhileDashing") {
                 Some(FEATURE_TURN_WHILE_DASHING)
-            } else if StringEqualsNoCase(key, "MirrorToDarkworld") {
+            } else if string_equals_no_case(key, "MirrorToDarkworld") {
                 Some(FEATURE_MIRROR_TO_DARKWORLD)
-            } else if StringEqualsNoCase(key, "CollectItemsWithSword") {
+            } else if string_equals_no_case(key, "CollectItemsWithSword") {
                 Some(FEATURE_COLLECT_ITEMS_WITH_SWORD)
-            } else if StringEqualsNoCase(key, "BreakPotsWithSword") {
+            } else if string_equals_no_case(key, "BreakPotsWithSword") {
                 Some(FEATURE_BREAK_POTS_WITH_SWORD)
-            } else if StringEqualsNoCase(key, "DisableLowHealthBeep") {
+            } else if string_equals_no_case(key, "DisableLowHealthBeep") {
                 Some(FEATURE_DISABLE_LOW_HEALTH_BEEP)
-            } else if StringEqualsNoCase(key, "SkipIntroOnKeypress") {
+            } else if string_equals_no_case(key, "SkipIntroOnKeypress") {
                 Some(FEATURE_SKIP_INTRO_ON_KEYPRESS)
-            } else if StringEqualsNoCase(key, "ShowMaxItemsInYellow") {
+            } else if string_equals_no_case(key, "ShowMaxItemsInYellow") {
                 Some(FEATURE_SHOW_MAX_ITEMS_IN_YELLOW)
-            } else if StringEqualsNoCase(key, "MoreActiveBombs") {
+            } else if string_equals_no_case(key, "MoreActiveBombs") {
                 Some(FEATURE_MORE_ACTIVE_BOMBS)
-            } else if StringEqualsNoCase(key, "CarryMoreRupees") {
+            } else if string_equals_no_case(key, "CarryMoreRupees") {
                 Some(FEATURE_CARRY_MORE_RUPEES)
-            } else if StringEqualsNoCase(key, "MiscBugFixes") {
+            } else if string_equals_no_case(key, "MiscBugFixes") {
                 Some(FEATURE_MISC_BUG_FIXES)
-            } else if StringEqualsNoCase(key, "GameChangingBugFixes") {
+            } else if string_equals_no_case(key, "GameChangingBugFixes") {
                 Some(FEATURE_GAME_CHANGING_BUG_FIXES)
-            } else if StringEqualsNoCase(key, "CancelBirdTravel") {
+            } else if string_equals_no_case(key, "CancelBirdTravel") {
                 Some(FEATURE_CANCEL_BIRD_TRAVEL)
             } else {
                 None
@@ -788,7 +788,7 @@ impl ConfigContext {
         let mut filedata_ref = Some(filedata.as_ref());
         let mut section = -2;
         let mut lineno = 1;
-        while let Some(p) = NextLineStripComments(&mut filedata_ref) {
+        while let Some(p) = next_line_strip_comments(&mut filedata_ref) {
             let current_lineno = lineno;
             lineno += 1;
             if p.is_empty() {
@@ -804,14 +804,14 @@ impl ConfigContext {
             {
                 let mut include = include;
                 let new_filename =
-                    ReplaceFilenameWithNewPath(filename, NextPossiblyQuotedString(&mut include));
+                    replace_filename_with_new_path(filename, next_possibly_quoted_string(&mut include));
                 if depth > 10 || !self.parse_one_config_file(&new_filename, depth + 1) {
                     eprintln!("Warning: Unable to read {new_filename}");
                 }
             } else if section == -2 {
                 eprintln!("{filename}:{current_lineno}: Expecting [section]");
             } else {
-                if let Some((key, value)) = SplitKeyValue(p) {
+                if let Some((key, value)) = split_key_value(p) {
                     if section >= 0
                         && !self.handle_ini_config(section, key, value.trim_end_matches('\0'))
                     {
@@ -867,7 +867,7 @@ fn parse_gamepad_button_name_str(value: &mut &str) -> i32 {
         ("Y", GAMEPAD_BUTTON_Y),
     ];
     for (name, id) in NAMES {
-        if let Some(rest) = StringStartsWithNoCase(value, name) {
+        if let Some(rest) = string_starts_with_no_case(value, name) {
             *value = rest;
             return id as i32;
         }
@@ -876,17 +876,17 @@ fn parse_gamepad_button_name_str(value: &mut &str) -> i32 {
 }
 
 fn get_ini_section_str(s: &str) -> i32 {
-    if StringEqualsNoCase(s, "[KeyMap]") {
+    if string_equals_no_case(s, "[KeyMap]") {
         0
-    } else if StringEqualsNoCase(s, "[Graphics]") {
+    } else if string_equals_no_case(s, "[Graphics]") {
         1
-    } else if StringEqualsNoCase(s, "[Sound]") {
+    } else if string_equals_no_case(s, "[Sound]") {
         2
-    } else if StringEqualsNoCase(s, "[General]") {
+    } else if string_equals_no_case(s, "[General]") {
         3
-    } else if StringEqualsNoCase(s, "[Features]") {
+    } else if string_equals_no_case(s, "[Features]") {
         4
-    } else if StringEqualsNoCase(s, "[GamepadMap]") {
+    } else if string_equals_no_case(s, "[GamepadMap]") {
         5
     } else {
         -1
@@ -907,18 +907,18 @@ pub fn parse_bool_str(value: &str, result: Option<&mut bool>) -> bool {
             }
         }
         b'f' => {
-            if !StringEqualsNoCase(tail, "alse") {
+            if !string_equals_no_case(tail, "alse") {
                 return false;
             }
         }
         b'n' => {
-            if !StringEqualsNoCase(tail, "o") {
+            if !string_equals_no_case(tail, "o") {
                 return false;
             }
         }
         b'o' => {
             rv = tail.bytes().next().map(|b| b | 32) == Some(b'n');
-            if !StringEqualsNoCase(tail, if rv { "n" } else { "ff" }) {
+            if !string_equals_no_case(tail, if rv { "n" } else { "ff" }) {
                 return false;
             }
         }
@@ -930,13 +930,13 @@ pub fn parse_bool_str(value: &str, result: Option<&mut bool>) -> bool {
         }
         b'y' => {
             rv = true;
-            if !StringEqualsNoCase(tail, "es") {
+            if !string_equals_no_case(tail, "es") {
                 return false;
             }
         }
         b't' => {
             rv = true;
-            if !StringEqualsNoCase(tail, "rue") {
+            if !string_equals_no_case(tail, "rue") {
                 return false;
             }
         }
@@ -1147,7 +1147,7 @@ fn sdl_get_key_from_name(s: &str) -> SdlKeycode {
         return s.as_bytes()[0].to_ascii_lowercase() as SdlKeycode;
     }
     for &(name, key) in SDL_KEY_NAME_MAP {
-        if StringEqualsNoCase(s, name) {
+        if string_equals_no_case(s, name) {
             return key;
         }
     }

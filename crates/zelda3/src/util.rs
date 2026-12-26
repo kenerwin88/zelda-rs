@@ -1,6 +1,6 @@
 //! Utility ports from `src/util.c`.
 
-#![allow(non_camel_case_types, non_snake_case)]
+#![allow(non_camel_case_types)]
 
 use std::fmt;
 use std::fs;
@@ -23,7 +23,7 @@ impl ByteArray {
     }
 }
 
-pub fn NextDelim<'a>(s: &mut Option<&'a str>, sep: char) -> Option<&'a str> {
+pub fn next_delim<'a>(s: &mut Option<&'a str>, sep: char) -> Option<&'a str> {
     let r = s.take()?;
     let r = r.trim_start_matches([' ', '\t']);
     if let Some((left, right)) = r.split_once(sep) {
@@ -35,16 +35,16 @@ pub fn NextDelim<'a>(s: &mut Option<&'a str>, sep: char) -> Option<&'a str> {
     }
 }
 
-fn ToLower(a: u8) -> u8 {
+fn to_lower(a: u8) -> u8 {
     a + (a.is_ascii_uppercase() as u8) * 32
 }
 
-pub fn StringEqualsNoCase(a: &str, b: &str) -> bool {
+pub fn string_equals_no_case(a: &str, b: &str) -> bool {
     let mut a = a.bytes();
     let mut b = b.bytes();
     loop {
-        let aa = a.next().map(ToLower).unwrap_or(0);
-        let bb = b.next().map(ToLower).unwrap_or(0);
+        let aa = a.next().map(to_lower).unwrap_or(0);
+        let bb = b.next().map(to_lower).unwrap_or(0);
         if aa != bb {
             return false;
         }
@@ -54,7 +54,7 @@ pub fn StringEqualsNoCase(a: &str, b: &str) -> bool {
     }
 }
 
-pub fn StringStartsWithNoCase<'a>(a: &'a str, b: &str) -> Option<&'a str> {
+pub fn string_starts_with_no_case<'a>(a: &'a str, b: &str) -> Option<&'a str> {
     let a_bytes = a.as_bytes();
     let b_bytes = b.as_bytes();
     let mut i = 0;
@@ -62,21 +62,21 @@ pub fn StringStartsWithNoCase<'a>(a: &'a str, b: &str) -> Option<&'a str> {
         if i == b_bytes.len() {
             return a.get(i..);
         }
-        if i == a_bytes.len() || ToLower(a_bytes[i]) != ToLower(b_bytes[i]) {
+        if i == a_bytes.len() || to_lower(a_bytes[i]) != to_lower(b_bytes[i]) {
             return None;
         }
         i += 1;
     }
 }
 
-pub fn ReadWholeFile(name: impl AsRef<Path>) -> Option<(Vec<u8>, usize)> {
+pub fn read_whole_file(name: impl AsRef<Path>) -> Option<(Vec<u8>, usize)> {
     let mut buffer = fs::read(name).ok()?;
     let length = buffer.len();
     buffer.push(0);
     Some((buffer, length))
 }
 
-pub fn NextLineStripComments<'a>(s: &mut Option<&'a str>) -> Option<&'a str> {
+pub fn next_line_strip_comments<'a>(s: &mut Option<&'a str>) -> Option<&'a str> {
     let p = s.take()?;
     let (line, rest) = if let Some((line, rest)) = p.split_once('\n') {
         (line, Some(rest))
@@ -92,7 +92,7 @@ pub fn NextLineStripComments<'a>(s: &mut Option<&'a str>) -> Option<&'a str> {
     )
 }
 
-pub fn NextPossiblyQuotedString<'a>(s: &mut &'a str) -> &'a str {
+pub fn next_possibly_quoted_string<'a>(s: &mut &'a str) -> &'a str {
     let r = s.trim_start_matches([' ', '\t']);
     let (result, mut rest) = if let Some(quoted) = r.strip_prefix('"') {
         if let Some((value, tail)) = quoted.split_once('"') {
@@ -109,7 +109,7 @@ pub fn NextPossiblyQuotedString<'a>(s: &mut &'a str) -> &'a str {
     result
 }
 
-pub fn ReplaceFilenameWithNewPath(old_path: &str, new_path: &str) -> String {
+pub fn replace_filename_with_new_path(old_path: &str, new_path: &str) -> String {
     let split = old_path.rfind(['/', '\\']).map_or(0, |index| index + 1);
     let mut result = String::with_capacity(split + new_path.len());
     result.push_str(&old_path[..split]);
@@ -117,23 +117,23 @@ pub fn ReplaceFilenameWithNewPath(old_path: &str, new_path: &str) -> String {
     result
 }
 
-pub fn SplitKeyValue(p: &str) -> Option<(&str, &str)> {
+pub fn split_key_value(p: &str) -> Option<(&str, &str)> {
     let (key, value) = p.split_once('=')?;
     let key = key.trim_end_matches([' ', '\t']);
     let value = value.trim_start_matches([' ', '\t']);
     Some((key, value))
 }
 
-pub fn SkipPrefix<'a>(big: &'a str, little: &str) -> Option<&'a str> {
+pub fn skip_prefix<'a>(big: &'a str, little: &str) -> Option<&'a str> {
     big.strip_prefix(little)
 }
 
-pub fn StrSet(rv: &mut String, s: &str) {
+pub fn str_set(rv: &mut String, s: &str) {
     rv.clear();
     rv.push_str(s);
 }
 
-pub fn StrFmt(args: fmt::Arguments<'_>) -> String {
+pub fn str_fmt(args: fmt::Arguments<'_>) -> String {
     let formatted = args.to_string();
     if formatted.len() >= 4096 {
         panic!("vsnprintf failed");
@@ -175,7 +175,7 @@ pub fn byte_array_append_byte(arr: &mut ByteArray, v: u8) {
     arr.data[old_size] = v;
 }
 
-pub fn FindIndexInMemblk(data: MemBlk<'_>, i: usize) -> MemBlk<'_> {
+pub fn find_index_in_memblk(data: MemBlk<'_>, i: usize) -> MemBlk<'_> {
     let bytes = data.ptr;
     if bytes.len() < 2 {
         return MemBlk { ptr: &[] };
@@ -224,7 +224,7 @@ pub fn FindIndexInMemblk(data: MemBlk<'_>, i: usize) -> MemBlk<'_> {
     }
 }
 
-fn BpsDecodeInt(src: &mut &[u8]) -> Option<u64> {
+fn bps_decode_int(src: &mut &[u8]) -> Option<u64> {
     let mut data = 0u64;
     let mut shift = 1u64;
     loop {
@@ -253,7 +253,7 @@ fn crc32_impl(data: &[u8]) -> u32 {
     crc ^ 0xffffffff
 }
 
-pub fn ApplyBps(src: &[u8], bps: &[u8]) -> Option<Vec<u8>> {
+pub fn apply_bps(src: &[u8], bps: &[u8]) -> Option<Vec<u8>> {
     if bps.len() < 16 {
         return None;
     }
@@ -270,9 +270,9 @@ pub fn ApplyBps(src: &[u8], bps: &[u8]) -> Option<Vec<u8>> {
     }
 
     let mut stream = &bps[4..bps_end];
-    let src_size = BpsDecodeInt(&mut stream)? as usize;
-    let dst_size = BpsDecodeInt(&mut stream)? as usize;
-    let _meta_size = BpsDecodeInt(&mut stream)? as usize;
+    let src_size = bps_decode_int(&mut stream)? as usize;
+    let dst_size = bps_decode_int(&mut stream)? as usize;
+    let _meta_size = bps_decode_int(&mut stream)? as usize;
 
     let mut output_offset = 0usize;
     let mut source_relative_offset = 0isize;
@@ -283,7 +283,7 @@ pub fn ApplyBps(src: &[u8], bps: &[u8]) -> Option<Vec<u8>> {
     let mut dst = vec![0; dst_size];
 
     while !stream.is_empty() {
-        let mut cmd = BpsDecodeInt(&mut stream)?;
+        let mut cmd = bps_decode_int(&mut stream)?;
         let mut length = (cmd >> 2) as usize + 1;
         match cmd & 3 {
             0 => {
@@ -306,7 +306,7 @@ pub fn ApplyBps(src: &[u8], bps: &[u8]) -> Option<Vec<u8>> {
                 output_offset = end;
             }
             2 => {
-                cmd = BpsDecodeInt(&mut stream)?;
+                cmd = bps_decode_int(&mut stream)?;
                 let delta = (cmd >> 1) as isize;
                 source_relative_offset += if cmd & 1 != 0 { -delta } else { delta };
                 while length != 0 {
@@ -321,7 +321,7 @@ pub fn ApplyBps(src: &[u8], bps: &[u8]) -> Option<Vec<u8>> {
                 }
             }
             _ => {
-                cmd = BpsDecodeInt(&mut stream)?;
+                cmd = bps_decode_int(&mut stream)?;
                 let delta = (cmd >> 1) as isize;
                 target_relative_offset += if cmd & 1 != 0 { -delta } else { delta };
                 while length != 0 {
@@ -345,10 +345,6 @@ pub fn ApplyBps(src: &[u8], bps: &[u8]) -> Option<Vec<u8>> {
         return None;
     }
     Some(dst)
-}
-
-pub fn find_index_in_memblk(data: MemBlk<'_>, i: usize) -> MemBlk<'_> {
-    FindIndexInMemblk(data, i)
 }
 
 fn read_u16(bytes: &[u8], offset: usize) -> u16 {

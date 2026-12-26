@@ -870,7 +870,7 @@ impl ZeldaState {
             }
         }
         self.dungeon_load_single_door_tile_attribute();
-        self.ChangeDoorToSwitch();
+        self.change_door_to_switch();
         self.increment_overworld_map_state();
     }
 
@@ -1074,7 +1074,7 @@ impl ZeldaState {
         }
     }
 
-    fn ChangeDoorToSwitch(&self) {
+    fn change_door_to_switch(&self) {
         assert_eq!(self.game_state.dungeon.door_setup.width_road_address(), 0);
     }
 

@@ -1780,7 +1780,7 @@ impl ZeldaState {
         if self.game_state.player.tile_detection.key_lock_gravestones() & 0x20 != 0 {
             let bak = self.game_state.player.tile_detection.collision_bits();
             let mut chest_position = 0;
-            let _ = self.OpenChestForItem(
+            let _ = self.open_chest_for_item(
                 self.game_state.player.tile_detection.tile_type() as u8,
                 &mut chest_position,
             );

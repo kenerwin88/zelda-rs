@@ -289,7 +289,7 @@ impl ZeldaState {
         if room == 0x0104 && self.game_state.inventory.save_progress.progress_flags() & 0x10 != 0 {
             self.dungeon_torch_mut().clear_lights_out_request();
         }
-        self.SetAndSaveVisitedQuadrantFlags();
+        self.set_and_save_visited_quadrant_flags();
 
         self.set_color_window_selection(2);
         let mut torch = self.game_state.dungeon.torch.lit_torches() as usize;
@@ -377,10 +377,6 @@ impl ZeldaState {
         self.dungeon_environment_mut()
             .clear_movable_block_was_pushed();
         self.cache_camera_properties();
-    }
-
-    pub(super) fn ResetThenCacheRoomEntryProperties(&mut self) {
-        self.reset_then_cache_room_entry_properties();
     }
 
     pub(super) fn module_pre_dungeon_set_ambient_sfx(&mut self) {

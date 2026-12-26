@@ -270,7 +270,7 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn prepare_dungeon_exit_from_boss_fight(&mut self) {
-        self.SavePalaceDeaths();
+        self.save_palace_deaths();
         self.save_dungeon_keys_misc();
         let bits = self.game_state.dungeon.savegame_state.savegame_state_bits() | 0x8000;
         self.game_state.dungeon.savegame_state
@@ -437,7 +437,7 @@ impl ZeldaState {
         self.game_state.dungeon.room_load.set_draw_height_indicator(0);
     }
 
-    pub(super) fn DrawWaterThing(&mut self, dsto: u16, src: usize) {
+    pub(super) fn draw_water_thing(&mut self, dsto: u16, src: usize) {
         for y in 0..4 {
             for x in 0..4 {
                 self.room_write_current(
@@ -448,7 +448,7 @@ impl ZeldaState {
         }
     }
 
-    pub(super) fn DrawWaterThingBg(&mut self, base: usize, dsto: u16, src: usize) {
+    pub(super) fn draw_water_thing_bg(&mut self, base: usize, dsto: u16, src: usize) {
         for y in 0..4 {
             for x in 0..4 {
                 self.room_write_bg(
@@ -1132,7 +1132,7 @@ impl ZeldaState {
         self.room_write_current(dsto + 65, self.tile_word(src, 3));
     }
 
-    pub(super) fn DrawBigGraySegment(
+    pub(super) fn draw_big_gray_segment(
         &mut self,
         record: ObjectRecord,
         src: usize,

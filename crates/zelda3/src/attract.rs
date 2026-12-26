@@ -432,7 +432,7 @@ impl ZeldaState {
         self.follower_link_state_mut().set_joypad1l_last(0);
         self.follower_link_state_mut().set_filtered_joypad_l(0);
         self.follower_link_state_mut().set_filtered_joypad_h(0);
-        self.RenderText();
+        self.render_text();
         self.tick_attract_timed_text_priority();
     }
 
@@ -914,7 +914,7 @@ impl ZeldaState {
         self.follower_link_state_mut().set_joypad1l_last(0);
         self.follower_link_state_mut().set_filtered_joypad_l(0);
         self.follower_link_state_mut().set_filtered_joypad_h(0);
-        self.RenderText();
+        self.render_text();
 
         let legend_ctr = self.attract_scene_mut().decrement_legend_ctr();
         if legend_ctr == 0 {

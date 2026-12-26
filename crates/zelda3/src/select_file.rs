@@ -1,5 +1,4 @@
 // Methods ported from zelda3/src/select_file.c and included inside ZeldaState.
-#![allow(non_snake_case)]
 
 use super::*;
 
@@ -314,7 +313,7 @@ impl ZeldaState {
                     let save_offset =
                         self.game_state.messaging.select_file_menu.cursor() as u16 * 0x500;
                     self.save_load_scratch_mut().set_source_offset(save_offset);
-                    self.CopySaveToWRAM();
+                    self.copy_save_to_wram();
                 }
             } else if self
                 .game_state

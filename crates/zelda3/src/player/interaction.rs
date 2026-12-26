@@ -566,7 +566,7 @@ impl ZeldaState {
 
         self.follower_link_state_mut().set_y_button_action_flags(0);
         let Some((mut item, chest_position)) = self
-            .OpenChestForItemResult(self.game_state.player.tile_detection.interacting_tile() as u8)
+            .open_chest_for_item_result(self.game_state.player.tile_detection.interacting_tile() as u8)
         else {
             self.follower_link_state_mut().set_item_receipt_method(0);
             return;

@@ -1,5 +1,3 @@
-#![allow(non_snake_case)]
-
 // Methods ported from zelda3/src/hud.c and included inside ZeldaState.
 
 use super::*;
@@ -814,7 +812,7 @@ impl ZeldaState {
         {
             self.set_bg3_v_copy2(0xfff8);
             self.hud_close_menu();
-            self.DisplaySelectMenu();
+            self.display_select_menu();
             return;
         }
 

@@ -43,7 +43,7 @@ impl ZeldaState {
         }
         self.follower_link_state_mut()
             .clear_about_to_jump_off_ledge();
-        self.SetAndSaveVisitedQuadrantFlags();
+        self.set_and_save_visited_quadrant_flags();
     }
 
     pub(in crate::zelda_rtl) fn check_ability_to_swim(&mut self) {

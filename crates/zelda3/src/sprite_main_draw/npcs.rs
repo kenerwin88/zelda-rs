@@ -268,7 +268,7 @@ impl ZeldaState {
                 }
                 if self.sprite_slot_view(k).delay_aux1() == 9 {
                     self.bat_crash_spawn_debris(k);
-                    self.CreatePyramidHole();
+                    self.create_pyramid_hole();
                 }
             }
             3 => {

@@ -55,7 +55,7 @@ impl ZeldaState {
     /// blockset CHR into VRAM, returning the blockset theme (`main_tile_theme_index`).
     pub fn parity_probe_dungeon_load_and_draw(&mut self, entrance: u16) -> u16 {
         self.dungeon_load_and_draw_entrance_room(entrance as u8);
-        self.InitializeTilesets();
+        self.initialize_tilesets();
         u16::from(self.game_state.world.palette_theme.main_tile_theme_index())
     }
 
@@ -110,7 +110,7 @@ impl ZeldaState {
             .copy_custom_tile_attrs(&custom_attrs);
     }
 
-    pub(in crate::zelda_rtl) fn SaveDungeonKeys(&mut self) {
+    pub(in crate::zelda_rtl) fn save_dungeon_keys(&mut self) {
         let mut idx = self.game_state.inventory.save_progress.palace_index_x2();
         if idx == 0xff {
             return;
@@ -304,7 +304,7 @@ impl ZeldaState {
 
         let room = self.game_state.world.location.dungeon_room() as usize;
         let header = self
-            .GetRoomHeaderPtr(room)
+            .get_room_header_ptr(room)
             .expect("dungeon room must have a header")
             .to_vec();
 
@@ -367,7 +367,7 @@ impl ZeldaState {
 
     fn load_current_room_door_tilemap_addresses(&mut self, room: usize) {
         let doors = self
-            .GetRoomDoorInfo(room)
+            .get_room_door_info(room)
             .expect("dungeon room must have door info")
             .to_vec();
         self.game_state.dungeon.doors
@@ -429,7 +429,7 @@ impl ZeldaState {
     fn load_adjacent_room_doors(&mut self, room: usize) {
         let flags = (self.saved_room_flags(room) & 0xf000) | 0x0f00;
         self.game_state.dungeon.door_setup.set_adjacent_door_flags(flags);
-        let Some(doors) = self.GetRoomDoorInfo(room).map(Vec::from) else {
+        let Some(doors) = self.get_room_door_info(room).map(Vec::from) else {
             self.game_state.dungeon.door_setup.mark_no_adjacent_doors();
             return;
         };
@@ -557,16 +557,16 @@ impl ZeldaState {
             let y = raw >> 10;
             let dsto = y * 64 + x;
             if idx < 0xf8 {
-                self.LoadType1ObjectSubtype1(idx, width, height, dsto);
+                self.load_type1_object_subtype1(idx, width, height, dsto);
             } else {
                 let object = ((idx & 7) << 4) | (((raw >> 8) as u8 & 3) << 2) | (raw as u8 & 3);
-                self.LoadType1ObjectSubtype3(object, dsto);
+                self.load_type1_object_subtype3(object, dsto);
             }
         } else {
             let x = ((raw & 3) << 4) | ((raw >> 12) & 0x0f);
             let y = (((raw >> 8) & 0x0f) << 2) | ((idx as u16) >> 6);
             let dsto = y * 64 + x;
-            self.LoadType1ObjectSubtype2(idx & 0x3f, dsto);
+            self.load_type1_object_subtype2(idx & 0x3f, dsto);
         }
     }
 
@@ -636,7 +636,7 @@ impl ZeldaState {
         }
     }
 
-    pub(in crate::zelda_rtl) fn SavePalaceDeaths(&mut self) {
+    pub(in crate::zelda_rtl) fn save_palace_deaths(&mut self) {
         let j = self.game_state.inventory.save_progress.palace_index_x2() as usize;
         let deaths = self
             .game_state
@@ -681,7 +681,7 @@ impl ZeldaState {
         data.get(offset..)
     }
 
-    pub(in crate::zelda_rtl) fn SetAndSaveVisitedQuadrantFlags(&mut self) {
+    pub(in crate::zelda_rtl) fn set_and_save_visited_quadrant_flags(&mut self) {
         let player_quadrant_y = self.game_state.player.follower_link.quadrant_y();
         let player_quadrant_x = self.game_state.player.follower_link.quadrant_x();
         let index = self
@@ -701,6 +701,6 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn dungeon_play_blip_and_cache_quadrant_visits(&mut self) {
         self.set_hud_floor_changed_timer(1);
         self.set_sound_effect_2(36);
-        self.SetAndSaveVisitedQuadrantFlags();
+        self.set_and_save_visited_quadrant_flags();
     }
 }

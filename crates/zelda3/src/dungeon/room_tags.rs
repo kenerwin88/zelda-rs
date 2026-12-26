@@ -399,7 +399,7 @@ impl ZeldaState {
         self.set_window_layer_masks(3, 0, 0, 22, 1);
         self.game_state.dungeon.moving_floor
             .set_water_transition_counter(1);
-        self.AdjustWaterHDMAWindow();
+        self.adjust_water_hdma_window();
         self.set_submodule(11);
         self.set_countdown(0);
         self.set_darkening_or_lightening_screen(0);
@@ -417,7 +417,7 @@ impl ZeldaState {
             << 3)
             | ((self.game_state.display.water_hdma_window.window_x() & 0x01ff).wrapping_sub(0x10)
                 >> 3);
-        self.DrawWaterThing(dsto, 0x1438);
+        self.draw_water_thing(dsto, 0x1438);
         self.dungeon_prep_overlay_dma_next_prep(0, dsto.wrapping_mul(2));
         self.set_sound_effect_2(0x1b);
         self.set_sound_effect_1(0x2e);
@@ -665,7 +665,7 @@ impl ZeldaState {
                 self.game_state.dungeon.doors.clear_current_door_pos();
                 self.game_state.dungeon.doors.clear_door_animation_step();
                 self.set_sound_effect_2(0x25);
-                self.PushPressurePlate(switch);
+                self.push_pressure_plate(switch);
                 let down = self.game_state.dungeon.environment.trapdoors_down() ^ 1;
                 self.dungeon_environment_mut().set_trapdoors_down(down);
                 self.game_state.dungeon.doors.mark_door_switch_triggered();
@@ -675,7 +675,7 @@ impl ZeldaState {
         }
     }
 
-    pub(super) fn PushPressurePlate(&mut self, switch: NativeTile) {
+    pub(super) fn push_pressure_plate(&mut self, switch: NativeTile) {
         self.set_submodule(5);
         if switch == NativeTile::PRESSURE_PLATE
             || self

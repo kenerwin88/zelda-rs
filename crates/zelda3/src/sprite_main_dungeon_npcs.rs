@@ -939,7 +939,7 @@ impl ZeldaState {
             4 => {
                 self.follower_link_state_mut().clear_immobilized();
                 self.game_state.inventory.save_progress.set_which_starting_point(2);
-                self.SavePalaceDeaths();
+                self.save_palace_deaths();
                 self.follower_state_mut().set_indicator(1);
                 self.dungeon_flag_room_data_quadrants();
                 self.sprite_become_follower(k);
@@ -982,7 +982,7 @@ impl ZeldaState {
                 self.sprite_slot_view_mut(k).increment_ai_state();
                 self.follower_state_mut().set_zelda_rescue_cutscene_state(2);
                 self.game_state.inventory.save_progress.set_which_starting_point(1);
-                self.SavePalaceDeaths();
+                self.save_palace_deaths();
                 self.game_state.inventory.save_progress.set_progress_indicator(2);
                 self.sprite_load_graphics_properties_light_world_only();
             }

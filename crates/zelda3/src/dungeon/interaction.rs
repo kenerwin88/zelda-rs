@@ -157,7 +157,7 @@ impl ZeldaState {
                 .dungeon
                 .object_tracking
                 .object_tilemap_pos(attr as usize);
-            self.RevealPotItem(xy, tilemap);
+            self.reveal_pot_item(xy, tilemap);
             self.room_draw_16x16_single(misc as u8);
             self.manip_block_something(pt);
             LIFTABLE_TILE_REPLACEMENT_ITEM_CODES[kind] as u8
@@ -185,7 +185,7 @@ impl ZeldaState {
             .dungeon
             .object_tracking
             .object_tilemap_pos((a >> 1) as usize);
-        self.RevealPotItem(pos6, tilemap);
+        self.reveal_pot_item(pos6, tilemap);
         self.room_draw_16x16_single(a as u8);
         self.room_draw_16x16_single(a.wrapping_add(2) as u8);
         self.room_draw_16x16_single(a.wrapping_add(4) as u8);
@@ -238,7 +238,7 @@ impl ZeldaState {
                     .dungeon
                     .object_tracking
                     .object_tilemap_pos(slot);
-                self.RevealPotItem(pos, tilemap);
+                self.reveal_pot_item(pos, tilemap);
                 self.room_draw_16x16_single(
                     self.game_state.dungeon.object_tracking.misc_object_index() as u8,
                 );
@@ -264,7 +264,7 @@ impl ZeldaState {
         pt.y = (self.game_state.player.follower_link.y() & 0xfe00) | ((pos & 0x1f80) >> 4);
     }
 
-    pub(super) fn RevealPotItem(&mut self, pos6: u16, pos4: u16) {
+    pub(super) fn reveal_pot_item(&mut self, pos6: u16, pos4: u16) {
         self.game_state.dungeon_secret.clear_pending_kind();
         let room = self.game_state.world.location.dungeon_room() as usize;
         let secrets = self
@@ -666,8 +666,8 @@ impl ZeldaState {
         LIFTABLE_TILE_REPLACEMENT_ITEM_CODES[record.kind_index()]
     }
 
-    pub(in crate::zelda_rtl) fn OpenChestForItem(&mut self, tile: u8, chest_position: &mut u16) -> u8 {
-        if let Some((item, position)) = self.OpenChestForItemResult(tile) {
+    pub(in crate::zelda_rtl) fn open_chest_for_item(&mut self, tile: u8, chest_position: &mut u16) -> u8 {
+        if let Some((item, position)) = self.open_chest_for_item_result(tile) {
             *chest_position = position;
             item
         } else {
@@ -675,9 +675,9 @@ impl ZeldaState {
         }
     }
 
-    pub(in crate::zelda_rtl) fn OpenChestForItemResult(&mut self, tile: u8) -> Option<(u8, u16)> {
+    pub(in crate::zelda_rtl) fn open_chest_for_item_result(&mut self, tile: u8) -> Option<(u8, u16)> {
         if tile == 0x63 {
-            return self.OpenMiniGameChestResult();
+            return self.open_mini_game_chest_result();
         }
         let chest_idx_org = tile.wrapping_sub(0x58) as usize;
         let loc = self
@@ -745,7 +745,7 @@ impl ZeldaState {
                         }
                         self.game_state.dungeon.savegame_state
                             .or_savegame_state_bits(DUNGEON_CHEST_OPEN_MASKS[chest_idx_org]);
-                        let chest_position = self.OpenBigChestResult(loc);
+                        let chest_position = self.open_big_chest_result(loc);
                         return Some((item, chest_position));
                     }
                     self.game_state.dungeon.savegame_state
@@ -759,7 +759,7 @@ impl ZeldaState {
         None
     }
 
-    pub(super) fn OpenMiniGameChestResult(&mut self) -> Option<(u8, u16)> {
+    pub(super) fn open_mini_game_chest_result(&mut self) -> Option<(u8, u16)> {
         if self.game_state.minigame.credits() == 0 {
             self.game_state.messaging.dialogue_message_index.set_value(0x0163);
             self.main_show_text_message();
@@ -859,7 +859,7 @@ impl ZeldaState {
         Some((item, pos * 2))
     }
 
-    pub(super) fn OpenBigChestResult(&mut self, loc: u16) -> u16 {
+    pub(super) fn open_big_chest_result(&mut self, loc: u16) -> u16 {
         let pos = loc >> 1;
         let src = self.read_predefined_tile_words(0x14c4, 12);
         for i in 0..4 {

@@ -1811,7 +1811,7 @@ impl ZeldaState {
                 return;
             }
             self.sprite_sfx_queue_sfx2_with_pan(k, 0x1f);
-            self.OpenGargoylesDomain();
+            self.open_gargoyles_domain();
             let j = self.sprite_spawn_dust_cloud(k);
             if j >= 0 {
                 let j = j as usize;

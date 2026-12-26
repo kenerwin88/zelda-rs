@@ -535,7 +535,7 @@ impl ZeldaState {
             } else {
                 2
             };
-            self.AgahnimWarpShadowFilter(filter_k);
+            self.agahnim_warp_shadow_filter(filter_k);
 
         } else {
 
