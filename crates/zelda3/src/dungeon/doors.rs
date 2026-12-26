@@ -1862,11 +1862,7 @@ impl ZeldaState {
             if self.game_state.player.follower_link.doorway_state() != 0 {
                 false
             } else {
-                if self.game_state.player.follower_link.x() >> 8 != 0x000c {
-                    false
-                } else {
-                    true
-                }
+                self.game_state.player.follower_link.x() >> 8 == 0x000c
             }
         };
         if eye_door {

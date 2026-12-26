@@ -4,6 +4,8 @@
 
 use super::*;
 
+pub type ScanlineWindowState = (u8, u8, u8, u8, u8, [u16; 4], [u16; 4], [i16; 8], bool);
+
 impl ZeldaState {
     // BG scroll copy2 (0xe0/0xe2/0xe6/0xe8) is owned solely by PpuScrollCopyState; these
     // legacy `set_bgN_{x,y}` names delegate to it so the ~80 callers stay unchanged.
@@ -357,7 +359,9 @@ impl ZeldaState {
 
         let mut write_count = 0;
         if do_transfer || c.rep_count & 0x80 != 0 {
-            for j in 0..SIMPLE_HDMA_TRANSFER_LENGTH[(c.mode & 7) as usize] {
+            let mode = (c.mode & 7) as usize;
+            let len = SIMPLE_HDMA_TRANSFER_LENGTH[mode];
+            for &offset in &SIMPLE_HDMA_B_ADR_OFFSETS[mode][..len] {
                 let value = if c.mode & 0x40 != 0 {
                     let value = c.indir.get(c.indir_pos).copied().unwrap_or(0);
                     c.indir_pos += 1;
@@ -365,7 +369,6 @@ impl ZeldaState {
                 } else {
                     Self::simple_hdma_table_byte(c).unwrap_or(0)
                 };
-                let offset = SIMPLE_HDMA_B_ADR_OFFSETS[(c.mode & 7) as usize][j];
                 let adr = 0x2100 + c.ppu_addr.wrapping_add(offset) as u32;
                 writes[write_count] = (adr, value);
                 write_count += 1;
@@ -403,7 +406,7 @@ impl ZeldaState {
         channels: [snes::dma::DmaChannel; 2],
         hdma_enable_mask: u8,
         ram: Option<&mut Vec<u8>>,
-    ) -> Box<[(u8, u8, u8, u8, u8, [u16; 4], [u16; 4], [i16; 8], bool); 224]> {
+    ) -> Box<[ScanlineWindowState; 224]> {
         let saved_channels = [self.dma.channel[6], self.dma.channel[7]];
         let saved_mask = self.game_state.display.hdma_enable_mask;
         [self.dma.channel[6], self.dma.channel[7]] = channels;
@@ -432,7 +435,7 @@ impl ZeldaState {
     /// IRQ is consumed just as it is by `zelda_draw_ppu_frame` and real hardware.
     pub fn ppu_scanline_windows(
         &mut self,
-    ) -> Box<[(u8, u8, u8, u8, u8, [u16; 4], [u16; 4], [i16; 8], bool); 224]> {
+    ) -> Box<[ScanlineWindowState; 224]> {
         let saved_channels: [_; 8] = std::array::from_fn(|i| self.dma.channel[i]);
         for i in 0..8 {
             self.dma.channel[i].hdma_active = self.game_state.display.is_hdma_channel_enabled(i);

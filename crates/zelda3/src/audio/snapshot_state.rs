@@ -318,7 +318,7 @@ struct ModernAudioRuntimeV8 {
 impl ModernAudioRuntimeV8 {
     fn capture(runtime: &ModernAudioRuntime) -> Self {
         Self {
-            queue: runtime.queue.clone(), renderer: runtime.renderer.clone(),
+            queue: runtime.queue, renderer: runtime.renderer.clone(),
             sequencer: runtime.sequencer.clone(), driver_clock: runtime.driver_clock.clone(),
             sample_bank_id: runtime.sample_bank_id, sample_bank_generation: runtime.sample_bank_generation,
         }

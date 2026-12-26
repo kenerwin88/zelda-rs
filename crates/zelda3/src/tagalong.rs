@@ -755,13 +755,6 @@ impl ZeldaState {
             .map(|v| v as i32)
             .unwrap_or(-1);
 
-        if j >= 0 {
-            if self.game_state.frame.submodule != 0 {
-            } else if j == 2 {
-                if self.game_state.world.location.overworld_screen_index() & 0x40 != 0 {
-                }
-            }
-        }
         if j >= 0
             && self.game_state.frame.submodule == 0
             && !(j == 2 && self.game_state.world.location.overworld_screen_index() & 0x40 != 0)
@@ -778,12 +771,6 @@ impl ZeldaState {
                 }
             }
         }
-        if j >= 0 {
-            // Tagalong_5_14 $09:A024-A028 SEP CPY #$00 BNE (54): j == 0 falls
-            // into $09:A02A RTS (42), else the BNE is taken (+6) into
-            // Follower_NoTimedMessage.
-
-        }
         if j != 0 {
             self.follower_no_timed_message();
         }
@@ -797,8 +784,6 @@ impl ZeldaState {
         // BEQ taken (+6), $09:A036-A03C LDA long CMP #$0c BNE (72).
 
         if self.game_state.sprites.follower_runtime.indicator() == 12 {
-            if self.game_state.player.follower_link.has_auxiliary_state() {
-            }
             if !self.game_state.player.follower_link.has_auxiliary_state()
                 && self.follower_can_drop()
             {
@@ -806,12 +791,6 @@ impl ZeldaState {
                 return;
             }
         } else if self.game_state.sprites.follower_runtime.indicator() == 13 {
-            // BNE taken (+6), $09:A044-A04A LDA long CMP #$0d BEQ taken (72
-            // + 6), $09:A04F-A053 LDA $4d CMP #$02 BEQ (56, +6 taken) and
-
-            if self.game_state.player.follower_link.auxiliary_state() == 2 {
-            } else if self.game_state.player.follower_link.near_pit_state_is(2) {
-            }
             if self.game_state.player.follower_link.auxiliary_state() == 2
                 || self.game_state.player.follower_link.near_pit_state_is(2)
             {
@@ -941,8 +920,6 @@ impl ZeldaState {
             if link.is_swimming() {
                 layerbits |= 0x20;
             } else {
-                if link.is_hookshot() {
-                }
                 if link.is_hookshot()
                     && self
                         .game_state
@@ -982,12 +959,6 @@ impl ZeldaState {
             return;
         }
         self.follower_handle_trigger();
-        // $A1BE-A1CD: the Kiki checks short-circuit in source order.
-        let indicator = self.game_state.sprites.follower_runtime.indicator();
-
-        if indicator != 10 {
-        } else if !self.game_state.player.follower_link.has_auxiliary_state() {
-        }
         if self.game_state.sprites.follower_runtime.indicator() == 10
             && self.game_state.player.follower_link.has_auxiliary_state()
             && self.game_state.player.follower_link.blink_countdown() != 0
@@ -1013,20 +984,10 @@ impl ZeldaState {
             self.follower_state_mut().set_indicator(0);
             return;
         }
-        // $A1E4-A204: maiden room/flag checks precede the trigger callee.
-
-        if indicator != 6 {
-        } else if self.game_state.world.location.dungeon_room() != 0xac {
-        } else if self.saved_room_flags(101) & 0x100 == 0 {
-        }
         if self.game_state.sprites.follower_runtime.indicator() == 6
             && self.game_state.world.location.dungeon_room() == 0x0ac
             && self.saved_room_flags(101) & 0x100 != 0
-            && {
-                let triggered = self.follower_check_blind_trigger();
-
-                triggered
-            }
+            && self.follower_check_blind_trigger()
         {
              // $A206-A239, excluding the spawn callee.
             let k = self.game_state.sprites.follower_runtime.data_index() as usize;
@@ -1050,8 +1011,6 @@ impl ZeldaState {
             .hookshot_interlock_is_clear()
         {
              // $A243 CPY/BNE.
-            if !self.game_state.player.follower_link.is_hookshot() {
-            }
             if self.game_state.player.follower_link.is_hookshot()
                 && self
                     .game_state
@@ -1404,12 +1363,12 @@ impl ZeldaState {
                 .wrapping_add(1)
         };
         let _indoor = self.game_state.world.location.is_indoors();
-        for (_index, info) in infos[start..end].iter().enumerate() {
+        for info in infos[start..end].iter() {
             let same = info.tagalong == self.game_state.sprites.follower_runtime.indicator();
             let hit = if same {
-                let hit = self.follower_check_for_trigger(info);
+                
 
-                hit
+                self.follower_check_for_trigger(info)
             } else {
                  false
             };
@@ -1460,8 +1419,7 @@ impl ZeldaState {
         let current_follower =
             self.tagalong_slot(self.game_state.sprites.follower_runtime.data_index() as usize);
          // A917-A91D, or A915 taken.
-        if current_follower.z() == 0 || self.game_state.world.location.is_indoors() {
-        } // A91F-A932 priority selection.
+ // A91F-A932 priority selection.
         let priority = if current_follower.z() != 0 && !self.game_state.world.location.is_indoors()
         {
             0x20
@@ -1685,9 +1643,7 @@ impl ZeldaState {
             x = 0u16.wrapping_sub(x);
         }
 
-        if x >= 24 {
-              false
-        } else {  true }
+        x < 24
     }
 
     pub(super) fn follower_disable(&mut self) {

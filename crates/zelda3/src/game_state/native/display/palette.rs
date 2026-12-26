@@ -335,24 +335,24 @@ impl Eq for PaletteProvenance {}
 /// mirror so mid-filter colors stay provenance-clean.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum PaletteTransform {
-    FilterRangeStep {
+    FilterRange {
         countdown: u16,
         darkening: bool,
     },
-    RestoreAdditiveStep,
-    RestoreSubtractiveStep,
-    WhitenStep {
+    RestoreAdditive,
+    RestoreSubtractive,
+    Whiten {
         amount: u16,
     },
     /// One `PaletteFilter_Whirlpool*` conditional whole-word channel step.
-    WhirlpoolChannelStep {
+    WhirlpoolChannel {
         channel_mask: u16,
         step: u16,
         up: bool,
         reference: zelda3_palette::ChannelReference,
     },
     /// One `Trinexx_*ShellPalette_*` masked channel flash/unflash step.
-    TrinexxChannelStep {
+    TrinexxChannel {
         channel_mask: u16,
         step: u16,
         up: bool,
@@ -363,18 +363,18 @@ pub(crate) enum PaletteTransform {
 impl PaletteTransform {
     pub(super) fn apply(self, main: u16, aux: u16) -> u16 {
         match self {
-            PaletteTransform::FilterRangeStep {
+            PaletteTransform::FilterRange {
                 countdown,
                 darkening,
             } => zelda3_palette::filter_range_step_word(main, aux, countdown, darkening),
-            PaletteTransform::RestoreAdditiveStep => {
+            PaletteTransform::RestoreAdditive => {
                 zelda3_palette::restore_additive_step_word(main, aux)
             }
-            PaletteTransform::RestoreSubtractiveStep => {
+            PaletteTransform::RestoreSubtractive => {
                 zelda3_palette::restore_subtractive_step_word(main, aux)
             }
-            PaletteTransform::WhitenStep { amount } => zelda3_palette::whiten_word(aux, amount),
-            PaletteTransform::WhirlpoolChannelStep {
+            PaletteTransform::Whiten { amount } => zelda3_palette::whiten_word(aux, amount),
+            PaletteTransform::WhirlpoolChannel {
                 channel_mask,
                 step,
                 up,
@@ -387,7 +387,7 @@ impl PaletteTransform {
                 up,
                 reference,
             ),
-            PaletteTransform::TrinexxChannelStep {
+            PaletteTransform::TrinexxChannel {
                 channel_mask,
                 step,
                 up,

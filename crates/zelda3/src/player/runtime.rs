@@ -640,11 +640,10 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn handle_somaria_and_graves(&mut self) {
-        if self.game_state.world.location.is_outdoors() {
-            if self.game_state.player.follower_link.hookshot_grave_latch() {
+        if self.game_state.world.location.is_outdoors()
+            && self.game_state.player.follower_link.hookshot_grave_latch() {
                 self.finish_grave_scan_below(5);
             }
-        }
         self.finish_somaria_scan();
     }
 
@@ -812,7 +811,6 @@ impl ZeldaState {
         self.link_handle_cape_passive_lift_check();
 
         if self.game_state.player.follower_link.incapacitated_timer() != 0 {
-            if self.game_state.player.follower_link.moving_against_diag_tile() == 0 {  }
 
             self.follower_link_state_mut()
                 .clear_moving_against_diag_tile();

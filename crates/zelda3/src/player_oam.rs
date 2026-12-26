@@ -637,8 +637,7 @@ impl ZeldaState {
                     self.oam_state_mut().set_extended_byte(oam_pos, value);
                     // Sword tile loop $0D:A6E3-$0D:A755, a visible tile:
 
-                } else {
-                }
+                } 
                 oam_x = oam_x.wrapping_add(8);
                 if i == 1 {
                     oam_x = oam_x.wrapping_sub(16);

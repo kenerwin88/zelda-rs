@@ -559,7 +559,6 @@ impl ZeldaState {
         let mut info = self.sprite_draw_multiple_bank1d(k, &THIEF_DRAW_FRAMES[gfx * 2..gfx * 2 + 2]);
 
         if self.sprite_slot_view(k).pause() == 0 {
-            if (self.game_state.oam.current_pointer() & 255) + 3 > 255 {  }
             self.thief_draw_apply_head_overrides_for_dn(k);
             // ROM $1D:CCD5
             self.sprite_draw_shadow_custom(k, &mut info, 10);

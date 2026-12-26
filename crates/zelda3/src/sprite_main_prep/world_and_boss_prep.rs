@@ -1156,7 +1156,6 @@ impl ZeldaState {
 
             }
 
-            if r0.wrapping_add(0x80) & 0x100 == 0 {  }
 
             let tx = (sprite_x + sin_val) as u16;
             let ty = (sprite_y + cos_val - 0x10) as u16;

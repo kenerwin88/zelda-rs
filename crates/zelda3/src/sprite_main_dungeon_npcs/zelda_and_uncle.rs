@@ -122,8 +122,6 @@ impl ZeldaState {
 
                 let mut j =
                     i32::from(self.game_state.inventory.save_progress.palace_index_x2()) - 10;
-                if j == 2 {
-                }
                 if j == 2
                     && self
                         .game_state
@@ -136,8 +134,6 @@ impl ZeldaState {
                 }
                 // $1E:CEE7..CEE9
 
-                if j == 14 {
-                }
                 if j == 14
                     && (self.game_state.inventory.player_resources.crystal_flags() & 0x7f) != 0x7f
                 {
@@ -443,8 +439,6 @@ impl ZeldaState {
             3 => {
                 let graphics = (self.game_state.frame.frame_counter >> 3) & 1;
                 // Uncle_Embark $05:DEB4 LDA $DF0,x : BNE (48; taken +6 into
-                if self.sprite_slot_view(k).delay_main() == 0 {
-                }
                 self.sprite_slot_view_mut(k).set_graphics(graphics);
                 if self.sprite_slot_view(k).delay_main() == 0 {
                     // ROM Uncle_AtHouse ($85dec7..$85deed, Snes9x trace-verified):

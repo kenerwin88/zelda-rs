@@ -274,9 +274,8 @@ impl ZeldaState {
 
         let fc = self.game_state.frame.frame_counter;
 
-        if fc == 3 {  }
-        else {
-        }
+        
+        
         if matches!(fc, 5 | 44 | 90) {
             for i in 1..8 {
                 for base in [0x30, 0x38, 0x48, 0x70, 0x78] {
@@ -332,8 +331,6 @@ impl ZeldaState {
         // Module09 table words $02:A439/$A45F select $B0D2. The local
         // dispatcher pulls its return; price the caller prefix before palettes.
 
-        if self.game_state.display.palette_filter.countdown() & 1 != 0 {
-        }
 
         // $C2F6 is a real child of this caller; the same native stores are
         // inline in Overworld_ResetMosaicDown, so give that child its scope.
@@ -390,8 +387,6 @@ impl ZeldaState {
 
     /// ROM: `Overworld_Func1C`
     pub(in crate::zelda_rtl) fn overworld_func1c(&mut self) {
-        if self.game_state.display.palette_filter.countdown() & 1 != 0 {
-        }
         {
         }
         self.overworld_reset_mosaic_down();
@@ -410,8 +405,6 @@ impl ZeldaState {
             }
             _ => {
                 if self.game_state.world.location.overworld_screen_index() < 0x80 {
-                    if self.game_state.world.location.overworld_screen_index() & 0x3f != 0 {
-                    }
                     let music_control =
                         if self.game_state.world.location.overworld_screen_index() & 0x3f != 0 {
                             2
@@ -863,8 +856,6 @@ impl ZeldaState {
                 1
             });
         self.game_state.dungeon.doors.set_door_animation_step(step);
-        if self.game_state.dungeon.doors.door_open_counter() == 32 {
-        }
 
         self.set_bg_vram_load_mode(1);
         self.game_state.dungeon.doors.increment_door_open_counter_low();

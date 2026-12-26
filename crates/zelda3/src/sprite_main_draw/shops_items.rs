@@ -427,8 +427,6 @@ impl ZeldaState {
     fn complete_heart_piece_pickup(&mut self, k: usize) {
         let value = 0;
         self.sprite_slot_view_mut(k).set_state(value);
-        if self.game_state.world.location.is_outdoors() {
-        }
         self.heart_upgrade_set_obtained_flag(k);
     }
 

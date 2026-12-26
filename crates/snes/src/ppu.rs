@@ -1427,8 +1427,8 @@ impl PpuState {
         let m1 = (self.m7_matrix[1] as i32 as u32) << 12;
         let m2 = (self.m7_matrix[2] as i32 as u32) << 12;
 
-        for j in 0..4usize {
-            let m0 = m0v[j] as u32;
+        for (j, &m0_val) in m0v.iter().enumerate() {
+            let m0 = m0_val as u32;
             let m3 = m0;
             let mut xpos = m0
                 .wrapping_mul(clipped_h)

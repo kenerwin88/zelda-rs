@@ -1209,9 +1209,6 @@ impl ZeldaState {
             let mut count = 0;
             for i in 0..16 {
 
-                if self.game_state.dungeon.object_tracking.object_tilemap_pos(i) & 0x8000 != 0 {
-
-                }
 
 
                 count += u8::from(

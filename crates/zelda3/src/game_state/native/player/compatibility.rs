@@ -771,9 +771,7 @@ impl<'a> NativeFollowerLinkBridgeMut<'a> {
         self.state
             .movement
             .subtract_axis_velocity_delta(horizontal, delta);
-        if horizontal {
-        } else {
-        }
+         
         self.sync();
     }
 
@@ -954,8 +952,6 @@ impl<'a> NativeFollowerLinkBridgeMut<'a> {
         self.state
             .presentation
             .advance_animation_step(wrap_at, wrap_to);
-        if self.ram[LINK_ANIMATION_STEPS] == wrap_at {
-        }
         self.sync();
     }
 
@@ -963,8 +959,6 @@ impl<'a> NativeFollowerLinkBridgeMut<'a> {
         self.state
             .presentation
             .advance_animation_step_at_least(wrap_at, wrap_to);
-        if self.ram[LINK_ANIMATION_STEPS] >= wrap_at {
-        }
         self.sync();
     }
 
@@ -996,8 +990,6 @@ impl<'a> NativeFollowerLinkBridgeMut<'a> {
 
     pub(crate) fn tick_hard_swim_stroke(&mut self) {
         let countdown = self.ram[SWIMMING_COUNTDOWN].wrapping_sub(1);
-        if (countdown as i8).is_negative() {
-        }
         self.state.movement.tick_hard_swim_stroke(countdown);
         self.sync();
     }
@@ -1172,8 +1164,6 @@ impl<'a> NativeFollowerLinkBridgeMut<'a> {
 
     pub(crate) fn enter_water_hop_state(&mut self) {
         self.state.actions.enter_water_hop_state();
-        if self.ram[LINK_AUXILIARY_STATE] != 2 {
-        }
         self.sync();
     }
 
@@ -1185,8 +1175,6 @@ impl<'a> NativeFollowerLinkBridgeMut<'a> {
 
     pub(crate) fn reset_idle_swim_animation_if_out_of_water(&mut self) {
         self.state.reset_idle_swim_animation_if_out_of_water();
-        if self.ram[LINK_HANDLER_STATE] != 4 {
-        }
         self.sync();
     }
 
@@ -1202,8 +1190,6 @@ impl<'a> NativeFollowerLinkBridgeMut<'a> {
 
     pub(crate) fn recache_bunny_state(&mut self, has_moon_pearl: bool) {
         self.state.recache_bunny_state(has_moon_pearl);
-        if has_moon_pearl {
-        }
         self.sync();
     }
 

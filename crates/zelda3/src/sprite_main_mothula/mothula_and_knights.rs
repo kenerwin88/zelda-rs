@@ -227,8 +227,6 @@ impl ZeldaState {
             if collision != 0 {
                 self.sprite_slot_view_mut(k).set_state(0);
                 self.sprite_sfx_queue_sfx3_with_pan(k, 0x26);
-
-                return;
             }
 
         }
@@ -239,7 +237,6 @@ impl ZeldaState {
         // $1E:A55E..A5AF: complete state-zero body; no drawing/caller work.
 
         let facing = self.game_state.player.follower_link.facing_index() & 3;
-        if self.sprite_slot_view(k).head_direction() != 0 {  }
         if self.sprite_slot_view(k).head_direction() == 0
             && self.sprite_slot_view(k).direction() != LASER_EYE_DIRECTIONS[facing]
         {
@@ -260,7 +257,6 @@ impl ZeldaState {
             };
 
             if j.wrapping_add(16) < 32 {
-                if self.sprite_slot_view(k).head_direction() == 0 {  }
 
                 self.sprite_slot_view_mut(k).set_delay_main(32);
                 self.sprite_slot_view_mut(k).set_ai_state(1);
@@ -480,12 +476,10 @@ impl ZeldaState {
                 self.sprite_slot_view_mut(k).set_delay_main(80);
             }
         } else {
-            if j >= 224 {
-                if (j & 3) == 0 {
+            if j >= 224
+                && (j & 3) == 0 {
                     self.sprite_sfx_queue_sfx3_with_pan(k, 0x14);
                 }
-
-            }
 
             self.sprite_slot_view_mut(k)
                 .set_c(STALFOS_KNIGHT_CASE6_STATES[(j >> 3) as usize]);
@@ -624,7 +618,7 @@ impl ZeldaState {
 
                     if !statue {  true }
                     else {
-                        if self.sprite_slot_view(k).wall_collision() & 0x0f == 0 {  false } else { true }
+                        self.sprite_slot_view(k).wall_collision() & 0x0f != 0
                     }
                 };
             if reverse {
@@ -1150,7 +1144,6 @@ impl ZeldaState {
 
     pub(in crate::zelda_rtl) fn giant_moldorm_incremental_segment_explosion(&mut self, k: usize) {
         let aux4 = self.sprite_slot_view(k).delay_aux4();
-        if self.sprite_slot_view(k).state() != 9 {  }
         if self.sprite_slot_view(k).state() == 9
             && aux4 != 0
             && aux4 < 80

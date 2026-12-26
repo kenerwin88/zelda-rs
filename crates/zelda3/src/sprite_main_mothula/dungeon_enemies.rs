@@ -195,7 +195,6 @@ impl ZeldaState {
         if self.sprite_return_if_inactive(k) {
             return;
         }
-        if self.sprite_slot_view(k).sprite_type() == 0xa7 {  }
 
         if self.sprite_return_if_recoiling(k) {
             return;
@@ -231,9 +230,7 @@ impl ZeldaState {
             1 => {
                 if self.sprite_slot_view(k).wall_collision() != 0 {
                     self.sprite_slot_view_mut(k).set_delay_main(16);
-                } else if {
-                    self.sprite_slot_view(k).delay_main() != 0
-                } {
+                } else if self.sprite_slot_view(k).delay_main() != 0 {
                     self.sprite_slot_view_mut(k).decrement_g();
                     if sign8(self.sprite_slot_view(k).g()) {
                         self.sprite_slot_view_mut(k).set_g(11);
@@ -241,16 +238,14 @@ impl ZeldaState {
                     }
 
                     return;
-                } else if {
-                    if self.sprite_slot_view(k).sprite_type() != 0xa6 {  false }
-                    else {
-                        let face = self.sprite_direction_to_face_link(k);
+                } else if if self.sprite_slot_view(k).sprite_type() != 0xa6 {  false }
+                else {
+                    let face = self.sprite_direction_to_face_link(k);
 
-                        if self.sprite_slot_view(k).direction() != face {  false }
-                        else {
-                            let same = self.sprite_slot_view(k).floor() == self.game_state.player.follower_link.lower_level_state();
-                             same
-                        }
+                    if self.sprite_slot_view(k).direction() != face {  false }
+                    else {
+                        
+                         self.sprite_slot_view(k).floor() == self.game_state.player.follower_link.lower_level_state()
                     }
                 }
                 {
@@ -287,9 +282,7 @@ impl ZeldaState {
             2 => {
                 if self.sprite_slot_view(k).delay_main() == 0 {
                     self.sprite_slot_view_mut(k).set_ai_state(0);
-                } else if {
-                    self.sprite_slot_view(k).delay_main() == 24
-                } {
+                } else if self.sprite_slot_view(k).delay_main() == 24 {
                     self.sprite_spawn_fire_phlegm(k);
 
                 }
@@ -339,7 +332,6 @@ impl ZeldaState {
             return;
         }
 
-        if self.sprite_slot_view(k).sprite_type() == 0x84 {  }
 
         let j = usize::from(
             (self.game_state.player.follower_link.joypad1h_last() & 0x0f)
@@ -377,13 +369,6 @@ impl ZeldaState {
         if self.sprite_slot_view(k).sprite_type() == 0x84 {
             let (dir, pt) = self.sprite_direction_and_offset_to_face_link(k);
 
-            if pt.x.wrapping_add(8) < 16 {  }
-            else {
-                if pt.y.wrapping_add(8) >= 16 {  }
-            }
-            if pt.x.wrapping_add(8) < 16 || pt.y.wrapping_add(8) < 16 {
-                if self.sprite_slot_view(k).direction() != dir {  }
-            }
             if (pt.x.wrapping_add(8) < 16 || pt.y.wrapping_add(8) < 16)
                 && self.sprite_slot_view(k).direction() == dir
             {

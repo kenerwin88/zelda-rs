@@ -326,7 +326,6 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn garnish10_ganon_bat_flame(&mut self, k: usize) {
         // $09:B110 dispatch -> B306; B33C jumps to the shared B459 tail.
 
-        if self.garnish_slot_view(k).countdown() != 8 {  }
         if self.garnish_slot_view(k).countdown() == 8 {
             let value = 0x11;
             self.garnish_slot_view_mut(k).set_garnish_type(value);
@@ -579,8 +578,6 @@ impl ZeldaState {
         let counts_down = type_ == 5
             || (self.game_state.frame.submodule | self.game_state.frame.modal_pause_flag) == 0;
 
-        if counts_down {
-        }
         if counts_down && self.garnish_slot_view(k).countdown() != 0 {
             let value = self.garnish_slot_view(k).countdown().wrapping_sub(1);
             self.garnish_slot_view_mut(k).set_countdown(value);

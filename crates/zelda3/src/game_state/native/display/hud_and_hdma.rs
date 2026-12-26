@@ -872,6 +872,7 @@ impl SpotlightHdmaState {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[derive(Default)]
 pub(crate) struct PpuScrollCopyState {
     pub(super) bg1_h_copy: u16,
     pub(super) bg1_v_copy: u16,
@@ -908,45 +909,6 @@ pub(crate) struct PpuScrollCopyState {
     pub(super) mapbak_hdmaen: u8,
 }
 
-impl Default for PpuScrollCopyState {
-    fn default() -> Self {
-        Self {
-            bg1_h_copy: 0,
-            bg1_v_copy: 0,
-            bg2_h_copy: 0,
-            bg2_v_copy: 0,
-            bg1_h_copy2: 0,
-            bg1_v_copy2: 0,
-            bg2_h_copy2: 0,
-            bg2_v_copy2: 0,
-            bg3_h_copy2: 0,
-            bg3_v_copy2: 0,
-            bg2_h_copy2_cached: 0,
-            bg2_v_copy2_cached: 0,
-            map_backup_bg1_h_copy2: 0,
-            map_backup_bg2_h_copy2: 0,
-            map_backup_bg1_v_copy2: 0,
-            map_backup_bg2_v_copy2: 0,
-            special_exit_bg2_h_copy2: 0,
-            special_exit_bg2_v_copy2: 0,
-            exit_bg2_h_copy2: 0,
-            exit_bg2_v_copy2: 0,
-            mode7_center_x: 0,
-            mode7_center_y: 0,
-            bg1_h_subpixel: 0,
-            bg1_v_subpixel: 0,
-            mapbak_tm: 0,
-            mapbak_ts: 0,
-            mapbak_main_tile_theme_index: 0,
-            mapbak_sprite_graphics_index: 0,
-            mapbak_aux_tile_theme_index: 0,
-            mapbak_bg1_x_offset: 0,
-            mapbak_bg1_y_offset: 0,
-            mapbak_cgwsel: 0,
-            mapbak_hdmaen: 0,
-        }
-    }
-}
 
 impl PpuScrollCopyState {
     pub(crate) fn load_from_ram(ram: &[u8]) -> Self {

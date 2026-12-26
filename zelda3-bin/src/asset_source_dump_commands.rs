@@ -339,10 +339,8 @@ fn bg3_content_source_key(indices: &[u8; 64]) -> u64 {
 fn palette_usage_entries_from_counts(
     counts: &HashMap<PaletteUsageKey, u32>,
 ) -> Vec<PaletteUsageEntry> {
-    let mut best_by_tile: HashMap<
-        (&'static str, &'static str, u16, u16, u8),
-        (PaletteUsageKey, u32),
-    > = HashMap::new();
+    type PaletteTileKey = (&'static str, &'static str, u16, u16, u8);
+    let mut best_by_tile: HashMap<PaletteTileKey, (PaletteUsageKey, u32)> = HashMap::new();
     for (&key, &count) in counts {
         let tile_key = (key.source_kind, key.asset, key.pack, key.tile, key.bpp);
         match best_by_tile.get(&tile_key) {

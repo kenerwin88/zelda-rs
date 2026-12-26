@@ -319,9 +319,7 @@ impl ZeldaState {
                 } else if self.sprite_slot_view(k).delay_main() == 5 {
                     self.sprite_slot_view_mut(k).set_z_velocity(24);
                 }
-                if self.sprite_slot_view(k).delay_main() != 0 {  }
 
-                if self.sprite_slot_view(k).delay_main() == 5 {  }
 
                 let value =
                     PENGATOR_JUMP_GRAPHICS[usize::from(self.sprite_slot_view(k).delay_main() >> 2)];

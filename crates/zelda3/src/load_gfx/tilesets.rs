@@ -209,11 +209,11 @@ impl ZeldaState {
             };
             self.game_state.world.palette_theme.set_aux_bg_subset(slot, pack);
         }
-        for slot in 0..8 {
+        for (slot, &main_pack) in main.iter().enumerate() {
             let pack = if (3..7).contains(&slot) {
                 self.game_state.world.palette_theme.aux_bg_subset(slot - 3)
             } else {
-                main[slot]
+                main_pack
             };
             let buf = if (3..7).contains(&slot) {
                 0x6000 + (slot - 3) * 0x600

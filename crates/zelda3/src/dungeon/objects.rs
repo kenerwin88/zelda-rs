@@ -858,7 +858,6 @@ impl ZeldaState {
             }
             0x12 => {
                 if self.game_state.dungeon.savegame_state.savegame_state_bits() & 0x1000 == 0 {
-                    if self.room_plane_offset() != 0 {  }
                     let dst = dsto | self.room_plane_offset();
                     let src = 0x1dd6;
                     for i in 0..3 {

@@ -93,8 +93,6 @@ impl ZeldaState {
 
         let r12 = ANCILLA1_E_DASH_DUST_DASH_DUST_DRAW_X1
             [self.game_state.player.follower_link.facing_index()] as i16;
-        if self.game_state.player.follower_link.water_ripple_or_grass_state() == 1 {
-        }
 
         let mut t = 3
             * (self.ancilla_slot_view(k).item_to_link() as usize

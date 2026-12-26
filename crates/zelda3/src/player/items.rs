@@ -18,9 +18,9 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn halt_link_when_using_items(&mut self) {
 
 
-        if self.game_state.dungeon.room_load.header_collision_2() == 2 {
+        if self.game_state.dungeon.room_load.header_collision_2() == 2
 
-            if self.has_player_layer_collision(
+            && self.has_player_layer_collision(
                 crate::game_state::constants::player::LAYER_COLLISION_BOTH,
             ) {
 
@@ -30,7 +30,6 @@ impl ZeldaState {
                 self.follower_link_state_mut()
                     .clear_moving_against_diag_tile();
             }
-        }
 
         if self
             .game_state
@@ -2069,11 +2068,7 @@ impl ZeldaState {
     }
 
     fn ancilla_add_hookshot_inner(&mut self, a: u8, y: u8) -> Option<usize> {
-
-
-        let allocated = self.ancilla_add_simple(a, y);
-
-        let Some(k) = allocated else {   return None; };
+        let k = self.ancilla_add_simple(a, y)?;
 
         self.follower_link_state_mut().clear_hookshot_interlock();
         self.messaging_state_mut().set_effect_index(k as u8);

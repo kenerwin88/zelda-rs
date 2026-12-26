@@ -1183,7 +1183,6 @@ impl ZeldaState {
         }
 
 
-        if self.game_state.player.follower_link.animation_step() < 6 {  }
 
         self.follower_link_state_mut()
             .clear_animation_step_if_at_least(6);
@@ -1525,7 +1524,6 @@ impl ZeldaState {
                         return;
                     }
 
-                    if self.game_state.player.follower_link.spin_attack_step_counter() < 6 {  }
                     if self
                         .game_state
                         .player
@@ -1606,9 +1604,6 @@ impl ZeldaState {
 
                     self.ancilla_add_wall_tap_spark(27, 1);
 
-                    if self.game_state.player.follower_link.defense_flags() & 8 != 0 {
-
-                    }
                     self.ancilla_sfx2_near(
                         if self.game_state.player.follower_link.defense_flags() & 8 != 0 {
                             6
@@ -1616,7 +1611,6 @@ impl ZeldaState {
                             5
                         },
                     );
-                    if self.game_state.player.follower_link.defense_flags() & 8 == 0 {  }
 
                     self.tile_detect_main_handler(1);
                 }

@@ -74,9 +74,6 @@ impl ZeldaState {
             .garnish_runtime
             .repulsespark_y_lo()
             .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_v_copy2_low());
-        if x >= 0xf8 {
-        } else if y >= 0xf0 {
-        }
         if x >= 0xf8 || y >= 0xf0 {
             self.game_state.sprites.garnish_runtime.clear_repulsespark_timer();
             return;
@@ -191,9 +188,6 @@ impl ZeldaState {
             self.ancilla_slot_view_mut(k).set_oam_index(idx as u8);
         }
 
-        if self.game_state.frame.submodule != 0 {
-        } else if self.ancilla_slot_view(k).timer() != 0 {
-        }
         if self.game_state.frame.submodule == 0 && self.ancilla_slot_view(k).timer() != 0 {
             self.ancilla_slot_view_mut(k).tick_timer();
         }

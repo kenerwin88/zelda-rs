@@ -30,9 +30,7 @@ impl ZeldaState {
             return;
         }
 
-        if sign8(self.sprite_slot_view(k).a()) {  }
 
-        if sign8(self.sprite_slot_view(k).b()) {  }
 
         let oam = self.game_state.oam.current_pointer_usize();
         let x = info.x.wrapping_add(4) as u8;
@@ -52,12 +50,10 @@ impl ZeldaState {
             {
             }
 
-            if sign8(self.sprite_slot_view(k).a()) {  }
 
             {
             }
 
-            if sign8(self.sprite_slot_view(k).b()) {  }
 
             let sa = self.sprite_slot_view(k).a() as i8 as i32;
             let sb = self.sprite_slot_view(k).b() as i8 as i32;
@@ -134,8 +130,6 @@ impl ZeldaState {
             let oam = self.game_state.oam.current_pointer_usize();
             let j = (self.sprite_slot_view(k).c() as usize) * 3
                 + self.sprite_slot_view(k).direction() as usize;
-            let mouth_y = y.wrapping_add(OCTOROCK_DRAW_Y_OFFSETS[j] as i16 as u16);
-            if mouth_y.wrapping_add(16) < 256 {  }
 
             self.set_oam_helper0_at(
                 oam,
@@ -204,9 +198,6 @@ impl ZeldaState {
         for i in (0..=LEEVER_DRAW_COUNTS[d] as usize).rev() {
             let j = d * 4 + i;
             let charnum = LEEVER_DRAW_CHARS[j];
-
-            let tile_y = y.wrapping_add(LEEVER_DRAW_Y_OFFSETS[j] as i16 as u16);
-            if tile_y.wrapping_add(16) < 256 {  }
 
             let mut f = flags;
 
@@ -372,9 +363,6 @@ impl ZeldaState {
         let mut oam = self.game_state.oam.current_pointer_usize();
         let g = usize::from(self.sprite_slot_view(k).graphics());
         for i in (0..3).rev() {
-            let y = info_y.wrapping_add(BUZZ_BLOB_DRAW_Y_OFFSETS[i] as u16);
-            if y.wrapping_add(16) < 256 {  }
-
             let ch = BUZZ_BLOB_DRAW_CHARS[g * 3 + i];
 
             self.set_oam_helper0_at(
@@ -507,7 +495,6 @@ impl ZeldaState {
         }
 
         if self.sprite_slot_view(k).state() != 9 {
-            if self.sprite_slot_view(k).sprite_type()==0x17 {  }
 
             let value = if self.sprite_slot_view(k).sprite_type() == 0x17 {
                 2
@@ -697,9 +684,6 @@ impl ZeldaState {
         for i in (0..2).rev() {
             let j = i + r6;
 
-            let y = info_y.wrapping_add(COVERED_RUPEE_CRAB_DRAW_Y_OFFSETS[j] as i16 as u16);
-            if y.wrapping_add(16) < 256 {  }
-
             let ch = COVERED_RUPEE_CRAB_DRAW_CHARS[j];
 
             self.set_oam_helper0_at(
@@ -823,7 +807,6 @@ impl ZeldaState {
 
         self.buzz_blob_draw(k);
 
-        if self.sprite_slot_view(k).delay_aux1() != 0 {  }
 
         let value = SPRITE_0_D_BUZZBLOB_LOCAL_GRAPHICS
             [usize::from((self.sprite_slot_view(k).subtype2() >> 3) & 3)]
@@ -868,7 +851,6 @@ impl ZeldaState {
             self.sprite_slot_view_mut(k).set_direction(value);
         }
 
-        if self.sprite_slot_view(k).graphics() == 7 {  }
 
         let value = (self.sprite_slot_view(k).oam_flags() & !0x40)
             | SPRITE_08_OCTOROK_OAM_FLAGS[usize::from(j)]
@@ -1217,7 +1199,6 @@ impl ZeldaState {
                     }
 
                 } else {
-                    if self.sprite_slot_view(k).delay_main() < 32 {  }
 
                     let i = usize::from(
                         self.sprite_slot_view(k).direction()
@@ -1795,8 +1776,7 @@ impl ZeldaState {
                 else {
                     if link_y.wrapping_sub(cur_y).wrapping_add(0x20) >= 0x30 {  false }
                     else {
-                        if (self.game_state.player.follower_link.filtered_joypad_l() & 0x80) == 0 {  false }
-                        else { true }
+                        (self.game_state.player.follower_link.filtered_joypad_l() & 0x80) != 0
                     }
                 }
             }
@@ -1918,9 +1898,7 @@ impl ZeldaState {
 
         let mut oam = self.game_state.oam.current_pointer_usize();
         if self.sprite_slot_view(k).delay_aux1() != 0 {
-            for i in 0..4 {
-                if (self.game_state.oam.current_extended_pointer_usize() & 0xff) + i > 0xff {
-                }
+            for _ in 0..4 {
                 let ext_index = (oam - OAM_BUF) / 4;
                 if self.game_state.oam.extended_byte(ext_index) & 2 == 0 {
                     self.oam_state_mut().hide_entry(oam);
@@ -1933,9 +1911,6 @@ impl ZeldaState {
         let oam = self.game_state.oam.current_pointer_usize()
             + usize::from(MOBLIN_DRAW_OBJ_OFFS[gfx.min(MOBLIN_DRAW_OBJ_OFFS.len() - 1)]) * 4;
         // ($90),Y tests the unwrapped base-low + head-byte offset.
-        if (self.game_state.oam.current_pointer_usize() & 0xff)
-            + usize::from(MOBLIN_DRAW_OBJ_OFFS[gfx]) * 4 + 3 > 0xff {
-        }
         let j = usize::from(self.sprite_slot_view(k).head_direction() & 3);
         self.oam_state_mut()
             .set_entry_char(oam, MOBLIN_DRAW_HEAD_CHAR[j]);

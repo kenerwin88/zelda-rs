@@ -6,9 +6,9 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn sprite_project_speed_towards_location_long_marked(
         &self, k: usize, x: u16, y: u16, vel: u8,
     ) -> ProjectSpeedRet {
-        let result = self.sprite_project_speed_towards_location_marked(k, x, y, vel);
+        
 
-        result
+        self.sprite_project_speed_towards_location_marked(k, x, y, vel)
     }
 
     pub(in crate::zelda_rtl) fn sprite_project_speed_towards_location_marked(
@@ -251,7 +251,6 @@ impl ZeldaState {
             (0x0db82f, 0xb44c), (0x0db835, 0xb632), (0x0db83b, 0xb725),
             (0x0db841, 0xb266), (0x0db847, 0xb53f), (0x0db863, 0xb359)] {
         }
-        if self.game_state.world.location.is_outdoors() {  }
 
         self.sprite_prep_load_properties_after_reset(k);
     }
@@ -370,7 +369,6 @@ impl ZeldaState {
 
     pub(in crate::zelda_rtl) fn sprite_is_right_of_location(&self, k: usize, x: u16) -> PairU8 {
         let xv = x.wrapping_sub(self.sprite_get_x(k));
-        if sign16(xv) {  }
 
         PairU8 {
             a: u8::from((xv as i16).is_negative()),
@@ -380,7 +378,6 @@ impl ZeldaState {
 
     pub(in crate::zelda_rtl) fn sprite_is_below_location(&self, k: usize, y: u16) -> PairU8 {
         let yv = y.wrapping_sub(self.sprite_get_y(k));
-        if sign16(yv) {  }
 
         PairU8 {
             a: u8::from((yv as i16).is_negative()),
@@ -418,7 +415,6 @@ impl ZeldaState {
             .follower_link
             .x()
             .wrapping_sub(self.sprite_get_x(k));
-        if sign16(x) {  }
 
         PairU8 {
             a: u8::from(sign16(x)),
@@ -439,7 +435,6 @@ impl ZeldaState {
         let v = (u & 0xff) - self.sprite_slot_view(k).y_low() as i32;
         let w = (link_y >> 8) as i32 - self.sprite_slot_view(k).y_high() as i32 - i32::from(v < 0);
         let y = ((w & 0xff) + (t >> 8) + (u >> 8)) as u8;
-        if (y as i8).is_negative() {  }
 
         PairU8 {
             a: u8::from((y as i8).is_negative()),
@@ -666,9 +661,7 @@ impl ZeldaState {
         let below = self.sprite_is_below_link(k);
         let right = self.sprite_is_right_of_link(k);
 
-        if sign8(right.b) {  }
 
-        if sign8(below.b) {  }
 
         let ym = if sign8(below.b) {
             0u8.wrapping_sub(below.b)
@@ -802,9 +795,7 @@ impl ZeldaState {
                     if self.sprite_slot_view(k).delay_aux4() != 0 {
                         true
                     } else {
-                        if self.game_state.player.follower_link.is_in_auxiliary_state(2) {
-                            true
-                        } else { false }
+                        self.game_state.player.follower_link.is_in_auxiliary_state(2)
                     }
                 }
             }
@@ -1065,13 +1056,13 @@ impl ZeldaState {
         // Both lookups index the contiguous ROM region: a magnitude past 31
         // runs off its 8-entry quadrant block into the following bytes, as
         // the ROM does (route host 1310660 read x-dominant index 39).
-        let result = if x >= y {
+        
+
+        if x >= y {
             sprite_convert_velocity_to_angle_rom_byte(((y >> 2) as usize) + s)
         } else {
             sprite_convert_velocity_to_angle_rom_byte(32 + ((x >> 2) as usize) + s)
-        };
-
-        result
+        }
     }
 
     // -----------------------------------------------------------------

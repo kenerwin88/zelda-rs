@@ -21,10 +21,7 @@ impl ZeldaState {
 
     // -----------------------------------------------------------------------
     pub(super) fn sprite_draw_beamos_eyeball(&mut self, k: usize, info: &PrepOamCoordsRet) {
-        if self.sprite_slot_view(k).direction() >= 0x20 {  }
 
-        if u16::from(self.sprite_slot_view(k).direction() >> 1) + 0xf1 > 0xff {
-        }
         let n: usize = if self.sprite_slot_view(k).direction() < 0x20 {
             0
         } else {
@@ -188,8 +185,6 @@ impl ZeldaState {
 
         let mut oam = self.game_state.oam.current_pointer_usize() + spr_offs * 4;
         for i in (0..2).rev() {
-            if info.y.wrapping_add(BEAMOS_DRAW_Y_OFFSETS[i] as i16 as u16)
-                .wrapping_add(16) < 256 {  }
 
             self.set_oam_helper0_at(
                 oam,
@@ -307,9 +302,6 @@ impl ZeldaState {
 
         let mut oam = self.game_state.oam.current_pointer_usize();
         for i in (0..4).rev() {
-            let y = info_y.wrapping_add(SPRITE_BEAMOS_LASER_HIT_Y_OFFSETS[i] as i16 as u16);
-            if y.wrapping_add(16) < 256 {  }
-
             self.set_oam_helper0_at(
                 oam,
                 info_x.wrapping_add(SPRITE_BEAMOS_LASER_HIT_X_OFFSETS[i] as i16 as u16),
@@ -408,11 +400,10 @@ impl ZeldaState {
 
         self.sprite_check_tile_collision(k);
 
-        if self.game_state.player.follower_link.is_cape_active() {  }
         let hit = if !self.game_state.player.follower_link.is_cape_active() {
-            let hit = self.sprite_check_damage_same_layer_long_marked(k);
+            
 
-            hit
+            self.sprite_check_damage_same_layer_long_marked(k)
         } else { false };
         if hit
         {
@@ -800,8 +791,6 @@ impl ZeldaState {
             } else {
                 0
             };
-        if self.game_state.inventory.save_progress.palace_index_x2() == 18 {
-        }
 
         let t = ((u16::from(self.sprite_slot_view(k).a())
             | (u16::from(self.sprite_slot_view(k).b()) << 8)) as i16)
@@ -846,7 +835,6 @@ impl ZeldaState {
 
         }
 
-        if angle.wrapping_add(0x80) & 0x100 != 0 {  }
 
         let flags = ((self.sprite_slot_view(k).subtype2() << 4) & 0xc0) | info_flags;
         for i in (0..4usize).rev() {
@@ -881,13 +869,9 @@ impl ZeldaState {
         }
 
         let mut oam = self.game_state.oam.current_pointer_usize();
-        for i in 0..4 {
-            if (self.game_state.oam.current_extended_pointer_usize() & 0xff) + i > 0xff {
-            }
+        for _ in 0..4 {
             let ext_index = (oam - OAM_BUF) / 4;
             if self.game_state.oam.extended_byte(ext_index) & 1 == 0 {
-                if (self.game_state.oam.current_pointer_usize() & 0xff) + i * 4 > 0xff {
-                }
                 let ox = self.game_state.oam.entry_x(oam);
                 let oy = self.game_state.oam.entry_y(oam);
                 let link_x = self.game_state.player.follower_link.x() as u8;
@@ -897,8 +881,6 @@ impl ZeldaState {
                     .wrapping_sub(link_x).wrapping_add(12) < 24;
                 if !near_x {  }
                 else {
-                    if (self.game_state.oam.current_pointer_usize() & 0xff) + i * 4 + 1 > 0xff {
-                    }
                     if oy >= 0xf0 {  }
                     else {
                         if oy.wrapping_add(self.game_state.display.ppu_scroll_copy.bg2_v_copy2() as u8)
@@ -1054,7 +1036,6 @@ impl ZeldaState {
                 3
             };
 
-            if self.sprite_slot_view(k).sprite_type() == 0x5c {  }
 
             let value = SPRITE_5_B_SPARK_CLOCKWISE_DIRECTIONS
                 [usize::from(u8::from(self.sprite_slot_view(k).sprite_type() != 0x5c) * 4 + j)];
@@ -1153,7 +1134,6 @@ impl ZeldaState {
             self.sprite_slot_view_mut(k).set_direction(value);
         }
 
-        if (0xfe + u16::from(self.sprite_slot_view(k).direction())) > 0xff {  }
         let j = usize::from(self.sprite_slot_view(k).direction() & 3);
         let value = SPRITE_80_FIRESNAKE_LOCAL_X_VELOCITIES[j] as u8;
         self.sprite_slot_view_mut(k).set_x_velocity(value);

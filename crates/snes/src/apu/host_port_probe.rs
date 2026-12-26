@@ -101,8 +101,8 @@ impl ApuHostPortProbe {
 
     /// Retain the whole probe on refusal so a suspended instruction cannot
     /// accidentally be resumed by the legacy complete-instruction executor.
-    pub fn into_machine(self) -> Result<ApuState, Self> {
-        if !self.at_instruction_boundary() { return Err(self); }
+    pub fn into_machine(self) -> Result<ApuState, Box<Self>> {
+        if !self.at_instruction_boundary() { return Err(Box::new(self)); }
         let mut apu = self.apu;
         apu.smp_coroutine = SmpCoroutineState::default();
         Ok(apu)
@@ -112,7 +112,7 @@ impl ApuHostPortProbe {
     /// renderer is owned separately. Preserve the entire SPC/hardware machine;
     /// only retire the coroutine and its optional sample-synthesis sidecar.
     /// A suspended or poisoned instruction cannot be converted this way.
-    pub fn into_machine_without_dsp(self) -> Result<ApuState, Self> {
+    pub fn into_machine_without_dsp(self) -> Result<ApuState, Box<Self>> {
         self.into_machine().map(|mut apu| {
             apu.snes9x_dsp = None;
             apu
@@ -141,7 +141,7 @@ mod tests {
         probe.step().unwrap();
         assert!(!probe.at_instruction_boundary());
         let mut probe = match probe.into_machine_without_dsp() {
-            Err(retained) => retained,
+            Err(retained) => *retained,
             Ok(_) => panic!("suspended port instruction escaped its owner"),
         };
         while !probe.at_instruction_boundary() { probe.step().unwrap(); }
@@ -254,11 +254,11 @@ impl ApuHostPortTiming {
 
     /// Return the retained continuation to its caller. A suspended or poisoned
     /// probe keeps the whole owner, exactly as [`ApuHostPortProbe`] does.
-    pub fn into_probe(self) -> Result<ApuHostPortProbe, Self> {
+    pub fn into_probe(self) -> Result<ApuHostPortProbe, Box<Self>> {
         if self.probe.at_instruction_boundary() {
             Ok(self.probe)
         } else {
-            Err(self)
+            Err(Box::new(self))
         }
     }
 

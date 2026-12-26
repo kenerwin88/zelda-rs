@@ -270,7 +270,8 @@ impl GameState {
         // and the 0xb69 world.transient overrun until the group was split).
         let split = crate::debug_env::var!("ZELDA3_SCRATCH_CONFLICT_SPLIT").unwrap_or_default();
         let split: Vec<&str> = split.split(',').map(|s| s.trim()).collect();
-        let all: [(&'static str, &dyn Fn(&mut [u8])); 25] = [
+        type NativeOwnerWriter<'a> = (&'static str, &'a dyn Fn(&mut [u8]));
+        let all: [NativeOwnerWriter<'_>; 25] = [
             ("enhanced_features", &|r: &mut [u8]| {
                 self.enhanced_features.write_to_ram(r)
             }),
@@ -325,7 +326,7 @@ impl GameState {
             ("effects", &|r: &mut [u8]| self.effects.write_to_ram(r)),
             ("oam", &|r: &mut [u8]| self.oam.write_to_ram(r)),
         ];
-        let owners: Vec<(&'static str, &dyn Fn(&mut [u8]))> = all
+        let owners: Vec<NativeOwnerWriter<'_>> = all
             .into_iter()
             .filter(|(name, _)| {
                 // Keep a group unless it was split; keep a sub-state only when its group was.

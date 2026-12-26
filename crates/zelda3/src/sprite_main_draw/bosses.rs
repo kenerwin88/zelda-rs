@@ -496,7 +496,6 @@ impl ZeldaState {
         }
 
         if !(16..239).contains(&delay) {
-            if self.game_state.world.region.is_in_dark_world() {  }
 
             let filter_k = if self.game_state.world.region.is_in_dark_world() {
                 k
@@ -1237,9 +1236,9 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn sprite_draw_multiple_bank1d(&mut self, k: usize, src: &[DrawMultipleData]) -> PrepOamCoordsRet {
-        let info = self.sprite_draw_multiple(k, src);
+        
 
-        info
+        self.sprite_draw_multiple(k, src)
     }
 
     // -----------------------------------------------------------------------
@@ -1306,7 +1305,6 @@ impl ZeldaState {
 
     // -----------------------------------------------------------------------
     pub(super) fn sprite_draw_moldorm_eyeballs(&mut self, k: usize, info: &PrepOamCoordsRet) {
-        if self.sprite_slot_view(k).f() == 0 {  }
 
         let mut oam = self.game_state.oam.current_pointer_usize();
         let r7: u8 = if self.sprite_slot_view(k).f() != 0 {
@@ -1320,9 +1318,6 @@ impl ZeldaState {
             let idx = (r6 & 0xf) as usize;
             let x = info.x.wrapping_add(GIANT_MOLDORM_EYE_X_OFFSETS[idx] as u16);
             let y = moldorm_eye_oam_y(info.y, GIANT_MOLDORM_EYE_Y_OFFSETS[idx] as u16);
-
-            let (raw_y, carry) = info.y.overflowing_add(GIANT_MOLDORM_EYE_Y_OFFSETS[idx] as u16);
-            if raw_y.wrapping_add(16 + u16::from(carry)) < 256 {  }
 
             let cf_idx = ((r6 + r7 as i32) & 0xf) as usize;
             self.set_oam_helper1_at(
@@ -1450,7 +1445,7 @@ impl ZeldaState {
                 info.y = p.1;
                 info.flags = p.2;
                 info.r4 = 0;
-            } else { return; }
+            } 
         }
 
     }
@@ -1563,7 +1558,6 @@ impl ZeldaState {
         let nop8 = || {};
 
         for (i, &radius_multiplier) in KING_HELMASAUR_OPERATE_TAIL_MULT_B.iter().enumerate() {
-            if self.sprite_slot_view(k).anim_clock() == 0 {  }
 
             let j = i + if self.sprite_slot_view(k).anim_clock() != 0 {
                 16
@@ -1575,10 +1569,8 @@ impl ZeldaState {
                 .gen1_word()
                 .wrapping_add(self.overlord_slot_view(1).gen2_word());
             let f = ((rs >> 8) as u8).wrapping_sub(1);
-            if sign8(f) {  }
 
             nop8();
-            if sign8(f) {  }
              nop8();
             let abs_rs = if sign8(f) { 0u16.wrapping_sub(rs) } else { rs };
             let r6 = ((u16::from(abs_rs as u8)
@@ -1599,7 +1591,6 @@ impl ZeldaState {
             if SHARED_SINE_LOOKUP_TABLE[usize::from(angle.wrapping_add(0x80) as u8)] >> 8 != 0 {  }
             else {  nop8();  }
 
-            if angle.wrapping_add(0x80) & 0x100 == 0 {  }
 
             let mut orbit = self.overlord_slot_view_mut(i + 5);
             orbit.set_x_low(helmasaur_sin(angle, r15) as u8);
@@ -1884,9 +1875,6 @@ impl ZeldaState {
             let idx = usize::from(base & 0x0f);
 
             let y = moldorm_eye_oam_y(info_y, MOLDORM_DRAW_Y_OFFSETS[idx] as i16 as u16);
-            let offset = MOLDORM_DRAW_Y_OFFSETS[idx] as i16 as u16;
-            let sum = u32::from(info_y) + u32::from(offset);
-            if (sum as u16).wrapping_add(16).wrapping_add(u16::from(sum > 0xffff)) < 256 {  }
 
             self.set_oam_helper1_at(
                 oam,
@@ -1928,7 +1916,6 @@ impl ZeldaState {
                 .y()
                 .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_v_copy2())
                 .wrapping_add(MOLDORM_DRAW_XY[i] as i16 as u16);
-            if y.wrapping_add(16) < 256 {  }
 
             self.set_oam_helper0_at(
                 oam,

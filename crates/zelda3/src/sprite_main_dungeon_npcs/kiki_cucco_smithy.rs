@@ -412,9 +412,9 @@ impl ZeldaState {
         self.sprite_move_xy(k);
         // ROM $06:A7BE JSL $06:E496
 
-        let collision = self.sprite_check_tile_collision(k);
+        
 
-        collision
+        self.sprite_check_tile_collision(k)
     }
 
     // ----- Smithy cluster -----------------------------------------------

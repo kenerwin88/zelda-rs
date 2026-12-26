@@ -86,15 +86,12 @@ impl ZeldaState {
         // $06:E87B..E882 is the far wrapper; $06:E883's existing
         // scalar-priced sprite entry continues to use the unmarked helper.
 
-        let result = {
-            if self.game_state.world.location.is_indoors() {
-            }
-            let result = self.probe_entity_tile(floor, x, y);
-            if !self.game_state.world.location.is_indoors() {  }
-            result
-        };
+        
 
-        result
+        {
+            
+            self.probe_entity_tile(floor, x, y)
+        }
     }
 
     pub(super) fn detect_player_movement(

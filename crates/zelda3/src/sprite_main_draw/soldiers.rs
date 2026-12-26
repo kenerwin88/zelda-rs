@@ -16,7 +16,6 @@ impl ZeldaState {
         let j = (self.sprite_slot_view(k).head_direction() & 3) as usize;
         let oam = ((self.game_state.oam.current_pointer() as i32) + spr_offs * 4) as usize;
         let y = info.y.wrapping_sub(9);
-        if y.wrapping_add(16) < 0x100 {  }
 
         let flags = info.flags | CHAIN_BALL_TROOPER_HEAD_FLAGS[j];
         self.set_oam_helper0_at(
@@ -49,7 +48,6 @@ impl ZeldaState {
             let y = info
                 .y
                 .wrapping_add(FLAIL_TROOPER_BODY_Y_OFFSETS[j] as i16 as u16);
-            if y.wrapping_add(16)<0x100 {  }
 
             self.set_oam_helper0_at(
                 oam,
@@ -239,7 +237,6 @@ impl ZeldaState {
             let y = info
                 .y
                 .wrapping_add(SOLDIER_THROWING_DRAW_Y_OFFSETS[j] as i16 as u16);
-            if y.wrapping_add(16)<0x100 {  }
 
             self.hitbox_scratch_offset_mut().set_offsets(
                 SOLDIER_THROWING_DRAW_Y_OFFSETS[j] as u8,
@@ -292,7 +289,6 @@ impl ZeldaState {
                 .y
                 .wrapping_add(ARCHER_SOLDIER_DRAW_Y_OFFSETS[j] as i16 as u16);
 
-            if y.wrapping_add(16) < 256 {  }
 
             self.set_oam_helper0_at(
                 oam,
@@ -413,9 +409,6 @@ impl ZeldaState {
         let r7 = (self.sprite_slot_view(k).a() as usize) * 8;
         for i in (0..2).rev() {
             let j = r6 + i;
-
-            let tile_y = y.wrapping_add(ENEMY_ARROW_DRAW_Y_OFFSETS[j] as u16);
-            if tile_y.wrapping_add(16) < 256 {  }
 
             self.set_oam_helper0_at(
                 oam,
@@ -672,19 +665,7 @@ impl ZeldaState {
             let value = dir;
             self.sprite_slot_view_mut(k).set_head_direction(value);
             self.sprite_apply_speed_towards_link(k, 18);
-
-            let wall = self.sprite_slot_view(k).wall_collision();
-            if wall == 0 {
-                self.guard_apply_speed_in_direction(k);
-            } else {
-                if wall & 3 != 0 {
-                    self.guard_apply_speed_in_direction(k);
-
-                } else {
-                    self.guard_apply_speed_in_direction(k);
-                }
-
-            }
+            self.guard_apply_speed_in_direction(k);
         }
 
         self.sprite_slot_view_mut(k).add_subtype2(1);
@@ -1078,8 +1059,6 @@ impl ZeldaState {
         for i in (0..2).rev() {
             let j = g + i;
 
-            if info_y.wrapping_add(BUSH_SOLDIER_COMMON_DRAW_Y_OFFSETS[j] as i16 as u16).wrapping_add(16) < 256 {
-            }
 
             let mut flags = BUSH_SOLDIER_COMMON_DRAW_FLAGS[j] | 0x20;
             if i == 0 {

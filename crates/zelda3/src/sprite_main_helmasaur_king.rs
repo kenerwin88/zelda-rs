@@ -123,9 +123,7 @@ impl ZeldaState {
             let j = self.overlord_slot_view(3).gen2();
 
             if t < 128 && (t & 7) == 0 && j != 0x10 {
-                if sign8(self.overlord_slot_view(5+usize::from(j)).x_low()) {  }
 
-                if sign8(self.overlord_slot_view(5+usize::from(j)).y_low()) {  }
 
                 self.overlord_slot_view_mut(3).add_gen2(1);
                 let j = j as usize;
@@ -202,8 +200,8 @@ impl ZeldaState {
                 if self.sprite_slot_view(k).hit_timer()!=0 {  }
                 else {  if self.sprite_slot_view(k).delay_main()!=0 {  } }
                 let sprite = self.sprite_slot_view(k);
-                if sprite.hit_timer() != 0 || sprite.delay_main() == 0 {
-                  if !self.helmasaur_king_maybe_fireball(k) {
+                if (sprite.hit_timer() != 0 || sprite.delay_main() == 0)
+                  && !self.helmasaur_king_maybe_fireball(k) {
                     let j = (self.get_random_number() & 7) as usize;
 
                     let damaged_mask = self.sprite_slot_view(k).c() >= 3;
@@ -220,7 +218,6 @@ impl ZeldaState {
                     sprite.increment_ai_state();
 
                   }
-                }
             }
             1 => {
                 self.helmasaur_king_handle_movement(k);
@@ -236,8 +233,8 @@ impl ZeldaState {
                 if self.sprite_slot_view(k).hit_timer()!=0 {  }
                 else {  if self.sprite_slot_view(k).delay_main()!=0 {  } }
                 let sprite = self.sprite_slot_view(k);
-                if sprite.hit_timer() != 0 || sprite.delay_main() == 0 {
-                  if !self.helmasaur_king_maybe_fireball(k) {
+                if (sprite.hit_timer() != 0 || sprite.delay_main() == 0)
+                  && !self.helmasaur_king_maybe_fireball(k) {
                     let damaged_mask = self.sprite_slot_view(k).e() >= 3;
                     let mut sprite = self.sprite_slot_view_mut(k);
                     sprite.set_delay_main(64);
@@ -250,7 +247,6 @@ impl ZeldaState {
                     sprite.increment_ai_state();
 
                   }
-                }
             }
             3 => {
                 self.helmasaur_king_handle_movement(k);
@@ -394,7 +390,6 @@ impl ZeldaState {
                 self.sprite_slot_view_mut(k).increment_direction();
             }
 
-            if sign8(self.overlord_slot_view(0).gen2()) {  }
 
             // WORD(overlord_gen1[5]) += (int8)overlord_gen2[0]
             let delta_w = (self.overlord_slot_view(0).gen2() as i8) as i16 as u16;

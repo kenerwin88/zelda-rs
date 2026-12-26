@@ -113,9 +113,8 @@ impl ZeldaState {
                  break 'slot;
             }
 
-            if self.sprite_slot_view(j).sprite_type() == 0x92 {
-                if self.sprite_slot_view(j).c() >= 3 {  break 'slot; }
-            }
+            if self.sprite_slot_view(j).sprite_type() == 0x92
+                && self.sprite_slot_view(j).c() >= 3 {  break 'slot; }
 
             self.ancilla_check_damage_to_sprite(j, self.ancilla_slot_view(k).ancilla_type());
 
@@ -458,11 +457,7 @@ impl ZeldaState {
 
         let x = self.ancilla_get_x(k);
         let y = self.ancilla_get_y(k);
-        if (self.game_state.player.follower_link.x().wrapping_add(8).wrapping_sub(x) as i16) >= 0 {
-        }
 
-        if (self.game_state.player.follower_link.y().wrapping_add(12).wrapping_sub(y) as i16) >= 0 {
-        }
 
         (((abs16(
             self.game_state
@@ -792,8 +787,6 @@ impl ZeldaState {
 
         let mut r11 = 2;
         if self.ancilla_slot_view(k).item_to_link() == 0 {
-            if self.ancilla_slot_view(k).work_byte_3() >= 0x20 {
-            }
             r11 = if self.ancilla_slot_view(k).work_byte_3() < 0x20 {
                 self.ancilla_slot_view(k).work_byte_3() & 0x0e
             } else {
@@ -809,9 +802,7 @@ impl ZeldaState {
                 let eligible = if self.sprite_slot_view(0).sprite_type() == 0x92 {
                      true
                 } else {
-                    if k + 1 != self.game_state.player.follower_link.ancilla_pickup_flag() as usize {
-                         false
-                    } else { true }
+                    k + 1 == self.game_state.player.follower_link.ancilla_pickup_flag() as usize
                 };
                 if eligible {
                     if !self.game_state.player.follower_link.is_lifting_or_carrying() {

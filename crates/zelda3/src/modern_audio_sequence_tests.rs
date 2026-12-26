@@ -202,8 +202,10 @@ fn catalog_echo_send_never_invents_a_global_echo_enable_bit() {
 
 #[test]
 fn keyon_without_an_echo_event_inherits_the_global_echo_mask() {
-    let mut sequencer = ModernAudioSequencer::default();
-    sequencer.music_echo_mask = 0x1f;
+    let sequencer = ModernAudioSequencer {
+        music_echo_mask: 0x1f,
+        ..ModernAudioSequencer::default()
+    };
     let mut frame = AudioEventFrame::from_route_and_dsp_writes(AudioRouteState::default(), &[]);
     push_event_at(
         &mut frame,
@@ -283,8 +285,10 @@ fn absolute_echo_chain_preserves_driver_order_and_timing() {
 
 #[test]
 fn bank2_id9_preserves_music_writes_before_its_voice_takeover() {
-    let mut sequencer = ModernAudioSequencer::default();
-    sequencer.previous_sfx_clock = Some((54, 104));
+    let mut sequencer = ModernAudioSequencer {
+        previous_sfx_clock: Some((54, 104)),
+        ..ModernAudioSequencer::default()
+    };
     let mut frame = AudioEventFrame::from_route_and_dsp_writes(AudioRouteState::default(), &[]);
     let takeover_offset = sfx_overflow_positions_after((54, 104), -1, 51)[1] as i32;
     push_event_at(
@@ -514,8 +518,10 @@ fn bank_zero_effect_03_retriggers_from_persistent_sfx_clock_state() {
     )
     .unwrap();
     let exact = exact_sfx_dsp_step(0, 0x03, program.variant_hash, 0, program.steps[0]).unwrap();
-    let mut sequencer = ModernAudioSequencer::default();
-    sequencer.previous_sfx_clock = Some((42, 72));
+    let mut sequencer = ModernAudioSequencer {
+        previous_sfx_clock: Some((42, 72)),
+        ..ModernAudioSequencer::default()
+    };
     sequencer.looping_sfx_voices[7] = Some(LoopingSfxVoice {
         step: program.steps[0],
         exact,
@@ -902,8 +908,10 @@ fn transition_fade_runs_for_the_full_128_music_ticks() {
 
 #[test]
 fn receipt_mode_does_not_apply_music_master_fade_twice() {
-    let mut sequencer = ModernAudioSequencer::default();
-    sequencer.engine_receipt_mode = true;
+    let mut sequencer = ModernAudioSequencer {
+        engine_receipt_mode: true,
+        ..ModernAudioSequencer::default()
+    };
     sequencer.sequence_route(AudioRouteState {
         queue: AudioQueueState {
             input: [0x0b, 0, 0, 0],
@@ -1512,10 +1520,12 @@ fn engine_keyons_use_ownership_at_each_write_not_end_of_frame() {
 
 #[test]
 fn retained_music_kon_bits_are_emitted_after_sfx_reconciliation() {
-    let mut sequencer = ModernAudioSequencer::default();
-    sequencer.last_music_track = 3;
-    sequencer.music_frame_position = 600;
-    sequencer.music_sample_position = 600 * MUSIC_NATIVE_FRAME_SAMPLES;
+    let mut sequencer = ModernAudioSequencer {
+        last_music_track: 3,
+        music_frame_position: 600,
+        music_sample_position: 600 * MUSIC_NATIVE_FRAME_SAMPLES,
+        ..ModernAudioSequencer::default()
+    };
     let mut frame = AudioEventFrame::from_route_and_dsp_writes(AudioRouteState::default(), &[]);
     push_event_at(
         &mut frame,

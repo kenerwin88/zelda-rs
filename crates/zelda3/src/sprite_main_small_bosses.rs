@@ -1260,8 +1260,6 @@ impl ZeldaState {
             } else {
                 0
             };
-        if self.game_state.dungeon.room_tracking.room_index2() as u8 == 0x20 {
-        }
 
         self.sprite_slot_view_mut(k).set_graphics(graphics);
         // ROM $1D:E414 JSL $06:DBF0
@@ -1294,7 +1292,6 @@ impl ZeldaState {
 
         let xoff = LIGHTNING_RANDOM_X_OFFSETS
             [((self.sprite_slot_view(k).a() & 7) as usize) * 8 + rr as usize];
-        if sign8(xoff as u8) {  }
 
         let x = self.sprite_get_x(k).wrapping_add_signed(i16::from(xoff));
         self.sprite_set_x(k, x);

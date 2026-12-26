@@ -1059,10 +1059,14 @@ impl InventoryState {
     }
 
     pub(crate) fn export_owned_range(&self, image: &mut [u8], lo: usize, hi: usize) {
-        for address in lo..=hi { image[address] = self.owned_byte(address).expect("registered inventory byte"); }
+        for (offset, byte) in image[lo..=hi].iter_mut().enumerate() {
+            *byte = self.owned_byte(lo + offset).expect("registered inventory byte");
+        }
     }
 
     pub(crate) fn import_owned_range(&mut self, image: &[u8], lo: usize, hi: usize) {
-        for address in lo..=hi { assert!(self.write_owned_byte(address, image[address])); }
+        for (offset, &byte) in image[lo..=hi].iter().enumerate() {
+            assert!(self.write_owned_byte(lo + offset, byte));
+        }
     }
 }

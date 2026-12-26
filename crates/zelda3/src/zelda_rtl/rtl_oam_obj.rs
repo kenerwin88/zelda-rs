@@ -41,14 +41,6 @@ impl ZeldaState {
         )
     }
 
-    /// Select the sole owner of a cached-sprite interruption boundary.
-    ///
-    /// The legacy shadow CPU can still provide a coarse Sprite_Main boundary,
-    /// but once the continuous timing authority is live it exclusively owns
-    /// fine-grained `UncacheAndExecuteSprite` statement progress. This prevents
-    /// the same source interruption from being armed first by a reconstructed
-    /// raster envelope and then again by the host-call receipt.
-
     pub(super) fn clear_oam_buffer(&mut self) {
 
         for i in 0..128 {

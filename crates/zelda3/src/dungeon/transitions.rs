@@ -806,15 +806,15 @@ impl ZeldaState {
         if self.screen_transition() & 2 == 0 {
             let y = self.game_state.player.follower_link.y().wrapping_add(step);
             self.follower_link_state_mut().set_y(y);
-            let done = (y as u8 & 0xfe) == target;
+            
 
-            done
+            (y as u8 & 0xfe) == target
         } else {
             let x = self.game_state.player.follower_link.x().wrapping_add(step);
             self.follower_link_state_mut().set_x(x);
-            let done = (x as u8 & 0xfe) == target;
+            
 
-            done
+            (x as u8 & 0xfe) == target
         }
     }
 
@@ -1221,7 +1221,6 @@ impl ZeldaState {
             if self.game_state.frame.main_module == 7 {
                 self.dungeon_handle_edge_transition_movement(dir);
                 self.dungeon_finish_screen_edge_after_movement();
-                return;
             }
         }
 

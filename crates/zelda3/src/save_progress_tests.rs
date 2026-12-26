@@ -46,21 +46,21 @@ fn save_progress_effects_match_frozen_baseline() {
         game.game_state.inventory.save_progress
             .set_total_death_save_counter(0xffff);
         game.game_state.inventory.save_progress.set_dungeon_info_checksum(0x5a5a);
-        digest.update(&game.wram_image());
+        digest.update(game.wram_image());
         // The former runtime publication is now an unchanged wire observation.
-        digest.update(&game.wram_image());
+        digest.update(game.wram_image());
         let save: Vec<u8> = (0..0x500)
             .map(|i| (i as u16 * 19 + seed * 7) as u8)
             .collect();
         game.replace_live_save(&save);
-        digest.update(&game.wram_image());
+        digest.update(game.wram_image());
         game.game_state.inventory.save_progress.request_post_message_refresh();
-        digest.update(&game.wram_image());
+        digest.update(game.wram_image());
         game.clear_live_save();
-        digest.update(&game.wram_image());
+        digest.update(game.wram_image());
         game.game_state.inventory.save_progress.set_progress_indicator(2);
         game.game_state.inventory.save_progress.or_dungeon_info_word(0x109, 0x82);
-        digest.update(&game.wram_image());
+        digest.update(game.wram_image());
         results.push_str(&format!("{:x}\n", digest.finalize()));
     }
     assert_eq!(

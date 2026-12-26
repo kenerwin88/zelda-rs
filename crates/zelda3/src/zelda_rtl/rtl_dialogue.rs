@@ -138,11 +138,6 @@ impl ZeldaState {
             .set_tile_word_at_byte_offset(byte_offset, value);
     }
 
-    /// Build Module05's Message-interface publication from the exact source
-    /// return at `$0f:fdc3`. This replaces the former decompression-count
-    /// estimate: only the typed receipt may expose module 14/submodule 2 or
-    /// advance the frozen continuation.
-
     pub fn bg3_vwf_glyph_runs(&self) -> &[Bg3VwfGlyphRun] {
         &self.bg3_vwf_glyph_runs
     }

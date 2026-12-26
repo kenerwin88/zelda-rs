@@ -6,9 +6,9 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn sprite_check_damage_same_layer_long_marked(&mut self, k: usize) -> bool {
         // $06:F129..F130; the damage predicate remains a separate child.
 
-        let hit = self.sprite_check_damage_to_link_same_layer_marked(k);
+        
 
-        hit
+        self.sprite_check_damage_to_link_same_layer_marked(k)
     }
 
     pub(super) fn entity_apply_rumble_to_sprites(&mut self, hb: &mut SpriteHitBox) {
@@ -308,7 +308,6 @@ impl ZeldaState {
 
         if x == 0x80 {   }
         else {
-            if work.hitbox_y_low_offset() & 0x80 == 0 {  }
 
             if self.sprite_slot_view(k).sprite_type() != 0x6a {  }
 
@@ -679,8 +678,6 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn guard_parry_sword_attacks(&mut self, k: usize) {
-        if self.game_state.player.follower_link.lower_level_state() != self.sprite_slot_view(k).floor() {
-        }
 
         if self.game_state.player.follower_link.lower_level_state()
             != self.sprite_slot_view(k).floor()
@@ -688,9 +685,6 @@ impl ZeldaState {
             || self.game_state.player.follower_link.has_auxiliary_state()
             || sign8(self.sprite_slot_view(k).hit_timer())
         {
-            if self.game_state.player.follower_link.lower_level_state() != self.sprite_slot_view(k).floor()
-                || self.game_state.player.follower_link.incapacitated_timer() != 0
-                || self.game_state.player.follower_link.has_auxiliary_state() {  }
 
             return;
         }
@@ -806,18 +800,6 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn sprite_attempt_zap_damage(&mut self, k: usize) {
         let ty = self.sprite_slot_view(k).sprite_type();
 
-        let electric_type = if ty == 0x7a {  true } else {
-            if ty == 0x0d && self.game_state.inventory.items.sword_type() < 4 {
-                 true
-            } else {
-                if matches!(ty,0x24|0x23) {
-                    if self.sprite_slot_view(k).delay_main()==0 {  false } else { true }
-                } else { false }
-            }
-        };
-        if electric_type {
-            if self.sprite_slot_view(k).state()!=9 {  }
-        }
         let electric = (ty == 0x7a
             || (ty == 0x0d && self.game_state.inventory.items.sword_type() < 4)
             || ((ty == 0x24 || ty == 0x23) && self.sprite_slot_view(k).delay_main() != 0))
@@ -831,7 +813,6 @@ impl ZeldaState {
             }
 
         } else {
-            if sign8(self.game_state.player.follower_link.button_b_frames().wrapping_sub(9)) {  }
 
             let vel = if sign8(
                 self.game_state
@@ -1435,7 +1416,6 @@ impl ZeldaState {
                 let value = 0x24;
                 self.sprite_slot_view_mut(k).set_sprite_type(value);
             }
-            return;
         }
     }
 
@@ -1708,7 +1688,6 @@ impl ZeldaState {
             || self.game_state.dungeon.room_load.header_collision() == 0
         {
             if self.sprite_slot_view(k).y_velocity() != 0 {
-                if sign8(self.sprite_slot_view(k).y_velocity()) {  }
 
                 self.sprite_check_for_tile_in_direction_vertical(
                     k,
@@ -1721,7 +1700,6 @@ impl ZeldaState {
             }
 
             if self.sprite_slot_view(k).x_velocity() != 0 {
-                if sign8(self.sprite_slot_view(k).x_velocity()) {  }
 
                 self.sprite_check_for_tile_in_direction_horizontal(
                     k,
@@ -1802,12 +1780,9 @@ impl ZeldaState {
     fn sprite_layer_tile_tail_work(&self, k: usize, tile: NativeTile) {
         // $06:E535..E5B7: comparisons/branches and child opcodes only.
 
-        if tile==NativeTile::WATER_STAIRCASE {
-            if self.game_state.oam.has_sprite_sorting() {
-                if self.sprite_slot_view(k).state()==11 {  return; }
-
-            }
-        }
+        if tile==NativeTile::WATER_STAIRCASE
+            && self.game_state.oam.has_sprite_sorting()
+                && self.sprite_slot_view(k).state()==11 {  return; }
 
         if tile==NativeTile::PIT {
             if self.sprite_slot_view(k).flags()&1!=0 {
@@ -1820,8 +1795,6 @@ impl ZeldaState {
 
         } else {
             if tile==NativeTile::MOVING_FLOOR {
-                if self.game_state.sprites.dual_layer_tile_cache.tile(k)==NativeTile::WATER_STAIRCASE {
-                }
                 return;
             }
 
@@ -1835,7 +1808,6 @@ impl ZeldaState {
         if tile!=NativeTile::DEEP_WATER {   return; }
 
         if self.game_state.dungeon.room_load.header_collision()!=4 {
-              return;
         }
 
     }

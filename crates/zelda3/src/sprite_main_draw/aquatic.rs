@@ -51,9 +51,6 @@ impl ZeldaState {
             let j = d + i;
             let f = ZORA_DRAW_FLAGS[j];
 
-            let tile_y = y.wrapping_add(ZORA_DRAW_Y_OFFSETS[j] as i16 as u16);
-            if tile_y.wrapping_add(16) < 256 {  }
-
             self.set_oam_helper0_at(
                 oam,
                 x.wrapping_add(ZORA_DRAW_X_OFFSETS[j] as i16 as u16),
@@ -116,9 +113,9 @@ impl ZeldaState {
     /// `Sprite_Fireball` after `Sprite_MoveXY`: the frame-gated tile
     /// collision kill and the shield-reflect check.
     pub(super) fn sprite_fireball_after_movement(&mut self, k: usize) {
-        if self.game_state.world.location.is_indoors() {
-            if self.sprite_slot_view(k).delay_aux1() == 0 {
-                if (((k as u8) ^ self.game_state.frame.frame_counter) & 3) == 0 {
+        if self.game_state.world.location.is_indoors()
+            && self.sprite_slot_view(k).delay_aux1() == 0
+                && (((k as u8) ^ self.game_state.frame.frame_counter) & 3) == 0 {
                     let collision = self.sprite_check_tile_collision(k);
 
                     if collision != 0 {
@@ -126,8 +123,6 @@ impl ZeldaState {
                         return;
                     }
                 }
-            }
-        }
 
         if self.game_state.player.follower_link.is_bunny_mirror()
             || self.game_state.player.follower_link.sprite_damage_disable_timer() != 0 {
@@ -219,8 +214,6 @@ impl ZeldaState {
             // ROM $05:979A -> $05:B88D -> $06:E496
             self.sprite_check_tile_collision(k);
 
-            if self.game_state.sprites.workspace.tile() == NativeTile::DEEP_WATER {
-            }
             let spawn_anyway = self.game_state.sprites.workspace.tile()
                 == NativeTile::DEEP_WATER
                 || (self.game_state.sprites.workspace.tile() == NativeTile::SHALLOW_WATER
@@ -985,7 +978,7 @@ impl ZeldaState {
                 }
 
                 let shakes = if self.sprite_slot_view(k).g() >= 48 {false}
-                    else {if self.game_state.frame.frame_counter&1!=0 {false}else{true}};
+                    else {self.game_state.frame.frame_counter&1 == 0};
                 if shakes {
                     let delta = if self.game_state.frame.frame_counter & 2 != 0 {
                         -1
@@ -1040,7 +1033,6 @@ impl ZeldaState {
         }
         let i = usize::from(self.sprite_slot_view(k).head_direction());
 
-        if y.wrapping_sub(6).wrapping_add(16) < 256 {  }
 
         self.set_oam_helper0_at(
             oam,
@@ -1050,7 +1042,6 @@ impl ZeldaState {
             flags | WALKING_ZORA_DRAW_FLAGS[i],
             2,
         );
-        if y.wrapping_add(2).wrapping_add(16) < 256 {  }
 
         self.set_oam_helper0_at(
             oam + 4,

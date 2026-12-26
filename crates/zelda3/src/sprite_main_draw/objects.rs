@@ -100,7 +100,6 @@ impl ZeldaState {
                     } else {
                         0
                     };
-                    if self.sprite_slot_view(k).c() < 7 {  }
 
                     self.sprite_slot_view_mut(j).set_oam_flags(value);
                 }
@@ -183,7 +182,6 @@ impl ZeldaState {
                 .y
                 .wrapping_add(OCTOSTONE_DRAW_Y_OFFSETS[j] as i16 as u16);
 
-            if y.wrapping_add(16) < 256 {  }
 
             self.set_oam_helper0_at(oam, x, y, 0xbc, OCTOSTONE_DRAW_FLAGS[j] | 0x2d, 0);
             oam += 4;
@@ -350,8 +348,7 @@ impl ZeldaState {
                     if (((j as u8) ^ self.game_state.frame.frame_counter) & 1) != 0 {
                          true
                     } else {
-                        if self.sprite_slot_view(j).state() < 9 {  true }
-                        else { false }
+                        self.sprite_slot_view(j).state() < 9
                     }
                 }
             };
@@ -1152,7 +1149,6 @@ impl ZeldaState {
 
             }
             3 => {
-                if self.sprite_slot_view(k).die_action() > 0x83 {  }
                 self.game_state.inventory.player_resources.increment_keys();
                 let value = 0;
                 self.sprite_slot_view_mut(k).set_state(value);
@@ -1335,18 +1331,17 @@ impl ZeldaState {
                     .wrapping_sub(self.game_state.player.follower_link.x()).wrapping_add(24) < 65;
 
                 let y_near = if x_near {
-                    let near = self.game_state.sprites.workspace.current_sprite_y()
-                        .wrapping_sub(self.game_state.player.follower_link.y()).wrapping_add(32) < 81;
+                    
 
-                    near
+                    self.game_state.sprites.workspace.current_sprite_y()
+                        .wrapping_sub(self.game_state.player.follower_link.y()).wrapping_add(32) < 81
                 } else { false };
-                if x_near && y_near {
-                    if ((self.game_state.world.scroll.bg1_x_offset()
+                if x_near && y_near
+                    && ((self.game_state.world.scroll.bg1_x_offset()
                         | self.game_state.world.scroll.bg1_y_offset()) & 0xff) != 0 {
                         self.sprite_slot_view_mut(k).set_z_velocity(20);
                         self.sprite_slot_view_mut(k).set_ai_state(1);
                     }
-                }
                 // $FDCD SEP is width-independent, reached in M8 or M16.
 
             }
@@ -1676,9 +1671,6 @@ impl ZeldaState {
                 return;
             }
 
-            if self.game_state.frame.submodule == 0x23 {
-            } else if self.game_state.sprites.system.chr_halfslot_state() >= 3 {
-            }
             if self.game_state.frame.submodule != 0x23
                 && self.game_state.sprites.system.chr_halfslot_state() < 3
             {

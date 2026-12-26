@@ -11,7 +11,6 @@ impl ZeldaState {
         else {
             if self.sprite_slot_view(k).z()>=96 {  }
         }
-        if self.sprite_slot_view(k).state()!=9 || self.sprite_slot_view(k).z()<96 {  }
         if (self.sprite_slot_view(k).state() != 9 || self.sprite_slot_view(k).z() < 96)
             && self.sprite_return_if_inactive(k)
         {
@@ -567,7 +566,6 @@ impl ZeldaState {
                     let value = (self.sprite_slot_view(k).subtype2() & 8) >> 3;
                     self.sprite_slot_view_mut(k).set_graphics(value);
                 } else {
-                    if self.sprite_slot_view(k).delay_aux2() & 0x10 != 0 {  }
 
                     let value = if (self.sprite_slot_view(k).delay_aux2() & 0x10) != 0 {
                         1
@@ -634,7 +632,6 @@ impl ZeldaState {
                     self.sprite_slot_view_mut(k).set_z_velocity(0);
                 }
 
-                if self.sprite_slot_view(k).g() == 0 {  }
 
                 let value = (self.game_state.frame.frame_counter
                     >> if self.sprite_slot_view(k).g() != 0 {

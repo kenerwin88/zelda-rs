@@ -6,7 +6,6 @@
 
 use super::*;
 use crate::tile_definition::{EntityCollision, NativeTile};
-use crate::types::sign8;
 
 const TUTORIAL_SPRITE_TYPE_BY_DIRECTION: [u8; 4] = [2, 1, 0, 3];
 const TUTORIAL_GUARD_DIRECTION_LOCK_SETTINGS: [u8; 4] = [3, 2, 0, 1];
@@ -261,9 +260,7 @@ impl ZeldaState {
         // $05:C15D..C21C: inline movement and control, ending at the
         // coordinate child's return. The C21D suffix is retired on resume.
 
-        if sign8(self.sprite_slot_view(k).x_velocity()) {  }
 
-        if sign8(self.sprite_slot_view(k).y_velocity()) {  }
 
         self.sprite_add_xy(
             k,
@@ -357,16 +354,15 @@ impl ZeldaState {
     }
 
     pub(super) fn probe_check_tile_solidity(&mut self, k: usize) -> bool {
-        if self.sprite_slot_view(k).floor() == 0 {  }
 
         let x = self.game_state.sprites.workspace.current_sprite_x();
         let y = self.game_state.sprites.workspace.current_sprite_y();
         let tile = if self.game_state.world.location.is_indoors() {
             self.entity_tile_at(self.sprite_slot_view(k).floor(), x, y).0
         } else {
-            let tile = self.overworld_map16_tile_definition_at_location(x >> 3, y);
+            
 
-            tile
+            self.overworld_map16_tile_definition_at_location(x >> 3, y)
         };
         // C2C2 SEP #$30 has the same work at either incoming M width.
 
@@ -569,18 +565,11 @@ impl ZeldaState {
         let dmg_link = self.sprite_check_damage_to_link(k);
         let alert = self.game_state.sprites.system.alert_flag() != 0;
 
-        if dmg_link || alert {
-            if self.sprite_slot_view(k).ai_state() >= 3 {  }
-        }
         if (dmg_link || alert) && self.sprite_slot_view(k).ai_state() < 3 {
             self.sprite_slot_view_mut(k).set_ai_state(3);
 
             self.guard_set_timer_and_assert_tile_hit_box(k, 0x20);
         } else {
-            if self.sprite_slot_view(k).f() == 0 {  }
-            else {
-                if self.sprite_slot_view(k).f() < 4 {  }
-            }
             if self.sprite_slot_view(k).f() >= 4 {
                 self.sprite_slot_view_mut(k).set_ai_state(4);
 
@@ -704,11 +693,7 @@ impl ZeldaState {
 
         self.sprite_guard_send_out_probe(k);
 
-        if (self.sprite_slot_view(k).subtype() & 7) < 5 {
-            true
-        } else {
-            false
-        }
+        (self.sprite_slot_view(k).subtype() & 7) < 5
     }
 
     pub(super) fn guard_patrol_after_delay_load(&mut self, k: usize) {
@@ -835,12 +820,12 @@ impl ZeldaState {
     }
 
     fn guard_direction_to_face_link_marked(&mut self, k: usize) -> u8 {
-        let direction = {
-            let result = self.sprite_direction_to_face_link(k);
-             result
-        };
+        
 
-        direction
+        {
+            
+             self.sprite_direction_to_face_link(k)
+        }
     }
 
     // ------------------------------------------------------------------
@@ -1007,7 +992,6 @@ impl ZeldaState {
 
                     }
 
-                    if self.sprite_slot_view(k).sprite_type() == 0x49 {  }
 
                     let sprite = self.sprite_slot_view(k);
                     let base = (sprite.direction() as usize) * 8
@@ -1048,7 +1032,6 @@ impl ZeldaState {
 
             }
 
-            if self.sprite_slot_view(k).sprite_type() == 0x42 {  }
 
             self.sprite_apply_speed_towards_link(k, 16);
 
@@ -1095,9 +1078,6 @@ impl ZeldaState {
         let hit = self.sprite_check_damage_to_and_from_link(k);
         let alert = self.game_state.sprites.system.alert_flag() != 0;
 
-        if hit || alert {
-            if self.sprite_slot_view(k).ai_state() >= 3 {  }
-        }
         if (hit || alert)
             && self.sprite_slot_view(k).ai_state() < 3
         {
@@ -1105,9 +1085,6 @@ impl ZeldaState {
             sprite.set_ai_state(3);
             sprite.set_delay_main(32);
         }
-
-        if self.sprite_slot_view(k).f() == 0 {  }
-        else {  if self.sprite_slot_view(k).f() < 4 {  } }
         if self.sprite_slot_view(k).f() >= 4 {
             let mut sprite = self.sprite_slot_view_mut(k);
             sprite.set_ai_state(4);
@@ -1255,7 +1232,6 @@ impl ZeldaState {
 
                 }
 
-                if self.sprite_slot_view(k).sprite_type() == 0x48 {  }
 
                 let base = dir * 8
                     + usize::from(j >> 3)

@@ -349,11 +349,7 @@ impl ZeldaState {
     }
 
     pub(super) fn link_apply_tile_rebound(&mut self) {
-        if self.game_state.player.follower_link.flag_moving() == 0 {
-        }
 
-        if self.game_state.player.follower_link.last_direction_moved_towards() & 2 != 0 {
-        }
 
         let dir = self
             .game_state
@@ -746,8 +742,6 @@ impl ZeldaState {
     }
 
     pub(super) fn link_add_in_velocity_y_falling(&mut self) {
-        if self.game_state.player.follower_link.y_velocity_signed().is_negative() {
-        }
 
         let adjust = i16::from(self.game_state.player.tile_detection.y_low() & 7)
             - if self
@@ -771,8 +765,6 @@ impl ZeldaState {
     }
 
     pub(super) fn link_add_in_velocity_y(&mut self) {
-        if self.game_state.player.follower_link.y_velocity() < 0x80 {
-        }
 
         let y =
             self.game_state.player.follower_link.y().wrapping_sub(
@@ -1067,7 +1059,6 @@ impl ZeldaState {
     pub(super) fn link_handle_change_in_z_velocity(&mut self) {
         let p = &self.game_state.player.follower_link;
 
-        if p.handler_state() != 5 {  }
 
         if p.actual_z_velocity() & 0x80 == 0 {
         } else {

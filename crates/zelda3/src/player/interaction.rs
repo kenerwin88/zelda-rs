@@ -367,14 +367,11 @@ impl ZeldaState {
                         }
                     }
                     if !attempt_action {
-                        if self.game_state.player.follower_link.ancilla_pickup_flag() != 0 {  }
 
-                        if self.game_state.player.follower_link.button_b_frames() == 0 {  }
                         if self.game_state.player.follower_link.button_b_frames() != 0 {
                             self.link_reset_sword_and_item_usage();
                         }
 
-                        if !self.game_state.player.follower_link.has_item_or_position_mode() {  }
                         if self
                             .game_state
                             .player
@@ -592,13 +589,9 @@ impl ZeldaState {
         }
 
         if self.game_state.player.follower_link.handler_state() != 17 {
-            if self.game_state.frame.frame_counter & 0x0f == 0 {
-                  false
-            } else {   true }
+            self.game_state.frame.frame_counter & 0x0f != 0
         } else {
-            if self.game_state.frame.frame_counter & 0x07 != 0 {
-                  true
-            } else {  false }
+            self.game_state.frame.frame_counter & 0x07 != 0
         }
     }
 
@@ -975,11 +968,7 @@ impl ZeldaState {
                 if lx < x {
                     false
                 } else {
-                    if lx >= r6 {
-                        false
-                    } else {
-                        true
-                    }
+                    lx < r6
                 }
             }
         };

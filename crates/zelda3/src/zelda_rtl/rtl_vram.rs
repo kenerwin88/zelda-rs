@@ -333,11 +333,6 @@ impl ZeldaState {
         self.vram_upload_mut().advance_offset_by(value)
     }
 
-    /// Publish the CPU/OAM generation authored after an atomic item-graphics
-    /// caller returns.  The source-authoritative terminal chest path and the
-    /// legacy measured completion share this postlude, but own their interrupt
-    /// and common suffix at different dispatch layers.
-
     pub fn vram(&self) -> &[u16] {
         &self.ppu.vram
     }

@@ -786,8 +786,10 @@ fn raw_dsp_key_off_waits_for_the_every_other_sample_latch() {
 
 #[test]
 fn phase_31_koff_waits_for_the_next_every_other_register_poll() {
-    let mut engine = ModernAudioEngine::default();
-    engine.dsp_even_cycle = true;
+    let mut engine = ModernAudioEngine {
+        dsp_even_cycle: true,
+        ..ModernAudioEngine::default()
+    };
     let voice = &mut engine.voices[0];
     voice.active = true;
     voice.dsp_envelope_configured = true;
@@ -805,8 +807,10 @@ fn phase_31_koff_waits_for_the_next_every_other_register_poll() {
 
 #[test]
 fn phase_31_kon_waits_for_the_next_every_other_register_poll() {
-    let mut engine = ModernAudioEngine::default();
-    engine.dsp_even_cycle = true;
+    let mut engine = ModernAudioEngine {
+        dsp_even_cycle: true,
+        ..ModernAudioEngine::default()
+    };
     engine.schedule_dsp_key_on(0, 30, 15, 23, 31);
 
     engine.poll_dsp_key_on_register();
@@ -822,8 +826,10 @@ fn phase_31_kon_waits_for_the_next_every_other_register_poll() {
 
 #[test]
 fn phase_31_kon_on_non_poll_sample_is_visible_at_next_poll() {
-    let mut engine = ModernAudioEngine::default();
-    engine.dsp_even_cycle = false;
+    let mut engine = ModernAudioEngine {
+        dsp_even_cycle: false,
+        ..ModernAudioEngine::default()
+    };
     engine.schedule_dsp_key_on(0, 30, 15, 23, 31);
 
     engine.poll_dsp_key_on_register();
@@ -1010,9 +1016,11 @@ fn dac_staged_voices_use_the_previous_pipeline_sample() {
 
 #[test]
 fn inactive_voice_flushes_the_final_dac_stage_once() {
-    let mut engine = ModernAudioEngine::default();
-    engine.dsp_output_left = 1024;
-    engine.dsp_output_right = -1024;
+    let mut engine = ModernAudioEngine {
+        dsp_output_left: 1024,
+        dsp_output_right: -1024,
+        ..ModernAudioEngine::default()
+    };
     let frame = empty_frame_with_writes(&[]);
     let mut tail = [0i16; 2];
 
@@ -1096,15 +1104,17 @@ fn sample_bank_generation_change_releases_every_active_voice() {
 
 #[test]
 fn completed_sample_bank_upload_is_an_idempotent_publication() {
-    let mut engine = ModernAudioEngine::default();
-    engine.echo_left = vec![-2; 16];
-    engine.echo_right = vec![-4; 16];
-    engine.echo_ring_index = 7;
-    engine.echo_ram_initialized = true;
-    engine.fir_history_left = [-1; 8];
-    engine.fir_history_right = [-2; 8];
-    engine.echo_mix_left = 13;
-    engine.echo_mix_right = 14;
+    let mut engine = ModernAudioEngine {
+        echo_left: vec![-2; 16],
+        echo_right: vec![-4; 16],
+        echo_ring_index: 7,
+        echo_ram_initialized: true,
+        fir_history_left: [-1; 8],
+        fir_history_right: [-2; 8],
+        echo_mix_left: 13,
+        echo_mix_right: 14,
+        ..ModernAudioEngine::default()
+    };
 
     engine.complete_sample_bank_upload(1, 7);
 
@@ -1872,16 +1882,18 @@ fn raw_dsp_source_register_survives_key_on_without_a_rewrite() {
 
 #[test]
 fn fir_result_clears_low_bit_before_echo_volume() {
-    let mut engine = ModernAudioEngine::default();
-    engine.echo_left = vec![4];
-    engine.echo_right = vec![4];
-    engine.echo_delay_samples = 1;
-    engine.echo_remaining_samples = 1;
-    engine.echo_ram_initialized = true;
-    engine.echo_mix_left = 127;
-    engine.echo_mix_right = 127;
+    let mut engine = ModernAudioEngine {
+        echo_left: vec![4],
+        echo_right: vec![4],
+        echo_delay_samples: 1,
+        echo_remaining_samples: 1,
+        echo_ram_initialized: true,
+        echo_mix_left: 127,
+        echo_mix_right: 127,
+        dsp_flags: 0x20,
+        ..ModernAudioEngine::default()
+    };
     engine.fir_coefficients[7] = 127;
-    engine.dsp_flags = 0x20;
     let mut output = [0i16; 4];
 
     engine.render_frame(&empty_frame_with_writes(&[]), &mut output, 2, 2);
@@ -1891,17 +1903,19 @@ fn fir_result_clears_low_bit_before_echo_volume() {
 
 #[test]
 fn frame_start_echo_volume_write_updates_the_staged_output_sample() {
-    let mut engine = ModernAudioEngine::default();
-    engine.echo_left = vec![-2_972];
-    engine.echo_right = vec![0];
-    engine.echo_delay_samples = 1;
-    engine.echo_delay_register_samples = 1;
-    engine.echo_remaining_samples = 1;
-    engine.echo_ram_initialized = true;
-    engine.echo_mix_left = 30;
-    engine.echo_mix_right = 0;
+    let mut engine = ModernAudioEngine {
+        echo_left: vec![-2_972],
+        echo_right: vec![0],
+        echo_delay_samples: 1,
+        echo_delay_register_samples: 1,
+        echo_remaining_samples: 1,
+        echo_ram_initialized: true,
+        echo_mix_left: 30,
+        echo_mix_right: 0,
+        dsp_flags: 0x20,
+        ..ModernAudioEngine::default()
+    };
     engine.fir_coefficients[7] = 64;
-    engine.dsp_flags = 0x20;
 
     let mut preroll = vec![0; 533 * 2];
     engine.render_frame(&empty_frame_with_writes(&[]), &mut preroll, 533, 2);
@@ -1938,15 +1952,17 @@ fn timed_edl_write_enables_the_initial_echo_ring() {
 
 #[test]
 fn echo_start_change_preserves_overlapping_live_ram() {
-    let mut engine = ModernAudioEngine::default();
-    engine.echo_start_page = 0xc8;
-    engine.echo_delay_samples = 512;
-    engine.echo_delay_register_samples = 512;
-    engine.echo_left = vec![0; 512];
-    engine.echo_right = vec![0; 512];
+    let mut engine = ModernAudioEngine {
+        echo_start_page: 0xc8,
+        echo_delay_samples: 512,
+        echo_delay_register_samples: 512,
+        echo_left: vec![0; 512],
+        echo_right: vec![0; 512],
+        echo_ram_initialized: true,
+        ..ModernAudioEngine::default()
+    };
     engine.echo_left[337] = -124;
     engine.echo_right[337] = 246;
-    engine.echo_ram_initialized = true;
 
     engine.handle_global_parameter(0x6d, 0xc0);
     engine.handle_global_parameter(0x7d, 2);
@@ -1959,16 +1975,18 @@ fn echo_start_change_preserves_overlapping_live_ram() {
 
 #[test]
 fn dirty_echo_ram_rebuild_preserves_dsp_cursor_and_fir_phase() {
-    let mut engine = ModernAudioEngine::default();
-    engine.echo_start_page = 0xc8;
-    engine.echo_delay_samples = 512;
-    engine.echo_delay_register_samples = 512;
-    engine.echo_left = vec![0; 512];
-    engine.echo_right = vec![0; 512];
-    engine.echo_ring_index = 499;
-    engine.echo_remaining_samples = 13;
-    engine.fir_history_index = 3;
-    engine.echo_ram_initialized = true;
+    let mut engine = ModernAudioEngine {
+        echo_start_page: 0xc8,
+        echo_delay_samples: 512,
+        echo_delay_register_samples: 512,
+        echo_left: vec![0; 512],
+        echo_right: vec![0; 512],
+        echo_ring_index: 499,
+        echo_remaining_samples: 13,
+        fir_history_index: 3,
+        echo_ram_initialized: true,
+        ..ModernAudioEngine::default()
+    };
     engine.sample_ram_changed();
     let mut output = [0i16; 800];
 

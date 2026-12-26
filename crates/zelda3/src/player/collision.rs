@@ -149,27 +149,6 @@ impl ZeldaState {
             }
         }
 
-        if r14&5==5 {     }
-        else {
-            let velocity=self.game_state.player.follower_link.y_velocity();
-            let (_test, _aligned, _bonk)=if r14&4!=0 {
-                let difference=if sign8(velocity) {  velocity } else {  velocity.wrapping_neg() };
-
-                if sign8(difference) {  }
-
-                (0x07be30,0x07be32,0x07be38)
-            } else {
-                let difference=if sign8(velocity) {  velocity.wrapping_neg() } else {  velocity };
-
-                if sign8(difference) {  }
-
-                (0x07be55,0x07be57,0x07be5d)
-            };
-            if r14&2!=0 {  }
-            else {
-                if self.game_state.player.follower_link.x()&7!=0 {    }
-            }
-        }
         if (r14 & 5) == 5 {
             self.link_bonk_and_smash();
             self.repel_dash();
@@ -214,10 +193,8 @@ impl ZeldaState {
             else {
                 if !sign8(p.push_fatigue_timer().wrapping_sub(1)) {   }
             }
-            if p.button_b_frames()!=0 || sign8(p.push_fatigue_timer().wrapping_sub(1)) {
-                if self.game_state.player.tile_detection.misc_tiles()&0x20==0 {  }
-
-            }
+            if (p.button_b_frames()!=0 || sign8(p.push_fatigue_timer().wrapping_sub(1)))
+                && self.game_state.player.tile_detection.misc_tiles()&0x20==0 {  }
         }
         if self.handle_pushing_bonking_dragstate_tail() {
             return;
@@ -563,14 +540,13 @@ impl ZeldaState {
             let tx = self.game_state.player.follower_link.x() & 0x0f;
             let ty = self.game_state.player.follower_link.y().wrapping_add(8) & 0x0f;
 
-            if !(4..11).contains(&ty) {
-                if !(4..12).contains(&tx) {
+            if !(4..11).contains(&ty)
+                && !(4..12).contains(&tx) {
                     if self.game_state.player.follower_link.blink_countdown() != 0 {  }
                     else {
                         if self.game_state.player.follower_link.has_auxiliary_state() {  }
                     }
                 }
-            }
             if !(4..11).contains(&ty)
                 && !(4..12).contains(&tx)
                 && self.game_state.player.follower_link.blink_countdown() == 0
@@ -715,9 +691,7 @@ impl ZeldaState {
                 let spark = self.search_for_byrna_spark();
                 if spark {  false }
                 else {
-                    if self.game_state.player.follower_link.blink_countdown() != 0 {
-                         false
-                    } else { true }
+                    self.game_state.player.follower_link.blink_countdown() == 0
                 }
             };
             if vulnerable {
@@ -2142,7 +2116,6 @@ impl ZeldaState {
             return;
         }
 
-        if self.game_state.player.follower_link.x_velocity_signed().is_negative() {  }
         self.follower_link_state_mut()
             .cache_copied_position_from_current();
 
@@ -2198,7 +2171,6 @@ impl ZeldaState {
         self.follower_link_state_mut().set_x(copied_x);
         self.follower_link_state_mut().set_x_velocity(xd);
 
-        if self.game_state.player.follower_link.y_velocity_signed().is_negative() {  }
 
         self.detect_player_movement(
             CollisionAxis::Vertical,
@@ -2326,8 +2298,7 @@ impl ZeldaState {
                             let inspect_velocity = if collision_bits & 12 != 0 {
                                  true
                             } else {
-                                if collision_bits & 3 != 0 {  true }
-                                else {  false }
+                                collision_bits & 3 != 0
                             };
                             if inspect_velocity {
                                 if self.game_state.player.follower_link.y_velocity() != 0 {

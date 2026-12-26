@@ -36,7 +36,7 @@ fn tile_attributes_match_frozen_runtime_effects() {
                 state.import_wram_image(&initial_ram);
                 state.game_state = initial_native.clone();
                 state.tile_detect_execute_inner(tile, 0x100, bits, indoors);
-                digest.update(&state.wram_image());
+                digest.update(state.wram_image());
                 hash_projection(&mut digest, &state);
             }
         }
@@ -61,7 +61,7 @@ fn tile_attributes_match_frozen_runtime_effects() {
         let mut state = tile_behavior_test_state(seed);
         state.tile_detect_reset_state();
         let mut digest = Sha256::new();
-        digest.update(&state.wram_image());
+        digest.update(state.wram_image());
         hash_projection(&mut digest, &state);
         cases.push_str(&format!("reset/{seed}: {:x}\n", digest.finalize()));
     }

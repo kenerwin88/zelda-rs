@@ -267,7 +267,7 @@ impl ZeldaState {
         self.transform_main_range(
             from,
             to,
-            PaletteTransform::FilterRangeStep {
+            PaletteTransform::FilterRange {
                 countdown,
                 darkening,
             },
@@ -323,7 +323,7 @@ impl ZeldaState {
 
     /// ROM: `PaletteFilter_RestoreAdditive`
     pub(in crate::zelda_rtl) fn palette_filter_restore_additive(&mut self, from: usize, to: usize) {
-        self.transform_main_range(from >> 1, to >> 1, PaletteTransform::RestoreAdditiveStep);
+        self.transform_main_range(from >> 1, to >> 1, PaletteTransform::RestoreAdditive);
     }
 
     pub(in crate::zelda_rtl) fn filter_majorly_whiten_bg(&mut self) {
@@ -336,7 +336,7 @@ impl ZeldaState {
         } else {
             14
         };
-        self.transform_main_range(32, 128, PaletteTransform::WhitenStep { amount });
+        self.transform_main_range(32, 128, PaletteTransform::Whiten { amount });
         if self.game_state.display.palette_buffer.aux_color(0) != 0 {
             self.copy_color((Bank::Main, 32), (Bank::Main, 0));
         } else {

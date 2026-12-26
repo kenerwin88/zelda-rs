@@ -951,9 +951,7 @@ impl ZeldaState {
                     }
 
                     if self.game_state.world.location.overworld_screen_index() == 0x2a
-                    {
-                        if pos == 0x0492 {  self.set_overworld_hole_tilemap_pos(pos); }
-                    }
+                        && pos == 0x0492 {  self.set_overworld_hole_tilemap_pos(pos); }
 
                     yv = 0x0dc9;
                     check_secret = true;
@@ -1066,8 +1064,6 @@ impl ZeldaState {
             (0xe1,0x1bbe0d,0x1bbe10),(0xe2,0x1bbe12,0x1bbe15),(0xda,0x1bbe17,0x1bbe1a),
             (0xf8,0x1bbe1c,0x1bbe1f),(0x10e,0x1bbe21,0x1bbe24)] {
             if attr == value {
-                if self.game_state.player.follower_link.position_mode() != 1 {
-                }
                 return;
             }
         }
@@ -1076,7 +1072,7 @@ impl ZeldaState {
 
         if attr == 0x36 {  return; }
 
-        if attr == 0x72a {  return; }
+        if attr == 0x72a {}
 
     }
 

@@ -163,8 +163,8 @@ impl ZeldaState {
             }
         }
 
-        if transition.is_none() {
-            if self.game_state.player.follower_link.x_velocity() != 0 {
+        if transition.is_none()
+            && self.game_state.player.follower_link.x_velocity() != 0 {
                 let dir = self.game_state.player.follower_link.direction() & 3;
                 let t = self
                     .game_state
@@ -180,7 +180,6 @@ impl ZeldaState {
                     }
                 }
             }
-        }
 
         let Some((dir, y_idx)) = transition else {
             // ROM $02:AA2E
@@ -194,9 +193,9 @@ impl ZeldaState {
         let rejected = if expected_dir != dir {
             true
         } else {
-            let rejected = self.link_check_for_edge_screen_transition();
+            
 
-            rejected
+            self.link_check_for_edge_screen_transition()
         };
         if rejected {
             // ROM $02:AA2E
@@ -230,9 +229,9 @@ impl ZeldaState {
         let has_music = if self.game_state.inventory.save_progress.dark_world_state() == 0 {
             true
         } else {
-            let has_pearl = self.game_state.inventory.items.moon_pearl() != 0;
+            
 
-            has_pearl
+            self.game_state.inventory.items.moon_pearl() != 0
         };
         if has_music {
             let music = self.overworld_config_table().music(new_area as usize);
@@ -277,9 +276,9 @@ impl ZeldaState {
         let mosaic = if old_screen & 0x3f == 0 {
             true
         } else {
-            let mosaic = self.game_state.world.location.overworld_screen_index() & 0xbf == 0;
+            
 
-            mosaic
+            self.game_state.world.location.overworld_screen_index() & 0xbf == 0
         };
         if mosaic {
             self.set_subsubmodule(0);

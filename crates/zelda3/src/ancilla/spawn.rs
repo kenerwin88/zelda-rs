@@ -1071,13 +1071,7 @@ impl ZeldaState {
     }
 
     pub(super) fn ancilla_add_ancilla(&mut self, a: u8, y: u8) -> Option<usize> {
-
-
-        let allocation = self.ancilla_alloc_init(a, y);
-
-        let Some(k) = allocation else {
-              return None;
-        };
+        let k = self.ancilla_alloc_init(a, y)?;
 
         let value = a;
         self.ancilla_slot_view_mut(k).set_ancilla_type(value);

@@ -50,13 +50,6 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn sprite_hit_timer31(&mut self, k: usize) {
-        if self.sprite_slot_view(k).sprite_type() != 0x7a {
-        } else if self.game_state.world.region.is_in_dark_world() {
-        } else {
-            let _health = self.sprite_slot_view(k).health();
-            let _incoming_damage = self.sprite_slot_view(k).incoming_damage();
-
-        }
         if self.sprite_slot_view(k).sprite_type() != 0x7a
             || self.game_state.world.region.is_in_dark_world()
         {
@@ -124,12 +117,6 @@ impl ZeldaState {
     /// $05:F95E LDA $CAA,x : BMI (48; +6 into the plain RTS for a
     /// pause-immune sprite), $05:F963 LDA $F00,x : BEQ (48; +6 into the plain
     /// RTS when not paused). The plain return is $05:F96A RTS (42). The
-    /// double return is $05:F968 PLA : PLA : RTS: the profiler closes the
-    /// wrapper's frame after the first PLA (28), so the second PLA and the
-    /// RTS (70) are measured in the caller's frame and charged there, as
-    /// with the coordinate-prep wrappers (host 2297: wrapper self 186 in a
-    /// dialogue submodule, the caller +70).
-
     pub(in crate::zelda_rtl) fn sprite_return_if_inactive(&self, k: usize) -> bool {
         self.sprite_inactive_predicate(k)
     }
@@ -224,8 +211,6 @@ impl ZeldaState {
         let a = SPRITE_DRAW_ABSORBABLE_TRANSIENT_ABSORBABLE_GFX_BY_TYPE[j];
 
         // The source tables use the raw type as Y ($D144/$D135 + type).
-        if 0x44 + u16::from(self.sprite_slot_view(k).sprite_type()) > 0xff {
-        }
         if a != 0 {
             self.sprite_draw_numbered_absorbable(k, i32::from(a));
             return false;
@@ -233,8 +218,6 @@ impl ZeldaState {
 
         let t = SPRITE_DRAW_ABSORBABLE_TRANSIENT_ABSORBABLE_OAM_EXT_SIZE_BY_TYPE[j];
 
-        if 0x35 + u16::from(self.sprite_slot_view(k).sprite_type()) > 0xff {
-        }
         if t == 0 {
             self.sprite_draw_single_small(k);
             return false;
@@ -273,9 +256,6 @@ impl ZeldaState {
         };
         for i in (0..=n).rev() {
             let j = (base + i).min(SPRITE_DRAW_NUMBERED_ABSORBABLE_CHARS.len() - 1);
-
-            let yy = y.wrapping_add(SPRITE_DRAW_NUMBERED_ABSORBABLE_Y_OFFSETS[j] as u16);
-            if yy.wrapping_add(0x10) < 0x100 {  }
 
             self.set_oam_helper0_at(
                 oam,
@@ -508,7 +488,6 @@ impl ZeldaState {
             return;
         }
 
-        if self.sprite_slot_view(k).sprite_type()==0x9a {  }
         if self.sprite_slot_view(k).sprite_type() == 0x9a
             && self.sprite_slot_view(k).incoming_damage() < 0xf0
         {
@@ -522,7 +501,6 @@ impl ZeldaState {
 
             return;
         }
-        if self.sprite_slot_view(k).sprite_type()==0x9a {  }
 
         if self.sprite_slot_view(k).sprite_type() == 0x1b {
             self.sprite_sfx_queue_sfx2_with_pan(k, 5);
@@ -557,7 +535,6 @@ impl ZeldaState {
 
     fn sprite_set_damage_stun(&mut self, k: usize) {
         let ty = self.sprite_slot_view(k).sprite_type();
-        if self.game_state.sprite_battle.damage_type_determiner()>=13 {  }
 
         let value = if self.game_state.sprite_battle.damage_type_determiner() >= 13 {
             0
@@ -628,9 +605,9 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn sprite_project_speed_towards_link_long_marked(&self, k: usize, vel: u8) -> ProjectSpeedRet {
-        let result = self.sprite_project_speed_towards_link(k, vel);
+        
 
-        result
+        self.sprite_project_speed_towards_link(k, vel)
     }
 
     pub(in crate::zelda_rtl) fn sprite_set_spawned_coordinates(&mut self, k: usize, info: &SpriteSpawnInfo) {
@@ -698,9 +675,7 @@ impl ZeldaState {
                         else {
                             if type_ != 0x4a {  false }
                             else {
-                                if self.sprite_slot_view(k).c() >= 2 {
-                                     true
-                                } else { false }
+                                self.sprite_slot_view(k).c() >= 2
                             }
                         }
                     }
@@ -1331,8 +1306,6 @@ impl ZeldaState {
         } else {
             0
         };
-        if self.game_state.player.follower_link.animation_step() < 6 {
-        }
 
         let z = self
             .game_state
@@ -1384,7 +1357,6 @@ impl ZeldaState {
         }
 
         if !self.game_state.player.follower_link.near_pit_state_is(2) {
-            if self.game_state.player.follower_link.sprite_damage_disable_timer()!=0 {  }
 
             let t = (self.game_state.player.follower_link.auxiliary_state() & 1)
                 | self.game_state.player.follower_link.deep_water_state()
@@ -1603,7 +1575,7 @@ impl ZeldaState {
                     } else {
                         let random = self.get_random_number();
 
-                        if random & 1 == 0 {  false } else { true }
+                        random & 1 != 0
                     };
                     if fish {
                         self.sprite_spawn_leaping_fish(k);
@@ -1639,7 +1611,7 @@ impl ZeldaState {
         let check_peers = if self.sprite_slot_view(k).state() != 11 {
              true
         } else {
-            if self.sprite_slot_view(k).draw_work_byte_5() == 0 {  false } else { true }
+            self.sprite_slot_view(k).draw_work_byte_5() != 0
         };
         if check_peers {
             if self.sprite_return_if_lifted(k) {

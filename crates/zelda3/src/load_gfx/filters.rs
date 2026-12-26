@@ -118,7 +118,7 @@ impl ZeldaState {
 
     /// ROM: `PaletteFilter_RestoreSubtractive`
     pub(in crate::zelda_rtl) fn palette_filter_restore_subtractive(&mut self, from: usize, to: usize) {
-        self.transform_main_range(from >> 1, to >> 1, PaletteTransform::RestoreSubtractiveStep);
+        self.transform_main_range(from >> 1, to >> 1, PaletteTransform::RestoreSubtractive);
     }
 
     /// ROM: `PaletteFilter_InitializeWhiteFilter`
@@ -223,7 +223,7 @@ impl ZeldaState {
             self.transform_main_range(
                 0x20,
                 0x100,
-                PaletteTransform::WhirlpoolChannelStep {
+                PaletteTransform::WhirlpoolChannel {
                     channel_mask: 0x7c00,
                     step: 0x400,
                     up: true,
@@ -253,7 +253,7 @@ impl ZeldaState {
         self.transform_main_range(
             0x20,
             0x100,
-            PaletteTransform::WhirlpoolChannelStep {
+            PaletteTransform::WhirlpoolChannel {
                 channel_mask: 0x03e0,
                 step: 0x20,
                 up: false,
@@ -263,7 +263,7 @@ impl ZeldaState {
         self.transform_main_range(
             0x20,
             0x100,
-            PaletteTransform::WhirlpoolChannelStep {
+            PaletteTransform::WhirlpoolChannel {
                 channel_mask: 0x001f,
                 step: 1,
                 up: false,
@@ -288,7 +288,7 @@ impl ZeldaState {
             self.transform_main_range(
                 0x20,
                 0x100,
-                PaletteTransform::WhirlpoolChannelStep {
+                PaletteTransform::WhirlpoolChannel {
                     channel_mask: 0x7c00,
                     step: 0x400,
                     up: false,
@@ -318,7 +318,7 @@ impl ZeldaState {
         self.transform_main_range(
             0x20,
             0x100,
-            PaletteTransform::WhirlpoolChannelStep {
+            PaletteTransform::WhirlpoolChannel {
                 channel_mask: 0x03e0,
                 step: 0x20,
                 up: true,
@@ -328,7 +328,7 @@ impl ZeldaState {
         self.transform_main_range(
             0x20,
             0x100,
-            PaletteTransform::WhirlpoolChannelStep {
+            PaletteTransform::WhirlpoolChannel {
                 channel_mask: 0x001f,
                 step: 1,
                 up: true,
@@ -377,7 +377,7 @@ impl ZeldaState {
             self.transform_main_range(
                 0x41,
                 0x48,
-                PaletteTransform::TrinexxChannelStep {
+                PaletteTransform::TrinexxChannel {
                     channel_mask: 0x1f,
                     step: 1,
                     up: true,
@@ -402,7 +402,7 @@ impl ZeldaState {
             self.transform_main_range(
                 0x41,
                 0x48,
-                PaletteTransform::TrinexxChannelStep {
+                PaletteTransform::TrinexxChannel {
                     channel_mask: 0x1f,
                     step: 1,
                     up: false,
@@ -427,7 +427,7 @@ impl ZeldaState {
             self.transform_main_range(
                 0x41,
                 0x48,
-                PaletteTransform::TrinexxChannelStep {
+                PaletteTransform::TrinexxChannel {
                     channel_mask: 0x7c00,
                     step: 0x400,
                     up: true,
@@ -452,7 +452,7 @@ impl ZeldaState {
             self.transform_main_range(
                 0x41,
                 0x48,
-                PaletteTransform::TrinexxChannelStep {
+                PaletteTransform::TrinexxChannel {
                     channel_mask: 0x7c00,
                     step: 0x400,
                     up: false,

@@ -1260,13 +1260,9 @@ impl ZeldaState {
         }
 
         if (self.game_state.frame.frame_counter & 15) == 0 {
-            if sign8(self.sprite_slot_view(k).a()) {  }
 
-            if sign8(self.sprite_slot_view(k).y_velocity()) {  }
 
-            if sign8(self.sprite_slot_view(k).direction()) {  }
 
-            if sign8(self.sprite_slot_view(k).x_velocity()) {  }
 
             let y_velocity = (((self.sprite_slot_view(k).a() as i8)
                 + (self.sprite_slot_view(k).y_velocity() as i8))

@@ -18,7 +18,6 @@ impl ZeldaState {
             .y
             .wrapping_add(self.sprite_slot_view(k).c() as u16)
             .wrapping_sub(12);
-        if y.wrapping_add(16) < 256 {  }
 
         self.set_oam_helper0_at(
             oam,
@@ -42,7 +41,6 @@ impl ZeldaState {
         let d = usize::from(self.sprite_slot_view(k).direction() & 1);
         let ch = POE_DRAW_CHARS[((self.sprite_slot_view(k).subtype2() >> 3) & 3) as usize];
         let oam = self.game_state.oam.current_pointer_usize();
-        if y.wrapping_add(9).wrapping_add(16) < 256 {  }
 
         self.set_oam_helper0_at(
             oam,
@@ -207,15 +205,14 @@ impl ZeldaState {
         // before the draw helper's own preparation. Its double return skips
         // both drawing and the shadow. Child bodies retain their own prices.
 
-        if self.sprite_slot_view(k).ai_state() == 0 {
-            if self.sprite_prep_oam_coord_or_double_ret(k).is_none() { return; }
-        }
+        if self.sprite_slot_view(k).ai_state() == 0
+            && self.sprite_prep_oam_coord_or_double_ret(k).is_none() { return; }
 
         let mut info = {
              // JSL DF6C; no child work included.
-            let info = self.sprite_draw_multiple(k, &ARMOS_DRAW_FRAMES);
+            
              // RTS back to B805.
-            info
+            self.sprite_draw_multiple(k, &ARMOS_DRAW_FRAMES)
         };
 
         self.sprite_draw_shadow_custom(k, &mut info, 10);
@@ -328,11 +325,10 @@ impl ZeldaState {
         self.sprite_slot_view_mut(k).set_x_velocity(value);
         // ROM $1E:9C07
         self.sprite_move_xy(k);
-        if self.sprite_slot_view(k).delay_main() == 0 {
-            if self.sprite_check_tile_collision(k) != 0 {
+        if self.sprite_slot_view(k).delay_main() == 0
+            && self.sprite_check_tile_collision(k) != 0 {
                 self.sprite_slot_view_mut(k).set_state(0);
             }
-        }
          // $1E:9C17..9C1C subtype test
         if (self.sprite_slot_view(k).subtype2() & 3) != 0 {
             return;
@@ -474,8 +470,6 @@ impl ZeldaState {
         } else {
             if self.sprite_slot_view(k).pause() != 0 {
             } else {
-                if self.game_state.oam.current_pointer() & 0xff > 0xfc {
-                }
                 let oam = self.game_state.oam.current_pointer_usize();
                 let i = usize::from(self.sprite_slot_view(k).head_direction());
                 self.oam_state_mut()
@@ -645,7 +639,6 @@ impl ZeldaState {
     /// object-priority stores.
     pub(in crate::zelda_rtl) fn laser_eye_draw_prologue(&mut self, k: usize) {
         if self.sprite_slot_view(k).head_direction() != 0 {
-            if self.sprite_slot_view(k).delay_aux4() == 0 {  }
             let value = u8::from(self.sprite_slot_view(k).delay_aux4() == 0);
             self.sprite_slot_view_mut(k).set_graphics(value);
         }
@@ -689,9 +682,6 @@ impl ZeldaState {
 
     // -----------------------------------------------------------------------
     pub(in crate::zelda_rtl) fn goriya_draw(&mut self, k: usize) {
-        if self.sprite_slot_view(k).delay_aux1() != 0 {
-            if self.sprite_slot_view(k).direction() == 3 {  }
-        }
         if self.sprite_slot_view(k).delay_aux1() != 0 && self.sprite_slot_view(k).direction() != 3 {
             let d = usize::from(self.sprite_slot_view(k).direction());
             self.sprite_draw_multiple(k, &GORIYA_DRAW_FRAMES_2[d..d + 1]);
@@ -912,9 +902,6 @@ impl ZeldaState {
         for i in (0..4).rev() {
             let j = g * 4 + i;
 
-            let y = info_y.wrapping_add(DEBIRANDO_PIT_DRAW_Y_OFFSETS[j] as u16);
-            if y.wrapping_add(16) < 256 {  }
-
             self.set_oam_helper0_at(
                 oam,
                 info_x.wrapping_add(DEBIRANDO_PIT_DRAW_X_OFFSETS[j] as u16),
@@ -945,9 +932,6 @@ impl ZeldaState {
         let d = usize::from(self.sprite_slot_view(k).graphics()) * 4;
         for i in (0..4).rev() {
             let j = d + i;
-
-            let y = info_y.wrapping_add(DEBIRANDO_DRAW_Y_OFFSETS[j] as i16 as u16);
-            if y.wrapping_add(16) < 256 {  }
 
             let f = DEBIRANDO_DRAW_FL[j];
 
@@ -1241,7 +1225,6 @@ impl ZeldaState {
             .sprite_slot_view(k)
             .y_velocity()
             .wrapping_sub(self.sprite_slot_view(k).b());
-        if sign8(dy) {  }
         let value = self
             .sprite_slot_view(k)
             .y_velocity()
@@ -1252,7 +1235,6 @@ impl ZeldaState {
             .sprite_slot_view(k)
             .x_velocity()
             .wrapping_sub(self.sprite_slot_view(k).c());
-        if sign8(dx) {  }
         let value = self
             .sprite_slot_view(k)
             .x_velocity()
@@ -1776,8 +1758,8 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn eyegore_draw(&mut self, k: usize) {
         let base = usize::from(self.sprite_slot_view(k).graphics()) * 4;
         let mut info = {
-            let result = self.sprite_draw_multiple(k, &EYEGORE_DRAW_FRAMES[base..base + 4]);
-             result
+            
+             self.sprite_draw_multiple(k, &EYEGORE_DRAW_FRAMES[base..base + 4])
         };
 
         if self.sprite_slot_view(k).pause() == 0 {

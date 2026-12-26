@@ -219,9 +219,9 @@ impl ZeldaState {
             let k = (0..79)
                 .rev()
                 .find(|&k| {
-                    let matched = read_word_from_slice(&exit_rooms, k * 2) == room;
+                    
 
-                    matched
+                    read_word_from_slice(&exit_rooms, k * 2) == room
                 })
                 .unwrap_or_else(|| {
                     panic!("load_overworld_from_dungeon missing exit data for room {room:#06x}")
@@ -546,7 +546,6 @@ impl ZeldaState {
         } else {
             for _pc in [0x02afc3, 0x02afcd, 0x02afd2, 0x02afd7, 0x02afdf, 0x02afe4, 0x02afe9] {  }
 
-            if self.game_state.inventory.save_progress.progress_indicator() < 2 {  }
             xv = if self.game_state.inventory.save_progress.progress_indicator() < 2 {
                 0x9f
             } else {

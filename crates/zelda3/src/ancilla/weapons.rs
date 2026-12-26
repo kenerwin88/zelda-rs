@@ -252,9 +252,7 @@ impl ZeldaState {
                     .wrapping_sub(x as u16)
                     .wrapping_sub(4);
 
-        if abs16(dx) >= 12 {
-              false
-        } else {  true }
+        abs16(dx) < 12
     }
 
     fn hookshot_should_i_even_bother_with_tiles(&self, k: usize) -> bool {
@@ -268,13 +266,12 @@ impl ZeldaState {
                 if t < 4 {   return true; }
 
                 if t >= bound {   return true; }
-                  return false;
+                  false
             } else {
                 let t = x.wrapping_sub(ANCILLA_OVERWORLD_AREA_BASE_X[area]);
                 if t < 6 {   return true; }
 
-                if t < bound {   false }
-                else {  true }
+                t >= bound
             }
         } else {
             let horizontal = self.ancilla_slot_view(k).direction() & 2 != 0;
@@ -287,11 +284,7 @@ impl ZeldaState {
 
             if coordinate & 0x1ff >= upper {   return true; }
 
-            if coordinate & 0x200 == player & 0x200 {
-                  false
-            } else {
-                 true
-            }
+            coordinate & 0x200 != player & 0x200
         }
     }
 
@@ -655,17 +648,17 @@ impl ZeldaState {
             }
 
             let sprite_hit = {
-                let result = self.ancilla_check_sprite_collision_marked(k).is_some();
-                 result
+                
+                 self.ancilla_check_sprite_collision_marked(k).is_some()
             };
 
             let collision = if sprite_hit {  true } else {
-                let hit = {
-                    let result = self.ancilla_check_tile_collision(k) != 0;
-                     result
-                };
+                
 
-                hit
+                {
+                    
+                     self.ancilla_check_tile_collision(k) != 0
+                }
             };
             if collision {
                 let j = self.ancilla_slot_view(k).direction() as usize;
@@ -1476,17 +1469,6 @@ impl ZeldaState {
                 .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_v_copy2())
                 .wrapping_add(0x10);
 
-            let offset = (3 - i) * 4;
-            if (self.game_state.oam.current_pointer_usize() & 0xff) + offset > 0xff {  }
-            if (x.wrapping_sub(r7) as i8) < 0 {  }
-
-            {   }
-
-            if (self.game_state.oam.current_pointer_usize() & 0xff) + offset + 1 > 0xff {  }
-            if (y.wrapping_sub(r6) as i8) < 0 {  }
-
-            {   }
-
             self.oam_state_mut().write_entry(
                 oam,
                 x,
@@ -1743,9 +1725,6 @@ impl ZeldaState {
             j += 1;
         }
 
-        if self.game_state.oam.entry_y(oam_org) == 0xf0 {
-            if self.game_state.oam.entry_y(oam_org + 4) != 0xf0 {  }
-        }
         if self.game_state.oam.entry_y(oam_org) == 0xf0
             && self.game_state.oam.entry_y(oam_org + 4) == 0xf0
         {

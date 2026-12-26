@@ -63,7 +63,7 @@ impl MsuResumeInfoState {
 
     fn owned_byte(&self, index: usize) -> u8 {
         match index {
-            0..=3 => self.tag.to_le_bytes()[index - 0],
+            0..=3 => self.tag.to_le_bytes()[index],
             4..=7 => self.offset.to_le_bytes()[index - 4],
             8..=11 => self.samples_until_repeat.to_le_bytes()[index - 8],
             12..=13 => self.range_cur.to_le_bytes()[index - 12],
@@ -210,11 +210,15 @@ impl SystemSignalsState {
     }
 
     pub(crate) fn export_owned_range(&self, image: &mut [u8], lo: usize, hi: usize) {
-        for address in lo..=hi { image[address] = self.owned_byte(address).expect("system signal range"); }
+        for (offset, byte) in image[lo..=hi].iter_mut().enumerate() {
+            *byte = self.owned_byte(lo + offset).expect("system signal range");
+        }
     }
 
     pub(crate) fn import_owned_range(&mut self, image: &[u8], lo: usize, hi: usize) {
-        for address in lo..=hi { assert!(self.write_owned_byte(address, image[address])); }
+        for (offset, &byte) in image[lo..=hi].iter().enumerate() {
+            assert!(self.write_owned_byte(lo + offset, byte));
+        }
     }
 
     #[cfg(test)]

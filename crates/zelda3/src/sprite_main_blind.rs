@@ -43,9 +43,7 @@ impl ZeldaState {
         // ROM $1D:A28D
         self.sprite_check_damage_same_layer_long_marked(k);
 
-        if self.sprite_slot_view(k).x_velocity() & 0x80 != 0 {  }
 
-        if self.sprite_slot_view(k).y_velocity() & 0x80 != 0 {  }
 
         let x = self
             .sprite_get_x(k)

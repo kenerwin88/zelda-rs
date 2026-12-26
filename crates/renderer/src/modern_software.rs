@@ -2530,7 +2530,7 @@ mod tests {
 
         let out = render_modern_frame_full(&frame, &cells, &[]);
         // c5 20, brightness 15 → (20<<3)|(20>>2) = 165.
-        let row0 = 0 * 4;
+        let row0 = 0;
         let row1 = 256 * 4;
         assert_eq!(
             &out[row0..row0 + 3],
@@ -2580,7 +2580,7 @@ mod tests {
         });
 
         let out = render_modern_frame_full(&frame, &cells, &[]);
-        let left_wrapped = 0 * 4;
+        let left_wrapped = 0;
 
         assert_eq!(
             &out[left_wrapped..left_wrapped + 3],
@@ -3086,7 +3086,7 @@ mod tests {
         let rgba = render_modern_frame_software_indexed(&frame, &cells);
 
         // pixel (0,0): index 1, palette 3 → cgram_rgba[3*16+1]
-        let px00 = 0 * 4;
+        let px00 = 0;
         assert_eq!(&rgba[px00..px00 + 4], &[10, 20, 30, 0xff], "pixel (0,0)");
         // pixel (1,0): index 2, palette 3 → cgram_rgba[3*16+2]
         let px10 = 4;
@@ -3208,13 +3208,15 @@ mod tests {
     /// arithmetic. `screen_enabled_main` carries BG1 (bit0) + OBJ (bit4); no
     /// color-math/windows/mosaic, so `render_modern_frame_full`'s only per-pixel
     /// transform is that quantize/expand.
-    fn tiny_bg_and_sprite_fixture() -> (
+    type BgAndSpriteFixture = (
         ModernFrame,
         Vec<ModernIndexTile>,
         Vec<ModernIndexTile>,
         (usize, usize, u8),
         (usize, usize, u8),
-    ) {
+    );
+
+    fn tiny_bg_and_sprite_fixture() -> BgAndSpriteFixture {
         let mut frame = ModernFrame::empty();
         frame.backdrop_color_rgba = [0, 0, 0, 0xff];
         frame.screen_enabled_main = 0x11; // BG1 (bit0) + OBJ (bit4)
