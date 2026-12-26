@@ -1,7 +1,6 @@
 //! Graphics decompression, tileset uploads, palettes, palette filters, and HDMA windows.
 
 use super::*;
-use crate::game_state::constants::MENU_PREV_JOYPAD_H;
 
 use crate::chr_source;
 use crate::game_state::{PaletteSliceSource, PaletteTransform};

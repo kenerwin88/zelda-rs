@@ -227,14 +227,6 @@ impl ZeldaState {
                     panic!("load_overworld_from_dungeon missing exit data for room {room:#06x}")
                 });
 
-            for (_pc, _base) in [(0x02e4dd, 0xdf15), (0x02e4ea, 0xdfb3),
-                (0x02e4f7, 0xe051), (0x02e4fc, 0xe0ef), (0x02e501, 0xde77),
-                (0x02e51d, 0xe18d), (0x02e528, 0xe22b), (0x02e538, 0xe367),
-                (0x02e53e, 0xe405)] {
-            }
-            for (_pc, _base) in [(0x02e549, 0xde28), (0x02e556, 0xe2c9)] {
-            }
-
             let scroll_y = read_word_from_slice(&exit_scroll_y, k * 2);
             self.set_bg1_bg2_v_live_and_copy(scroll_y);
             let scroll_x = read_word_from_slice(&exit_scroll_x, k * 2);

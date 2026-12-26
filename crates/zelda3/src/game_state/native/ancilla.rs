@@ -174,6 +174,19 @@ impl AncillaSlotsState {
         self.set_byte_at(offset + slot, value);
     }
 
+    /// Read one bank byte that several hardware arrays share (`door_debris_*`,
+    /// `ancilla_alloc_rotate`, etc.).
+    pub(crate) fn shared_byte(&self, offset: usize) -> u8 {
+        debug_assert!((ANCILLA_WORK_BASE..ANCILLA_WORK_END).contains(&offset));
+        self.byte_at(offset)
+    }
+
+    /// Read one little-endian word from the shared ancilla bank.
+    pub(crate) fn shared_word(&self, offset: usize) -> u16 {
+        debug_assert!((ANCILLA_WORK_BASE..ANCILLA_WORK_END - 1).contains(&offset));
+        self.word_at(offset)
+    }
+
     /// Write one bank byte that several hardware arrays share (currently
     /// `ancilla_alloc_rotate` at $03C4 == arr26[4] == arr25[2]). The caller
     /// writes the same byte through to RAM; the overlap is exact by

@@ -1148,16 +1148,6 @@ impl<'a> NativeWorldLocationBridgeMut<'a> {
 #[path = "world_tests.rs"]
 mod tests;
 
-adopting_bridge!(NativeBirdTravelDestinationBridgeMut, destinations: BirdTravelDestinationsState);
-
-impl<'a> NativeBirdTravelDestinationBridgeMut<'a> {
-    forward_synced! { destinations; fn set_destination(slot: usize, x: u16, y: u16); }
-
-    pub(crate) fn clear_destination(&mut self, slot: usize) {
-        self.set_destination(slot, 0, 0);
-    }
-}
-
 pub(crate) struct NativeOverworldScrollDeltaBridgeMut<'a> {
     scroll_delta: &'a mut OverworldScrollDeltaState,
     ram: &'a mut [u8],

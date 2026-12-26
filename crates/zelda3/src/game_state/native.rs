@@ -77,8 +77,8 @@ pub(crate) use effects::{
     NativeWeatherVaneDebrisBridgeMut,
 };
 pub(crate) use ending::{
-    EndingState, IntroActorRead, IntroActorState, NativeAttractSceneBridgeMut,
-    NativeIntroActorBridgeMut, };
+    EndingState, IntroActorMut, IntroActorRead, IntroActorState, NativeAttractSceneBridgeMut,
+};
 pub(crate) use frame::FrameState;
 pub(crate) use inventory::{DungeonItem, EquipmentItem, InventoryState};
 #[cfg(test)]
@@ -104,20 +104,19 @@ pub(crate) use player::{
     NativeTileDetectionBridgeMut, PlayerFootprint,
     PlayerState,
 };
-pub(crate) use poly::{
-    NativePolyRuntimeBridgeMut, PolyState,
-};
+pub(crate) use poly::{PolyRuntimeState, PolyState};
 pub(crate) use save_progress::{SaveProgressState, DUNGEON_ROOM_COUNT};
 pub use sprites::CachedSpriteCacheField;
 pub(crate) use sprites::{
     ArmosKnightHomePositionMut, BossHomePositionRead, CachedSpriteRead, GarnishSlotMut,
     GarnishSlotView, NativeAncillaSlotBridgeMut, NativeAncillaSlotView,
     NativeCachedSpriteBridgeMut, NativeEtherOrbitBridgeMut, NativeFailedSpinSparkleSpawnBridgeMut,
-    NativeFollowerRuntimeBridgeMut, NativeOverworldSpriteLoadedBridgeMut, NativeSpriteDrawWorkPositionBridgeMut,
-    NativeSpriteHitboxWorkOffsetBridgeMut, NativeSpriteSlotBridgeMut, NativeSpriteSlotView,
-    NativeSpriteSystemBridgeMut, NativeSpriteWorkspaceBridgeMut, NativeTagalongSlotBridgeMut,
-    OverlordSlotMut, OverlordSlotView, SpriteState, TagalongSlotRead,
-    ANCILLA_SLOT_COUNT, OVERWORLD_SPRITE_FLAG_COUNT,
+    NativeFollowerRuntimeBridgeMut, NativeOverworldSpriteLoadedBridgeMut,
+    NativeSpriteDrawWorkPositionBridgeMut, NativeSpriteHitboxWorkOffsetBridgeMut,
+    NativeSpriteSlotBridgeMut, NativeSpriteSlotView, NativeSpriteSystemBridgeMut,
+    NativeSpriteWorkspaceBridgeMut, NativeTagalongSlotBridgeMut, OverlordSlotMut,
+    OverlordSlotView, SpriteState, TagalongSlotRead, ANCILLA_SLOT_COUNT,
+    OVERWORLD_SPRITE_FLAG_COUNT,
 };
 pub(crate) use system::{
     MsuResumeInfoState, MsuResumeSlot, SystemSignalsState,
@@ -126,7 +125,9 @@ pub(crate) use system::{
 #[cfg(test)]
 pub(crate) use world::BirdTravelDestinationState;
 pub(crate) use world::{
-    NativeBirdTravelDestinationBridgeMut, NativeOverworldEntranceBridgeMut, NativeOverworldMap16BridgeMut, NativeOverworldScrollDeltaBridgeMut, NativeRoomBoundsBridgeMut, NativeWorldLocationBridgeMut, NativeWorldScrollBridgeMut, NativeWorldTransientBridgeMut, OverworldConfigTableRead,
+    NativeOverworldEntranceBridgeMut, NativeOverworldMap16BridgeMut,
+    NativeOverworldScrollDeltaBridgeMut, NativeRoomBoundsBridgeMut, NativeWorldLocationBridgeMut,
+    NativeWorldScrollBridgeMut, NativeWorldTransientBridgeMut, OverworldConfigTableRead,
     OverworldMap16Decode, OverworldMap16DecodeScratch, OverworldMap16SourcePage,
     WorldLocationState, WorldState,
 };

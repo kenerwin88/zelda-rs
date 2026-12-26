@@ -1,7 +1,6 @@
 //! Room headers, floor and object loading, and tilemap uploads.
 
 use super::*;
-use crate::game_state::constants::{ALT_SPRITE_STATE, ALT_SPRITE_TYPE};
 
 impl ZeldaState {
     pub fn parity_probe_direct_entrance(&mut self, entrance_index: u16) -> u16 {
@@ -38,9 +37,11 @@ impl ZeldaState {
         for slot in 0..0x1e {
             self.garnish_slot_view_mut(slot).set_garnish_type(0);
         }
-        self.ram[ALT_SPRITE_STATE..ALT_SPRITE_STATE + 16].fill(0);
-        self.ram[ALT_SPRITE_TYPE..ALT_SPRITE_TYPE + 16].fill(0);
-        self.ram[ALT_SPRITES_FLAG] = 0;
+        for slot in 0..16 {
+            self.cached_sprite_slot_mut(slot).clear_state();
+            self.cached_sprite_slot_mut(slot).set_type_byte(0);
+        }
+        self.sprite_system_mut().clear_alt_sprites_flag();
 
         self.messaging_state_mut().set_text_render_state(0);
         self.messaging_state_mut().set_text_incremental_state(0);

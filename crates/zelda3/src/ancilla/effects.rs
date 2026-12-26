@@ -1582,25 +1582,28 @@ impl ZeldaState {
 }
 
 impl ZeldaState {
-    /// `door_debris_x[k]` ($03B6,X words): RAM-resident, owned by the ancilla bank.
+    /// `door_debris_x[k]` ($03B6,X words): owned by the ancilla slot bank.
     pub(crate) fn door_debris_x_word(&self, slot: usize) -> u16 {
-        crate::types::read_le_u16(
-            &self.ram,
-            crate::game_state::constants::DOOR_DEBRIS_X + slot * 2,
-        )
+        self.game_state
+            .sprites
+            .ancilla_slots
+            .shared_word(crate::game_state::constants::DOOR_DEBRIS_X + slot * 2)
     }
 
     /// `door_debris_y[k]` ($03BA,X words).
     pub(crate) fn door_debris_y_word(&self, slot: usize) -> u16 {
-        crate::types::read_le_u16(
-            &self.ram,
-            crate::game_state::constants::DOOR_DEBRIS_Y + slot * 2,
-        )
+        self.game_state
+            .sprites
+            .ancilla_slots
+            .shared_word(crate::game_state::constants::DOOR_DEBRIS_Y + slot * 2)
     }
 
     /// `door_debris_direction[k]` ($03BE,X bytes).
     pub(crate) fn door_debris_direction(&self, slot: usize) -> u8 {
-        self.ram[crate::game_state::constants::DOOR_DEBRIS_DIRECTION + slot]
+        self.game_state
+            .sprites
+            .ancilla_slots
+            .shared_byte(crate::game_state::constants::DOOR_DEBRIS_DIRECTION + slot)
     }
 
 }

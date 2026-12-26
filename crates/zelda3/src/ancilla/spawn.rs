@@ -1507,7 +1507,10 @@ impl ZeldaState {
     /// `ancilla_arr26[4]` and `ancilla_arr25[2]`; the ancilla slot bank owns
     /// it, so read the RAM byte the bank projects.
     pub(crate) fn ancilla_alloc_rotate(&self) -> u8 {
-        self.ram[crate::game_state::constants::ANCILLA_ALLOC_ROTATE]
+        self.game_state
+            .sprites
+            .ancilla_slots
+            .shared_byte(crate::game_state::constants::ANCILLA_ALLOC_ROTATE)
     }
 
     pub(crate) fn set_ancilla_alloc_rotate(&mut self, value: u8) {
@@ -1515,7 +1518,7 @@ impl ZeldaState {
             .sprites
             .ancilla_slots
             .set_shared_byte(crate::game_state::constants::ANCILLA_ALLOC_ROTATE, value);
-        self.ram[crate::game_state::constants::ANCILLA_ALLOC_ROTATE] = value;
+        self.write_wram_byte(crate::game_state::constants::ANCILLA_ALLOC_ROTATE, value);
     }
 
 }

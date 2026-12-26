@@ -169,6 +169,9 @@ impl ZeldaState {
         gs.display.hud_inventory_order.write_to_ram(image);
         gs.display.trinexx_palette.write_to_ram(image);
         gs.sprites.enemy_damage_subclasses.write_to_ram(image);
+        gs.world.overworld.bird_travel_destinations.write_to_ram(image);
+        gs.ending.intro_actors.write_to_ram(image);
+        gs.poly.runtime.write_to_ram(image);
     }
 
     /// Load all direct-native state structs (whose WRAM shadow bridges were retired)
@@ -249,6 +252,9 @@ impl ZeldaState {
             std::mem::take(&mut from.sprites.enemy_damage_subclasses);
         to.ending.intro_scene = from.ending.intro_scene;
         to.ending.credits = from.ending.credits;
+        to.ending.intro_actors = std::mem::take(&mut from.ending.intro_actors);
+        to.world.overworld.bird_travel_destinations = from.world.overworld.bird_travel_destinations;
+        to.poly.runtime = from.poly.runtime;
     }
 
     pub(crate) fn reload_direct_native_states_from_ram(&mut self) {

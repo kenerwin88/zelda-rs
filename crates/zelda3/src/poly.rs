@@ -121,7 +121,7 @@ impl ZeldaState {
     }
 
     pub(super) fn polyhedral_empty_bit_map_buffer(&mut self) {
-        self.poly_runtime_mut().clear_poly_buffer();
+        self.clear_poly_buffer();
     }
 
     pub(super) fn polyhedral_set_shape_pointer(&mut self) {
@@ -416,8 +416,8 @@ impl ZeldaState {
             }
             let color0 = self.game_state.poly.runtime.raster_color0();
             let color1 = self.game_state.poly.runtime.raster_color1();
-            self.poly_runtime_mut().set_bitmap_word(ptr, color0);
-            self.poly_runtime_mut().set_bitmap_word(ptr + 16, color1);
+            self.set_poly_bitmap_word(ptr, color0);
+            self.set_poly_bitmap_word(ptr + 16, color1);
             ptr = ptr.wrapping_sub(0x20);
         }
         self.blend_poly_word(ptr, self.game_state.poly.runtime.raster_color0(), left);
@@ -499,8 +499,7 @@ impl ZeldaState {
     }
 
     fn blend_poly_word(&mut self, offset: usize, color: u16, mask: u16) {
-        self.poly_runtime_mut()
-            .blend_bitmap_word(offset, color, mask);
+        self.blend_poly_bitmap_word(offset, color, mask);
     }
 
     fn poly_config(&self) -> &'static PolyConfig {

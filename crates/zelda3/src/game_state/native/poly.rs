@@ -1,6 +1,6 @@
 use crate::game_state::constants::*;
 use crate::game_state::native::ram_target::RamTarget;
-use crate::types::{read_le_u16, write_le_u16};
+use crate::types::read_le_u16;
 
 const POLY_PROJECTED_VERTEX_COUNT: usize = 40;
 const POLY_FACE_COORD_COUNT: usize = 0x20;
@@ -294,12 +294,9 @@ impl PolyRuntimeState {
     }
 }
 
-adopting_bridge!(NativePolyRuntimeBridgeMut, runtime: PolyRuntimeState);
-
-impl<'a> NativePolyRuntimeBridgeMut<'a> {
+impl PolyRuntimeState {
     pub(crate) fn set_config1(&mut self, value: u8) {
-        self.runtime.config1 = value;
-        self.sync();
+        self.config1 = value;
     }
 
     pub(crate) fn clear_config1(&mut self) {
@@ -307,264 +304,201 @@ impl<'a> NativePolyRuntimeBridgeMut<'a> {
     }
 
     pub(crate) fn increment_config1(&mut self) -> u8 {
-        self.runtime.config1 = self.runtime.config1.wrapping_add(1);
-        let value = self.runtime.config1;
-        self.sync();
-        value
+        self.config1 = self.config1.wrapping_add(1);
+        self.config1
     }
 
     pub(crate) fn subtract_config1(&mut self, value: u8) -> u8 {
-        self.runtime.config1 = self.runtime.config1.wrapping_sub(value);
-        let next = self.runtime.config1;
-        self.sync();
-        next
+        self.config1 = self.config1.wrapping_sub(value);
+        self.config1
     }
 
     pub(crate) fn set_color_mode(&mut self, value: u8) {
-        self.runtime.color_mode = value;
-        self.sync();
+        self.color_mode = value;
     }
 
     pub(crate) fn set_model(&mut self, value: u8) {
-        self.runtime.model = value;
-        self.sync();
+        self.model = value;
     }
 
     pub(crate) fn set_angle_a(&mut self, value: u8) {
-        self.runtime.angle_a = value;
-        self.sync();
+        self.angle_a = value;
     }
 
     pub(crate) fn set_angle_b(&mut self, value: u8) {
-        self.runtime.angle_b = value;
-        self.sync();
+        self.angle_b = value;
     }
 
     pub(crate) fn clear_angles(&mut self) {
-        self.runtime.angle_a = 0;
-        self.runtime.angle_b = 0;
-        self.sync();
+        self.angle_a = 0;
+        self.angle_b = 0;
     }
 
     pub(crate) fn add_angle_a(&mut self, value: u8) -> u8 {
-        self.runtime.angle_a = self.runtime.angle_a.wrapping_add(value);
-        let next = self.runtime.angle_a;
-        self.sync();
-        next
+        self.angle_a = self.angle_a.wrapping_add(value);
+        self.angle_a
     }
 
     pub(crate) fn add_angle_b(&mut self, value: u8) -> u8 {
-        self.runtime.angle_b = self.runtime.angle_b.wrapping_add(value);
-        let next = self.runtime.angle_b;
-        self.sync();
-        next
+        self.angle_b = self.angle_b.wrapping_add(value);
+        self.angle_b
     }
 
     #[cfg(test)]
     pub(crate) fn add_angles(&mut self, angle_a: u8, angle_b: u8) {
-        self.runtime.angle_a = self.runtime.angle_a.wrapping_add(angle_a);
-        self.runtime.angle_b = self.runtime.angle_b.wrapping_add(angle_b);
-        self.sync();
+        self.angle_a = self.angle_a.wrapping_add(angle_a);
+        self.angle_b = self.angle_b.wrapping_add(angle_b);
     }
 
     pub(crate) fn set_base_x(&mut self, value: u8) {
-        self.runtime.base_x = value;
-        self.sync();
+        self.base_x = value;
     }
 
     pub(crate) fn set_base_y(&mut self, value: u8) {
-        self.runtime.base_y = value;
-        self.sync();
+        self.base_y = value;
     }
 
     #[cfg(test)]
     pub(crate) fn set_base_position(&mut self, x: u8, y: u8) {
-        self.runtime.base_x = x;
-        self.runtime.base_y = y;
-        self.sync();
+        self.base_x = x;
+        self.base_y = y;
     }
 
     pub(crate) fn set_shape_depth_bias_low(&mut self, value: u8) {
-        self.runtime.shape_depth_bias = (self.runtime.shape_depth_bias & 0xff00) | u16::from(value);
-        self.sync();
+        self.shape_depth_bias = (self.shape_depth_bias & 0xff00) | u16::from(value);
     }
 
     pub(crate) fn set_shape_depth_bias(&mut self, value: u16) {
-        self.runtime.shape_depth_bias = value;
-        self.sync();
+        self.shape_depth_bias = value;
     }
 
     pub(crate) fn set_num_vertices(&mut self, value: u8) {
-        self.runtime.num_vertices = value;
-        self.sync();
+        self.num_vertices = value;
     }
 
     pub(crate) fn set_num_polys(&mut self, value: u8) {
-        self.runtime.num_polys = value;
-        self.sync();
+        self.num_polys = value;
     }
 
     pub(crate) fn decrement_num_polys(&mut self) -> u8 {
-        self.runtime.num_polys = self.runtime.num_polys.wrapping_sub(1);
-        let next = self.runtime.num_polys;
-        self.sync();
-        next
+        self.num_polys = self.num_polys.wrapping_sub(1);
+        self.num_polys
     }
 
     pub(crate) fn set_fromlut_position(&mut self, x: u8, y: u8, z: u8) {
-        self.runtime.fromlut_x = x;
-        self.runtime.fromlut_y = y;
-        self.runtime.fromlut_z = z;
-        self.sync();
+        self.fromlut_x = x;
+        self.fromlut_y = y;
+        self.fromlut_z = z;
     }
 
     pub(crate) fn set_vertex_table_pointer(&mut self, value: u16) {
-        self.runtime.vertex_table_pointer = value;
-        self.sync();
+        self.vertex_table_pointer = value;
     }
 
     pub(crate) fn set_face_table_pointer(&mut self, value: u16) {
-        self.runtime.face_table_pointer = value;
-        self.sync();
+        self.face_table_pointer = value;
     }
 
     pub(crate) fn set_rotation_sin_a(&mut self, value: i16) {
-        self.runtime.rotation_sin_a = value;
-        self.sync();
+        self.rotation_sin_a = value;
     }
 
     pub(crate) fn set_rotation_cos_a(&mut self, value: i16) {
-        self.runtime.rotation_cos_a = value;
-        self.sync();
+        self.rotation_cos_a = value;
     }
 
     pub(crate) fn set_rotation_sin_b(&mut self, value: i16) {
-        self.runtime.rotation_sin_b = value;
-        self.sync();
+        self.rotation_sin_b = value;
     }
 
     pub(crate) fn set_rotation_cos_b(&mut self, value: i16) {
-        self.runtime.rotation_cos_b = value;
-        self.sync();
+        self.rotation_cos_b = value;
     }
 
     pub(crate) fn set_rotation_matrix_terms(&mut self, e0: i16, e1: i16, e2: i16, e3: i16) {
-        self.runtime.rotation_e0 = e0;
-        self.runtime.rotation_e1 = e1;
-        self.runtime.rotation_e2 = e2;
-        self.runtime.rotation_e3 = e3;
-        self.sync();
+        self.rotation_e0 = e0;
+        self.rotation_e1 = e1;
+        self.rotation_e2 = e2;
+        self.rotation_e3 = e3;
     }
 
     pub(crate) fn set_f0_word(&mut self, value: u16) {
-        self.runtime.f0 = value;
-        self.sync();
+        self.f0 = value;
     }
 
     pub(crate) fn set_f1_word(&mut self, value: u16) {
-        self.runtime.f1 = value;
-        self.sync();
+        self.f1 = value;
     }
 
     pub(crate) fn set_f2_word(&mut self, value: u16) {
-        self.runtime.f2 = value;
-        self.sync();
+        self.f2 = value;
     }
 
     pub(crate) fn set_num_vertex_in_poly(&mut self, value: u8) {
-        self.runtime.num_vertex_in_poly = value;
-        self.sync();
+        self.num_vertex_in_poly = value;
     }
 
     pub(crate) fn set_raster_color_config(&mut self, value: u8) {
-        self.runtime.raster_color_config = value;
-        self.sync();
+        self.raster_color_config = value;
     }
 
     pub(crate) fn set_tmp0(&mut self, value: u8) {
-        self.runtime.tmp0 = (self.runtime.tmp0 & 0xff00) | u16::from(value);
-        self.sync();
+        self.tmp0 = (self.tmp0 & 0xff00) | u16::from(value);
     }
 
     pub(crate) fn set_tmp0_word(&mut self, value: u16) {
-        self.runtime.tmp0 = value;
-        self.sync();
+        self.tmp0 = value;
     }
 
     pub(crate) fn set_tmp1_word(&mut self, value: u16) {
-        self.runtime.tmp1 = value;
-        self.sync();
+        self.tmp1 = value;
     }
 
     pub(crate) fn decrement_tmp0(&mut self) -> u8 {
-        let low = (self.runtime.tmp0 as u8).wrapping_sub(1);
-        self.runtime.tmp0 = (self.runtime.tmp0 & 0xff00) | u16::from(low);
-        self.sync();
+        let low = (self.tmp0 as u8).wrapping_sub(1);
+        self.tmp0 = (self.tmp0 & 0xff00) | u16::from(low);
         low
     }
 
     pub(crate) fn set_tmp2(&mut self, value: u8) {
-        self.runtime.tmp2 = value;
-        self.sync();
+        self.tmp2 = value;
     }
 
     pub(crate) fn set_raster_colors(&mut self, color0: u16, color1: u16) {
-        self.runtime.raster_color0 = color0;
-        self.runtime.raster_color1 = color1;
-        self.sync();
+        self.raster_color0 = color0;
+        self.raster_color1 = color1;
     }
 
     pub(crate) fn set_raster_dst_ptr(&mut self, value: u16) {
-        self.runtime.raster_dst_ptr = value;
-        self.sync();
+        self.raster_dst_ptr = value;
     }
 
     pub(crate) fn set_x0_fraction(&mut self, value: u16) {
-        self.runtime.x0_fraction = value;
-        self.sync();
+        self.x0_fraction = value;
     }
 
     pub(crate) fn add_x0_step_to_fraction(&mut self) {
-        self.runtime.x0_fraction = self.runtime.x0_fraction.wrapping_add(self.runtime.x0_step);
-        self.sync();
+        self.x0_fraction = self.x0_fraction.wrapping_add(self.x0_step);
     }
 
     pub(crate) fn set_x0_step(&mut self, value: u16) {
-        self.runtime.x0_step = value;
-        self.sync();
+        self.x0_step = value;
     }
 
     pub(crate) fn set_x1_fraction(&mut self, value: u16) {
-        self.runtime.x1_fraction = value;
-        self.sync();
+        self.x1_fraction = value;
     }
 
     pub(crate) fn add_x1_step_to_fraction(&mut self) {
-        self.runtime.x1_fraction = self.runtime.x1_fraction.wrapping_add(self.runtime.x1_step);
-        self.sync();
+        self.x1_fraction = self.x1_fraction.wrapping_add(self.x1_step);
     }
 
     pub(crate) fn set_x1_step(&mut self, value: u16) {
-        self.runtime.x1_step = value;
-        self.sync();
+        self.x1_step = value;
     }
 
     pub(crate) fn clear_raster_full_word_count(&mut self) {
-        self.runtime.raster_full_word_count = 0;
-        self.sync();
-    }
-
-    pub(crate) fn set_bitmap_word(&mut self, offset: usize, value: u16) {
-        write_le_u16(self.ram, offset, value);
-    }
-
-    pub(crate) fn blend_bitmap_word(&mut self, offset: usize, color: u16, mask: u16) {
-        let current = read_le_u16(self.ram, offset);
-        write_le_u16(self.ram, offset, current ^ ((current ^ color) & mask));
-    }
-
-    pub(crate) fn clear_poly_buffer(&mut self) {
-        self.ram[POLYHEDRAL_BUFFER..POLYHEDRAL_BUFFER + 0x800].fill(0);
+        self.raster_full_word_count = 0;
     }
 }
 

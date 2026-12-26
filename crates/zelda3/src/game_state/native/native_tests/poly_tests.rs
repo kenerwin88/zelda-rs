@@ -13,22 +13,20 @@ fn native_poly_runtime_bridge_dual_writes_changes_from_native_state() {
     write_le_u16(&mut ram, POLY_X0_STEP, 0x0004);
 
     let mut runtime = PolyRuntimeState::load_from_ram(&ram);
-    {
-        let mut bridge = NativePolyRuntimeBridgeMut::new(&mut runtime, &mut ram);
-        assert_eq!(bridge.increment_config1(), 3);
-        assert_eq!(bridge.subtract_config1(2), 1);
-        bridge.set_color_mode(4);
-        bridge.set_model(5);
-        bridge.add_angles(1, 2);
-        bridge.set_base_position(0x30, 0x40);
-        bridge.set_shape_depth_bias_low(0x22);
-        bridge.set_num_vertices(8);
-        assert_eq!(bridge.decrement_num_polys(), 2);
-        bridge.set_tmp0_word(0x1234);
-        assert_eq!(bridge.decrement_tmp0(), 0x33);
-        bridge.set_x0_step(0x0008);
-        bridge.add_x0_step_to_fraction();
-    }
+    assert_eq!(runtime.increment_config1(), 3);
+    assert_eq!(runtime.subtract_config1(2), 1);
+    runtime.set_color_mode(4);
+    runtime.set_model(5);
+    runtime.add_angles(1, 2);
+    runtime.set_base_position(0x30, 0x40);
+    runtime.set_shape_depth_bias_low(0x22);
+    runtime.set_num_vertices(8);
+    assert_eq!(runtime.decrement_num_polys(), 2);
+    runtime.set_tmp0_word(0x1234);
+    assert_eq!(runtime.decrement_tmp0(), 0x33);
+    runtime.set_x0_step(0x0008);
+    runtime.add_x0_step_to_fraction();
+    runtime.write_to_ram(&mut ram);
 
     assert_eq!(runtime.config1(), 1);
     assert_eq!(runtime.color_mode(), 4);

@@ -397,9 +397,13 @@ impl ZeldaState {
                 let lo = data.get(src + i * 2).copied().unwrap_or(0);
                 let hi = data.get(src + i * 2 + 1).copied().unwrap_or(0);
                 let u = data.get(src2 + i).copied().unwrap_or(0);
-                crate::types::ww_check(MENU_PREV_JOYPAD_H, 2, "Expand3To4High scratch", u32::from(u));
-                self.ram[MENU_PREV_JOYPAD_H] = u;
-                self.ram[MENU_PREV_JOYPAD_H + 1] = 0;
+                crate::types::ww_check(
+                    crate::game_state::constants::MENU_PREV_JOYPAD_H,
+                    2,
+                    "Expand3To4High scratch",
+                    u32::from(u),
+                );
+                self.set_menu_prev_joypad_scratch_word(u16::from(u));
                 self.write_expanded_graphics_tile_row(dst, lo, hi, u, lo | hi | u);
                 dst += 2;
             }

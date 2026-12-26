@@ -997,136 +997,107 @@ impl<'a> NativeAttractSceneBridgeMut<'a> {
 
 }
 
-pub(crate) struct NativeIntroActorBridgeMut<'a> {
+pub(crate) struct IntroActorMut<'a> {
     state: &'a mut IntroActorState,
-    ram: &'a mut [u8],
     slot: usize,
 }
 
-impl<'a> NativeIntroActorBridgeMut<'a> {
-    pub(crate) fn new(state: &'a mut IntroActorState, ram: &'a mut [u8], slot: usize) -> Self {
-        *state = IntroActorState::load_from_ram(&*ram);
-        Self { state, ram, slot }
+impl<'a> IntroActorMut<'a> {
+    pub(crate) fn new(state: &'a mut IntroActorState, slot: usize) -> Self {
+        Self { state, slot }
     }
 
     fn actor_mut(&mut self) -> Option<&mut IntroActorSlotState> {
         self.state.slots.get_mut(self.slot)
     }
 
-    fn sync(&mut self) {
-        self.state
-            .write_to_ram(&mut crate::game_state::native::ram_target::DiffTarget::new(
-                self.ram,
-            ));
-        self.debug_assert_matches_ram();
-    }
-
-    fn debug_assert_matches_ram(&self) {
-        debug_assert_eq!(*self.state, IntroActorState::load_from_ram(self.ram));
-    }
-
     pub(crate) fn set_x(&mut self, value: i16) {
         if let Some(actor) = self.actor_mut() {
             actor.set_x(value);
-            self.sync();
         }
     }
 
     pub(crate) fn set_y(&mut self, value: i16) {
         if let Some(actor) = self.actor_mut() {
             actor.set_y(value);
-            self.sync();
         }
     }
 
     pub(crate) fn set_x_low(&mut self, value: u8) {
         if let Some(actor) = self.actor_mut() {
             actor.x_low = value;
-            self.sync();
         }
     }
 
     pub(crate) fn set_y_low(&mut self, value: u8) {
         if let Some(actor) = self.actor_mut() {
             actor.y_low = value;
-            self.sync();
         }
     }
 
     pub(crate) fn set_x_velocity(&mut self, value: u8) {
         if let Some(actor) = self.actor_mut() {
             actor.x_velocity = value;
-            self.sync();
         }
     }
 
     pub(crate) fn set_y_velocity(&mut self, value: u8) {
         if let Some(actor) = self.actor_mut() {
             actor.y_velocity = value;
-            self.sync();
         }
     }
 
     pub(crate) fn add_x_velocity(&mut self, value: u8) {
         if let Some(actor) = self.actor_mut() {
             actor.x_velocity = actor.x_velocity.wrapping_add(value);
-            self.sync();
         }
     }
 
     pub(crate) fn add_y_velocity(&mut self, value: u8) {
         if let Some(actor) = self.actor_mut() {
             actor.y_velocity = actor.y_velocity.wrapping_add(value);
-            self.sync();
         }
     }
 
     pub(crate) fn set_init_phase(&mut self, value: u8) {
         if let Some(actor) = self.actor_mut() {
             actor.init_phase = value;
-            self.sync();
         }
     }
 
     pub(crate) fn increment_init_phase(&mut self) {
         if let Some(actor) = self.actor_mut() {
             actor.init_phase = actor.init_phase.wrapping_add(1);
-            self.sync();
         }
     }
 
     pub(crate) fn set_subtype(&mut self, value: u8) {
         if let Some(actor) = self.actor_mut() {
             actor.subtype = value;
-            self.sync();
         }
     }
 
     pub(crate) fn set_state(&mut self, value: u8) {
         if let Some(actor) = self.actor_mut() {
             actor.state = value;
-            self.sync();
         }
     }
 
     pub(crate) fn increment_state(&mut self) {
         if let Some(actor) = self.actor_mut() {
             actor.state = actor.state.wrapping_add(1);
-            self.sync();
         }
     }
 
     pub(crate) fn move_x(&mut self) {
         if let Some(actor) = self.actor_mut() {
             actor.move_x();
-            self.sync();
         }
     }
 
     pub(crate) fn move_y(&mut self) {
         if let Some(actor) = self.actor_mut() {
             actor.move_y();
-            self.sync();
         }
     }
 }

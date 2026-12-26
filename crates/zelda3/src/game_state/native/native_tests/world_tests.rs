@@ -1168,11 +1168,9 @@ fn bird_travel_destinations_load_from_and_project_to_ram() {
 fn native_bird_travel_destination_bridge_dual_writes_changes_from_native_state() {
     let mut ram = vec![0; WRAM_SIZE];
     let mut destinations = BirdTravelDestinationsState::default();
-    {
-        let mut bridge = NativeBirdTravelDestinationBridgeMut::new(&mut destinations, &mut ram);
-        bridge.set_destination(15, 0x2345, 0x6789);
-        bridge.clear_destination(2);
-    }
+    destinations.set_destination(15, 0x2345, 0x6789);
+    destinations.clear_destination(2);
+    destinations.write_to_ram(&mut ram);
 
     assert_eq!(
         destinations.destination(15),

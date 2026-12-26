@@ -1,7 +1,6 @@
 // Methods ported from zelda3/src/tile_detect.c and included inside ZeldaState.
 
 use super::*;
-use crate::game_state::constants::MENU_PREV_JOYPAD_H;
 use crate::game_state::{
     CollisionAxis, CollisionDirection, MovementProbe, MovementProbeKind, PlayerFootprint,
     TileResult,
@@ -312,8 +311,7 @@ impl ZeldaState {
             // TileDetection_Execute keeps the attribute offset in the $BD
             // scratch word (`STX $BD`, $07:DA23); the item menu's first-frame
             // d-pad gate reads that scratch byte (route host 1042435).
-            self.ram[MENU_PREV_JOYPAD_H] = offset as u8;
-            self.ram[MENU_PREV_JOYPAD_H + 1] = (offset >> 8) as u8;
+            self.set_menu_prev_joypad_scratch_word(offset as u16);
             let mut tile = self.game_state.dungeon.bg2_attributes.bg2_tile(offset);
             if self
                 .game_state

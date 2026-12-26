@@ -150,9 +150,6 @@ pub(crate) fn intro_sword_mut() -> NativeIntroSwordBridgeMut {
         pub(super) fn vram_upload_mut() -> NativeVramUploadBufferBridgeMut {
             game_state.display
         }
-        pub(crate) fn poly_runtime_mut() -> NativePolyRuntimeBridgeMut {
-            game_state.poly.runtime
-        }
 pub(crate) fn effect_angle_scratch_mut() -> NativeEffectAngleScratchBridgeMut {
             game_state.effects.angle_scratch
         }
@@ -170,9 +167,6 @@ pub(crate) fn effect_angle_scratch_mut() -> NativeEffectAngleScratchBridgeMut {
         }
         pub(crate) fn skull_woods_fire_scratch_mut() -> NativeSkullWoodsFireBridgeMut {
             game_state.effects.entrance_effects
-        }
-pub(super) fn bird_travel_destination_bridge_mut() -> NativeBirdTravelDestinationBridgeMut {
-            game_state.world.overworld.bird_travel_destinations
         }
         pub(crate) fn door_debris_mut() -> NativeDoorDebrisBridgeMut {
             game_state.sprites.ancilla_slots
@@ -289,6 +283,18 @@ pub(crate) fn spotlight_hdma_mut() -> NativeSpotlightHdmaBridgeMut {
 
     pub(super) fn set_compatibility_ram_byte(&mut self, offset: usize, value: u8) {
         self.write_wram_byte(offset, value);
+    }
+
+    /// Read the `$00BD` (`MENU_PREV_JOYPAD_H`) ROM scratch byte shared across
+    /// HUD item menu gating, `Expand3To4High`, and `TileDetection_Execute`.
+    pub(crate) fn menu_prev_joypad_h(&self) -> u8 {
+        self.ram[crate::game_state::constants::MENU_PREV_JOYPAD_H]
+    }
+
+    /// Write the `$00BD..$00BE` (`MENU_PREV_JOYPAD_H`) ROM scratch word.
+    pub(crate) fn set_menu_prev_joypad_scratch_word(&mut self, value: u16) {
+        self.ram[crate::game_state::constants::MENU_PREV_JOYPAD_H] = value as u8;
+        self.ram[crate::game_state::constants::MENU_PREV_JOYPAD_H + 1] = (value >> 8) as u8;
     }
 
     zelda_ppu_scroll_copy_methods! {
@@ -1350,12 +1356,26 @@ pub(crate) fn scratch_word_mut() -> NativeDungeonScratchWordBridgeMut {
         IntroActorRead::new(&self.game_state.ending.intro_actors, slot)
     }
 
-    pub(crate) fn intro_actor_mut(&mut self, slot: usize) -> NativeIntroActorBridgeMut<'_> {
-        NativeIntroActorBridgeMut::new(
-            &mut self.game_state.ending.intro_actors,
-            &mut self.ram,
-            slot,
-        )
+    pub(crate) fn poly_runtime_mut(&mut self) -> &mut PolyRuntimeState {
+        &mut self.game_state.poly.runtime
+    }
+
+    pub(crate) fn set_poly_bitmap_word(&mut self, offset: usize, value: u16) {
+        crate::types::write_le_u16(&mut self.ram, offset, value);
+    }
+
+    pub(crate) fn blend_poly_bitmap_word(&mut self, offset: usize, color: u16, mask: u16) {
+        let current = crate::types::read_le_u16(&self.ram, offset);
+        crate::types::write_le_u16(&mut self.ram, offset, current ^ ((current ^ color) & mask));
+    }
+
+    pub(crate) fn clear_poly_buffer(&mut self) {
+        let base = crate::game_state::constants::POLYHEDRAL_BUFFER;
+        self.ram[base..base + 0x800].fill(0);
+    }
+
+    pub(crate) fn intro_actor_mut(&mut self, slot: usize) -> IntroActorMut<'_> {
+        IntroActorMut::new(&mut self.game_state.ending.intro_actors, slot)
     }
 
     pub(crate) fn quake_bolt_mut(&mut self, slot: usize) -> NativeQuakeBoltBridgeMut<'_> {
@@ -1390,12 +1410,18 @@ pub(crate) fn scratch_word_mut() -> NativeDungeonScratchWordBridgeMut {
     }
 
     pub(crate) fn set_bird_travel_destination(&mut self, slot: usize, x: u16, y: u16) {
-        self.bird_travel_destination_bridge_mut()
+        self.game_state
+            .world
+            .overworld
+            .bird_travel_destinations
             .set_destination(slot, x, y);
     }
 
     pub(crate) fn clear_bird_travel_destination(&mut self, slot: usize) {
-        self.bird_travel_destination_bridge_mut()
+        self.game_state
+            .world
+            .overworld
+            .bird_travel_destinations
             .clear_destination(slot);
     }
 
