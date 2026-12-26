@@ -5,13 +5,11 @@ use std::path::Path;
 use std::process;
 
 use crate::image_output::write_rgba_frame_png;
-use crate::load_translated_replay_state;
+use crate::{load_translated_replay_state, TRACE_MAIN_MODULE_INDEX};
 use renderer::modern_extract::{decode_snes_2bpp_tile_indices, decode_snes_4bpp_tile_indices};
 use renderer::modern_palette::snes_cgram_to_rgba;
 use serde::Serialize;
 use zelda3::ZeldaState;
-
-const TRACE_MAIN_MODULE_INDEX: usize = 0x10;
 
 #[derive(Debug, Serialize)]
 struct SheetPngManifest {

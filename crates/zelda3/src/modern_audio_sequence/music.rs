@@ -1,6 +1,7 @@
 //! Top-level route sequencing, music timer/fade, music windows, and note emission.
 
 use super::*;
+use crate::modern_sfx_catalog::ModernSfxStep;
 
 impl ModernAudioSequencer {
     /// Seed the independent modern SFX scheduler clock at an audio-frame
@@ -1369,6 +1370,493 @@ impl ModernAudioSequencer {
         }
     }
 
+    fn allocate_sfx_program_voice(&self, program: &ModernSfxProgram) -> Option<u8> {
+        // Both SFX command ports use the engine's descending single-voice
+        // allocator. Catalog voices describe the capture that produced the
+        // asset; they are not stable when another effect overlaps it.
+        let single_catalog_voice = program
+            .steps
+            .first()
+            .is_some_and(|first| program.steps.iter().all(|step| step.voice == first.voice));
+        if !(matches!(program.bank, 1 | 2)
+            && program.context.voice_mask.count_ones() == 1
+            && single_catalog_voice)
+        {
+            return None;
+        }
+        if self.port23_id36_cluster_command && program.id == 0x24 {
+            return Some(if program.bank == 1 { 7 } else { 5 });
+        }
+        let program_key = (u16::from(program.bank) << 8) | u16::from(program.id);
+        let long_pattern_voice = (program.bank == 1 && program.id == 0x1d)
+            .then(|| {
+                self.rising_warble_long_pattern
+                    .iter()
+                    .enumerate()
+                    .position(|(voice, active)| {
+                        *active
+                            && (self.sfx_voice_mask & (1 << voice) != 0
+                                || self.rising_warble_retrigger_samples_remaining[voice] != 0
+                                || self.secondary_sfx_keyoff_samples_remaining[voice] != 0
+                                || !self.pending_sfx_pitch_changes[voice].is_empty())
+                    })
+                    .map(|voice| voice as u8)
+            })
+            .flatten();
+        Some(
+            long_pattern_voice
+                .or_else(|| {
+                    (0..=7)
+                        .find(|voice| {
+                            self.sfx_voice_mask & (1 << voice) != 0
+                                && self.sfx_voice_program[usize::from(*voice)] == program_key
+                        })
+                        .or_else(|| {
+                            (0..=7)
+                                .rev()
+                                .find(|voice| self.sfx_voice_mask & (1 << voice) == 0)
+                        })
+                })
+                .unwrap_or_else(|| program.context.voice_mask.trailing_zeros() as u8),
+        )
+    }
+
+    fn resolve_exact_sfx_step(
+        &self,
+        program: &ModernSfxProgram,
+        step_index: usize,
+        voice: usize,
+        catalog_step: &ModernSfxStep,
+        step: &mut ModernSfxStep,
+        sfx_clock: Option<(u8, u8)>,
+    ) -> Option<ExactSfxDspStep> {
+        let exact_shape = if program.bank == 1 && matches!(program.id, 0x1c | 0x5e) {
+            *step
+        } else {
+            *catalog_step
+        };
+        let mut exact = exact_sfx_dsp_step(
+            program.bank,
+            program.id,
+            program.variant_hash,
+            step_index,
+            exact_shape,
+        );
+        if let Some(exact) = exact.as_mut() {
+            apply_engine_sfx_timing(program, step_index, exact);
+        }
+        let forces_interrupt = (program.bank == 2
+            && program.id == 0x4f
+            && program.variant_hash == 0xede5b411
+            && matches!(step_index, 0 | 4 | 6 | 10 | 14))
+            || (program.bank == 1 && program.id == 0x20 && step_index == 0)
+            || (program.bank == 2
+                && program.id == 0x1b
+                && program.variant_hash == 0xa44764fc
+                && matches!(step_index, 0 | 1))
+            || (program.bank == 0 && program.id == 0x01 && program.variant_hash == 0x6f23aa01)
+            || (program.bank == 1
+                && program.id == 0x36
+                && program.variant_hash == 0x102e5506
+                && step_index == 0)
+            || (program.bank == 1
+                && program.id == 0x1d
+                && program.variant_hash == 0xf31c8f91
+                && step_index == 0)
+            || (program.bank == 2
+                && program.id == 0x13
+                && program.variant_hash == 0x8212a1e6
+                && step_index == 0);
+        if forces_interrupt {
+            if let Some(exact) = exact.as_mut() {
+                exact.interrupt_voice = true;
+            }
+        }
+        if program.bank == 1
+            && program.id == 0x36
+            && program.variant_hash == 0x102e5506
+            && step_index == 0
+            && self.voice_dsp_source[voice] == 0
+        {
+            // This bytecode note deliberately omits E0 instrument setup;
+            // KON therefore reuses the voice's current DSP register set.
+            step.instrument = 0;
+            if let Some(exact) = exact.as_mut() {
+                exact.instrument = 0;
+                exact.dsp_pitch = 2995;
+                exact.volume = 0;
+                exact.volume_left = 0;
+                exact.volume_right = 0;
+                exact.adsr1 = 255;
+                exact.adsr2 = 224;
+                exact.gain = 184;
+            }
+        }
+        if let (
+            Some(exact),
+            Some((timer_cycles, sfx_timer_accum)),
+            Some((overflow_index, keyoff_overflows)),
+        ) = (
+            exact.as_mut(),
+            sfx_clock,
+            exact_sfx_clock_timing(program, step_index),
+        ) {
+            let dispatch_overflow_delay = if uses_second_overflow_dispatch(program) {
+                usize::from(2u8.saturating_sub(sfx_overflow_count_in_frame(
+                    self.dsp_timer_cycles,
+                    self.sfx_timer_accum,
+                )))
+            } else {
+                0
+            };
+            let overflow_index = overflow_index + dispatch_overflow_delay;
+            let (frame_delta, scheduler_tick_index) =
+                sfx_clock_target(timer_cycles, sfx_timer_accum, overflow_index);
+            exact.command_delay_frames = frame_delta;
+            exact.scheduler_tick_index = scheduler_tick_index;
+            let (key_frame, _, key_offset) =
+                sfx_clock_target_position(timer_cycles, sfx_timer_accum, overflow_index);
+            let (keyoff_frame, _, keyoff_offset) = sfx_clock_target_position(
+                timer_cycles,
+                sfx_timer_accum,
+                overflow_index + keyoff_overflows,
+            );
+            exact.duration_samples = (u32::from(keyoff_frame - key_frame) * 534)
+                .saturating_add(u32::from(keyoff_offset))
+                .saturating_sub(u32::from(key_offset));
+            if exact.interrupt_voice {
+                let interrupt_position = sfx_overflow_positions_after(
+                    (self.dsp_timer_cycles, self.sfx_timer_accum),
+                    -1,
+                    2,
+                )[1];
+                let interrupt_delay = (interrupt_position / 534) as u8;
+                let interrupt_offset = (interrupt_position % 534) as u16;
+                let interrupt_cycles =
+                    sfx_timer_cycles_after_frames(self.dsp_timer_cycles, interrupt_delay);
+                let first_boundary = u16::from(sfx_first_boundary(interrupt_cycles));
+                exact.interrupt_delay_frames = interrupt_delay;
+                exact.interrupt_scheduler_tick_index =
+                    ((interrupt_offset - first_boundary) / 64) as u8;
+            }
+        }
+        exact
+    }
+
+    fn apply_first_voice_sfx_interrupt(
+        &mut self,
+        frame: &mut AudioEventFrame,
+        program: &ModernSfxProgram,
+        step: ModernSfxStep,
+        exact: ExactSfxDspStep,
+        voice_was_sfx_owned: bool,
+        interrupted_pitch_changes: &mut Option<Vec<PendingSfxPitchChange>>,
+        stats: &mut ModernAudioSequenceStats,
+    ) {
+        let voice = usize::from(step.voice);
+        let voice_bit = 1 << step.voice;
+        let interrupt_delay = u32::from(exact.interrupt_delay_frames);
+        let interrupt_cycles =
+            sfx_timer_cycles_after_frames(self.dsp_timer_cycles, exact.interrupt_delay_frames);
+        let interrupt_boundary = sfx_first_boundary(interrupt_cycles);
+        let interrupt_samples = interrupt_delay * 534
+            + u32::from(interrupt_boundary)
+            + u32::from(exact.interrupt_scheduler_tick_index) * 64;
+        if program.bank == 1 && program.id == 0x36 {
+            if let Some(offset) = latest_music_note_offset_before(frame, interrupt_samples as i32) {
+                let already_retriggered = frame.events.iter().any(|event| {
+                    event.sample_offset == offset
+                        && matches!(
+                            event.kind,
+                            AudioEventKind::NoteOn { voice, .. }
+                                | AudioEventKind::DspKeyOn { voice, .. }
+                                | AudioEventKind::RetriggerVoice { voice }
+                                | AudioEventKind::KeyOnVoice { voice, .. }
+                                if voice == step.voice
+                        )
+                });
+                if !already_retriggered {
+                    if let Some(note) =
+                        self.music_note_at_current_position(step.voice, offset as u16)
+                    {
+                        self.emit_music_note_unchecked(frame, self.last_music_track, note, stats);
+                    } else {
+                        push_event_at(
+                            frame,
+                            offset,
+                            AudioEventKind::SetNoteOrigin {
+                                voice: step.voice,
+                                origin: AudioNoteOrigin::Music,
+                            },
+                        );
+                        push_event_at(
+                            frame,
+                            offset,
+                            AudioEventKind::RetriggerVoice { voice: step.voice },
+                        );
+                    }
+                }
+            }
+        }
+        if !voice_was_sfx_owned {
+            mark_frame_note_offs_for_voice_before_as_music(
+                frame,
+                step.voice,
+                interrupt_samples as i32,
+            );
+        }
+        discard_frame_music_events_for_voice_at_or_after(
+            frame,
+            step.voice,
+            interrupt_samples as i32,
+        );
+        if let Some(changes) = interrupted_pitch_changes.take() {
+            self.pending_sfx_pitch_changes[voice] = changes
+                .into_iter()
+                .filter(|change| change.samples_remaining <= interrupt_samples)
+                .collect();
+        }
+        if interrupt_samples < 534 {
+            if !frame.events.iter().any(|event| {
+                event.sample_offset == interrupt_samples as i32
+                    && matches!(
+                        event.kind,
+                        AudioEventKind::SetEchoSend { voice, .. } if voice == step.voice
+                    )
+            }) {
+                push_event_at(
+                    frame,
+                    interrupt_samples as i32,
+                    AudioEventKind::SetEchoSend {
+                        voice: step.voice,
+                        enabled: step.echo,
+                    },
+                );
+            }
+            let already_scheduled = frame.events.iter().any(|event| {
+                event.sample_offset == interrupt_samples as i32
+                    && matches!(
+                        event.kind,
+                        AudioEventKind::NoteOff { voice } if voice == step.voice
+                    )
+            });
+            if !already_scheduled {
+                push_event_at(
+                    frame,
+                    interrupt_samples as i32,
+                    AudioEventKind::SetNoteOrigin {
+                        voice: step.voice,
+                        origin: AudioNoteOrigin::Sfx,
+                    },
+                );
+                push_event_at(
+                    frame,
+                    interrupt_samples as i32,
+                    AudioEventKind::NoteOff { voice: step.voice },
+                );
+                stats.note_events += 1;
+            }
+            self.mark_voice_active(step.voice);
+        } else {
+            self.sfx_keyoff_samples_remaining[voice] = interrupt_samples;
+            self.sfx_keyoff_starts_ownership_mask |= voice_bit;
+            if voice_was_sfx_owned {
+                self.sfx_voice_mask |= voice_bit;
+                self.active_voice_mask |= voice_bit;
+            }
+        }
+        if exact.ownership_duration_samples != 0 {
+            let command_delay = u32::from(exact.command_delay_frames);
+            let keyon_cycles =
+                sfx_timer_cycles_after_frames(self.dsp_timer_cycles, exact.command_delay_frames);
+            let keyon_boundary = sfx_first_boundary(keyon_cycles);
+            let keyon_samples = command_delay * 534
+                + u32::from(keyon_boundary)
+                + u32::from(exact.scheduler_tick_index) * 64;
+            self.sfx_ownership_samples_remaining[voice] =
+                keyon_samples + exact.ownership_duration_samples;
+        }
+    }
+
+    fn build_pending_sfx_step(
+        &mut self,
+        program: &ModernSfxProgram,
+        step_index: usize,
+        voice: usize,
+        step: ModernSfxStep,
+        exact: Option<ExactSfxDspStep>,
+        delay_after_previous: u8,
+    ) -> PendingSfxStep {
+        let mut pending = PendingSfxStep {
+            step,
+            exact,
+            engine_dsp_envelope: None,
+            delay_after_previous,
+            preserve_existing_volume: false,
+            volume_via_parameters: exact.is_some_and(|exact| exact.volume_via_parameters)
+                || (program.bank == 0 && program.id == 0x01 && program.variant_hash == 0x6f23aa01)
+                || (program.bank == 2
+                    && program.id == 0x4f
+                    && program.variant_hash == 0xede5b411
+                    && matches!(
+                        step_index,
+                        1..=3 | 7..=9 | 11..=13 | 15..=18 | 20 | 22 | 24..=28
+                    )),
+            refresh_repeat_on_keyon: program.bank == 0
+                && program.id == 0x05
+                && program.variant_hash == 0x5c065005,
+            preserve_inactive_pitch_latch: program.bank == 1 && program.id == 0x1d,
+            engine_keyoff_owned: self.engine_receipt_mode
+                && program.bank == 1
+                && program.id == 0x2b
+                && program.variant_hash == 0x4b866332,
+        };
+        if program.bank == 2
+            && program.id == 0x1b
+            && program.variant_hash == 0xa44764fc
+            && matches!(step_index, 0..=2)
+        {
+            if let Some(exact) = pending.exact.as_mut() {
+                // The bytecode pattern owns these KOFs; the catalog step
+                // only describes the initial DSP register setup.
+                exact.duration_samples = 0;
+            }
+        }
+        let records_repeat_step = (program.bank == 1
+            && program.id == 0x1d
+            && program.variant_hash == 0xf31c8f91
+            && step_index == 0)
+            || (program.bank == 1
+                && program.id == 0x36
+                && program.variant_hash == 0x102e5506
+                && step_index == 0)
+            || (program.bank == 0 && program.id == 0x01 && program.variant_hash == 0x6f23aa01)
+            || (program.bank == 0 && program.id == 0x05 && program.variant_hash == 0x5c065005);
+        if records_repeat_step {
+            self.semantic_sfx_repeat_steps[voice] = Some(pending);
+        }
+        if let (Some(exact), Some((initial_overflow, active_overflows, gap_overflows))) =
+            (exact, looping_sfx_timing(program, step_index))
+        {
+            self.looping_sfx_voices[voice] = Some(LoopingSfxVoice {
+                step,
+                exact: ExactSfxDspStep {
+                    duration_samples: 0,
+                    ..exact
+                },
+                overflows_remaining: if program.bank == 2
+                    && program.id == 0x1b
+                    && program.variant_hash == 0xa44764fc
+                {
+                    // These are absolute command-to-first-KOF counts. The
+                    // later active notes use `active_overflows` below.
+                    if step_index == 1 {
+                        30
+                    } else {
+                        16
+                    }
+                } else {
+                    initial_overflow + active_overflows
+                },
+                active: true,
+                active_overflows,
+                gap_overflows,
+                retriggers_remaining: looping_sfx_retrigger_count(program, step_index),
+                retrigger_index: 0,
+                staggered_chime: program.bank == 2
+                    && program.id == 0x1b
+                    && program.variant_hash == 0xa44764fc,
+            });
+        }
+        pending
+    }
+
+    fn enqueue_semantic_sfx_step(
+        &mut self,
+        program: &ModernSfxProgram,
+        voice: usize,
+        first_for_voice: bool,
+        pending: PendingSfxStep,
+    ) {
+        let allocator_voice = if program.bank == 2
+            && matches!(
+                program.id,
+                0x04 | 0x08
+                    | 0x09
+                    | 0x0b
+                    | 0x0c
+                    | 0x0d
+                    | 0x0e
+                    | 0x0f
+                    | 0x11
+                    | 0x14
+                    | 0x15
+                    | 0x16
+                    | 0x17
+                    | 0x1c
+                    | 0x24
+                    | 0x31
+                    | 0x44
+                    | 0x49
+                    | 0x4b
+                    | 0x57
+                    | 0x5c
+                    | 0x89
+                    | 0x8b
+                    | 0x97
+            ) {
+            self.semantic_bank2_command_voice
+        } else if program.bank == 1
+            && (matches!(
+                program.id,
+                0x01 | 0x05
+                    | 0x16
+                    | 0x17
+                    | 0x18
+                    | 0x19
+                    | 0x1d
+                    | 0x20
+                    | 0x22
+                    | 0x26
+                    | 0x29
+                    | 0x2a
+                    | 0x2d
+                    | 0x3c
+                    | 0x41
+                    | 0x45
+                    | 0x56
+                    | 0x57
+                    | 0x5f
+                    | 0x6a
+                    | 0x81
+                    | 0x85
+                    | 0x96
+                    | 0x97
+                    | 0x9e
+                    | 0x9f
+            ) || (program.id == 0x2b && program.variant_hash == 0x4b866332))
+        {
+            self.semantic_bank1_command_voice
+        } else {
+            None
+        };
+        let target_voice = allocator_voice.map(usize::from).unwrap_or(voice);
+        let mut pending = PendingSfxStep {
+            delay_after_previous: 0,
+            ..pending
+        };
+        if allocator_voice.is_some() {
+            pending.step.voice = target_voice as u8;
+        }
+        if pending.preserve_inactive_pitch_latch {
+            self.semantic_pitch_latch_mask |= 1 << target_voice;
+        }
+        if first_for_voice {
+            self.semantic_sfx_pending_steps[target_voice].clear();
+        }
+        self.semantic_sfx_pending_steps[target_voice].push(pending);
+    }
+
     pub(super) fn expand_sfx_program(
         &mut self,
         frame: &mut AudioEventFrame,
@@ -1397,65 +1885,17 @@ impl ModernAudioSequencer {
         }
         let mut interrupted_voices = 0u8;
         let mut voice_timeline_end = [0u16; 8];
-        // Both SFX command ports use the engine's descending single-voice
-        // allocator. Catalog voices describe the capture that produced the
-        // asset; they are not stable when another effect overlaps it.
-        let single_catalog_voice = program
-            .steps
-            .first()
-            .is_some_and(|first| program.steps.iter().all(|step| step.voice == first.voice));
-        let allocated_voice = (matches!(program.bank, 1 | 2)
-            && program.context.voice_mask.count_ones() == 1
-            && single_catalog_voice)
-            .then(|| {
-                if self.port23_id36_cluster_command && program.id == 0x24 {
-                    return if program.bank == 1 { 7 } else { 5 };
-                }
-                let program_key = (u16::from(program.bank) << 8) | u16::from(program.id);
-                let long_pattern_voice = (program.bank == 1 && program.id == 0x1d)
-                    .then(|| {
-                        self.rising_warble_long_pattern
-                            .iter()
-                            .enumerate()
-                            .position(|(voice, active)| {
-                                *active
-                                    && (self.sfx_voice_mask & (1 << voice) != 0
-                                        || self.rising_warble_retrigger_samples_remaining[voice]
-                                            != 0
-                                        || self.secondary_sfx_keyoff_samples_remaining[voice] != 0
-                                        || !self.pending_sfx_pitch_changes[voice].is_empty())
-                            })
-                            .map(|voice| voice as u8)
-                    })
-                    .flatten();
-                long_pattern_voice
-                    .or_else(|| {
-                        (0..=7)
-                            .find(|voice| {
-                                self.sfx_voice_mask & (1 << voice) != 0
-                                    && self.sfx_voice_program[usize::from(*voice)] == program_key
-                            })
-                            .or_else(|| {
-                                (0..=7)
-                                    .rev()
-                                    .find(|voice| self.sfx_voice_mask & (1 << voice) == 0)
-                            })
-                    })
-                    .unwrap_or_else(|| program.context.voice_mask.trailing_zeros() as u8)
-            });
+        let allocated_voice = self.allocate_sfx_program_voice(program);
+
         for (step_index, catalog_step) in program.steps.iter().enumerate() {
-            if program.bank == 1
-                && program.id == 0x1d
-                && program.variant_hash == 0xf31c8f91
-                && step_index != 0
-            {
-                continue;
-            }
-            if program.bank == 2
-                && program.id == 0x13
-                && program.variant_hash == 0x8212a1e6
-                && step_index != 0
-            {
+            let skip_tail_step = step_index != 0
+                && ((program.bank == 1
+                    && program.id == 0x1d
+                    && program.variant_hash == 0xf31c8f91)
+                    || (program.bank == 2
+                        && program.id == 0x13
+                        && program.variant_hash == 0x8212a1e6));
+            if skip_tail_step {
                 continue;
             }
             let mut step = *catalog_step;
@@ -1469,6 +1909,7 @@ impl ModernAudioSequencer {
                 continue;
             }
             step.echo = catalog_echo_send(step.echo, step.voice, self.music_echo_mask);
+            let voice = usize::from(step.voice);
             let voice_bit = 1 << step.voice;
             let voice_was_sfx_owned = self.sfx_voice_mask & voice_bit != 0;
             let first_for_voice = interrupted_voices & voice_bit == 0;
@@ -1476,9 +1917,8 @@ impl ModernAudioSequencer {
                 && program.bank == 1
                 && program.id == 0x1d
                 && program.variant_hash == 0xf31c8f91
-                && !self.rising_warble_long_pattern[usize::from(step.voice)]
+                && !self.rising_warble_long_pattern[voice]
             {
-                let voice = usize::from(step.voice);
                 self.sfx_voice_activation_count[voice] = 0;
                 self.rising_warble_long_pattern[voice] = false;
             }
@@ -1491,305 +1931,41 @@ impl ModernAudioSequencer {
                         && program.variant_hash == 0x6f23aa01)
                 {
                     if program.bank == 2 && program.id == 0x0c {
-                        interrupted_pitch_changes = Some(std::mem::take(
-                            &mut self.pending_sfx_pitch_changes[usize::from(step.voice)],
-                        ));
+                        interrupted_pitch_changes =
+                            Some(std::mem::take(&mut self.pending_sfx_pitch_changes[voice]));
                     }
                     self.interrupt_voice(step.voice);
                     if let Some(changes) = interrupted_pitch_changes.as_ref() {
-                        self.pending_sfx_pitch_changes[usize::from(step.voice)] = changes.clone();
+                        self.pending_sfx_pitch_changes[voice] = changes.clone();
                     }
                 }
                 interrupted_voices |= voice_bit;
             }
-            if program.bank == 1 && program.id == 0x5e {
+            let automates_volume = (program.bank == 1 && matches!(program.id, 0x5e | 0x1e))
+                || (program.bank == 2 && program.id == 0x1f)
+                || (program.bank == 0 && program.id == 0x05 && program.variant_hash == 0x5c065005);
+            if automates_volume {
                 self.engine_automated_sfx_volume_mask |= voice_bit;
             }
-            if program.bank == 2 && program.id == 0x1f {
-                self.engine_automated_sfx_volume_mask |= voice_bit;
-            }
-            if program.bank == 1 && program.id == 0x1e {
-                self.engine_automated_sfx_volume_mask |= voice_bit;
-            }
-            if program.bank == 0 && program.id == 0x05 && program.variant_hash == 0x5c065005 {
-                self.engine_automated_sfx_volume_mask |= voice_bit;
-            }
-            let voice = usize::from(step.voice);
-            let exact_shape = if program.bank == 1 && matches!(program.id, 0x1c | 0x5e) {
-                step
-            } else {
-                *catalog_step
-            };
-            let mut exact = exact_sfx_dsp_step(
-                program.bank,
-                program.id,
-                program.variant_hash,
+            let exact = self.resolve_exact_sfx_step(
+                program,
                 step_index,
-                exact_shape,
-            );
-            if let Some(exact) = exact.as_mut() {
-                apply_engine_sfx_timing(program, step_index, exact);
-            }
-            if program.bank == 2
-                && program.id == 0x4f
-                && program.variant_hash == 0xede5b411
-                && matches!(step_index, 0 | 4 | 6 | 10 | 14)
-            {
-                if let Some(exact) = exact.as_mut() {
-                    exact.interrupt_voice = true;
-                }
-            }
-            if program.bank == 1 && program.id == 0x20 && step_index == 0 {
-                if let Some(exact) = exact.as_mut() {
-                    exact.interrupt_voice = true;
-                }
-            }
-            if program.bank == 2
-                && program.id == 0x1b
-                && program.variant_hash == 0xa44764fc
-                && matches!(step_index, 0 | 1)
-            {
-                if let Some(exact) = exact.as_mut() {
-                    exact.interrupt_voice = true;
-                }
-            }
-            if program.bank == 1
-                && program.id == 0x36
-                && program.variant_hash == 0x102e5506
-                && step_index == 0
-                && self.voice_dsp_source[voice] == 0
-            {
-                // This bytecode note deliberately omits E0 instrument setup;
-                // KON therefore reuses the voice's current DSP register set.
-                step.instrument = 0;
-                if let Some(exact) = exact.as_mut() {
-                    exact.instrument = 0;
-                    exact.dsp_pitch = 2995;
-                    exact.volume = 0;
-                    exact.volume_left = 0;
-                    exact.volume_right = 0;
-                    exact.adsr1 = 255;
-                    exact.adsr2 = 224;
-                    exact.gain = 184;
-                }
-            }
-            if program.bank == 0 && program.id == 0x01 && program.variant_hash == 0x6f23aa01 {
-                if let Some(exact) = exact.as_mut() {
-                    exact.interrupt_voice = true;
-                }
-            }
-            if program.bank == 1
-                && program.id == 0x36
-                && program.variant_hash == 0x102e5506
-                && step_index == 0
-            {
-                if let Some(exact) = exact.as_mut() {
-                    exact.interrupt_voice = true;
-                }
-            }
-            if program.bank == 1
-                && program.id == 0x1d
-                && program.variant_hash == 0xf31c8f91
-                && step_index == 0
-            {
-                if let Some(exact) = exact.as_mut() {
-                    exact.interrupt_voice = true;
-                }
-            }
-            if program.bank == 2
-                && program.id == 0x13
-                && program.variant_hash == 0x8212a1e6
-                && step_index == 0
-            {
-                if let Some(exact) = exact.as_mut() {
-                    exact.interrupt_voice = true;
-                }
-            }
-            if let (
-                Some(exact),
-                Some((timer_cycles, sfx_timer_accum)),
-                Some((overflow_index, keyoff_overflows)),
-            ) = (
-                exact.as_mut(),
+                voice,
+                catalog_step,
+                &mut step,
                 sfx_clock,
-                exact_sfx_clock_timing(program, step_index),
-            ) {
-                let dispatch_overflow_delay = if uses_second_overflow_dispatch(program) {
-                    usize::from(2u8.saturating_sub(sfx_overflow_count_in_frame(
-                        self.dsp_timer_cycles,
-                        self.sfx_timer_accum,
-                    )))
-                } else {
-                    0
-                };
-                let overflow_index = overflow_index + dispatch_overflow_delay;
-                let (frame_delta, scheduler_tick_index) =
-                    sfx_clock_target(timer_cycles, sfx_timer_accum, overflow_index);
-                exact.command_delay_frames = frame_delta;
-                exact.scheduler_tick_index = scheduler_tick_index;
-                let (key_frame, _, key_offset) =
-                    sfx_clock_target_position(timer_cycles, sfx_timer_accum, overflow_index);
-                let (keyoff_frame, _, keyoff_offset) = sfx_clock_target_position(
-                    timer_cycles,
-                    sfx_timer_accum,
-                    overflow_index + keyoff_overflows,
-                );
-                exact.duration_samples = (u32::from(keyoff_frame - key_frame) * 534)
-                    .saturating_add(u32::from(keyoff_offset))
-                    .saturating_sub(u32::from(key_offset));
-                if exact.interrupt_voice {
-                    let interrupt_position = sfx_overflow_positions_after(
-                        (self.dsp_timer_cycles, self.sfx_timer_accum),
-                        -1,
-                        2,
-                    )[1];
-                    let interrupt_delay = (interrupt_position / 534) as u8;
-                    let interrupt_offset = (interrupt_position % 534) as u16;
-                    let interrupt_cycles =
-                        sfx_timer_cycles_after_frames(self.dsp_timer_cycles, interrupt_delay);
-                    let first_boundary = u16::from(sfx_first_boundary(interrupt_cycles));
-                    exact.interrupt_delay_frames = interrupt_delay;
-                    exact.interrupt_scheduler_tick_index =
-                        ((interrupt_offset - first_boundary) / 64) as u8;
-                }
-            }
+            );
             if first_for_voice {
                 if let Some(exact) = exact.filter(|exact| exact.interrupt_voice) {
-                    let interrupt_delay = u32::from(exact.interrupt_delay_frames);
-                    let interrupt_cycles = sfx_timer_cycles_after_frames(
-                        self.dsp_timer_cycles,
-                        exact.interrupt_delay_frames,
-                    );
-                    let interrupt_boundary = sfx_first_boundary(interrupt_cycles);
-                    let interrupt_samples = interrupt_delay * 534
-                        + u32::from(interrupt_boundary)
-                        + u32::from(exact.interrupt_scheduler_tick_index) * 64;
-                    if program.bank == 1 && program.id == 0x36 {
-                        if let Some(offset) =
-                            latest_music_note_offset_before(frame, interrupt_samples as i32)
-                        {
-                            let already_retriggered = frame.events.iter().any(|event| {
-                                event.sample_offset == offset
-                                    && matches!(
-                                        event.kind,
-                                        AudioEventKind::NoteOn { voice, .. }
-                                            | AudioEventKind::DspKeyOn { voice, .. }
-                                            | AudioEventKind::RetriggerVoice { voice }
-                                            | AudioEventKind::KeyOnVoice { voice, .. }
-                                            if voice == step.voice
-                                    )
-                            });
-                            if !already_retriggered {
-                                if let Some(note) =
-                                    self.music_note_at_current_position(step.voice, offset as u16)
-                                {
-                                    self.emit_music_note_unchecked(
-                                        frame,
-                                        self.last_music_track,
-                                        note,
-                                        stats,
-                                    );
-                                } else {
-                                    push_event_at(
-                                        frame,
-                                        offset,
-                                        AudioEventKind::SetNoteOrigin {
-                                            voice: step.voice,
-                                            origin: AudioNoteOrigin::Music,
-                                        },
-                                    );
-                                    push_event_at(
-                                        frame,
-                                        offset,
-                                        AudioEventKind::RetriggerVoice { voice: step.voice },
-                                    );
-                                }
-                            }
-                        }
-                    }
-                    if !voice_was_sfx_owned {
-                        mark_frame_note_offs_for_voice_before_as_music(
-                            frame,
-                            step.voice,
-                            interrupt_samples as i32,
-                        );
-                    }
-                    discard_frame_music_events_for_voice_at_or_after(
+                    self.apply_first_voice_sfx_interrupt(
                         frame,
-                        step.voice,
-                        interrupt_samples as i32,
+                        program,
+                        step,
+                        exact,
+                        voice_was_sfx_owned,
+                        &mut interrupted_pitch_changes,
+                        stats,
                     );
-                    if let Some(changes) = interrupted_pitch_changes.take() {
-                        self.pending_sfx_pitch_changes[voice] = changes
-                            .into_iter()
-                            .filter(|change| change.samples_remaining <= interrupt_samples)
-                            .collect();
-                    }
-                    if interrupt_samples < 534 {
-                        if !frame.events.iter().any(|event| {
-                            event.sample_offset == interrupt_samples as i32
-                                && matches!(
-                                    event.kind,
-                                    AudioEventKind::SetEchoSend { voice, .. }
-                                        if voice == step.voice
-                                )
-                        }) {
-                            push_event_at(
-                                frame,
-                                interrupt_samples as i32,
-                                AudioEventKind::SetEchoSend {
-                                    voice: step.voice,
-                                    enabled: step.echo,
-                                },
-                            );
-                        }
-                        let already_scheduled = frame.events.iter().any(|event| {
-                            event.sample_offset == interrupt_samples as i32
-                                && matches!(
-                                    event.kind,
-                                    AudioEventKind::NoteOff { voice } if voice == step.voice
-                                )
-                        });
-                        if !already_scheduled {
-                            push_event_at(
-                                frame,
-                                interrupt_samples as i32,
-                                AudioEventKind::SetNoteOrigin {
-                                    voice: step.voice,
-                                    origin: AudioNoteOrigin::Sfx,
-                                },
-                            );
-                            push_event_at(
-                                frame,
-                                interrupt_samples as i32,
-                                AudioEventKind::NoteOff { voice: step.voice },
-                            );
-                            stats.note_events += 1;
-                        }
-                    } else {
-                        self.sfx_keyoff_samples_remaining[voice] = interrupt_samples;
-                        self.sfx_keyoff_starts_ownership_mask |= voice_bit;
-                        if voice_was_sfx_owned {
-                            self.sfx_voice_mask |= voice_bit;
-                            self.active_voice_mask |= voice_bit;
-                        }
-                    }
-                    if interrupt_samples < 534 {
-                        self.mark_voice_active(step.voice);
-                    }
-                    if exact.ownership_duration_samples != 0 {
-                        let command_delay = u32::from(exact.command_delay_frames);
-                        let keyon_cycles = sfx_timer_cycles_after_frames(
-                            self.dsp_timer_cycles,
-                            exact.command_delay_frames,
-                        );
-                        let keyon_boundary = sfx_first_boundary(keyon_cycles);
-                        let keyon_samples = command_delay * 534
-                            + u32::from(keyon_boundary)
-                            + u32::from(exact.scheduler_tick_index) * 64;
-                        self.sfx_ownership_samples_remaining[voice] =
-                            keyon_samples + exact.ownership_duration_samples;
-                    }
                 }
             }
             let start = exact.map_or(voice_timeline_end[voice], |exact| {
@@ -1797,102 +1973,14 @@ impl ModernAudioSequencer {
             });
             let delay_after_previous = start.saturating_sub(voice_timeline_end[voice]) as u8;
             voice_timeline_end[voice] = start.saturating_add(u16::from(step.duration_frames));
-            let mut pending = PendingSfxStep {
+            let pending = self.build_pending_sfx_step(
+                program,
+                step_index,
+                voice,
                 step,
                 exact,
-                engine_dsp_envelope: None,
                 delay_after_previous,
-                preserve_existing_volume: false,
-                volume_via_parameters: exact.is_some_and(|exact| exact.volume_via_parameters)
-                    || (program.bank == 0
-                        && program.id == 0x01
-                        && program.variant_hash == 0x6f23aa01)
-                    || (program.bank == 2
-                        && program.id == 0x4f
-                        && program.variant_hash == 0xede5b411
-                        && matches!(
-                            step_index,
-                            1..=3
-                                | 7..=9
-                                | 11..=13
-                                | 15..=18
-                                | 20
-                                | 22
-                                | 24..=28
-                        )),
-                refresh_repeat_on_keyon: program.bank == 0
-                    && program.id == 0x05
-                    && program.variant_hash == 0x5c065005,
-                preserve_inactive_pitch_latch: program.bank == 1 && program.id == 0x1d,
-                engine_keyoff_owned: self.engine_receipt_mode
-                    && program.bank == 1
-                    && program.id == 0x2b
-                    && program.variant_hash == 0x4b866332,
-            };
-            if program.bank == 2
-                && program.id == 0x1b
-                && program.variant_hash == 0xa44764fc
-                && matches!(step_index, 0..=2)
-            {
-                if let Some(exact) = pending.exact.as_mut() {
-                    // The bytecode pattern owns these KOFs; the catalog step
-                    // only describes the initial DSP register setup.
-                    exact.duration_samples = 0;
-                }
-            }
-            if program.bank == 1
-                && program.id == 0x1d
-                && program.variant_hash == 0xf31c8f91
-                && step_index == 0
-            {
-                self.semantic_sfx_repeat_steps[voice] = Some(pending);
-            }
-            if program.bank == 1
-                && program.id == 0x36
-                && program.variant_hash == 0x102e5506
-                && step_index == 0
-            {
-                self.semantic_sfx_repeat_steps[voice] = Some(pending);
-            }
-            if program.bank == 0 && program.id == 0x01 && program.variant_hash == 0x6f23aa01 {
-                self.semantic_sfx_repeat_steps[voice] = Some(pending);
-            }
-            if program.bank == 0 && program.id == 0x05 && program.variant_hash == 0x5c065005 {
-                self.semantic_sfx_repeat_steps[voice] = Some(pending);
-            }
-            if let (Some(exact), Some((initial_overflow, active_overflows, gap_overflows))) =
-                (exact, looping_sfx_timing(program, step_index))
-            {
-                self.looping_sfx_voices[voice] = Some(LoopingSfxVoice {
-                    step,
-                    exact: ExactSfxDspStep {
-                        duration_samples: 0,
-                        ..exact
-                    },
-                    overflows_remaining: if program.bank == 2
-                        && program.id == 0x1b
-                        && program.variant_hash == 0xa44764fc
-                    {
-                        // These are absolute command-to-first-KOF counts. The
-                        // later active notes use `active_overflows` below.
-                        if step_index == 1 {
-                            30
-                        } else {
-                            16
-                        }
-                    } else {
-                        initial_overflow + active_overflows
-                    },
-                    active: true,
-                    active_overflows,
-                    gap_overflows,
-                    retriggers_remaining: looping_sfx_retrigger_count(program, step_index),
-                    retrigger_index: 0,
-                    staggered_chime: program.bank == 2
-                        && program.id == 0x1b
-                        && program.variant_hash == 0xa44764fc,
-                });
-            }
+            );
             if program.bank == 2
                 && program.id == 0x1b
                 && program.variant_hash == 0xa44764fc
@@ -1904,94 +1992,7 @@ impl ModernAudioSequencer {
                 continue;
             }
             if self.engine_receipt_mode && uses_semantic_sfx_keyons(program) {
-                let allocator_voice = if program.bank == 2
-                    && matches!(
-                        program.id,
-                        0x04 | 0x08
-                            | 0x09
-                            | 0x0b
-                            | 0x0c
-                            | 0x0d
-                            | 0x0e
-                            | 0x0f
-                            | 0x11
-                            | 0x14
-                            | 0x15
-                            | 0x16
-                            | 0x17
-                            | 0x1c
-                            | 0x24
-                            | 0x31
-                            | 0x44
-                            | 0x49
-                            | 0x4b
-                            | 0x57
-                            | 0x5c
-                            | 0x89
-                            | 0x8b
-                            | 0x97
-                    ) {
-                    self.semantic_bank2_command_voice
-                } else if program.bank == 1
-                    && (matches!(
-                        program.id,
-                        0x01 | 0x05
-                            | 0x16
-                            | 0x17
-                            | 0x18
-                            | 0x19
-                            | 0x1d
-                            | 0x20
-                            | 0x22
-                            | 0x26
-                            | 0x29
-                            | 0x2a
-                            | 0x2d
-                            | 0x3c
-                            | 0x41
-                            | 0x45
-                            | 0x56
-                            | 0x57
-                            | 0x5f
-                            | 0x6a
-                            | 0x81
-                            | 0x85
-                            | 0x96
-                            | 0x97
-                            | 0x9e
-                            | 0x9f
-                    ) || (program.id == 0x2b && program.variant_hash == 0x4b866332))
-                {
-                    self.semantic_bank1_command_voice
-                } else {
-                    None
-                };
-                if let Some(allocator_voice) = allocator_voice {
-                    let target_voice = usize::from(allocator_voice);
-                    let mut pending = PendingSfxStep {
-                        delay_after_previous: 0,
-                        ..pending
-                    };
-                    pending.step.voice = target_voice as u8;
-                    if pending.preserve_inactive_pitch_latch {
-                        self.semantic_pitch_latch_mask |= 1 << target_voice;
-                    }
-                    if first_for_voice {
-                        self.semantic_sfx_pending_steps[target_voice].clear();
-                    }
-                    self.semantic_sfx_pending_steps[target_voice].push(pending);
-                } else {
-                    if pending.preserve_inactive_pitch_latch {
-                        self.semantic_pitch_latch_mask |= 1 << voice;
-                    }
-                    if first_for_voice {
-                        self.semantic_sfx_pending_steps[voice].clear();
-                    }
-                    self.semantic_sfx_pending_steps[voice].push(PendingSfxStep {
-                        delay_after_previous: 0,
-                        ..pending
-                    });
-                }
+                self.enqueue_semantic_sfx_step(program, voice, first_for_voice, pending);
                 continue;
             }
             if first_for_voice && pending.delay_after_previous != 0 {

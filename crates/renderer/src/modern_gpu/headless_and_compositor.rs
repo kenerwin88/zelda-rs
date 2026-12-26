@@ -134,26 +134,20 @@ impl ModernGpuCompositor {
         ModernScreenBuilderResult::Gpu
     }
 
-    #[allow(clippy::too_many_arguments)]
     pub(super) fn render_prefinal_overlay_screens_with_final_frame(
         &self,
         device: &wgpu::Device,
         queue: &wgpu::Queue,
-        atlas: &crate::modern_variant_atlas::ModernVariantAtlas,
-        screen_frame: &ModernFrame,
-        final_frame: &ModernFrame,
-        overlay_frame: &ModernFrame,
-        bg_cells: &[ModernIndexTile],
-        sprite_cells: &[ModernIndexTile],
+        inputs: PrefinalOverlayInputs<'_>,
         packets: &MixedVariantPrefinalPackets<'_>,
         output_texture: &wgpu::Texture,
     ) -> ModernScreenBuilderResult {
         self.screen_builder.render_into(
             device,
             queue,
-            screen_frame,
-            bg_cells,
-            sprite_cells,
+            inputs.screen_frame,
+            inputs.bg_cells,
+            inputs.sprite_cells,
             &self.finalizer.main_buffer,
             &self.finalizer.sub_buffer,
         );
@@ -161,14 +155,14 @@ impl ModernGpuCompositor {
             device,
             queue,
             &self.finalizer.main_buffer,
-            atlas,
-            overlay_frame,
+            inputs.atlas,
+            inputs.overlay_frame,
             packets,
         );
         self.finalizer.render_current_buffers_to_texture(
             device,
             queue,
-            final_frame,
+            inputs.final_frame,
             u32::from(crate::modern_frame::MODERN_FRAME_WIDTH)
                 * u32::from(crate::modern_frame::MODERN_FRAME_HEIGHT),
             u32::from(crate::modern_frame::MODERN_FRAME_WIDTH),
@@ -177,6 +171,15 @@ impl ModernGpuCompositor {
         );
         ModernScreenBuilderResult::Gpu
     }
+}
+
+pub(super) struct PrefinalOverlayInputs<'a> {
+    pub(super) atlas: &'a crate::modern_variant_atlas::ModernVariantAtlas,
+    pub(super) screen_frame: &'a ModernFrame,
+    pub(super) final_frame: &'a ModernFrame,
+    pub(super) overlay_frame: &'a ModernFrame,
+    pub(super) bg_cells: &'a [ModernIndexTile],
+    pub(super) sprite_cells: &'a [ModernIndexTile],
 }
 
 pub struct ModernIndexCompareRender {
@@ -1164,12 +1167,14 @@ impl ModernGpuVariantHeadless {
                 .render_prefinal_overlay_screens_with_final_frame(
                     &self.device,
                     &self.queue,
-                    &self.renderer.atlas,
-                    live_index_base.frame(),
-                    live_index_base.frame(),
-                    execution.frame(),
-                    live_index_base.bg_cells(),
-                    live_index_base.sprite_cells(),
+                    PrefinalOverlayInputs {
+                        atlas: &self.renderer.atlas,
+                        screen_frame: live_index_base.frame(),
+                        final_frame: live_index_base.frame(),
+                        overlay_frame: execution.frame(),
+                        bg_cells: live_index_base.bg_cells(),
+                        sprite_cells: live_index_base.sprite_cells(),
+                    },
                     prefinal_packets,
                     &self.target,
                 );
@@ -1246,12 +1251,14 @@ impl ModernGpuVariantHeadless {
             .render_prefinal_overlay_screens_with_final_frame(
                 &self.device,
                 &self.queue,
-                &self.renderer.atlas,
-                live_index_base.frame(),
-                live_index_base.frame(),
-                frame,
-                live_index_base.bg_cells(),
-                live_index_base.sprite_cells(),
+                PrefinalOverlayInputs {
+                    atlas: &self.renderer.atlas,
+                    screen_frame: live_index_base.frame(),
+                    final_frame: live_index_base.frame(),
+                    overlay_frame: frame,
+                    bg_cells: live_index_base.bg_cells(),
+                    sprite_cells: live_index_base.sprite_cells(),
+                },
                 prefinal_packets,
                 &self.target,
             )

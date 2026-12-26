@@ -655,125 +655,35 @@ impl ModernAudioSequencer {
         self.emit_sfx_step_at(frame, pending, sample_offset, stats);
     }
 
-    pub(super) fn emit_sfx_step_at(
-        &mut self,
+    fn emit_exact_sfx_dsp_setup(
         frame: &mut AudioEventFrame,
-        mut pending: PendingSfxStep,
+        pending: &PendingSfxStep,
         sample_offset: i32,
         stats: &mut ModernAudioSequenceStats,
     ) {
         let step = pending.step;
-        let is_rising_warble = pending.exact.is_some_and(|exact| {
-            exact.bank == 1
-                && exact.id == 0x1d
-                && exact.variant_hash == 0xf31c8f91
-                && exact.step == 0
-        });
-        let activation_index = self.sfx_voice_activation_count[usize::from(step.voice)];
-        if is_rising_warble {
-            if let Some(clock) = self.previous_sfx_clock {
-                if activation_index == 0 && self.rising_warble_long_pattern[usize::from(step.voice)]
-                {
-                    self.secondary_sfx_keyoff_samples_remaining[usize::from(step.voice)] =
-                        sfx_overflow_positions_after(clock, sample_offset, 58)[57];
-                } else if activation_index == 1 {
-                    let final_keyoff = sfx_overflow_positions_after(clock, sample_offset, 96)[95];
-                    if let Some(exact) = pending.exact.as_mut() {
-                        exact.duration_samples =
-                            final_keyoff.saturating_sub(sample_offset.max(0) as u32);
-                    }
-                }
-            }
-            self.sfx_voice_activation_count[usize::from(step.voice)] =
-                activation_index.saturating_add(1);
-        }
-        push_event_at(
-            frame,
-            sample_offset,
-            AudioEventKind::SetNoteOrigin {
-                voice: step.voice,
-                origin: AudioNoteOrigin::Sfx,
-            },
-        );
-        push_event_at(
-            frame,
-            sample_offset,
-            AudioEventKind::SetNoise {
-                voice: step.voice,
-                enabled: matches!(step.waveform, ModernSfxWaveform::Noise),
-            },
-        );
-        push_event_at(
-            frame,
-            sample_offset,
-            AudioEventKind::SetPan {
-                voice: step.voice,
-                pan: step.pan,
-            },
-        );
-        push_event_at(
-            frame,
-            sample_offset,
-            AudioEventKind::SetEchoSend {
-                voice: step.voice,
-                enabled: step.echo,
-            },
-        );
-        push_event_at(
-            frame,
-            sample_offset,
-            AudioEventKind::SetEnvelope {
-                voice: step.voice,
-                attack: step.envelope.attack,
-                decay: step.envelope.decay,
-                sustain: step.envelope.sustain,
-                release: step.envelope.release,
-            },
-        );
         if let Some(exact) = pending
             .exact
             .filter(|_| !matches!(step.waveform, ModernSfxWaveform::Noise))
         {
             stats.exact_sfx_steps += 1;
-            if exact.bank == 2
-                && exact.id == 0x0c
-                && exact.variant_hash == 0xabc15854
-                && exact.step == 0
-            {
+            let initial_register_pitch = if exact.step == 0 {
+                match (exact.bank, exact.id, exact.variant_hash) {
+                    (2, 0x0c, 0xabc15854) => Some(1350),
+                    (1, 0x1d, 0xf31c8f91) => Some(448),
+                    (2, 0x13, 0x8212a1e6) => Some(900),
+                    _ => None,
+                }
+            } else {
+                None
+            };
+            if let Some(pitch_word) = initial_register_pitch {
                 push_event_at(
                     frame,
                     sample_offset,
                     AudioEventKind::SetPitchRegisterWord {
                         voice: step.voice,
-                        pitch_word: 1350,
-                    },
-                );
-            }
-            if exact.bank == 1
-                && exact.id == 0x1d
-                && exact.variant_hash == 0xf31c8f91
-                && exact.step == 0
-            {
-                push_event_at(
-                    frame,
-                    sample_offset,
-                    AudioEventKind::SetPitchRegisterWord {
-                        voice: step.voice,
-                        pitch_word: 448,
-                    },
-                );
-            }
-            if exact.bank == 2
-                && exact.id == 0x13
-                && exact.variant_hash == 0x8212a1e6
-                && exact.step == 0
-            {
-                push_event_at(
-                    frame,
-                    sample_offset,
-                    AudioEventKind::SetPitchRegisterWord {
-                        voice: step.voice,
-                        pitch_word: 900,
+                        pitch_word,
                     },
                 );
             }
@@ -837,51 +747,17 @@ impl ModernAudioSequencer {
                 },
             );
         }
-        push_event_at(
-            frame,
-            sample_offset,
-            AudioEventKind::NoteOn {
-                voice: step.voice,
-                pitch: step.pitch,
-                instrument: step.instrument,
-                volume: step.volume,
-            },
-        );
-        if !pending.engine_keyoff_owned {
-            if let Some(duration_samples) = pending
-                .exact
-                .map(|exact| exact.duration_samples)
-                .filter(|duration| *duration != 0)
-            {
-                let keyoff_samples = sample_offset.max(0) as u32 + duration_samples;
-                if keyoff_samples < 534 {
-                    push_event_at(
-                        frame,
-                        keyoff_samples as i32,
-                        AudioEventKind::NoteOff { voice: step.voice },
-                    );
-                    self.sfx_voice_mask &= !(1 << step.voice);
-                    stats.note_events += 1;
-                } else {
-                    self.sfx_keyoff_starts_ownership_mask &= !(1 << step.voice);
-                    self.sfx_keyoff_samples_remaining[usize::from(step.voice)] = keyoff_samples;
-                }
-            }
-        }
-        if let Some(ownership_samples) = pending
-            .exact
-            .map(|exact| exact.ownership_duration_samples)
-            .filter(|duration| *duration != 0)
-        {
-            self.sfx_ownership_samples_remaining[usize::from(step.voice)] =
-                sample_offset.max(0) as u32 + ownership_samples;
-        }
-        if let Some(exact) = pending.exact {
-            self.sfx_voice_program[usize::from(step.voice)] =
-                (u16::from(exact.bank) << 8) | u16::from(exact.id);
-            self.sfx_ownership_release_overflows[usize::from(step.voice)] =
-                exact.ownership_release_overflows;
-        }
+    }
+
+    fn schedule_sfx_pitch_and_volume_automation(
+        &mut self,
+        frame: &mut AudioEventFrame,
+        pending: &PendingSfxStep,
+        sample_offset: i32,
+        activation_index: u8,
+    ) -> bool {
+        let step = pending.step;
+        let voice = usize::from(step.voice);
         let dynamic_initial_pitch = pending.exact.and_then(|exact| {
             if exact.bank == 1 && exact.id == 0x2c && exact.step == 0 {
                 Some(1557)
@@ -910,80 +786,9 @@ impl ModernAudioSequencer {
                 },
             );
         }
-        let dynamic_overflow_pitches: Option<&'static [u16]> = pending.exact.and_then(|exact| {
-            if exact.bank == 2 && exact.id == 0x0c && exact.variant_hash == 0xabc15854 {
-                Some(&[1404, 1431, 1458, 1485, 1515][..])
-            } else if exact.bank == 1 && exact.id == 0x2c && exact.step == 0 {
-                Some(&[1506, 1458, 1413, 1368, 1326, 1284, 1242, 1203][..])
-            } else if exact.bank == 1
-                && exact.id == 0x1d
-                && exact.variant_hash == 0xf31c8f91
-                && exact.step == 0
-            {
-                if activation_index == 0 {
-                    Some(
-                        &[
-                            428, 416, 408, 396, 388, 380, 372, 360, 352, 368, 384, 400, 416, 432,
-                            452, 472, 492, 512, 532, 612, 708, 812, 936, 1076, 1240, 1428,
-                        ][..],
-                    )
-                } else if activation_index == 1 {
-                    Some(
-                        &[
-                            4732, 4660, 4584, 4512, 4440, 4368, 4300, 4232, 4164, 4096, 4032, 3968,
-                            3904, 3844, 3780, 3724, 3664, 3604, 3656, 3708, 3764, 3816, 3872, 3928,
-                            3988, 4044, 3872, 3708, 3552, 3400, 3256, 3120, 2984, 2860, 2944, 3028,
-                            3120, 3208, 3304, 3400, 3500, 3604, 3476, 3352, 3232, 3120, 3008, 2900,
-                            2800, 2700, 2760, 2820, 2880, 2944, 3008, 3072, 3140, 3208, 3096, 2984,
-                            2880, 2780, 2680, 2584, 2492, 2404, 2456, 2512, 2564, 2624, 2680, 2740,
-                            2800, 2860, 2760, 2660, 2564, 2476, 2388, 2300, 2220, 2140, 2204, 2268,
-                            2336, 2404, 2476, 2548, 2624, 2700, 2572, 2452, 2336, 2228, 2120, 2020,
-                        ][..],
-                    )
-                } else {
-                    None
-                }
-            } else if exact.bank == 1
-                && exact.id == 0x5e
-                && matches!(exact.variant_hash, 0x96463501 | 0x99e4aad7)
-                && exact.step == 0
-            {
-                Some(&[2996, 2894, 2796, 2700][..])
-            } else if exact.bank == 1
-                && exact.id == 0x5e
-                && matches!(exact.variant_hash, 0x96463501 | 0x99e4aad7)
-                && exact.step == 1
-            {
-                Some(
-                    &[
-                        2944, 2988, 3030, 3076, 3120, 3166, 3212, 3098, 2988, 2880, 2780, 2680,
-                        2586, 2494, 2404, 2494, 2586, 2680, 2780, 2880, 2988, 3098, 3212, 3098,
-                        2988, 2880, 2780, 2680, 2586, 2494, 2404, 2494, 2586, 2680, 2780, 2880,
-                        2988, 3098, 3212, 3030, 2860, 2700, 2548, 2404,
-                    ][..],
-                )
-            } else if exact.bank == 1 && exact.id == 0x20 && exact.step == 0 {
-                Some(
-                    &[
-                        3495, 3438, 3384, 3330, 3276, 3225, 3174, 3123, 3072, 3024, 2976, 2928,
-                        2883, 2835, 2793, 2748, 2703, 2601, 2502, 2409, 2319, 2229, 2145, 2067,
-                        1989, 1911, 1842, 1770, 1704, 1641, 1578, 1515,
-                    ][..],
-                )
-            } else if exact.bank == 2
-                && exact.id == 0x13
-                && exact.variant_hash == 0x8212a1e6
-                && exact.step == 0
-            {
-                Some(
-                    &[
-                        867, 849, 834, 819, 801, 876, 954, 1041, 1134, 1239, 1350, 1179, 1032, 900,
-                    ][..],
-                )
-            } else {
-                None
-            }
-        });
+        let dynamic_overflow_pitches = pending
+            .exact
+            .and_then(|exact| dynamic_overflow_pitches_for_step(exact, activation_index));
         let exact_pitch_events = if dynamic_overflow_pitches.is_some() {
             Vec::new()
         } else {
@@ -1009,23 +814,7 @@ impl ModernAudioSequencer {
         };
         for event in &exact_pitch_events {
             let samples_remaining = sample_offset.max(0) as u32 + u32::from(event.relative_sample);
-            if samples_remaining < 534 {
-                push_event_at(
-                    frame,
-                    samples_remaining as i32,
-                    AudioEventKind::SetPitchWord {
-                        voice: step.voice,
-                        pitch_word: event.pitch_word,
-                    },
-                );
-            } else {
-                self.pending_sfx_pitch_changes[usize::from(step.voice)].push(
-                    PendingSfxPitchChange {
-                        samples_remaining,
-                        pitch_word: event.pitch_word,
-                    },
-                );
-            }
+            self.push_or_defer_sfx_pitch(frame, step.voice, samples_remaining, event.pitch_word);
         }
         if let (Some(exact), Some(clock)) = (pending.exact, self.previous_sfx_clock) {
             if exact.bank == 1
@@ -1041,26 +830,13 @@ impl ModernAudioSequencer {
                     (3, 28),
                     (1, 14),
                 ]) {
-                    let samples_remaining = positions[overflow_index - 1];
-                    if samples_remaining < 534 {
-                        push_event_at(
-                            frame,
-                            samples_remaining as i32,
-                            AudioEventKind::SetStereoVolume {
-                                voice: step.voice,
-                                left,
-                                right,
-                            },
-                        );
-                    } else {
-                        self.pending_sfx_volume_changes[usize::from(step.voice)].push(
-                            PendingSfxVolumeChange {
-                                samples_remaining,
-                                left,
-                                right,
-                            },
-                        );
-                    }
+                    self.push_or_defer_sfx_volume(
+                        frame,
+                        step.voice,
+                        positions[overflow_index - 1],
+                        left,
+                        right,
+                    );
                 }
             }
             if exact.bank == 1
@@ -1074,26 +850,13 @@ impl ModernAudioSequencer {
                     .iter()
                     .zip(&[56i8, 50, 44, 37, 31, 25, 18, 12, 6, 3])
                 {
-                    let samples_remaining = positions[overflow_index - 1];
-                    if samples_remaining < 534 {
-                        push_event_at(
-                            frame,
-                            samples_remaining as i32,
-                            AudioEventKind::SetStereoVolume {
-                                voice: step.voice,
-                                left: volume,
-                                right: volume,
-                            },
-                        );
-                    } else {
-                        self.pending_sfx_volume_changes[usize::from(step.voice)].push(
-                            PendingSfxVolumeChange {
-                                samples_remaining,
-                                left: volume,
-                                right: volume,
-                            },
-                        );
-                    }
+                    self.push_or_defer_sfx_volume(
+                        frame,
+                        step.voice,
+                        positions[overflow_index - 1],
+                        volume,
+                        volume,
+                    );
                 }
             }
         }
@@ -1123,29 +886,13 @@ impl ModernAudioSequencer {
                 sfx_overflow_positions_after(clock, sample_offset, pitches.len())
             };
             for (&pitch_word, samples_remaining) in pitches.iter().zip(positions) {
-                if samples_remaining < 534 {
-                    push_event_at(
-                        frame,
-                        samples_remaining as i32,
-                        AudioEventKind::SetPitchWord {
-                            voice: step.voice,
-                            pitch_word,
-                        },
-                    );
-                } else {
-                    self.pending_sfx_pitch_changes[usize::from(step.voice)].push(
-                        PendingSfxPitchChange {
-                            samples_remaining,
-                            pitch_word,
-                        },
-                    );
-                }
+                self.push_or_defer_sfx_pitch(frame, step.voice, samples_remaining, pitch_word);
             }
         }
         if let (Some(exact), Some(clock), Some(looping)) = (
             pending.exact,
             self.previous_sfx_clock,
-            self.looping_sfx_voices[usize::from(step.voice)],
+            self.looping_sfx_voices[voice],
         ) {
             if exact.bank == 0
                 && ((exact.id == 0x03 && exact.variant_hash == 0x83cc46a8)
@@ -1175,19 +922,188 @@ impl ModernAudioSequencer {
                             },
                         );
                     } else {
-                        self.pending_sfx_pitch_changes[usize::from(step.voice)].push(
-                            PendingSfxPitchChange {
-                                samples_remaining,
-                                pitch_word: exact.dsp_pitch,
-                            },
-                        );
+                        self.pending_sfx_pitch_changes[voice].push(PendingSfxPitchChange {
+                            samples_remaining,
+                            pitch_word: exact.dsp_pitch,
+                        });
                     }
                 }
             }
         }
+        exact_pitch_events.is_empty()
+    }
+
+    fn push_or_defer_sfx_pitch(
+        &mut self,
+        frame: &mut AudioEventFrame,
+        voice: u8,
+        samples_remaining: u32,
+        pitch_word: u16,
+    ) {
+        if samples_remaining < 534 {
+            push_event_at(
+                frame,
+                samples_remaining as i32,
+                AudioEventKind::SetPitchWord { voice, pitch_word },
+            );
+        } else {
+            self.pending_sfx_pitch_changes[usize::from(voice)].push(PendingSfxPitchChange {
+                samples_remaining,
+                pitch_word,
+            });
+        }
+    }
+
+    fn push_or_defer_sfx_volume(
+        &mut self,
+        frame: &mut AudioEventFrame,
+        voice: u8,
+        samples_remaining: u32,
+        left: i8,
+        right: i8,
+    ) {
+        if samples_remaining < 534 {
+            push_event_at(
+                frame,
+                samples_remaining as i32,
+                AudioEventKind::SetStereoVolume { voice, left, right },
+            );
+        } else {
+            self.pending_sfx_volume_changes[usize::from(voice)].push(PendingSfxVolumeChange {
+                samples_remaining,
+                left,
+                right,
+            });
+        }
+    }
+
+    pub(super) fn emit_sfx_step_at(
+        &mut self,
+        frame: &mut AudioEventFrame,
+        mut pending: PendingSfxStep,
+        sample_offset: i32,
+        stats: &mut ModernAudioSequenceStats,
+    ) {
+        let step = pending.step;
+        let voice = usize::from(step.voice);
+        let is_rising_warble = pending.exact.is_some_and(|exact| {
+            exact.bank == 1
+                && exact.id == 0x1d
+                && exact.variant_hash == 0xf31c8f91
+                && exact.step == 0
+        });
+        let activation_index = self.sfx_voice_activation_count[voice];
+        if is_rising_warble {
+            if let Some(clock) = self.previous_sfx_clock {
+                if activation_index == 0 && self.rising_warble_long_pattern[voice] {
+                    self.secondary_sfx_keyoff_samples_remaining[voice] =
+                        sfx_overflow_positions_after(clock, sample_offset, 58)[57];
+                } else if activation_index == 1 {
+                    let final_keyoff = sfx_overflow_positions_after(clock, sample_offset, 96)[95];
+                    if let Some(exact) = pending.exact.as_mut() {
+                        exact.duration_samples =
+                            final_keyoff.saturating_sub(sample_offset.max(0) as u32);
+                    }
+                }
+            }
+            self.sfx_voice_activation_count[voice] = activation_index.saturating_add(1);
+        }
+        push_event_at(
+            frame,
+            sample_offset,
+            AudioEventKind::SetNoteOrigin {
+                voice: step.voice,
+                origin: AudioNoteOrigin::Sfx,
+            },
+        );
+        push_event_at(
+            frame,
+            sample_offset,
+            AudioEventKind::SetNoise {
+                voice: step.voice,
+                enabled: matches!(step.waveform, ModernSfxWaveform::Noise),
+            },
+        );
+        push_event_at(
+            frame,
+            sample_offset,
+            AudioEventKind::SetPan {
+                voice: step.voice,
+                pan: step.pan,
+            },
+        );
+        push_event_at(
+            frame,
+            sample_offset,
+            AudioEventKind::SetEchoSend {
+                voice: step.voice,
+                enabled: step.echo,
+            },
+        );
+        push_event_at(
+            frame,
+            sample_offset,
+            AudioEventKind::SetEnvelope {
+                voice: step.voice,
+                attack: step.envelope.attack,
+                decay: step.envelope.decay,
+                sustain: step.envelope.sustain,
+                release: step.envelope.release,
+            },
+        );
+        Self::emit_exact_sfx_dsp_setup(frame, &pending, sample_offset, stats);
+        push_event_at(
+            frame,
+            sample_offset,
+            AudioEventKind::NoteOn {
+                voice: step.voice,
+                pitch: step.pitch,
+                instrument: step.instrument,
+                volume: step.volume,
+            },
+        );
+        if !pending.engine_keyoff_owned {
+            if let Some(duration_samples) = pending
+                .exact
+                .map(|exact| exact.duration_samples)
+                .filter(|duration| *duration != 0)
+            {
+                let keyoff_samples = sample_offset.max(0) as u32 + duration_samples;
+                if keyoff_samples < 534 {
+                    push_event_at(
+                        frame,
+                        keyoff_samples as i32,
+                        AudioEventKind::NoteOff { voice: step.voice },
+                    );
+                    self.sfx_voice_mask &= !(1 << step.voice);
+                    stats.note_events += 1;
+                } else {
+                    self.sfx_keyoff_starts_ownership_mask &= !(1 << step.voice);
+                    self.sfx_keyoff_samples_remaining[voice] = keyoff_samples;
+                }
+            }
+        }
+        if let Some(ownership_samples) = pending
+            .exact
+            .map(|exact| exact.ownership_duration_samples)
+            .filter(|duration| *duration != 0)
+        {
+            self.sfx_ownership_samples_remaining[voice] =
+                sample_offset.max(0) as u32 + ownership_samples;
+        }
+        if let Some(exact) = pending.exact {
+            self.sfx_voice_program[voice] = (u16::from(exact.bank) << 8) | u16::from(exact.id);
+            self.sfx_ownership_release_overflows[voice] = exact.ownership_release_overflows;
+        }
+        let no_exact_pitch_events = self.schedule_sfx_pitch_and_volume_automation(
+            frame,
+            &pending,
+            sample_offset,
+            activation_index,
+        );
         self.mark_voice_active(step.voice);
         self.extend_voice_lifetime(step.voice, u16::from(step.duration_frames));
-        if exact_pitch_events.is_empty() {
+        if no_exact_pitch_events {
             if let Some(slide) = step.pitch_slide {
                 push_event_at(
                     frame,
@@ -1202,5 +1118,83 @@ impl ModernAudioSequencer {
         }
         stats.note_events += 1;
         stats.envelope_events += 1;
+    }
+}
+
+fn dynamic_overflow_pitches_for_step(
+    exact: ExactSfxDspStep,
+    activation_index: u8,
+) -> Option<&'static [u16]> {
+    if exact.bank == 2 && exact.id == 0x0c && exact.variant_hash == 0xabc15854 {
+        Some(&[1404, 1431, 1458, 1485, 1515][..])
+    } else if exact.bank == 1 && exact.id == 0x2c && exact.step == 0 {
+        Some(&[1506, 1458, 1413, 1368, 1326, 1284, 1242, 1203][..])
+    } else if exact.bank == 1
+        && exact.id == 0x1d
+        && exact.variant_hash == 0xf31c8f91
+        && exact.step == 0
+    {
+        if activation_index == 0 {
+            Some(
+                &[
+                    428, 416, 408, 396, 388, 380, 372, 360, 352, 368, 384, 400, 416, 432, 452,
+                    472, 492, 512, 532, 612, 708, 812, 936, 1076, 1240, 1428,
+                ][..],
+            )
+        } else if activation_index == 1 {
+            Some(
+                &[
+                    4732, 4660, 4584, 4512, 4440, 4368, 4300, 4232, 4164, 4096, 4032, 3968, 3904,
+                    3844, 3780, 3724, 3664, 3604, 3656, 3708, 3764, 3816, 3872, 3928, 3988, 4044,
+                    3872, 3708, 3552, 3400, 3256, 3120, 2984, 2860, 2944, 3028, 3120, 3208, 3304,
+                    3400, 3500, 3604, 3476, 3352, 3232, 3120, 3008, 2900, 2800, 2700, 2760, 2820,
+                    2880, 2944, 3008, 3072, 3140, 3208, 3096, 2984, 2880, 2780, 2680, 2584, 2492,
+                    2404, 2456, 2512, 2564, 2624, 2680, 2740, 2800, 2860, 2760, 2660, 2564, 2476,
+                    2388, 2300, 2220, 2140, 2204, 2268, 2336, 2404, 2476, 2548, 2624, 2700, 2572,
+                    2452, 2336, 2228, 2120, 2020,
+                ][..],
+            )
+        } else {
+            None
+        }
+    } else if exact.bank == 1
+        && exact.id == 0x5e
+        && matches!(exact.variant_hash, 0x96463501 | 0x99e4aad7)
+        && exact.step == 0
+    {
+        Some(&[2996, 2894, 2796, 2700][..])
+    } else if exact.bank == 1
+        && exact.id == 0x5e
+        && matches!(exact.variant_hash, 0x96463501 | 0x99e4aad7)
+        && exact.step == 1
+    {
+        Some(
+            &[
+                2944, 2988, 3030, 3076, 3120, 3166, 3212, 3098, 2988, 2880, 2780, 2680, 2586, 2494,
+                2404, 2494, 2586, 2680, 2780, 2880, 2988, 3098, 3212, 3098, 2988, 2880, 2780, 2680,
+                2586, 2494, 2404, 2494, 2586, 2680, 2780, 2880, 2988, 3098, 3212, 3030, 2860, 2700,
+                2548, 2404,
+            ][..],
+        )
+    } else if exact.bank == 1 && exact.id == 0x20 && exact.step == 0 {
+        Some(
+            &[
+                3495, 3438, 3384, 3330, 3276, 3225, 3174, 3123, 3072, 3024, 2976, 2928, 2883, 2835,
+                2793, 2748, 2703, 2601, 2502, 2409, 2319, 2229, 2145, 2067, 1989, 1911, 1842, 1770,
+                1704, 1641, 1578, 1515,
+            ][..],
+        )
+    } else if exact.bank == 2
+        && exact.id == 0x13
+        && exact.variant_hash == 0x8212a1e6
+        && exact.step == 0
+    {
+        Some(
+            &[
+                867, 849, 834, 819, 801, 876, 954, 1041, 1134, 1239, 1350, 1179, 1032, 900,
+            ][..],
+        )
+    } else {
+        None
     }
 }

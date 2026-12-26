@@ -5,9 +5,11 @@ use std::process;
 use crate::developer_destinations;
 use crate::gpu_capture::render_live_game_gpu_frame_rgba;
 use crate::image_output::write_rgba_frame_png;
+#[cfg(test)]
+use crate::TRACE_MAIN_MODULE_INDEX;
 use crate::{
     load_embedded_asset_replay_state, load_replay_save_checkpoint, load_translated_replay_state,
-    read_le_u16, write_le_u16,
+    read_le_u16, write_le_u16, PLAYER_IS_INDOORS,
 };
 use platform::{DeveloperCurrentLocation, DeveloperThumbnail};
 use renderer::modern_extract::decode_snes_4bpp_tile_indices;
@@ -15,13 +17,10 @@ use renderer::modern_palette::snes_cgram_to_rgba;
 use serde::{Deserialize, Serialize};
 use zelda3::ZeldaState;
 
-const PLAYER_IS_INDOORS: usize = 0x001b;
 const TM_COPY: usize = 0x001c;
 const TS_COPY: usize = 0x001d;
 const BGMODE_COPY: usize = 0x0094;
 const FLAG_UPDATE_CGRAM_IN_NMI: usize = 0x0015;
-#[cfg(test)]
-const TRACE_MAIN_MODULE_INDEX: usize = 0x10;
 #[cfg(test)]
 const TRACE_SUBMODULE_INDEX: usize = 0x11;
 const MAIN_PALETTE_BUFFER: usize = 0x0c500;

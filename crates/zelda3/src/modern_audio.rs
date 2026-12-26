@@ -1,6 +1,6 @@
 use crate::game_output::{
-    AudioEventFrame, AudioEventKind, AudioSampleStats, EchoParameterKind, MusicControlState,
-    VoiceParameterKind,
+    AudioEvent, AudioEventFrame, AudioEventKind, AudioSampleStats, EchoParameterKind,
+    MusicControlState, VoiceParameterKind,
 };
 
 const MODERN_AUDIO_VOICES: usize = 8;
@@ -290,6 +290,13 @@ impl Default for ModernAudioEngine {
     }
 }
 
+#[derive(Default)]
+struct DeferredFrameEvents {
+    globals: Vec<(usize, u8, u8)>,
+    music_volumes: Vec<(usize, u8)>,
+    voice_events: Vec<AudioEvent>,
+}
+
 impl ModernAudioEngine {
     pub fn select_sample_bank(&mut self, bank_id: u8) {
         // Validate eagerly so a corrupt route cannot fail much later in mixing.
@@ -469,6 +476,420 @@ impl ModernAudioEngine {
         self.render_frame_with_sample_ram(frame, audio_buffer, samples, channels, None)
     }
 
+    fn apply_deferred_or_immediate_global_register(
+        &mut self,
+        event: &AudioEvent,
+        register: u8,
+        value: u8,
+        deferred_globals: &mut Vec<(usize, u8, u8)>,
+        stats: &mut ModernAudioFrameStats,
+    ) {
+        let application_offset = dsp_global_application_sample_offset(event, register);
+        if application_offset < 0 {
+            if self.handle_backdated_output_parameter(register, value) {
+                stats.understood_events += 1;
+            } else {
+                stats.ignored_events += 1;
+            }
+        } else if application_offset > 0 {
+            deferred_globals.push((application_offset as usize, register, value));
+            stats.understood_events += 1;
+        } else if self.handle_global_parameter(register, value) {
+            stats.understood_events += 1;
+        } else {
+            stats.ignored_events += 1;
+        }
+    }
+
+    fn apply_frame_event(
+        &mut self,
+        frame: &AudioEventFrame,
+        event: &AudioEvent,
+        has_modern_intent: bool,
+        sample_ram: Option<&[u8]>,
+        deferred_events: &mut DeferredFrameEvents,
+        stats: &mut ModernAudioFrameStats,
+    ) {
+        if event.sample_offset > 0 && is_deferred_voice_event(&event.kind) {
+            let mut deferred = event.clone();
+            let retrigger_shift = deferred_event_voice(&event.kind)
+                .and_then(|voice| {
+                    let state = self.voices.get(voice)?;
+                    Some(deferred_retrigger_shift(
+                        frame,
+                        event,
+                        state.key_on_count,
+                        state.active,
+                        state.note_origin,
+                    ))
+                })
+                .unwrap_or(0);
+            let retriggered_note_off = matches!(event.kind, AudioEventKind::NoteOff { .. })
+                && deferred_event_voice(&event.kind).is_some_and(|voice| {
+                    self.voices
+                        .get(voice)
+                        .is_some_and(|voice| voice.key_on_count > 1)
+                });
+            deferred.sample_offset = deferred_voice_sample_offset_with_bank_generation(
+                event,
+                retrigger_shift,
+                retriggered_note_off,
+                self.dsp_global_counter,
+                self.sample_bank_generation,
+            );
+            deferred_events.voice_events.push(deferred);
+            stats.understood_events += 1;
+            if matches!(
+                event.kind,
+                AudioEventKind::NoteOn { .. }
+                    | AudioEventKind::DspKeyOn { .. }
+                    | AudioEventKind::KeyOnVoice { .. }
+            ) {
+                stats.triggered_voices += 1;
+            }
+            return;
+        }
+        match &event.kind {
+            AudioEventKind::MusicState(music) => {
+                stats.understood_events += 1;
+                if !frame.sequenced && !has_modern_intent {
+                    self.handle_music_state(*music, stats);
+                }
+            }
+            AudioEventKind::SampleBankState {
+                bank_id,
+                generation,
+            } => {
+                stats.understood_events += 1;
+                if *generation != self.sample_bank_generation {
+                    self.sample_bank_generation = *generation;
+                    let echo_ram_initialized = self.echo_ram_initialized;
+                    self.select_sample_bank(*bank_id);
+                    if sample_ram.is_some() {
+                        // The exact bridge owns a live echo ring already
+                        // synchronized with SPC RAM. A bank selection must
+                        // not replace that runtime state with a catalog seed.
+                        self.echo_ram_initialized = echo_ram_initialized;
+                    }
+                    self.echo_mix_left = 0;
+                    self.echo_mix_right = 0;
+                    for voice in &mut self.voices {
+                        voice.begin_release();
+                    }
+                }
+            }
+            AudioEventKind::ApuPorts {
+                input,
+                write,
+                pending,
+                ..
+            } => {
+                stats.understood_events += 1;
+                if !frame.sequenced && !has_modern_intent {
+                    self.handle_ports(*input, *write, *pending, stats);
+                }
+            }
+            AudioEventKind::PlayMusic { .. }
+            | AudioEventKind::PlaySfx { .. }
+            | AudioEventKind::SetTempo { .. } => {
+                stats.understood_events += 1;
+            }
+            AudioEventKind::SetMusicVolume { value } => {
+                stats.understood_events += 1;
+                if event.sample_offset > 0 {
+                    deferred_events
+                        .music_volumes
+                        .push((event.sample_offset as usize, *value));
+                } else {
+                    self.music_volume = *value;
+                }
+            }
+            AudioEventKind::StopMusic => {
+                stats.understood_events += 1;
+                if !frame.sequenced {
+                    for voice in &mut self.voices {
+                        voice.begin_release();
+                    }
+                }
+            }
+            AudioEventKind::SetNoteOrigin { voice, origin } => {
+                stats.understood_events += 1;
+                if let Some(voice) = self.voices.get_mut(*voice as usize) {
+                    voice.note_origin = Some(*origin);
+                }
+            }
+            AudioEventKind::SetPitchWord { voice, pitch_word } => {
+                stats.understood_events += 1;
+                if let Some(voice) = self.voices.get_mut(*voice as usize) {
+                    voice.exact_pitch_word = *pitch_word;
+                    voice.dsp_pitch_configured = true;
+                    voice.pitch_register_only = false;
+                }
+            }
+            AudioEventKind::SetPitchRegisterWord { voice, pitch_word } => {
+                stats.understood_events += 1;
+                if let Some(voice) = self.voices.get_mut(*voice as usize) {
+                    voice.exact_pitch_word = *pitch_word;
+                    voice.dsp_pitch_configured = true;
+                    voice.pitch_register_only = true;
+                }
+            }
+            AudioEventKind::SetStereoVolume { voice, left, right } => {
+                stats.understood_events += 1;
+                if let Some(voice) = self.voices.get_mut(*voice as usize) {
+                    voice.volume_left = *left;
+                    voice.volume_right = *right;
+                    voice.stereo_volume_configured = true;
+                }
+            }
+            AudioEventKind::SetDspEnvelope {
+                voice,
+                adsr1,
+                adsr2,
+                gain,
+            } => {
+                stats.understood_events += 1;
+                if let Some(voice) = self.voices.get_mut(*voice as usize) {
+                    voice.dsp_adsr1 = *adsr1;
+                    voice.dsp_adsr2 = *adsr2;
+                    voice.dsp_gain = *gain;
+                    voice.dsp_envelope_configured = true;
+                    voice.exact_parameters_pending = true;
+                }
+            }
+            AudioEventKind::SetEnvelopeRateCounter {
+                voice,
+                rate_counter,
+            } => {
+                stats.understood_events += 1;
+                if let Some(voice) = self.voices.get_mut(*voice as usize) {
+                    voice.dsp_rate_counter = *rate_counter;
+                }
+            }
+            AudioEventKind::NoteOn {
+                voice,
+                pitch,
+                instrument,
+                volume,
+            } => {
+                stats.understood_events += 1;
+                self.trigger_voice_with_params(*voice as usize, *pitch, *instrument, *volume);
+                if let Some(voice) = self.voices.get_mut(*voice as usize) {
+                    voice.start_delay_samples = event.sample_offset.max(0) as usize;
+                }
+                self.load_voice_sample(*voice as usize, *instrument, *pitch, sample_ram);
+                stats.triggered_voices += 1;
+            }
+            AudioEventKind::DspKeyOn {
+                voice,
+                pitch,
+                instrument,
+                volume,
+            } => {
+                stats.understood_events += 1;
+                self.schedule_dsp_key_on(
+                    *voice as usize,
+                    *pitch,
+                    *instrument,
+                    *volume,
+                    event.timer_cycles,
+                );
+                stats.triggered_voices += 1;
+            }
+            AudioEventKind::DspKeyOff { voice } => {
+                stats.understood_events += 1;
+                self.schedule_dsp_key_off(*voice as usize, event.timer_cycles);
+            }
+            AudioEventKind::RetriggerVoice { voice } => {
+                stats.understood_events += 1;
+                self.retrigger_voice(*voice as usize);
+                if let Some(voice) = self.voices.get_mut(*voice as usize) {
+                    voice.start_delay_samples = event.sample_offset.max(0) as usize;
+                }
+                stats.triggered_voices += 1;
+            }
+            AudioEventKind::KeyOnVoice {
+                voice,
+                source,
+                adsr1,
+                adsr2,
+                gain,
+                volume_left,
+                volume_right,
+                rate_counter,
+            } => {
+                stats.understood_events += 1;
+                self.key_on_voice(
+                    *voice as usize,
+                    *source,
+                    *adsr1,
+                    *adsr2,
+                    *gain,
+                    *volume_left,
+                    *volume_right,
+                    *rate_counter,
+                    sample_ram,
+                );
+                if let Some(voice) = self.voices.get_mut(*voice as usize) {
+                    voice.start_delay_samples = event.sample_offset.max(0) as usize;
+                }
+                stats.triggered_voices += 1;
+            }
+            AudioEventKind::NoteOff { voice } => {
+                stats.understood_events += 1;
+                if let Some(voice) = self.voices.get_mut(*voice as usize) {
+                    voice.begin_release();
+                }
+            }
+            AudioEventKind::SetEnvelope {
+                attack,
+                voice,
+                decay,
+                sustain,
+                release,
+            } => {
+                stats.understood_events += 1;
+                if let Some(voice) = self.voices.get_mut(*voice as usize) {
+                    voice.envelope_configured = true;
+                    voice.envelope_attack_frames = *attack;
+                    voice.envelope_decay_frames = *decay;
+                    voice.envelope_sustain = (*sustain).min(15);
+                    voice.envelope_release_frames = *release;
+                }
+            }
+            AudioEventKind::SetDuration { voice, frames } => {
+                stats.understood_events += 1;
+                if let Some(voice) = self.voices.get_mut(*voice as usize) {
+                    voice.remaining_frames = *frames;
+                }
+            }
+            AudioEventKind::PitchSlide {
+                voice,
+                target_pitch,
+                frames,
+            } => {
+                stats.understood_events += 1;
+                if let Some(voice) = self.voices.get_mut(*voice as usize) {
+                    let target = phase_step_for_code(*target_pitch);
+                    if *frames == 0 {
+                        voice.base_phase_step = target;
+                        voice.phase_step = target;
+                        voice.pitch_slide_frames = 0;
+                    } else {
+                        voice.pitch_slide_target = target;
+                        voice.pitch_slide_frames = *frames;
+                    }
+                }
+            }
+            AudioEventKind::SetNoise { voice, enabled } => {
+                stats.understood_events += 1;
+                if let Some(voice) = self.voices.get_mut(*voice as usize) {
+                    voice.noise_enabled = *enabled;
+                    voice.timbre = if *enabled {
+                        3
+                    } else {
+                        voice.instrument_timbre % 3
+                    };
+                }
+            }
+            AudioEventKind::SetPan { voice, pan } => {
+                stats.understood_events += 1;
+                if let Some(voice) = self.voices.get_mut(*voice as usize) {
+                    voice.pan = *pan;
+                }
+            }
+            AudioEventKind::SetEchoSend { voice, enabled } => {
+                stats.understood_events += 1;
+                if let Some(voice) = self.voices.get_mut(*voice as usize) {
+                    voice.echo_send = *enabled;
+                }
+            }
+            AudioEventKind::VoiceKeyOn { mask } => {
+                stats.understood_events += 1;
+                for voice in 0..MODERN_AUDIO_VOICES {
+                    if mask & (1 << voice) != 0 {
+                        self.schedule_staged_dsp_key_on(voice, event.timer_cycles);
+                        stats.triggered_voices += 1;
+                    }
+                }
+            }
+            AudioEventKind::VoiceKeyOff { mask } => {
+                stats.understood_events += 1;
+                for voice in 0..MODERN_AUDIO_VOICES {
+                    if mask & (1 << voice) != 0 {
+                        self.schedule_dsp_key_off(voice, event.timer_cycles);
+                    }
+                }
+            }
+            AudioEventKind::VoiceParameter {
+                voice,
+                parameter,
+                value,
+            } => {
+                stats.understood_events += 1;
+                let application_offset = deferred_voice_sample_offset_with_bank_generation(
+                    event,
+                    0,
+                    false,
+                    self.dsp_global_counter,
+                    self.sample_bank_generation,
+                );
+                if application_offset < 0 {
+                    self.handle_backdated_voice_parameter(*voice, *parameter, *value);
+                } else if application_offset > 0 {
+                    let mut deferred = event.clone();
+                    deferred.sample_offset = application_offset;
+                    deferred_events.voice_events.push(deferred);
+                } else {
+                    self.handle_voice_parameter(*voice, *parameter, *value);
+                }
+            }
+            AudioEventKind::EchoParameter { parameter, value } => {
+                let register = match parameter {
+                    EchoParameterKind::VolumeLeft => 0x2c,
+                    EchoParameterKind::VolumeRight => 0x3c,
+                    EchoParameterKind::Feedback => 0x0d,
+                    EchoParameterKind::EnableMask => 0x4d,
+                    EchoParameterKind::Fir(index) => (index << 4) | 0x0f,
+                    EchoParameterKind::Delay => 0x7d,
+                    EchoParameterKind::StartAddress => 0x6d,
+                };
+                self.apply_deferred_or_immediate_global_register(
+                    event,
+                    register,
+                    *value,
+                    &mut deferred_events.globals,
+                    stats,
+                );
+            }
+            AudioEventKind::ResetEchoVolume { restore_offset } => {
+                stats.understood_events += 1;
+                let restore_left = self.echo_mix_left as u8;
+                let restore_right = self.echo_mix_right as u8;
+                self.echo_mix_left = 0;
+                self.echo_mix_right = 0;
+                deferred_events
+                    .globals
+                    .push((usize::from(*restore_offset), 0x2c, restore_left));
+                deferred_events
+                    .globals
+                    .push((usize::from(*restore_offset), 0x3c, restore_right));
+            }
+            AudioEventKind::GlobalParameter { register, value } => {
+                self.apply_deferred_or_immediate_global_register(
+                    event,
+                    *register,
+                    *value,
+                    &mut deferred_events.globals,
+                    stats,
+                );
+            }
+            AudioEventKind::UnresolvedDspWrite { .. } => {
+                stats.ignored_events += 1;
+            }
+        }
+    }
+
     pub fn render_frame_with_sample_ram(
         &mut self,
         frame: &AudioEventFrame,
@@ -489,9 +910,7 @@ impl ModernAudioEngine {
             channels,
             ..ModernAudioFrameStats::default()
         };
-        let mut deferred_globals = Vec::new();
-        let mut deferred_music_volumes = Vec::new();
-        let mut deferred_voice_events = Vec::new();
+        let mut deferred = DeferredFrameEvents::default();
         let has_modern_intent = frame.events.iter().any(|event| {
             matches!(
                 event.kind,
@@ -519,400 +938,20 @@ impl ModernAudioEngine {
         });
 
         for event in &frame.events {
-            if event.sample_offset > 0 && is_deferred_voice_event(&event.kind) {
-                let mut deferred = event.clone();
-                let retrigger_shift = deferred_event_voice(&event.kind)
-                    .and_then(|voice| {
-                        let state = self.voices.get(voice)?;
-                        Some(deferred_retrigger_shift(
-                            frame,
-                            event,
-                            state.key_on_count,
-                            state.active,
-                            state.note_origin,
-                        ))
-                    })
-                    .unwrap_or(0);
-                let retriggered_note_off = matches!(event.kind, AudioEventKind::NoteOff { .. })
-                    && deferred_event_voice(&event.kind).is_some_and(|voice| {
-                        self.voices
-                            .get(voice)
-                            .is_some_and(|voice| voice.key_on_count > 1)
-                    });
-                deferred.sample_offset = deferred_voice_sample_offset_with_bank_generation(
-                    event,
-                    retrigger_shift,
-                    retriggered_note_off,
-                    self.dsp_global_counter,
-                    self.sample_bank_generation,
-                );
-                deferred_voice_events.push(deferred);
-                stats.understood_events += 1;
-                if matches!(
-                    event.kind,
-                    AudioEventKind::NoteOn { .. }
-                        | AudioEventKind::DspKeyOn { .. }
-                        | AudioEventKind::KeyOnVoice { .. }
-                ) {
-                    stats.triggered_voices += 1;
-                }
-                continue;
-            }
-            match &event.kind {
-                AudioEventKind::MusicState(music) => {
-                    stats.understood_events += 1;
-                    if !frame.sequenced && !has_modern_intent {
-                        self.handle_music_state(*music, &mut stats);
-                    }
-                }
-                AudioEventKind::SampleBankState {
-                    bank_id,
-                    generation,
-                } => {
-                    stats.understood_events += 1;
-                    if *generation != self.sample_bank_generation {
-                        self.sample_bank_generation = *generation;
-                        let echo_ram_initialized = self.echo_ram_initialized;
-                        self.select_sample_bank(*bank_id);
-                        if sample_ram.is_some() {
-                            // The exact bridge owns a live echo ring already
-                            // synchronized with SPC RAM. A bank selection must
-                            // not replace that runtime state with a catalog seed.
-                            self.echo_ram_initialized = echo_ram_initialized;
-                        }
-                        self.echo_mix_left = 0;
-                        self.echo_mix_right = 0;
-                        for voice in &mut self.voices {
-                            voice.begin_release();
-                        }
-                    }
-                }
-                AudioEventKind::ApuPorts {
-                    input,
-                    write,
-                    pending,
-                    ..
-                } => {
-                    stats.understood_events += 1;
-                    if !frame.sequenced && !has_modern_intent {
-                        self.handle_ports(*input, *write, *pending, &mut stats);
-                    }
-                }
-                AudioEventKind::PlayMusic { .. }
-                | AudioEventKind::PlaySfx { .. }
-                | AudioEventKind::SetTempo { .. } => {
-                    stats.understood_events += 1;
-                }
-                AudioEventKind::SetMusicVolume { value } => {
-                    stats.understood_events += 1;
-                    if event.sample_offset > 0 {
-                        deferred_music_volumes.push((event.sample_offset as usize, *value));
-                    } else {
-                        self.music_volume = *value;
-                    }
-                }
-                AudioEventKind::StopMusic => {
-                    stats.understood_events += 1;
-                    if !frame.sequenced {
-                        for voice in &mut self.voices {
-                            voice.begin_release();
-                        }
-                    }
-                }
-                AudioEventKind::SetNoteOrigin { voice, origin } => {
-                    stats.understood_events += 1;
-                    if let Some(voice) = self.voices.get_mut(*voice as usize) {
-                        voice.note_origin = Some(*origin);
-                    }
-                }
-                AudioEventKind::SetPitchWord { voice, pitch_word } => {
-                    stats.understood_events += 1;
-                    if let Some(voice) = self.voices.get_mut(*voice as usize) {
-                        voice.exact_pitch_word = *pitch_word;
-                        voice.dsp_pitch_configured = true;
-                        voice.pitch_register_only = false;
-                    }
-                }
-                AudioEventKind::SetPitchRegisterWord { voice, pitch_word } => {
-                    stats.understood_events += 1;
-                    if let Some(voice) = self.voices.get_mut(*voice as usize) {
-                        voice.exact_pitch_word = *pitch_word;
-                        voice.dsp_pitch_configured = true;
-                        voice.pitch_register_only = true;
-                    }
-                }
-                AudioEventKind::SetStereoVolume { voice, left, right } => {
-                    stats.understood_events += 1;
-                    if let Some(voice) = self.voices.get_mut(*voice as usize) {
-                        voice.volume_left = *left;
-                        voice.volume_right = *right;
-                        voice.stereo_volume_configured = true;
-                    }
-                }
-                AudioEventKind::SetDspEnvelope {
-                    voice,
-                    adsr1,
-                    adsr2,
-                    gain,
-                } => {
-                    stats.understood_events += 1;
-                    if let Some(voice) = self.voices.get_mut(*voice as usize) {
-                        voice.dsp_adsr1 = *adsr1;
-                        voice.dsp_adsr2 = *adsr2;
-                        voice.dsp_gain = *gain;
-                        voice.dsp_envelope_configured = true;
-                        voice.exact_parameters_pending = true;
-                    }
-                }
-                AudioEventKind::SetEnvelopeRateCounter {
-                    voice,
-                    rate_counter,
-                } => {
-                    stats.understood_events += 1;
-                    if let Some(voice) = self.voices.get_mut(*voice as usize) {
-                        voice.dsp_rate_counter = *rate_counter;
-                    }
-                }
-                AudioEventKind::NoteOn {
-                    voice,
-                    pitch,
-                    instrument,
-                    volume,
-                } => {
-                    stats.understood_events += 1;
-                    self.trigger_voice_with_params(*voice as usize, *pitch, *instrument, *volume);
-                    if let Some(voice) = self.voices.get_mut(*voice as usize) {
-                        voice.start_delay_samples = event.sample_offset.max(0) as usize;
-                    }
-                    self.load_voice_sample(*voice as usize, *instrument, *pitch, sample_ram);
-                    stats.triggered_voices += 1;
-                }
-                AudioEventKind::DspKeyOn {
-                    voice,
-                    pitch,
-                    instrument,
-                    volume,
-                } => {
-                    stats.understood_events += 1;
-                    self.schedule_dsp_key_on(
-                        *voice as usize,
-                        *pitch,
-                        *instrument,
-                        *volume,
-                        event.timer_cycles,
-                    );
-                    stats.triggered_voices += 1;
-                }
-                AudioEventKind::DspKeyOff { voice } => {
-                    stats.understood_events += 1;
-                    self.schedule_dsp_key_off(*voice as usize, event.timer_cycles);
-                }
-                AudioEventKind::RetriggerVoice { voice } => {
-                    stats.understood_events += 1;
-                    self.retrigger_voice(*voice as usize);
-                    if let Some(voice) = self.voices.get_mut(*voice as usize) {
-                        voice.start_delay_samples = event.sample_offset.max(0) as usize;
-                    }
-                    stats.triggered_voices += 1;
-                }
-                AudioEventKind::KeyOnVoice {
-                    voice,
-                    source,
-                    adsr1,
-                    adsr2,
-                    gain,
-                    volume_left,
-                    volume_right,
-                    rate_counter,
-                } => {
-                    stats.understood_events += 1;
-                    self.key_on_voice(
-                        *voice as usize,
-                        *source,
-                        *adsr1,
-                        *adsr2,
-                        *gain,
-                        *volume_left,
-                        *volume_right,
-                        *rate_counter,
-                        sample_ram,
-                    );
-                    if let Some(voice) = self.voices.get_mut(*voice as usize) {
-                        voice.start_delay_samples = event.sample_offset.max(0) as usize;
-                    }
-                    stats.triggered_voices += 1;
-                }
-                AudioEventKind::NoteOff { voice } => {
-                    stats.understood_events += 1;
-                    if let Some(voice) = self.voices.get_mut(*voice as usize) {
-                        voice.begin_release();
-                    }
-                }
-                AudioEventKind::SetEnvelope {
-                    attack,
-                    voice,
-                    decay,
-                    sustain,
-                    release,
-                } => {
-                    stats.understood_events += 1;
-                    if let Some(voice) = self.voices.get_mut(*voice as usize) {
-                        voice.envelope_configured = true;
-                        voice.envelope_attack_frames = *attack;
-                        voice.envelope_decay_frames = *decay;
-                        voice.envelope_sustain = (*sustain).min(15);
-                        voice.envelope_release_frames = *release;
-                    }
-                }
-                AudioEventKind::SetDuration { voice, frames } => {
-                    stats.understood_events += 1;
-                    if let Some(voice) = self.voices.get_mut(*voice as usize) {
-                        voice.remaining_frames = *frames;
-                    }
-                }
-                AudioEventKind::PitchSlide {
-                    voice,
-                    target_pitch,
-                    frames,
-                } => {
-                    stats.understood_events += 1;
-                    if let Some(voice) = self.voices.get_mut(*voice as usize) {
-                        let target = phase_step_for_code(*target_pitch);
-                        if *frames == 0 {
-                            voice.base_phase_step = target;
-                            voice.phase_step = target;
-                            voice.pitch_slide_frames = 0;
-                        } else {
-                            voice.pitch_slide_target = target;
-                            voice.pitch_slide_frames = *frames;
-                        }
-                    }
-                }
-                AudioEventKind::SetNoise { voice, enabled } => {
-                    stats.understood_events += 1;
-                    if let Some(voice) = self.voices.get_mut(*voice as usize) {
-                        voice.noise_enabled = *enabled;
-                        voice.timbre = if *enabled {
-                            3
-                        } else {
-                            voice.instrument_timbre % 3
-                        };
-                    }
-                }
-                AudioEventKind::SetPan { voice, pan } => {
-                    stats.understood_events += 1;
-                    if let Some(voice) = self.voices.get_mut(*voice as usize) {
-                        voice.pan = *pan;
-                    }
-                }
-                AudioEventKind::SetEchoSend { voice, enabled } => {
-                    stats.understood_events += 1;
-                    if let Some(voice) = self.voices.get_mut(*voice as usize) {
-                        voice.echo_send = *enabled;
-                    }
-                }
-                AudioEventKind::VoiceKeyOn { mask } => {
-                    stats.understood_events += 1;
-                    for voice in 0..MODERN_AUDIO_VOICES {
-                        if mask & (1 << voice) != 0 {
-                            self.schedule_staged_dsp_key_on(voice, event.timer_cycles);
-                            stats.triggered_voices += 1;
-                        }
-                    }
-                }
-                AudioEventKind::VoiceKeyOff { mask } => {
-                    stats.understood_events += 1;
-                    for voice in 0..MODERN_AUDIO_VOICES {
-                        if mask & (1 << voice) != 0 {
-                            self.schedule_dsp_key_off(voice, event.timer_cycles);
-                        }
-                    }
-                }
-                AudioEventKind::VoiceParameter {
-                    voice,
-                    parameter,
-                    value,
-                } => {
-                    stats.understood_events += 1;
-                    let application_offset = deferred_voice_sample_offset_with_bank_generation(
-                        event,
-                        0,
-                        false,
-                        self.dsp_global_counter,
-                        self.sample_bank_generation,
-                    );
-                    if application_offset < 0 {
-                        self.handle_backdated_voice_parameter(*voice, *parameter, *value);
-                    } else if application_offset > 0 {
-                        let mut deferred = event.clone();
-                        deferred.sample_offset = application_offset;
-                        deferred_voice_events.push(deferred);
-                    } else {
-                        self.handle_voice_parameter(*voice, *parameter, *value);
-                    }
-                }
-                AudioEventKind::EchoParameter { parameter, value } => {
-                    let register = match parameter {
-                        EchoParameterKind::VolumeLeft => 0x2c,
-                        EchoParameterKind::VolumeRight => 0x3c,
-                        EchoParameterKind::Feedback => 0x0d,
-                        EchoParameterKind::EnableMask => 0x4d,
-                        EchoParameterKind::Fir(index) => (index << 4) | 0x0f,
-                        EchoParameterKind::Delay => 0x7d,
-                        EchoParameterKind::StartAddress => 0x6d,
-                    };
-                    let application_offset = dsp_global_application_sample_offset(event, register);
-                    if application_offset < 0 {
-                        if self.handle_backdated_output_parameter(register, *value) {
-                            stats.understood_events += 1;
-                        } else {
-                            stats.ignored_events += 1;
-                        }
-                    } else if application_offset > 0 {
-                        deferred_globals.push((application_offset as usize, register, *value));
-                        stats.understood_events += 1;
-                    } else if self.handle_global_parameter(register, *value) {
-                        stats.understood_events += 1;
-                    } else {
-                        stats.ignored_events += 1;
-                    }
-                }
-                AudioEventKind::ResetEchoVolume { restore_offset } => {
-                    stats.understood_events += 1;
-                    let restore_left = self.echo_mix_left as u8;
-                    let restore_right = self.echo_mix_right as u8;
-                    self.echo_mix_left = 0;
-                    self.echo_mix_right = 0;
-                    deferred_globals.push((usize::from(*restore_offset), 0x2c, restore_left));
-                    deferred_globals.push((usize::from(*restore_offset), 0x3c, restore_right));
-                }
-                AudioEventKind::GlobalParameter { register, value } => {
-                    let application_offset = dsp_global_application_sample_offset(event, *register);
-                    if application_offset < 0 {
-                        if self.handle_backdated_output_parameter(*register, *value) {
-                            stats.understood_events += 1;
-                        } else {
-                            stats.ignored_events += 1;
-                        }
-                    } else if application_offset > 0 {
-                        deferred_globals.push((application_offset as usize, *register, *value));
-                        stats.understood_events += 1;
-                    } else if self.handle_global_parameter(*register, *value) {
-                        stats.understood_events += 1;
-                    } else {
-                        stats.ignored_events += 1;
-                    }
-                }
-                AudioEventKind::UnresolvedDspWrite { .. } => {
-                    stats.ignored_events += 1;
-                }
-            }
+            self.apply_frame_event(
+                frame,
+                event,
+                has_modern_intent,
+                sample_ram,
+                &mut deferred,
+                &mut stats,
+            );
         }
 
         self.advance_envelopes();
-        deferred_globals.sort_unstable_by_key(|event| event.0);
-        deferred_music_volumes.sort_unstable_by_key(|event| event.0);
-        deferred_voice_events.sort_by_key(|event| event.sample_offset);
+        deferred.globals.sort_unstable_by_key(|event| event.0);
+        deferred.music_volumes.sort_unstable_by_key(|event| event.0);
+        deferred.voice_events.sort_by_key(|event| event.sample_offset);
         if samples_per_channel != 0 && channels != 0 {
             // Uploads change echo RAM contents, not the DSP's live cursor or
             // FIR phase. Rebuild the cached ring without resetting that state.
@@ -936,9 +975,9 @@ impl ModernAudioEngine {
                 sample_start,
                 native_samples,
                 channels,
-                &deferred_globals,
-                &deferred_music_volumes,
-                &deferred_voice_events,
+                &deferred.globals,
+                &deferred.music_volumes,
+                &deferred.voice_events,
                 sample_ram,
             );
             self.checkpoint_sample_prefix.clear();

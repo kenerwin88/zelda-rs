@@ -2,6 +2,8 @@
 
 use super::*;
 
+const SAMPLE_DIRECTORY_ADDR: usize = 0x3c00;
+
 
 pub(super) struct DecodedBrrSample {
     pub(super) pcm: Vec<i16>,
@@ -31,8 +33,7 @@ impl CheckpointBrrDecoder {
             // The SNES DSP refreshes the source directory entry at every BRR
             // loop boundary. Song-bank uploads can replace that entry while a
             // voice is running, so a loop address latched only at KON is stale.
-            const DIRECTORY: usize = 0x3c00;
-            let entry = DIRECTORY + usize::from(self.source) * 4;
+            let entry = SAMPLE_DIRECTORY_ADDR + usize::from(self.source) * 4;
             let loop_bytes = ram.get(entry + 2..entry + 4)?;
             self.loop_address = u16::from_le_bytes([loop_bytes[0], loop_bytes[1]]);
             self.address = self.loop_address;
@@ -98,11 +99,10 @@ pub(super) fn decode_brr_checkpoint_continuation(
     older: i16,
     window: [i16; 19],
 ) -> Option<(DecodedBrrSample, CheckpointBrrDecoder)> {
-    const DIRECTORY: usize = 0x3c00;
     if ram.len() < 0x10000 {
         return None;
     }
-    let entry = DIRECTORY + usize::from(source) * 4;
+    let entry = SAMPLE_DIRECTORY_ADDR + usize::from(source) * 4;
     let loop_address = usize::from(ram[entry + 2]) | (usize::from(ram[entry + 3]) << 8);
     Some((
         DecodedBrrSample {
@@ -239,12 +239,11 @@ pub(super) fn decode_brr_block(data: &[u8], header: u8, old: &mut i32, older: &m
 }
 
 pub(super) fn decode_brr_sample(ram: &[u8], source: u8) -> Option<DecodedBrrSample> {
-    const DIRECTORY: usize = 0x3c00;
     const MAX_BLOCKS: usize = 4096;
     if ram.len() < 0x10000 {
         return None;
     }
-    let entry = DIRECTORY + usize::from(source) * 4;
+    let entry = SAMPLE_DIRECTORY_ADDR + usize::from(source) * 4;
     let start = usize::from(ram[entry]) | (usize::from(ram[entry + 1]) << 8);
     let loop_address = usize::from(ram[entry + 2]) | (usize::from(ram[entry + 3]) << 8);
     if start == 0 || start + 9 > ram.len() {

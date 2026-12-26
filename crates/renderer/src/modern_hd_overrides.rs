@@ -85,26 +85,31 @@ pub fn detail_modulate(live: [u8; 4], hd: [u8; 3], reference: [u8; 3]) -> [u8; 4
     out
 }
 
+/// Source-space sample coordinates inside an HD tile footprint.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct HdPixelSample {
+    pub lx: u32,
+    pub ly: u32,
+    pub footprint_px: u32,
+}
+
 /// Resolve the final RGBA for one cell pixel. `None` = transparent (base slot index 0;
 /// HD art never changes tile shape). With an override, detail-modulate; without,
 /// return the live color unchanged (byte-identical to the direct CGRAM lookup).
-#[allow(clippy::too_many_arguments)]
 pub fn resolve_pixel_color(
     base_index: u8,
     cgram_idx: usize,
     live_rgba: [u8; 4],
     override_cell: Option<&HdCell>,
     reference: &[[u8; 4]; 256],
-    lx: u32,
-    ly: u32,
-    footprint_px: u32,
+    sample: HdPixelSample,
 ) -> Option<[u8; 4]> {
     if base_index == 0 {
         return None;
     }
     match override_cell {
         Some(hd) => {
-            let hd_rgb = hd.sample_scaled(lx, ly, footprint_px);
+            let hd_rgb = hd.sample_scaled(sample.lx, sample.ly, sample.footprint_px);
             let r = reference[cgram_idx];
             Some(detail_modulate(live_rgba, hd_rgb, [r[0], r[1], r[2]]))
         }
@@ -397,8 +402,13 @@ mod tests {
     #[test]
     fn resolve_transparent_when_base_index_zero() {
         let reference = [[0u8; 4]; 256];
+        let sample = HdPixelSample {
+            lx: 0,
+            ly: 0,
+            footprint_px: 8,
+        };
         assert_eq!(
-            resolve_pixel_color(0, 5, [1, 2, 3, 0xff], None, &reference, 0, 0, 8),
+            resolve_pixel_color(0, 5, [1, 2, 3, 0xff], None, &reference, sample),
             None
         );
     }
@@ -406,8 +416,13 @@ mod tests {
     #[test]
     fn resolve_returns_live_without_override() {
         let reference = [[0u8; 4]; 256];
+        let sample = HdPixelSample {
+            lx: 0,
+            ly: 0,
+            footprint_px: 8,
+        };
         assert_eq!(
-            resolve_pixel_color(1, 5, [1, 2, 3, 0xff], None, &reference, 0, 0, 8),
+            resolve_pixel_color(1, 5, [1, 2, 3, 0xff], None, &reference, sample),
             Some([1, 2, 3, 0xff])
         );
     }
@@ -421,18 +436,14 @@ mod tests {
             height: 8,
             rgba: vec![64u8; 8 * 8 * 4],
         };
+        let sample = HdPixelSample {
+            lx: 0,
+            ly: 0,
+            footprint_px: 8,
+        };
         // live 100 * (hd 64 / ref 128) = 50.
         assert_eq!(
-            resolve_pixel_color(
-                1,
-                5,
-                [100, 100, 100, 0xff],
-                Some(&cell),
-                &reference,
-                0,
-                0,
-                8
-            ),
+            resolve_pixel_color(1, 5, [100, 100, 100, 0xff], Some(&cell), &reference, sample),
             Some([50, 50, 50, 0xff])
         );
     }

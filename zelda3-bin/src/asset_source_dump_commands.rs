@@ -11,7 +11,7 @@ use crate::image_output::write_assets_index_png;
 use crate::input_script::InputScript;
 use crate::{
     apply_sram_to_game_or_exit, load_embedded_play_state, load_play_or_checkpoint, load_play_state,
-    load_translated_replay_state, read_file_or_exit,
+    load_translated_replay_state, read_file_or_exit, PLAYER_IS_INDOORS,
 };
 use renderer::modern_extract::{decode_snes_2bpp_tile_indices, decode_snes_4bpp_tile_indices};
 use renderer::modern_source_atlas::modern_source_key;
@@ -21,7 +21,6 @@ use zelda3::{
     CHR_KIND_LINK_CONTENT, CHR_KIND_NONE, CHR_KIND_SPRITE,
 };
 
-const PLAYER_IS_INDOORS: usize = 0x001b;
 const CHR_KIND_BG3_CONTENT: u8 = 7;
 
 #[derive(Debug)]
@@ -486,90 +485,94 @@ fn scripted_dump_routes(repo_root: &Path, frame_cap: u32) -> Vec<ScriptedDumpRou
 /// (`(kind<<24)|(pack<<8)|(tile_off&0xff)`) becomes one cell, whose 8x8 4bpp
 /// palette-index pattern is decoded offline from live VRAM at that slot.
 ///
-/// Emits `developer_tilesets/assets_by_source.{bin,json}`.
-pub(crate) fn run_dump_assets_by_source(args: &[String]) {
-    let options = parse_dump_assets_by_source_options(args);
-    let rekey_content_hash = |vram: &[u16], slot: usize, src: zelda3::LogicalChrSrc| -> u64 {
-        if src.kind == CHR_KIND_BG_STREAM {
-            if let Some(key) = content_hash_source_key(vram, slot) {
-                return key;
-            }
+const ASSETS_BY_SOURCE_OUT_PNG: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/developer_tilesets/assets_by_source.png"
+);
+const ASSETS_BY_SOURCE_OUT_JSON: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/developer_tilesets/assets_by_source.json"
+);
+const PALETTE_USAGE_OUT_JSON: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../generated/zelda3_assets/atlas/palette_usage.json"
+);
+const ASSETS_DUMP_REPO_ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/..");
+const ASSETS_DUMP_ROM: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../saves/zelda3.sfc");
+const ASSETS_DUMP_REPLAY: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../saves/zelda3-combined-route.sav"
+);
+const SPRITE_SIZES: [[i32; 2]; 8] = [
+    [8, 16],
+    [8, 32],
+    [8, 64],
+    [16, 32],
+    [16, 64],
+    [32, 64],
+    [16, 32],
+    [16, 32],
+];
+
+struct WatchPatternRecord {
+    first_frame: u32,
+    last_frame: u32,
+    count: u32,
+    slot: usize,
+    module: u8,
+    submodule: u8,
+    indoor: u8,
+    anim_pack: u16,
+}
+
+fn rekey_content_hash(vram: &[u16], slot: usize, src: zelda3::LogicalChrSrc) -> u64 {
+    if src.kind == CHR_KIND_BG_STREAM {
+        if let Some(key) = content_hash_source_key(vram, slot) {
+            return key;
         }
-        modern_source_key(src.kind, src.pack, src.tile_off)
-    };
+    }
+    modern_source_key(src.kind, src.pack, src.tile_off)
+}
 
-    const SPRITE_SIZES: [[i32; 2]; 8] = [
-        [8, 16],
-        [8, 32],
-        [8, 64],
-        [16, 32],
-        [16, 64],
-        [32, 64],
-        [16, 32],
-        [16, 32],
-    ];
+struct AssetSourceCollector {
+    watch_key: Option<u64>,
+    watch_patterns: std::collections::BTreeMap<u32, WatchPatternRecord>,
+    cell_by_key: HashMap<u64, usize>,
+    cells: Vec<[u8; 64]>,
+    collisions: usize,
+    collision_patterns: std::collections::HashSet<(u64, u32)>,
+    palette_usage_counts: HashMap<PaletteUsageKey, u32>,
+    ambiguous_keys: std::collections::HashSet<u64>,
+}
 
-    const OUT_PNG: &str = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/developer_tilesets/assets_by_source.png"
-    );
-    const OUT_JSON: &str = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/developer_tilesets/assets_by_source.json"
-    );
-    const PALETTE_USAGE_OUT_JSON: &str = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../generated/zelda3_assets/atlas/palette_usage.json"
-    );
-    const REPO_ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/..");
-    let rom = concat!(env!("CARGO_MANIFEST_DIR"), "/../saves/zelda3.sfc");
-    let replay = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../saves/zelda3-combined-route.sav"
-    );
+impl AssetSourceCollector {
+    fn new(watch_key: Option<u64>) -> Self {
+        Self {
+            watch_key,
+            watch_patterns: std::collections::BTreeMap::new(),
+            cell_by_key: HashMap::new(),
+            cells: Vec::new(),
+            collisions: 0,
+            collision_patterns: std::collections::HashSet::new(),
+            palette_usage_counts: HashMap::new(),
+            ambiguous_keys: std::collections::HashSet::new(),
+        }
+    }
 
-    let max_frames = options.max_frames;
-    let startup_frames = std::env::var("ZELDA3_DUMP_STARTUP_FRAMES")
-        .ok()
-        .map(|s| {
-            s.parse::<u32>().unwrap_or_else(|_| {
-                eprintln!("invalid ZELDA3_DUMP_STARTUP_FRAMES: {s}");
-                process::exit(2);
-            })
-        })
-        .unwrap_or(30_000);
-
-    let watch_key: Option<u64> = std::env::var("ZELDA3_DUMP_WATCH_KEY")
-        .ok()
-        .and_then(|s| u64::from_str_radix(s.trim().trim_start_matches("0x"), 16).ok());
-    #[allow(clippy::type_complexity)]
-    let mut watch_patterns: std::collections::BTreeMap<
-        u32,
-        (u32, u32, u32, usize, u8, u8, u8, u16),
-    > = std::collections::BTreeMap::new();
-
-    let mut cell_by_key: HashMap<u64, usize> = HashMap::new();
-    let mut cells: Vec<[u8; 64]> = Vec::new();
-    let mut collisions: usize = 0;
-    let mut collision_patterns: std::collections::HashSet<(u64, u32)> =
-        std::collections::HashSet::new();
-    let mut palette_usage_counts: HashMap<PaletteUsageKey, u32> = HashMap::new();
-    let mut ambiguous_keys: std::collections::HashSet<u64> = std::collections::HashSet::new();
-
-    if options.merge_existing {
-        match load_existing_assets_by_source(Path::new(OUT_JSON), Path::new(OUT_PNG)) {
+    fn seed_existing(&mut self, json_path: &Path, png_path: &Path) {
+        match load_existing_assets_by_source(json_path, png_path) {
             Ok(existing_cells) => {
                 for (key, pattern) in existing_cells {
-                    if cell_by_key.contains_key(&key) {
+                    if self.cell_by_key.contains_key(&key) {
                         continue;
                     }
-                    let id = cells.len();
-                    cell_by_key.insert(key, id);
-                    cells.push(pattern);
+                    let id = self.cells.len();
+                    self.cell_by_key.insert(key, id);
+                    self.cells.push(pattern);
                 }
                 eprintln!(
                     "[dump] seeded existing assets-by-source cells={}",
-                    cells.len()
+                    self.cells.len()
                 );
             }
             Err(e) => {
@@ -579,15 +582,15 @@ pub(crate) fn run_dump_assets_by_source(args: &[String]) {
         }
     }
 
-    let mut record_keyed =
-        |key: u64, pattern: [u8; 64], dbg_slot: usize| match cell_by_key.get(&key) {
+    fn record_keyed(&mut self, key: u64, pattern: [u8; 64], dbg_slot: usize) {
+        match self.cell_by_key.get(&key) {
             Some(&id) => {
-                if cells[id] != pattern {
+                if self.cells[id] != pattern {
                     let pattern_hash = index_pattern_hash32(&pattern);
-                    if collision_patterns.insert((key, pattern_hash)) {
-                        collisions += 1;
-                        ambiguous_keys.insert(key);
-                        if collisions <= 10 {
+                    if self.collision_patterns.insert((key, pattern_hash)) {
+                        self.collisions += 1;
+                        self.ambiguous_keys.insert(key);
+                        if self.collisions <= 10 {
                             eprintln!(
                                 "[warn] key 0x{key:016x} decoded to a different pattern at \
                                  slot {dbg_slot:#x}; keeping first"
@@ -597,299 +600,319 @@ pub(crate) fn run_dump_assets_by_source(args: &[String]) {
                 }
             }
             None => {
-                let id = cells.len();
-                cell_by_key.insert(key, id);
-                cells.push(pattern);
+                let id = self.cells.len();
+                self.cell_by_key.insert(key, id);
+                self.cells.push(pattern);
             }
-        };
+        }
+    }
 
-    let mut collect_used_slots = |game: &mut ZeldaState, cur_frame: u32| {
+    fn collect_used_slots(&mut self, game: &mut ZeldaState, cur_frame: u32) {
         // Use the same display-latched PPU snapshot as the live GPU presenter.
         // Inspecting `game.ppu` directly can discover a different OBJ set.
         game.with_display_snapshot(|game| {
-            let ppu = &game.ppu;
+            self.collect_bg_slots(game, cur_frame);
+            self.collect_sprite_slots(game);
+        });
+    }
 
-            for layer_index in 0..3usize {
-                let bg = &ppu.bg_layer[layer_index];
-                let base = bg.tilemap_adr as usize;
-                let chr_base = bg.tile_adr as usize;
-                if base == 0 && chr_base == 0 {
-                    continue;
-                }
-                let is_bg3 = layer_index == 2;
-                let wide = bg.tilemap_wider;
-                let tall = bg.tilemap_higher;
-                let cols = if wide { 64usize } else { 32 };
-                let rows = if tall { 64usize } else { 32 };
-                for ty in 0..rows {
-                    for tx in 0..cols {
-                        let q = (if wide && tx >= 32 { 1 } else { 0 })
-                            + (if tall && ty >= 32 {
-                                if wide {
-                                    2
-                                } else {
-                                    1
-                                }
+    fn collect_bg_slots(&mut self, game: &ZeldaState, cur_frame: u32) {
+        let ppu = &game.ppu;
+        for layer_index in 0..3usize {
+            let bg = &ppu.bg_layer[layer_index];
+            let base = bg.tilemap_adr as usize;
+            let chr_base = bg.tile_adr as usize;
+            if base == 0 && chr_base == 0 {
+                continue;
+            }
+            let is_bg3 = layer_index == 2;
+            let wide = bg.tilemap_wider;
+            let tall = bg.tilemap_higher;
+            let cols = if wide { 64usize } else { 32 };
+            let rows = if tall { 64usize } else { 32 };
+            for ty in 0..rows {
+                for tx in 0..cols {
+                    let q = (if wide && tx >= 32 { 1 } else { 0 })
+                        + (if tall && ty >= 32 {
+                            if wide {
+                                2
                             } else {
-                                0
-                            });
-                        let within = (ty % 32) * 32 + (tx % 32);
-                        let addr = base + q * 0x400 + within;
-                        let entry_word = ppu.vram.get(addr).copied().unwrap_or(0);
-                        let tile_number = usize::from(entry_word & 0x03ff);
-                        if is_bg3 {
-                            if entry_word == 0 {
-                                continue;
+                                1
                             }
-                            let palette = (entry_word >> 10) & 7;
-                            let pack = (tile_number as u16) | (palette << 10);
-                            let key = modern_source_key(CHR_KIND_BG3, pack, 0);
-                            let raw = decode_snes_2bpp_tile_indices(
-                                &ppu.vram,
-                                chr_base,
-                                entry_word & 0x03ff,
-                            );
-                            let mut baked = [0u8; 64];
-                            for (b, &p) in baked.iter_mut().zip(raw.iter()) {
-                                *b = if p == 0 { 0 } else { (palette as u8) * 4 + p };
-                            }
-                            record_keyed(key, baked, chr_base + tile_number * 8);
-                            record_keyed(
-                                bg3_content_source_key(&baked),
-                                baked,
-                                chr_base + tile_number * 8,
-                            );
+                        } else {
+                            0
+                        });
+                    let within = (ty % 32) * 32 + (tx % 32);
+                    let addr = base + q * 0x400 + within;
+                    let entry_word = ppu.vram.get(addr).copied().unwrap_or(0);
+                    let tile_number = usize::from(entry_word & 0x03ff);
+                    if is_bg3 {
+                        if entry_word == 0 {
                             continue;
                         }
-                        let slot = (chr_base + tile_number * 16) / 16;
-                        let mut src = game.vram_chr_source().get(slot);
-                        if src.kind == CHR_KIND_NONE {
-                            let Some(key) = content_hash_source_key(&ppu.vram, slot) else {
-                                continue;
-                            };
-                            src = zelda3::LogicalChrSrc {
-                                kind: CHR_KIND_BG_STREAM,
-                                pack: ((key >> 16) & 0xffff) as u16,
-                                tile_off: (key & 0xffff) as u16,
-                            };
-                        }
-                        let palette_row = ((entry_word >> 10) & 7) as u8;
-                        let scene = renderer::ModernAssetFrameScene::from_player_indoors_flag(
-                            game.wram_image().get(PLAYER_IS_INDOORS).copied().unwrap_or(0),
+                        let palette = (entry_word >> 10) & 7;
+                        let pack = (tile_number as u16) | (palette << 10);
+                        let key = modern_source_key(CHR_KIND_BG3, pack, 0);
+                        let raw = decode_snes_2bpp_tile_indices(
+                            &ppu.vram,
+                            chr_base,
+                            entry_word & 0x03ff,
                         );
-                        let preview_src = game.vram_chr_preview_source().get(slot);
-                        let usage_src =
-                            if src.kind == CHR_KIND_BG_STREAM && preview_src.kind == CHR_KIND_BG {
-                                preview_src
-                            } else {
-                                src
-                            };
-                        record_palette_usage_count(
-                            &mut palette_usage_counts,
-                            usage_src,
-                            scene.bg_palette_name(),
-                            palette_row,
+                        let mut baked = [0u8; 64];
+                        for (b, &p) in baked.iter_mut().zip(raw.iter()) {
+                            *b = if p == 0 { 0 } else { (palette as u8) * 4 + p };
+                        }
+                        self.record_keyed(key, baked, chr_base + tile_number * 8);
+                        self.record_keyed(
+                            bg3_content_source_key(&baked),
+                            baked,
+                            chr_base + tile_number * 8,
                         );
-                        let key = rekey_content_hash(&ppu.vram, slot, src);
-                        let pattern = decode_snes_4bpp_tile_indices(&ppu.vram, slot * 16, 0);
-                        if watch_key == Some(key) {
-                            let mut h: u32 = 0x811c_9dc5;
-                            for &b in pattern.iter() {
-                                h ^= b as u32;
-                                h = h.wrapping_mul(0x0100_0193);
-                            }
-                            let module = game.wram_image().get(0x10).copied().unwrap_or(0);
-                            let submodule = game.wram_image().get(0x11).copied().unwrap_or(0);
-                            let indoor = game.wram_image().get(0x1b).copied().unwrap_or(0);
-                            let anim_pack = game.animated_tile_pack;
-                            let e = watch_patterns.entry(h).or_insert((
-                                cur_frame, cur_frame, 0, slot, module, submodule, indoor, anim_pack,
-                            ));
-                            e.1 = cur_frame;
-                            e.2 += 1;
-                        }
-                        record_keyed(key, pattern, slot);
-                        if src.kind != CHR_KIND_BG_STREAM {
-                            // The renderer rekeys non-injective BG1/BG2 source tags to the
-                            // frame-end 4bpp content hash and resolves that exact key from the
-                            // source atlas when present. Emit the same key here so generic BG
-                            // draws can use PNG/source art instead of staying live-indexed.
-                            if let Some(hash_key) = content_hash_source_key(&ppu.vram, slot) {
-                                record_keyed(hash_key, pattern, slot);
-                            }
-                        }
+                        continue;
                     }
-                }
-            }
-
-            for sprite_num in 0..128usize {
-                let idx = sprite_num * 2;
-                let oam0 = ppu.oam.get(idx).copied().unwrap_or(0);
-                let y_byte = ((oam0 >> 8) & 0xff) as i32;
-                if y_byte == 0xf0 {
-                    continue;
-                }
-                let hi_word = ppu.oam.get(0x100 + idx / 16).copied().unwrap_or(0);
-                let hi_bits = (hi_word >> (idx % 16)) as i32;
-                let size = SPRITE_SIZES[(ppu.obj_size & 7) as usize][((hi_bits >> 1) & 1) as usize];
-                let object_x = (oam0 & 0xff) as i32 + (hi_bits & 1) * 256;
-                if object_x > 256 && object_x + size - 1 < 512 {
-                    continue;
-                }
-                let mut x = object_x;
-                if x >= 256 {
-                    x -= 512;
-                }
-                if x <= -size {
-                    continue;
-                }
-                let oam1 = ppu.oam.get(idx + 1).copied().unwrap_or(0);
-                let obj_addr = if oam1 & 0x0100 != 0 {
-                    ppu.obj_tile_adr2
-                } else {
-                    ppu.obj_tile_adr1
-                };
-                let tile_row_base = ((oam1 & 0xff) >> 4) as i32;
-                let tile_col_base = (oam1 & 0x0f) as i32;
-                let tiles_per_side = size / 8;
-                for sty in 0..tiles_per_side {
-                    for stx in 0..tiles_per_side {
-                        let used_tile =
-                            (((tile_row_base + sty) << 4) | ((tile_col_base + stx) & 0x0f)) as u16;
-                        let tile_word_base =
-                            obj_addr.wrapping_add(used_tile.wrapping_mul(16)) as usize & 0x7fff;
-                        let slot = tile_word_base / 16;
-                        let mut src = game.vram_chr_source().get(slot);
-                        if src.kind == CHR_KIND_NONE {
-                            let Some(key) =
-                                content_hash_source_key_for_kind(&ppu.vram, slot, CHR_KIND_SPRITE)
-                            else {
-                                continue;
-                            };
-                            src = zelda3::LogicalChrSrc {
-                                kind: CHR_KIND_SPRITE,
-                                pack: ((key >> 16) & 0xffff) as u16,
-                                tile_off: (key & 0xffff) as u16,
-                            };
-                        }
-                        let preview_src = game.vram_chr_preview_source().get(slot);
-                        let usage_src = if src.kind == CHR_KIND_BG_STREAM
-                            && preview_src.kind == CHR_KIND_SPRITE
-                        {
+                    let slot = (chr_base + tile_number * 16) / 16;
+                    let mut src = game.vram_chr_source().get(slot);
+                    if src.kind == CHR_KIND_NONE {
+                        let Some(key) = content_hash_source_key(&ppu.vram, slot) else {
+                            continue;
+                        };
+                        src = zelda3::LogicalChrSrc {
+                            kind: CHR_KIND_BG_STREAM,
+                            pack: ((key >> 16) & 0xffff) as u16,
+                            tile_off: (key & 0xffff) as u16,
+                        };
+                    }
+                    let palette_row = ((entry_word >> 10) & 7) as u8;
+                    let scene = renderer::ModernAssetFrameScene::from_player_indoors_flag(
+                        game.wram_image().get(PLAYER_IS_INDOORS).copied().unwrap_or(0),
+                    );
+                    let preview_src = game.vram_chr_preview_source().get(slot);
+                    let usage_src =
+                        if src.kind == CHR_KIND_BG_STREAM && preview_src.kind == CHR_KIND_BG {
                             preview_src
                         } else {
                             src
                         };
-                        let palette_row = ((oam1 >> 9) & 7) as u8;
-                        record_palette_usage_count(
-                            &mut palette_usage_counts,
-                            usage_src,
-                            renderer::ModernAssetFrameScene::SPRITE_PALETTE_NAME,
-                            palette_row,
-                        );
-                        let key = if src.kind == CHR_KIND_LINK {
-                            content_hash_source_key_for_kind(&ppu.vram, slot, CHR_KIND_LINK_CONTENT)
-                                .unwrap_or_else(|| {
-                                    modern_source_key(src.kind, src.pack, src.tile_off)
-                                })
-                        } else {
-                            rekey_content_hash(&ppu.vram, slot, src)
-                        };
-                        let pattern = decode_snes_4bpp_tile_indices(&ppu.vram, slot * 16, 0);
-                        record_keyed(key, pattern, slot);
+                    record_palette_usage_count(
+                        &mut self.palette_usage_counts,
+                        usage_src,
+                        scene.bg_palette_name(),
+                        palette_row,
+                    );
+                    let key = rekey_content_hash(&ppu.vram, slot, src);
+                    let pattern = decode_snes_4bpp_tile_indices(&ppu.vram, slot * 16, 0);
+                    if self.watch_key == Some(key) {
+                        let mut h: u32 = 0x811c_9dc5;
+                        for &b in pattern.iter() {
+                            h ^= b as u32;
+                            h = h.wrapping_mul(0x0100_0193);
+                        }
+                        let module = game.wram_image().get(0x10).copied().unwrap_or(0);
+                        let submodule = game.wram_image().get(0x11).copied().unwrap_or(0);
+                        let indoor = game.wram_image().get(0x1b).copied().unwrap_or(0);
+                        let anim_pack = game.animated_tile_pack;
+                        let entry = self
+                            .watch_patterns
+                            .entry(h)
+                            .or_insert(WatchPatternRecord {
+                                first_frame: cur_frame,
+                                last_frame: cur_frame,
+                                count: 0,
+                                slot,
+                                module,
+                                submodule,
+                                indoor,
+                                anim_pack,
+                            });
+                        entry.last_frame = cur_frame;
+                        entry.count += 1;
+                    }
+                    self.record_keyed(key, pattern, slot);
+                    if src.kind != CHR_KIND_BG_STREAM {
+                        // The renderer rekeys non-injective BG1/BG2 source tags to the
+                        // frame-end 4bpp content hash and resolves that exact key from the
+                        // source atlas when present. Emit the same key here so generic BG
+                        // draws can use PNG/source art instead of staying live-indexed.
+                        if let Some(hash_key) = content_hash_source_key(&ppu.vram, slot) {
+                            self.record_keyed(hash_key, pattern, slot);
+                        }
                     }
                 }
             }
-        });
-    };
+        }
+    }
 
-    let original_hook = panic::take_hook();
-    panic::set_hook(Box::new(|_| {}));
-
-    let walk = panic::catch_unwind(AssertUnwindSafe(|| {
-        let repo_root = Path::new(REPO_ROOT);
-        if let Some(destination_id) = options.developer_destination.as_deref() {
-            let (mut game, start_frame) = load_developer_destination(destination_id)
-                .unwrap_or_else(|e| {
-                    eprintln!("failed to load developer destination {destination_id}: {e}");
-                    process::exit(1);
-                });
-            let mut frames = 0u32;
-            while frames < max_frames {
-                let step = panic::catch_unwind(AssertUnwindSafe(|| {
-                    game.zelda_run_frame(0);
-                }));
-                if step.is_err() {
-                    eprintln!(
-                        "[warn] developer destination {destination_id} frame {frames} panicked; stopping walk early"
+    fn collect_sprite_slots(&mut self, game: &ZeldaState) {
+        let ppu = &game.ppu;
+        for sprite_num in 0..128usize {
+            let idx = sprite_num * 2;
+            let oam0 = ppu.oam.get(idx).copied().unwrap_or(0);
+            let y_byte = ((oam0 >> 8) & 0xff) as i32;
+            if y_byte == 0xf0 {
+                continue;
+            }
+            let hi_word = ppu.oam.get(0x100 + idx / 16).copied().unwrap_or(0);
+            let hi_bits = (hi_word >> (idx % 16)) as i32;
+            let size = SPRITE_SIZES[(ppu.obj_size & 7) as usize][((hi_bits >> 1) & 1) as usize];
+            let object_x = (oam0 & 0xff) as i32 + (hi_bits & 1) * 256;
+            if object_x > 256 && object_x + size - 1 < 512 {
+                continue;
+            }
+            let mut x = object_x;
+            if x >= 256 {
+                x -= 512;
+            }
+            if x <= -size {
+                continue;
+            }
+            let oam1 = ppu.oam.get(idx + 1).copied().unwrap_or(0);
+            let obj_addr = if oam1 & 0x0100 != 0 {
+                ppu.obj_tile_adr2
+            } else {
+                ppu.obj_tile_adr1
+            };
+            let tile_row_base = ((oam1 & 0xff) >> 4) as i32;
+            let tile_col_base = (oam1 & 0x0f) as i32;
+            let tiles_per_side = size / 8;
+            for sty in 0..tiles_per_side {
+                for stx in 0..tiles_per_side {
+                    let used_tile =
+                        (((tile_row_base + sty) << 4) | ((tile_col_base + stx) & 0x0f)) as u16;
+                    let tile_word_base =
+                        obj_addr.wrapping_add(used_tile.wrapping_mul(16)) as usize & 0x7fff;
+                    let slot = tile_word_base / 16;
+                    let mut src = game.vram_chr_source().get(slot);
+                    if src.kind == CHR_KIND_NONE {
+                        let Some(key) =
+                            content_hash_source_key_for_kind(&ppu.vram, slot, CHR_KIND_SPRITE)
+                        else {
+                            continue;
+                        };
+                        src = zelda3::LogicalChrSrc {
+                            kind: CHR_KIND_SPRITE,
+                            pack: ((key >> 16) & 0xffff) as u16,
+                            tile_off: (key & 0xffff) as u16,
+                        };
+                    }
+                    let preview_src = game.vram_chr_preview_source().get(slot);
+                    let usage_src = if src.kind == CHR_KIND_BG_STREAM
+                        && preview_src.kind == CHR_KIND_SPRITE
+                    {
+                        preview_src
+                    } else {
+                        src
+                    };
+                    let palette_row = ((oam1 >> 9) & 7) as u8;
+                    record_palette_usage_count(
+                        &mut self.palette_usage_counts,
+                        usage_src,
+                        renderer::ModernAssetFrameScene::SPRITE_PALETTE_NAME,
+                        palette_row,
                     );
-                    break;
+                    let key = if src.kind == CHR_KIND_LINK {
+                        content_hash_source_key_for_kind(&ppu.vram, slot, CHR_KIND_LINK_CONTENT)
+                            .unwrap_or_else(|| {
+                                modern_source_key(src.kind, src.pack, src.tile_off)
+                            })
+                    } else {
+                        rekey_content_hash(&ppu.vram, slot, src)
+                    };
+                    let pattern = decode_snes_4bpp_tile_indices(&ppu.vram, slot * 16, 0);
+                    self.record_keyed(key, pattern, slot);
                 }
-                frames = frames.wrapping_add(1);
-                collect_used_slots(&mut game, start_frame.wrapping_add(frames));
             }
-            return (frames, frames);
         }
+    }
 
-        let mut scripted_routes = if options.skip_scripted {
-            Vec::new()
-        } else if let Some(input_script_path) = options.input_script_path.as_ref() {
-            vec![ScriptedDumpRoute {
-                name: input_script_path.display().to_string(),
-                frames: max_frames,
-                input_script: input_script_path.clone(),
-                checkpoint_path: None,
-                load_sram: options.load_sram.clone(),
-            }]
+    fn walk_all(
+        &mut self,
+        options: &DumpAssetsBySourceOptions,
+        startup_frames: u32,
+    ) -> (u32, u32) {
+        let repo_root = Path::new(ASSETS_DUMP_REPO_ROOT);
+        let max_frames = options.max_frames;
+        if let Some(destination_id) = options.developer_destination.as_deref() {
+            return self.walk_developer_destination(destination_id, max_frames);
+        }
+        let scripted_routes = resolve_scripted_dump_routes(options, repo_root);
+        let startup_walked = if options.skip_startup {
+            0
         } else {
-            scripted_dump_routes(repo_root, max_frames)
+            self.walk_startup(startup_frames, options.progress_interval)
         };
-        if options.window_frames.is_some() && options.only_window.is_none() {
-            eprintln!("--window-frames requires --only-window");
-            process::exit(2);
-        }
-        if let Some(only_window) = options.only_window.as_deref() {
-            scripted_routes.retain(|route| route.name == only_window);
-            if scripted_routes.is_empty() {
-                eprintln!("--only-window did not match a passing oracle window: {only_window}");
-                process::exit(2);
+        let scripted_walked =
+            self.walk_scripted_routes(&scripted_routes, repo_root, options.progress_interval);
+        let replay_frames = if options.skip_replay {
+            0
+        } else {
+            self.walk_replay(max_frames, options.progress_interval)
+        };
+        (
+            startup_walked
+                .wrapping_add(scripted_walked)
+                .wrapping_add(replay_frames),
+            scripted_walked,
+        )
+    }
+
+    fn walk_developer_destination(&mut self, destination_id: &str, max_frames: u32) -> (u32, u32) {
+        let (mut game, start_frame) =
+            load_developer_destination(destination_id).unwrap_or_else(|e| {
+                eprintln!("failed to load developer destination {destination_id}: {e}");
+                process::exit(1);
+            });
+        let mut frames = 0u32;
+        while frames < max_frames {
+            let step = panic::catch_unwind(AssertUnwindSafe(|| {
+                game.zelda_run_frame(0);
+            }));
+            if step.is_err() {
+                eprintln!(
+                    "[warn] developer destination {destination_id} frame {frames} panicked; stopping walk early"
+                );
+                break;
             }
-            if let Some(window_frames) = options.window_frames {
-                for route in &mut scripted_routes {
-                    route.frames = window_frames;
-                }
-            }
+            frames = frames.wrapping_add(1);
+            self.collect_used_slots(&mut game, start_frame.wrapping_add(frames));
         }
+        (frames, frames)
+    }
+
+    fn walk_startup(&mut self, startup_frames: u32, progress_interval: u32) -> u32 {
         // Plain `cargo run` boots the embedded pack.  The startup coverage capture
         // must use that same state; using the separately generated disk pack can
         // produce different initial CHR and leave a live-only fatal gap.
         let mut startup_game = load_embedded_play_state();
         let mut startup_walked = 0u32;
-        if !options.skip_startup {
-            // The first presented display is the freshly initialized PPU/OAM state,
-            // before the first emulation step.  Capture it as a normal source-backed
-            // asset as well, rather than leaving live startup to a fallback path.
-            collect_used_slots(&mut startup_game, startup_walked);
-            while startup_walked < startup_frames {
-                let step = panic::catch_unwind(AssertUnwindSafe(|| {
-                    startup_game.zelda_run_frame(0);
-                }));
-                if step.is_err() {
-                    eprintln!(
-                        "[warn] startup frame {startup_walked} panicked; stopping startup walk early"
-                    );
-                    break;
-                }
-                startup_walked = startup_walked.wrapping_add(1);
-                collect_used_slots(&mut startup_game, startup_walked);
-                if options.progress_interval != 0
-                    && startup_walked.is_multiple_of(options.progress_interval)
-                {
-                    eprintln!("[dump] startup progress frames={startup_walked}");
-                }
+        // The first presented display is the freshly initialized PPU/OAM state,
+        // before the first emulation step.  Capture it as a normal source-backed
+        // asset as well, rather than leaving live startup to a fallback path.
+        self.collect_used_slots(&mut startup_game, startup_walked);
+        while startup_walked < startup_frames {
+            let step = panic::catch_unwind(AssertUnwindSafe(|| {
+                startup_game.zelda_run_frame(0);
+            }));
+            if step.is_err() {
+                eprintln!(
+                    "[warn] startup frame {startup_walked} panicked; stopping startup walk early"
+                );
+                break;
+            }
+            startup_walked = startup_walked.wrapping_add(1);
+            self.collect_used_slots(&mut startup_game, startup_walked);
+            if progress_interval != 0 && startup_walked.is_multiple_of(progress_interval) {
+                eprintln!("[dump] startup progress frames={startup_walked}");
             }
         }
+        startup_walked
+    }
 
+    fn walk_scripted_routes(
+        &mut self,
+        scripted_routes: &[ScriptedDumpRoute],
+        repo_root: &Path,
+        progress_interval: u32,
+    ) -> u32 {
         let mut scripted_walked = 0u32;
         for route in scripted_routes {
             let script_path = if route.input_script.is_absolute() {
@@ -915,9 +938,9 @@ pub(crate) fn run_dump_assets_by_source(args: &[String]) {
                     } else {
                         repo_root.join(checkpoint_path)
                     };
-                    load_play_or_checkpoint(rom, Some(&checkpoint_path))
+                    load_play_or_checkpoint(ASSETS_DUMP_ROM, Some(&checkpoint_path))
                 }
-                None => (load_play_state(rom), 0),
+                None => (load_play_state(ASSETS_DUMP_ROM), 0),
             };
             if let Some(path) = route.load_sram.as_deref() {
                 let path = if path.is_absolute() {
@@ -944,10 +967,8 @@ pub(crate) fn run_dump_assets_by_source(args: &[String]) {
                 }
                 frames = frames.wrapping_add(1);
                 scripted_walked = scripted_walked.wrapping_add(1);
-                collect_used_slots(&mut game, absolute_frame.wrapping_add(1));
-                if options.progress_interval != 0
-                    && scripted_walked.is_multiple_of(options.progress_interval)
-                {
+                self.collect_used_slots(&mut game, absolute_frame.wrapping_add(1));
+                if progress_interval != 0 && scripted_walked.is_multiple_of(progress_interval) {
                     eprintln!(
                         "[dump] scripted progress frames={scripted_walked} route={}",
                         route.name
@@ -955,40 +976,255 @@ pub(crate) fn run_dump_assets_by_source(args: &[String]) {
                 }
             }
         }
+        scripted_walked
+    }
 
-        let mut frames = 0u32;
-        if !options.skip_replay {
-            let mut game = load_translated_replay_state(rom);
-            if let Err(e) = game.replay_save_file(Path::new(replay)) {
-                eprintln!("failed to load replay save {replay}: {e}");
-                process::exit(1);
+    fn walk_replay(&mut self, max_frames: u32, progress_interval: u32) -> u32 {
+        let mut game = load_translated_replay_state(ASSETS_DUMP_ROM);
+        if let Err(e) = game.replay_save_file(Path::new(ASSETS_DUMP_REPLAY)) {
+            eprintln!("failed to load replay save {ASSETS_DUMP_REPLAY}: {e}");
+            process::exit(1);
+        }
+        let mut frames = game.state_recorder.replay_frame_counter;
+        while frames < max_frames && game.state_recorder.replay_mode {
+            let step = panic::catch_unwind(AssertUnwindSafe(|| {
+                game.zelda_run_frame_with_replay_input_override(0, None);
+            }));
+            if step.is_err() {
+                eprintln!("[warn] replay frame {frames} panicked; stopping walk early");
+                break;
             }
-            frames = game.state_recorder.replay_frame_counter;
-            while frames < max_frames && game.state_recorder.replay_mode {
-                let step = panic::catch_unwind(AssertUnwindSafe(|| {
-                    game.zelda_run_frame_with_replay_input_override(0, None);
-                }));
-                if step.is_err() {
-                    eprintln!("[warn] replay frame {frames} panicked; stopping walk early");
-                    break;
-                }
-                frames = frames.wrapping_add(1);
-                collect_used_slots(&mut game, frames);
-                if options.progress_interval != 0
-                    && frames.is_multiple_of(options.progress_interval)
-                {
-                    eprintln!("[dump] replay progress frames={frames} max_frames={max_frames}");
-                }
+            frames = frames.wrapping_add(1);
+            self.collect_used_slots(&mut game, frames);
+            if progress_interval != 0 && frames.is_multiple_of(progress_interval) {
+                eprintln!("[dump] replay progress frames={frames} max_frames={max_frames}");
             }
         }
-        (
-            startup_walked
-                .wrapping_add(scripted_walked)
-                .wrapping_add(frames),
-            scripted_walked,
-        )
-    }));
+        frames
+    }
 
+    fn log_watch_report(&self) {
+        let Some(wk) = self.watch_key else {
+            return;
+        };
+        eprintln!(
+            "[WATCH] key 0x{wk:016x}: {} distinct pattern(s) over the route{}",
+            self.watch_patterns.len(),
+            if self.watch_patterns.len() > 1 {
+                "  => AMBIGUOUS KEY (non-injective / collision)"
+            } else {
+                "  => injective (mismatch is elsewhere: stale tag or gap)"
+            }
+        );
+        for (h, rec) in &self.watch_patterns {
+            eprintln!(
+                "[WATCH]   pattern 0x{h:08x}: frames {}..{} (x{}), first slot 0x{:03x} \
+                 | @first: module=0x{:02x} submodule=0x{:02x} indoor={} anim_pack=0x{:04x}",
+                rec.first_frame,
+                rec.last_frame,
+                rec.count,
+                rec.slot,
+                rec.module,
+                rec.submodule,
+                rec.indoor,
+                rec.anim_pack,
+            );
+        }
+    }
+
+    fn write_outputs(
+        &self,
+        options: &DumpAssetsBySourceOptions,
+        startup_frames: u32,
+        frames_walked: u32,
+        scripted_frames_walked: u32,
+    ) {
+        let mut bin = Vec::with_capacity(self.cells.len() * 64);
+        let mut manifest_cells = Vec::with_capacity(self.cells.len());
+        let mut count_bg = 0usize;
+        let mut count_sprite = 0usize;
+        let mut count_link = 0usize;
+        let mut count_bg3 = 0usize;
+        let mut dropped_bg3 = 0usize;
+        let mut key_by_id = vec![0u64; self.cells.len()];
+        for (&key, &id) in &self.cell_by_key {
+            key_by_id[id] = key;
+        }
+        for (id, pattern) in self.cells.iter().enumerate() {
+            let key = key_by_id[id];
+            let (kind, pack, tile_off) = if key < (1u64 << 32) {
+                (
+                    CHR_KIND_LINK,
+                    ((key >> 14) & 0x3ff) as u16,
+                    (key & 0x3fff) as u16,
+                )
+            } else {
+                (
+                    (key >> 32) as u8,
+                    ((key >> 16) & 0xffff) as u16,
+                    (key & 0xffff) as u16,
+                )
+            };
+            if kind == CHR_KIND_BG3 && self.ambiguous_keys.contains(&key) {
+                dropped_bg3 += 1;
+                continue;
+            }
+            let new_id = manifest_cells.len() as u32;
+            bin.extend_from_slice(&pattern[..]);
+            match kind {
+                CHR_KIND_BG => count_bg += 1,
+                CHR_KIND_SPRITE => count_sprite += 1,
+                CHR_KIND_LINK => count_link += 1,
+                CHR_KIND_LINK_CONTENT => count_link += 1,
+                CHR_KIND_BG3 => count_bg3 += 1,
+                _ => {}
+            }
+            manifest_cells.push(AssetsBySourceCell {
+                id: new_id,
+                key,
+                kind,
+                pack,
+                tile_off,
+            });
+        }
+        let cell_count = manifest_cells.len();
+        let no_write = std::env::var("ZELDA3_DUMP_NO_WRITE").is_ok();
+
+        if !no_write {
+            if let Err(e) = write_assets_index_png(ASSETS_BY_SOURCE_OUT_PNG, &bin, cell_count) {
+                eprintln!("failed to write assets index PNG {ASSETS_BY_SOURCE_OUT_PNG}: {e}");
+                process::exit(1);
+            }
+        }
+
+        let manifest = AssetsBySourceManifest {
+            format: "zelda3_assets_by_source_v2_png",
+            cell_count: cell_count as u32,
+            cells: manifest_cells,
+        };
+        let json = match serde_json::to_vec_pretty(&manifest) {
+            Ok(j) => j,
+            Err(e) => {
+                eprintln!("failed to serialize assets manifest: {e}");
+                process::exit(1);
+            }
+        };
+        if !no_write {
+            if let Err(e) = fs::write(ASSETS_BY_SOURCE_OUT_JSON, &json) {
+                eprintln!("failed to write assets manifest {ASSETS_BY_SOURCE_OUT_JSON}: {e}");
+                process::exit(1);
+            }
+            if !options.merge_existing || options.write_palette_usage {
+                let usage_manifest = PaletteUsageManifest {
+                    format: "zelda3_palette_usage_v1",
+                    entries: palette_usage_entries_from_counts(&self.palette_usage_counts),
+                };
+                let usage_json = match serde_json::to_vec_pretty(&usage_manifest) {
+                    Ok(j) => j,
+                    Err(e) => {
+                        eprintln!("failed to serialize palette usage manifest: {e}");
+                        process::exit(1);
+                    }
+                };
+                if let Some(parent) = Path::new(PALETTE_USAGE_OUT_JSON).parent() {
+                    if let Err(e) = fs::create_dir_all(parent) {
+                        eprintln!(
+                            "failed to create palette usage dir {}: {e}",
+                            parent.display()
+                        );
+                        process::exit(1);
+                    }
+                }
+                if let Err(e) = fs::write(PALETTE_USAGE_OUT_JSON, &usage_json) {
+                    eprintln!(
+                        "failed to write palette usage manifest {PALETTE_USAGE_OUT_JSON}: {e}"
+                    );
+                    process::exit(1);
+                }
+            }
+        } else {
+            eprintln!("[dump] ZELDA3_DUMP_NO_WRITE set - atlas files NOT written (diagnostic run)");
+        }
+
+        if self.collisions > 0 {
+            eprintln!(
+                "[warn] {} source->pattern collisions (kept first per key)",
+                self.collisions
+            );
+        }
+        println!(
+            "dumped assets-by-source cells={cell_count} kind_counts(bg/sprite/link/bg3)={count_bg}/{count_sprite}/{count_link}/{count_bg3} dropped_bg3_ambiguous={dropped_bg3} palette_usage_entries={} frames={frames_walked} startup_frames={startup_frames} scripted_frames={scripted_frames_walked} replay_max_frames={}",
+            palette_usage_entries_from_counts(&self.palette_usage_counts).len(),
+            options.max_frames,
+        );
+    }
+}
+
+fn resolve_scripted_dump_routes(
+    options: &DumpAssetsBySourceOptions,
+    repo_root: &Path,
+) -> Vec<ScriptedDumpRoute> {
+    let mut scripted_routes = if options.skip_scripted {
+        Vec::new()
+    } else if let Some(input_script_path) = options.input_script_path.as_ref() {
+        vec![ScriptedDumpRoute {
+            name: input_script_path.display().to_string(),
+            frames: options.max_frames,
+            input_script: input_script_path.clone(),
+            checkpoint_path: None,
+            load_sram: options.load_sram.clone(),
+        }]
+    } else {
+        scripted_dump_routes(repo_root, options.max_frames)
+    };
+    if options.window_frames.is_some() && options.only_window.is_none() {
+        eprintln!("--window-frames requires --only-window");
+        process::exit(2);
+    }
+    if let Some(only_window) = options.only_window.as_deref() {
+        scripted_routes.retain(|route| route.name == only_window);
+        if scripted_routes.is_empty() {
+            eprintln!("--only-window did not match a passing oracle window: {only_window}");
+            process::exit(2);
+        }
+        if let Some(window_frames) = options.window_frames {
+            for route in &mut scripted_routes {
+                route.frames = window_frames;
+            }
+        }
+    }
+    scripted_routes
+}
+
+/// Emits `developer_tilesets/assets_by_source.{bin,json}`.
+pub(crate) fn run_dump_assets_by_source(args: &[String]) {
+    let options = parse_dump_assets_by_source_options(args);
+    let startup_frames = std::env::var("ZELDA3_DUMP_STARTUP_FRAMES")
+        .ok()
+        .map(|s| {
+            s.parse::<u32>().unwrap_or_else(|_| {
+                eprintln!("invalid ZELDA3_DUMP_STARTUP_FRAMES: {s}");
+                process::exit(2);
+            })
+        })
+        .unwrap_or(30_000);
+    let watch_key: Option<u64> = std::env::var("ZELDA3_DUMP_WATCH_KEY")
+        .ok()
+        .and_then(|s| u64::from_str_radix(s.trim().trim_start_matches("0x"), 16).ok());
+
+    let mut collector = AssetSourceCollector::new(watch_key);
+    if options.merge_existing {
+        collector.seed_existing(
+            Path::new(ASSETS_BY_SOURCE_OUT_JSON),
+            Path::new(ASSETS_BY_SOURCE_OUT_PNG),
+        );
+    }
+
+    let original_hook = panic::take_hook();
+    panic::set_hook(Box::new(|_| {}));
+    let walk = panic::catch_unwind(AssertUnwindSafe(|| {
+        collector.walk_all(&options, startup_frames)
+    }));
     panic::set_hook(original_hook);
 
     let (frames_walked, scripted_frames_walked) = match walk {
@@ -999,139 +1235,8 @@ pub(crate) fn run_dump_assets_by_source(args: &[String]) {
         }
     };
 
-    if let Some(wk) = watch_key {
-        eprintln!(
-            "[WATCH] key 0x{wk:016x}: {} distinct pattern(s) over the route{}",
-            watch_patterns.len(),
-            if watch_patterns.len() > 1 {
-                "  => AMBIGUOUS KEY (non-injective / collision)"
-            } else {
-                "  => injective (mismatch is elsewhere: stale tag or gap)"
-            }
-        );
-        for (h, (first, last, count, slot, module, submodule, indoor, anim_pack)) in &watch_patterns
-        {
-            eprintln!(
-                "[WATCH]   pattern 0x{h:08x}: frames {first}..{last} (x{count}), first slot 0x{slot:03x} \
-                 | @first: module=0x{module:02x} submodule=0x{submodule:02x} indoor={indoor} anim_pack=0x{anim_pack:04x}"
-            );
-        }
-    }
-
-    let mut bin = Vec::with_capacity(cells.len() * 64);
-    let mut manifest_cells = Vec::with_capacity(cells.len());
-    let mut count_bg = 0usize;
-    let mut count_sprite = 0usize;
-    let mut count_link = 0usize;
-    let mut count_bg3 = 0usize;
-    let mut dropped_bg3 = 0usize;
-    let mut key_by_id = vec![0u64; cells.len()];
-    for (&key, &id) in &cell_by_key {
-        key_by_id[id] = key;
-    }
-    for (id, pattern) in cells.iter().enumerate() {
-        let key = key_by_id[id];
-        let (kind, pack, tile_off) = if key < (1u64 << 32) {
-            (
-                CHR_KIND_LINK,
-                ((key >> 14) & 0x3ff) as u16,
-                (key & 0x3fff) as u16,
-            )
-        } else {
-            (
-                (key >> 32) as u8,
-                ((key >> 16) & 0xffff) as u16,
-                (key & 0xffff) as u16,
-            )
-        };
-        if kind == CHR_KIND_BG3 && ambiguous_keys.contains(&key) {
-            dropped_bg3 += 1;
-            continue;
-        }
-        let new_id = manifest_cells.len() as u32;
-        bin.extend_from_slice(&pattern[..]);
-        match kind {
-            CHR_KIND_BG => count_bg += 1,
-            CHR_KIND_SPRITE => count_sprite += 1,
-            CHR_KIND_LINK => count_link += 1,
-            CHR_KIND_LINK_CONTENT => count_link += 1,
-            CHR_KIND_BG3 => count_bg3 += 1,
-            _ => {}
-        }
-        manifest_cells.push(AssetsBySourceCell {
-            id: new_id,
-            key,
-            kind,
-            pack,
-            tile_off,
-        });
-    }
-    let cell_count = manifest_cells.len();
-
-    let no_write = std::env::var("ZELDA3_DUMP_NO_WRITE").is_ok();
-
-    if !no_write {
-        if let Err(e) = write_assets_index_png(OUT_PNG, &bin, cell_count) {
-            eprintln!("failed to write assets index PNG {OUT_PNG}: {e}");
-            process::exit(1);
-        }
-    }
-
-    let manifest = AssetsBySourceManifest {
-        format: "zelda3_assets_by_source_v2_png",
-        cell_count: cell_count as u32,
-        cells: manifest_cells,
-    };
-    let json = match serde_json::to_vec_pretty(&manifest) {
-        Ok(j) => j,
-        Err(e) => {
-            eprintln!("failed to serialize assets manifest: {e}");
-            process::exit(1);
-        }
-    };
-    if !no_write {
-        if let Err(e) = fs::write(OUT_JSON, &json) {
-            eprintln!("failed to write assets manifest {OUT_JSON}: {e}");
-            process::exit(1);
-        }
-        if !options.merge_existing || options.write_palette_usage {
-            let usage_manifest = PaletteUsageManifest {
-                format: "zelda3_palette_usage_v1",
-                entries: palette_usage_entries_from_counts(&palette_usage_counts),
-            };
-            let usage_json = match serde_json::to_vec_pretty(&usage_manifest) {
-                Ok(j) => j,
-                Err(e) => {
-                    eprintln!("failed to serialize palette usage manifest: {e}");
-                    process::exit(1);
-                }
-            };
-            if let Some(parent) = Path::new(PALETTE_USAGE_OUT_JSON).parent() {
-                if let Err(e) = fs::create_dir_all(parent) {
-                    eprintln!(
-                        "failed to create palette usage dir {}: {e}",
-                        parent.display()
-                    );
-                    process::exit(1);
-                }
-            }
-            if let Err(e) = fs::write(PALETTE_USAGE_OUT_JSON, &usage_json) {
-                eprintln!("failed to write palette usage manifest {PALETTE_USAGE_OUT_JSON}: {e}");
-                process::exit(1);
-            }
-        }
-    }
-    if no_write {
-        eprintln!("[dump] ZELDA3_DUMP_NO_WRITE set - atlas files NOT written (diagnostic run)");
-    }
-
-    if collisions > 0 {
-        eprintln!("[warn] {collisions} source->pattern collisions (kept first per key)");
-    }
-    println!(
-        "dumped assets-by-source cells={cell_count} kind_counts(bg/sprite/link/bg3)={count_bg}/{count_sprite}/{count_link}/{count_bg3} dropped_bg3_ambiguous={dropped_bg3} palette_usage_entries={} frames={frames_walked} startup_frames={startup_frames} scripted_frames={scripted_frames_walked} replay_max_frames={max_frames}",
-        palette_usage_entries_from_counts(&palette_usage_counts).len()
-    );
+    collector.log_watch_report();
+    collector.write_outputs(&options, startup_frames, frames_walked, scripted_frames_walked);
 }
 
 #[cfg(test)]

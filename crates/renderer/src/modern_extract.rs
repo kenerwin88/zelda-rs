@@ -1441,6 +1441,406 @@ pub fn extract_modern_frame_from_sources<S: SourceTableView + ?Sized>(
     (modern, cells)
 }
 
+#[derive(Default)]
+struct BgSrcDebugStats {
+    enabled: bool,
+    total: usize,
+    mismatch: usize,
+    gap: usize,
+    stale: usize,
+    samples: Vec<(usize, usize, u8, u16, u16)>,
+}
+
+struct Bg4bppTileContext<'a> {
+    bg_vram: &'a [u16],
+    chr_base: usize,
+    slot: usize,
+    entry_word: u16,
+    tile_number: usize,
+    source_meta: (u8, u16, u16),
+}
+
+impl BgSrcDebugStats {
+    fn from_env() -> Self {
+        Self {
+            enabled: crate::debug_env::var!("ZELDA3_SRC_DEBUG").is_ok(),
+            ..Self::default()
+        }
+    }
+
+    fn record(
+        &mut self,
+        tile: &Bg4bppTileContext<'_>,
+        source_hit: Option<(u64, &ModernIndexTile)>,
+        four_bpp_cache: &mut FourBppFrameCache,
+    ) {
+        let (kind, pack, tile_off) = tile.source_meta;
+        self.total += 1;
+        let live = four_bpp_cache.decode(tile.bg_vram, tile.chr_base, tile.tile_number as u16);
+        match source_hit.map(|(_, src)| src) {
+            None => {
+                self.gap += 1;
+                if self.samples.len() < 24 {
+                    self.samples
+                        .push((tile.slot, tile.tile_number, kind, pack, tile_off));
+                }
+            }
+            Some(s) if s.indices != live => {
+                self.mismatch += 1;
+                // Classify: STALE TAG (the source-table hash doesn't match
+                // the LIVE pixels — the slot was re-loaded without re-tagging)
+                // vs COLLISION (tag matches live, but the atlas stored another
+                // area's cell under the same hash). Only meaningful for the
+                // content-hash kind (6). FNV-1a 24-bit over the 16 live words.
+                if kind == 6 {
+                    let mut h: u32 = 0x811c_9dc5;
+                    for off in 0..16 {
+                        let w = *tile.bg_vram.get(tile.slot * 16 + off).unwrap_or(&0);
+                        for b in [(w & 0xff) as u8, (w >> 8) as u8] {
+                            h ^= b as u32;
+                            h = h.wrapping_mul(0x0100_0193);
+                        }
+                    }
+                    let tag_hash = ((pack as u32) << 16) | (tile_off as u32);
+                    if h != tag_hash {
+                        self.stale += 1;
+                    }
+                }
+                if self.samples.len() < 24 {
+                    self.samples
+                        .push((tile.slot, tile.tile_number, kind, pack, tile_off));
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn report(&self) {
+        if !self.enabled {
+            return;
+        }
+        eprintln!(
+            "[SRC_DEBUG] bg_tiles={} wrong_cell={} gap={} stale_of_kind6={}",
+            self.total, self.mismatch, self.gap, self.stale
+        );
+        for (slot, tile, kind, pack, off) in &self.samples {
+            eprintln!(
+                "[SRC_DEBUG]   slot=0x{slot:03x} tile=0x{tile:03x} src=(kind={kind},pack=0x{pack:04x},off={off})"
+            );
+        }
+    }
+}
+
+struct BgSourceResolver {
+    cells: Vec<ModernIndexTile>,
+    // key: (atlas cell id, hflip, vflip) -> local flip-baked cell id
+    cell_ids: crate::fast_hash::FxHashMap<(u32, bool, bool), u32>,
+    // BG3 (the HUD/message layer) is partly procedural: digit and item-icon glyphs can
+    // be streamed into a small set of 2bpp CHR slots, so the same `(tile_number,
+    // palette)` may hold different pixels across the route. The source dump keeps only
+    // injective BG3 keys and drops ambiguous ones. Use kept source cells as PNG-backed
+    // art; keep live decode for the dropped dynamic glyph slots.
+    bg3_cell_ids: crate::fast_hash::FxHashMap<(usize, u16), u32>,
+    bg3_bake_cache: crate::fast_hash::FxHashMap<(usize, u16, u8), ([u8; 64], u32)>,
+    four_bpp_cache: FourBppFrameCache,
+    dbg: BgSrcDebugStats,
+}
+
+impl BgSourceResolver {
+    fn new() -> Self {
+        Self {
+            cells: Vec::new(),
+            cell_ids: crate::fast_hash::FxHashMap::default(),
+            bg3_cell_ids: crate::fast_hash::FxHashMap::default(),
+            bg3_bake_cache: crate::fast_hash::FxHashMap::default(),
+            four_bpp_cache: FourBppFrameCache::default(),
+            dbg: BgSrcDebugStats::from_env(),
+        }
+    }
+
+    fn intern_atlas_cell(
+        &mut self,
+        src: &ModernIndexTile,
+        source_key: u64,
+        hflip: bool,
+        vflip: bool,
+    ) -> u32 {
+        *self
+            .cell_ids
+            .entry((src.id, hflip, vflip))
+            .or_insert_with(|| {
+                let indices = flip_index_pattern(&src.indices, hflip, vflip);
+                let id = self.cells.len() as u32;
+                self.cells.push(ModernIndexTile {
+                    id,
+                    indices,
+                    source_key,
+                    hflip,
+                    vflip,
+                });
+                id
+            })
+    }
+
+    fn resolve_bg3_tile(
+        &mut self,
+        frame: &GpuFrame<'_>,
+        atlas: &ModernSourceAtlas,
+        entry_word: u16,
+        tile_number: usize,
+        hflip: bool,
+        vflip: bool,
+    ) -> (u32, u8, u64, Option<MissingAssetCandidate>) {
+        let pal = ((entry_word >> 10) & 7) as u8;
+        let chr_base = frame.bg[2].tile_adr as usize;
+        let stable_pack = (tile_number as u16) | (u16::from(pal) << 10);
+        // Per-frame memo: the unflipped decode + palette bake +
+        // content hash depend only on (CHR base, tile, palette),
+        // and the HUD/message layer repeats a few tiles hundreds
+        // of times per frame.
+        let (baked, content_hash) = *self
+            .bg3_bake_cache
+            .entry((chr_base, tile_number as u16, pal))
+            .or_insert_with(|| {
+                let raw = decode_snes_2bpp_tile_indices(
+                    frame.bg_vram.unwrap_or(frame.vram),
+                    chr_base,
+                    entry_word & 0x03ff,
+                );
+                let mut baked = [0u8; 64];
+                for (b, &p) in baked.iter_mut().zip(raw.iter()) {
+                    *b = if p == 0 { 0 } else { pal * 4 + p };
+                }
+                (baked, index_pattern_hash32(&baked))
+            });
+        let bg3_source_key = frame
+            .bg3_source_tiles
+            .iter()
+            .find(|tile| {
+                usize::from(tile.chr_base) == chr_base
+                    && usize::from(tile.tile_number) == tile_number
+            })
+            .map(|tile| tile.source_key)
+            .filter(|&source_key| source_key != crate::modern_hd_overrides::NO_SOURCE_KEY);
+        if let Some(source_key) = bg3_source_key {
+            let map_key = entry_word & 0xDFFF;
+            let id = *self
+                .bg3_cell_ids
+                .entry((chr_base, map_key))
+                .or_insert_with(|| {
+                    let baked = flip_index_pattern(&baked, hflip, vflip);
+                    let id = self.cells.len() as u32;
+                    self.cells.push(ModernIndexTile {
+                        id,
+                        indices: baked,
+                        source_key,
+                        hflip: false,
+                        vflip: false,
+                    });
+                    id
+                });
+            return (id, 0u8, source_key, None);
+        }
+        let mut source_hit = [
+            (CHR_KIND_BG3, stable_pack, 0),
+            (
+                CHR_KIND_BG3_CONTENT,
+                (content_hash >> 16) as u16,
+                (content_hash & 0xffff) as u16,
+            ),
+        ]
+        .into_iter()
+        .find_map(|(kind, pack, tile_off)| {
+            source_cell(atlas, kind, pack, tile_off).map(|src| {
+                (
+                    crate::modern_source_atlas::modern_source_key(kind, pack, tile_off),
+                    src,
+                )
+            })
+        });
+        // BG3 dialogue is composed at runtime. A global pixel-pattern lookup is
+        // ambiguous here: a transient VWF tile can equal an unrelated authored
+        // PNG tile. Keep only the exact BG3 slot/content identities above, and
+        // only if the decoded source pixels still equal the tile being drawn.
+        // VWF glyphs are supplied through their explicit semantic run channel.
+        if source_hit.is_some_and(|(_, src)| src.indices != baked) {
+            source_hit = None;
+        }
+        match source_hit {
+            Some((source_key, src)) => {
+                let id = self.intern_atlas_cell(src, source_key, hflip, vflip);
+                (id, 0u8, source_key, None)
+            }
+            None => {
+                // Dedup key: chr_base + tile# + flip + palette (priority bit
+                // dropped). The fallback uses the exact baked live pattern, flipped
+                // to match the tilemap entry.
+                let map_key = entry_word & 0xDFFF;
+                let id = *self
+                    .bg3_cell_ids
+                    .entry((chr_base, map_key))
+                    .or_insert_with(|| {
+                        let baked = flip_index_pattern(&baked, hflip, vflip);
+                        let id = self.cells.len() as u32;
+                        self.cells.push(ModernIndexTile {
+                            id,
+                            indices: baked,
+                            source_key: crate::modern_hd_overrides::NO_SOURCE_KEY,
+                            hflip: false,
+                            vflip: false,
+                        });
+                        id
+                    });
+                (
+                    id,
+                    0u8,
+                    crate::modern_hd_overrides::NO_SOURCE_KEY,
+                    Some(MissingAssetCandidate {
+                        source_kind: CHR_KIND_BG3_CONTENT,
+                        source_pack: (content_hash >> 16) as u16,
+                        source_tile_off: (content_hash & 0xffff) as u16,
+                        chr_slot: (chr_base / 8 + tile_number) as u32,
+                        tile_number: tile_number as u16,
+                        tilemap_word: entry_word,
+                        pattern_hash: index_pattern_hash32(&baked),
+                    }),
+                )
+            }
+        }
+    }
+
+    fn resolve_bg_4bpp_fallback(
+        &mut self,
+        atlas: &ModernSourceAtlas,
+        tile: &Bg4bppTileContext<'_>,
+        fallback_tag_high: u32,
+    ) -> (u32, u8, u64, Option<MissingAssetCandidate>) {
+        let pal = ((tile.entry_word >> 10) & 7) as u8;
+        let hflip = tile.entry_word & 0x4000 != 0;
+        let vflip = tile.entry_word & 0x8000 != 0;
+        let pattern_key = tile.entry_word & 0xC3FF;
+        let indices = self
+            .four_bpp_cache
+            .decode(tile.bg_vram, tile.chr_base, pattern_key);
+        // Match the atlas by the UNFLIPPED live pattern: the canonical cell is
+        // stored unflipped and the instance flip is applied below. Matching the
+        // already-flipped pattern and flipping again drew a V-flipped dungeon-map
+        // room tile unflipped (route frame 732911).
+        let unflipped =
+            self.four_bpp_cache
+                .decode(tile.bg_vram, tile.chr_base, tile.tile_number as u16);
+        if let Some((source_key, src)) = source_cell_by_indices(atlas, &unflipped) {
+            let id = self.intern_atlas_cell(src, source_key, hflip, vflip);
+            (id, pal, source_key, None)
+        } else {
+            let id = *self
+                .cell_ids
+                .entry((fallback_tag_high | u32::from(pattern_key), false, false))
+                .or_insert_with(|| {
+                    let id = self.cells.len() as u32;
+                    self.cells.push(ModernIndexTile {
+                        id,
+                        indices,
+                        source_key: crate::modern_hd_overrides::NO_SOURCE_KEY,
+                        hflip: false,
+                        vflip: false,
+                    });
+                    id
+                });
+            let (kind, pack, tile_off) = tile.source_meta;
+            (
+                id,
+                pal,
+                crate::modern_hd_overrides::NO_SOURCE_KEY,
+                Some(MissingAssetCandidate {
+                    source_kind: kind,
+                    source_pack: pack,
+                    source_tile_off: tile_off,
+                    chr_slot: tile.slot as u32,
+                    tile_number: tile.tile_number as u16,
+                    tilemap_word: tile.entry_word,
+                    pattern_hash: index_pattern_hash32(&indices),
+                }),
+            )
+        }
+    }
+
+    fn resolve_bg_4bpp_tile<S: SourceTableView + ?Sized>(
+        &mut self,
+        frame: &GpuFrame<'_>,
+        src_table: &S,
+        atlas: &ModernSourceAtlas,
+        layer_index: usize,
+        chr_slot_base: usize,
+        entry_word: u16,
+    ) -> (u32, u8, u64, Option<MissingAssetCandidate>) {
+        let tile_number = (entry_word & 0x03ff) as usize;
+        let hflip = entry_word & 0x4000 != 0;
+        let vflip = entry_word & 0x8000 != 0;
+        let slot = chr_slot_base + tile_number;
+        let bg_vram = frame.bg_vram.unwrap_or(frame.vram);
+        let chr_base = frame.bg[layer_index].tile_adr as usize;
+        let (mut kind, mut pack, mut tile_off) = src_table.get(slot);
+        if kind == CHR_KIND_BG_STREAM {
+            // Re-derive the content-hash key from the FRAME-END pixels (see
+            // `content_hash32_slot`) so it matches how the assets dump keys.
+            let h = self.four_bpp_cache.content_hash(bg_vram, slot);
+            pack = (h >> 16) as u16;
+            tile_off = (h & 0xffff) as u16;
+        }
+        // The generic-BG CHR source key `(CHR_KIND_BG, pack, tile_off)` is
+        // NOT injective: an area's BG graphics pack is 3bpp ROM data expanded
+        // to 4bpp VRAM via either the "high" or "low" conversion, chosen per
+        // (slot, palette theme) in `load_background_graphics`, and the
+        // conversion variant is NOT encoded in the key. For ambiguous/untagged
+        // BG slots, derive a frame-end content-hash key and use PNG-backed
+        // source art only when that exact 4bpp pattern exists in the atlas;
+        // otherwise retain the live-VRAM fallback.
+        let injective = kind == CHR_KIND_BG_STREAM;
+        if !injective {
+            let h = self.four_bpp_cache.content_hash(bg_vram, slot);
+            kind = CHR_KIND_BG_STREAM;
+            pack = (h >> 16) as u16;
+            tile_off = (h & 0xffff) as u16;
+        }
+        let mut source_hit = source_cell(atlas, kind, pack, tile_off).map(|src| {
+            (
+                crate::modern_source_atlas::modern_source_key(kind, pack, tile_off),
+                src,
+            )
+        });
+        if kind == CHR_KIND_BG_STREAM {
+            let live = self
+                .four_bpp_cache
+                .decode(bg_vram, chr_base, tile_number as u16);
+            if source_hit.is_some_and(|(_, src)| src.indices != live) {
+                source_hit = source_cell_by_indices(atlas, &live);
+            }
+        }
+        let tile_ctx = Bg4bppTileContext {
+            bg_vram,
+            chr_base,
+            slot,
+            entry_word,
+            tile_number,
+            source_meta: (kind, pack, tile_off),
+        };
+        if injective || source_hit.is_some() {
+            if self.dbg.enabled && layer_index < 2 {
+                self.dbg
+                    .record(&tile_ctx, source_hit, &mut self.four_bpp_cache);
+            }
+            if let Some((source_key, src)) = source_hit {
+                let id = self.intern_atlas_cell(src, source_key, hflip, vflip);
+                return (id, ((entry_word >> 10) & 7) as u8, source_key, None);
+            }
+            self.resolve_bg_4bpp_fallback(atlas, &tile_ctx, 0x9000_0000)
+        } else {
+            self.resolve_bg_4bpp_fallback(atlas, &tile_ctx, 0x8000_0000)
+        }
+    }
+}
+
 fn extract_modern_frame_from_sources_with_missing_sources<S: SourceTableView + ?Sized>(
     frame: &GpuFrame<'_>,
     src_table: &S,
@@ -1450,35 +1850,12 @@ fn extract_modern_frame_from_sources_with_missing_sources<S: SourceTableView + ?
     let mut modern = extract_modern_frame(frame);
     fill_modern_cgram_colors(&mut modern, frame, true);
 
-    let mut cells: Vec<ModernIndexTile> = Vec::new();
+    let mut resolver = BgSourceResolver::new();
     let mut missing_sources = Vec::new();
-    // Permanent env-gated diagnostic (ZELDA3_SRC_DEBUG): per BG1/BG2 tile, compare
-    // the off-VRAM resolved atlas cell (unflipped) against the live-VRAM decode of
-    // the same slot. wrong_cell>0 means a STALE/WRONG source tag; gap>0 means the
-    // recorded key is absent from the atlas. Off when the var is unset (one getenv).
-    let dbg = crate::debug_env::var!("ZELDA3_SRC_DEBUG").is_ok();
-    let mut dbg_total = 0usize;
-    let mut dbg_mismatch = 0usize;
-    let mut dbg_gap = 0usize;
-    let mut dbg_stale = 0usize;
-    let mut dbg_samples: Vec<(usize, usize, u8, u16, u16)> = Vec::new();
-    // key: (atlas cell id, hflip, vflip) -> local flip-baked cell id
-    let mut cell_ids: crate::fast_hash::FxHashMap<(u32, bool, bool), u32> =
-        crate::fast_hash::FxHashMap::default();
     let mut bg3_tile_screen_xy: HashMap<u16, (i16, i16)> = HashMap::new();
     let dialogue_vwf_tiles =
         DialogueVwfTileRegion::from_origin(frame.dialogue_layout_origin_tile_number);
     let mut dialogue_vwf_screen_tiles: HashSet<(i16, i16)> = HashSet::new();
-    // BG3 (the HUD/message layer) is partly procedural: digit and item-icon glyphs can
-    // be streamed into a small set of 2bpp CHR slots, so the same `(tile_number,
-    // palette)` may hold different pixels across the route. The source dump keeps only
-    // injective BG3 keys and drops ambiguous ones. Use kept source cells as PNG-backed
-    // art; keep live decode for the dropped dynamic glyph slots.
-    let mut bg3_cell_ids: crate::fast_hash::FxHashMap<(usize, u16), u32> =
-        crate::fast_hash::FxHashMap::default();
-    let mut bg3_bake_cache: crate::fast_hash::FxHashMap<(usize, u16, u8), ([u8; 64], u32)> =
-        crate::fast_hash::FxHashMap::default();
-    let mut four_bpp_cache = FourBppFrameCache::default();
 
     for layer_index in 0..3usize {
         let enabled_main = frame.screen_enabled[0] & (1 << layer_index) != 0;
@@ -1525,369 +1902,17 @@ fn extract_modern_frame_from_sources_with_missing_sources<S: SourceTableView + ?
                 // BG3 (2bpp HUD/message) bakes the BG3->CGRAM palette into its cell, so
                 // its instance renders with palette 0. BG1/BG2 (4bpp) resolve via the
                 // per-slot CHR source table and keep the tilemap palette.
-                let is_bg3 = layer_index == 2;
-                let (cell_id, palette, source_key, missing_candidate) = if is_bg3 {
-                    let pal = ((entry_word >> 10) & 7) as u8;
-                    let chr_base = frame.bg[layer_index].tile_adr as usize;
-                    let stable_pack = (tile_number as u16) | (u16::from(pal) << 10);
-                    // Per-frame memo: the unflipped decode + palette bake +
-                    // content hash depend only on (CHR base, tile, palette),
-                    // and the HUD/message layer repeats a few tiles hundreds
-                    // of times per frame.
-                    let (baked, content_hash) = *bg3_bake_cache
-                        .entry((chr_base, tile_number as u16, pal))
-                        .or_insert_with(|| {
-                            let raw = decode_snes_2bpp_tile_indices(
-                                frame.bg_vram.unwrap_or(frame.vram),
-                                chr_base,
-                                entry_word & 0x03ff,
-                            );
-                            let mut baked = [0u8; 64];
-                            for (b, &p) in baked.iter_mut().zip(raw.iter()) {
-                                *b = if p == 0 { 0 } else { pal * 4 + p };
-                            }
-                            (baked, index_pattern_hash32(&baked))
-                        });
-                    let bg3_source_key = frame
-                        .bg3_source_tiles
-                        .iter()
-                        .find(|tile| {
-                            usize::from(tile.chr_base) == chr_base
-                                && usize::from(tile.tile_number) == tile_number
-                        })
-                        .map(|tile| tile.source_key)
-                        .filter(|&source_key| {
-                            source_key != crate::modern_hd_overrides::NO_SOURCE_KEY
-                        });
-                    if let Some(source_key) = bg3_source_key {
-                        let map_key = entry_word & 0xDFFF;
-                        let id = *bg3_cell_ids.entry((chr_base, map_key)).or_insert_with(|| {
-                            let baked = flip_index_pattern(&baked, hflip, vflip);
-                            let id = cells.len() as u32;
-                            cells.push(ModernIndexTile {
-                                id,
-                                indices: baked,
-                                source_key,
-                                hflip: false,
-                                vflip: false,
-                            });
-                            id
-                        });
-                        (id, 0u8, source_key, None)
-                    } else {
-                        let mut source_hit = [
-                            (CHR_KIND_BG3, stable_pack, 0),
-                            (
-                                CHR_KIND_BG3_CONTENT,
-                                (content_hash >> 16) as u16,
-                                (content_hash & 0xffff) as u16,
-                            ),
-                        ]
-                        .into_iter()
-                        .find_map(|(kind, pack, tile_off)| {
-                            source_cell(atlas, kind, pack, tile_off).map(|src| {
-                                (
-                                    crate::modern_source_atlas::modern_source_key(
-                                        kind, pack, tile_off,
-                                    ),
-                                    src,
-                                )
-                            })
-                        });
-                        // BG3 dialogue is composed at runtime.  A global
-                        // pixel-pattern lookup is ambiguous here: a transient
-                        // VWF tile can equal an unrelated authored PNG tile.
-                        // Keep only the exact BG3 slot/content identities
-                        // above, and only if the decoded source pixels still
-                        // equal the tile being drawn. VWF glyphs are supplied
-                        // through their explicit semantic run channel.
-                        if source_hit.is_some_and(|(_, src)| src.indices != baked) {
-                            source_hit = None;
-                        }
-                        match source_hit {
-                            Some((source_key, src)) => {
-                                let id =
-                                    *cell_ids.entry((src.id, hflip, vflip)).or_insert_with(|| {
-                                        let indices =
-                                            flip_index_pattern(&src.indices, hflip, vflip);
-                                        let id = cells.len() as u32;
-                                        cells.push(ModernIndexTile {
-                                            id,
-                                            indices,
-                                            source_key,
-                                            hflip,
-                                            vflip,
-                                        });
-                                        id
-                                    });
-                                (id, 0u8, source_key, None)
-                            }
-                            None => {
-                                // Dedup key: chr_base + tile# + flip + palette (priority bit
-                                // dropped). The fallback uses the exact baked live pattern, flipped
-                                // to match the tilemap entry.
-                                let map_key = entry_word & 0xDFFF;
-                                let id =
-                                    *bg3_cell_ids.entry((chr_base, map_key)).or_insert_with(|| {
-                                        let baked = flip_index_pattern(&baked, hflip, vflip);
-                                        let id = cells.len() as u32;
-                                        cells.push(ModernIndexTile {
-                                            id,
-                                            indices: baked,
-                                            source_key: crate::modern_hd_overrides::NO_SOURCE_KEY,
-                                            hflip: false,
-                                            vflip: false,
-                                        });
-                                        id
-                                    });
-                                (
-                                    id,
-                                    0u8,
-                                    crate::modern_hd_overrides::NO_SOURCE_KEY,
-                                    Some(MissingAssetCandidate {
-                                        source_kind: CHR_KIND_BG3_CONTENT,
-                                        source_pack: (content_hash >> 16) as u16,
-                                        source_tile_off: (content_hash & 0xffff) as u16,
-                                        chr_slot: (chr_base / 8 + tile_number) as u32,
-                                        tile_number: tile_number as u16,
-                                        tilemap_word: entry_word,
-                                        pattern_hash: index_pattern_hash32(&baked),
-                                    }),
-                                )
-                            }
-                        }
-                    }
+                let (cell_id, palette, source_key, missing_candidate) = if layer_index == 2 {
+                    resolver.resolve_bg3_tile(frame, atlas, entry_word, tile_number, hflip, vflip)
                 } else {
-                    let slot = chr_slot_base + tile_number;
-                    let bg_vram = frame.bg_vram.unwrap_or(frame.vram);
-                    let (mut kind, mut pack, mut tile_off) = src_table.get(slot);
-                    if kind == CHR_KIND_BG_STREAM {
-                        // Re-derive the content-hash key from the FRAME-END pixels (see
-                        // `content_hash32_slot`) so it matches how the assets dump keys.
-                        let h = four_bpp_cache.content_hash(bg_vram, slot);
-                        pack = (h >> 16) as u16;
-                        tile_off = (h & 0xffff) as u16;
-                    }
-                    // The generic-BG CHR source key `(CHR_KIND_BG, pack, tile_off)` is
-                    // NOT injective: an area's BG graphics pack is 3bpp ROM data expanded
-                    // to 4bpp VRAM via either the "high" or "low" conversion, chosen per
-                    // (slot, palette theme) in `load_background_graphics`, and the
-                    // conversion variant is NOT encoded in the key — so the SAME
-                    // `(pack, tile_off)` resolves to different pixels in different
-                    // themes/areas. The assets-by-source dump keeps the first occurrence
-                    // (it is processed in frame order), so areas that reuse a key with the
-                    // other conversion render a stale cell (whole-screen shade shift in the
-                    // overworld). For ambiguous/untagged BG slots, derive a frame-end
-                    // content-hash key and use PNG-backed source art only when that exact
-                    // 4bpp pattern exists in the atlas; otherwise retain the live-VRAM
-                    // fallback.
-                    let injective = kind == CHR_KIND_BG_STREAM;
-                    if !injective {
-                        let h = four_bpp_cache.content_hash(bg_vram, slot);
-                        kind = CHR_KIND_BG_STREAM;
-                        pack = (h >> 16) as u16;
-                        tile_off = (h & 0xffff) as u16;
-                    }
-                    let mut source_hit = source_cell(atlas, kind, pack, tile_off).map(|src| {
-                        (
-                            crate::modern_source_atlas::modern_source_key(kind, pack, tile_off),
-                            src,
-                        )
-                    });
-                    if kind == CHR_KIND_BG_STREAM {
-                        let live = four_bpp_cache.decode(
-                            bg_vram,
-                            frame.bg[layer_index].tile_adr as usize,
-                            tile_number as u16,
-                        );
-                        if source_hit.is_some_and(|(_, src)| src.indices != live) {
-                            source_hit = source_cell_by_indices(atlas, &live);
-                        }
-                    }
-                    if injective || source_hit.is_some() {
-                        if dbg && layer_index < 2 {
-                            dbg_total += 1;
-                            let live = four_bpp_cache.decode(
-                                bg_vram,
-                                frame.bg[layer_index].tile_adr as usize,
-                                tile_number as u16,
-                            );
-                            match source_hit.map(|(_, src)| src) {
-                                None => {
-                                    dbg_gap += 1;
-                                    if dbg_samples.len() < 24 {
-                                        dbg_samples.push((slot, tile_number, kind, pack, tile_off));
-                                    }
-                                }
-                                Some(s) if s.indices != live => {
-                                    dbg_mismatch += 1;
-                                    // Classify: STALE TAG (the source-table hash doesn't match
-                                    // the LIVE pixels — the slot was re-loaded without re-tagging)
-                                    // vs COLLISION (tag matches live, but the atlas stored another
-                                    // area's cell under the same hash). Only meaningful for the
-                                    // content-hash kind (6). FNV-1a 24-bit over the 16 live words.
-                                    if kind == 6 {
-                                        let mut h: u32 = 0x811c_9dc5;
-                                        for off in 0..16 {
-                                            let w = *bg_vram.get(slot * 16 + off).unwrap_or(&0);
-                                            for b in [(w & 0xff) as u8, (w >> 8) as u8] {
-                                                h ^= b as u32;
-                                                h = h.wrapping_mul(0x0100_0193);
-                                            }
-                                        }
-                                        let live_hash = h;
-                                        let tag_hash = ((pack as u32) << 16) | (tile_off as u32);
-                                        if live_hash != tag_hash {
-                                            dbg_stale += 1;
-                                        }
-                                    }
-                                    if dbg_samples.len() < 24 {
-                                        dbg_samples.push((slot, tile_number, kind, pack, tile_off));
-                                    }
-                                }
-                                _ => {}
-                            }
-                        }
-                        match source_hit {
-                            Some((source_key, src)) => {
-                                let id =
-                                    *cell_ids.entry((src.id, hflip, vflip)).or_insert_with(|| {
-                                        let indices =
-                                            flip_index_pattern(&src.indices, hflip, vflip);
-                                        let id = cells.len() as u32;
-                                        cells.push(ModernIndexTile {
-                                            id,
-                                            indices,
-                                            source_key,
-                                            hflip,
-                                            vflip,
-                                        });
-                                        id
-                                    });
-                                (id, ((entry_word >> 10) & 7) as u8, source_key, None)
-                            }
-                            None => {
-                                let pal = ((entry_word >> 10) & 7) as u8;
-                                let chr_base = frame.bg[layer_index].tile_adr as usize;
-                                let pattern_key = entry_word & 0xC3FF;
-                                let indices = four_bpp_cache.decode(bg_vram, chr_base, pattern_key);
-                                // Match the atlas by the UNFLIPPED live pattern: the
-                                // canonical cell is stored unflipped and the instance
-                                // flip is applied below. Matching the already-flipped
-                                // pattern and flipping again drew a V-flipped dungeon-map
-                                // room tile unflipped (route frame 732911).
-                                let unflipped =
-                                    four_bpp_cache.decode(bg_vram, chr_base, tile_number as u16);
-                                if let Some((source_key, src)) =
-                                    source_cell_by_indices(atlas, &unflipped)
-                                {
-                                    let id = *cell_ids
-                                        .entry((src.id, hflip, vflip))
-                                        .or_insert_with(|| {
-                                            let indices =
-                                                flip_index_pattern(&src.indices, hflip, vflip);
-                                            let id = cells.len() as u32;
-                                            cells.push(ModernIndexTile {
-                                                id,
-                                                indices,
-                                                source_key,
-                                                hflip,
-                                                vflip,
-                                            });
-                                            id
-                                        });
-                                    (id, pal, source_key, None)
-                                } else {
-                                    let id = *cell_ids
-                                        .entry((0x9000_0000 | u32::from(pattern_key), false, false))
-                                        .or_insert_with(|| {
-                                            let id = cells.len() as u32;
-                                            cells.push(ModernIndexTile {
-                                                id,
-                                                indices,
-                                                source_key:
-                                                    crate::modern_hd_overrides::NO_SOURCE_KEY,
-                                                hflip: false,
-                                                vflip: false,
-                                            });
-                                            id
-                                        });
-                                    (
-                                        id,
-                                        pal,
-                                        crate::modern_hd_overrides::NO_SOURCE_KEY,
-                                        Some(MissingAssetCandidate {
-                                            source_kind: kind,
-                                            source_pack: pack,
-                                            source_tile_off: tile_off,
-                                            chr_slot: slot as u32,
-                                            tile_number: tile_number as u16,
-                                            tilemap_word: entry_word,
-                                            pattern_hash: index_pattern_hash32(&indices),
-                                        }),
-                                    )
-                                }
-                            }
-                        }
-                    } else {
-                        let pal = ((entry_word >> 10) & 7) as u8;
-                        let chr_base = frame.bg[layer_index].tile_adr as usize;
-                        let pattern_key = entry_word & 0xC3FF;
-                        let indices = four_bpp_cache.decode(
-                            frame.bg_vram.unwrap_or(frame.vram),
-                            chr_base,
-                            pattern_key,
-                        );
-                        // Unflipped pattern for the atlas match; see the note above.
-                        let unflipped = four_bpp_cache.decode(
-                            frame.bg_vram.unwrap_or(frame.vram),
-                            chr_base,
-                            tile_number as u16,
-                        );
-                        if let Some((source_key, src)) = source_cell_by_indices(atlas, &unflipped) {
-                            let id = *cell_ids.entry((src.id, hflip, vflip)).or_insert_with(|| {
-                                let indices = flip_index_pattern(&src.indices, hflip, vflip);
-                                let id = cells.len() as u32;
-                                cells.push(ModernIndexTile {
-                                    id,
-                                    indices,
-                                    source_key,
-                                    hflip,
-                                    vflip,
-                                });
-                                id
-                            });
-                            (id, pal, source_key, None)
-                        } else {
-                            let id = *cell_ids
-                                .entry((0x8000_0000 | u32::from(pattern_key), false, false))
-                                .or_insert_with(|| {
-                                    let id = cells.len() as u32;
-                                    cells.push(ModernIndexTile {
-                                        id,
-                                        indices,
-                                        source_key: crate::modern_hd_overrides::NO_SOURCE_KEY,
-                                        hflip: false,
-                                        vflip: false,
-                                    });
-                                    id
-                                });
-                            (
-                                id,
-                                pal,
-                                crate::modern_hd_overrides::NO_SOURCE_KEY,
-                                Some(MissingAssetCandidate {
-                                    source_kind: kind,
-                                    source_pack: pack,
-                                    source_tile_off: tile_off,
-                                    chr_slot: slot as u32,
-                                    tile_number: tile_number as u16,
-                                    tilemap_word: entry_word,
-                                    pattern_hash: index_pattern_hash32(&indices),
-                                }),
-                            )
-                        }
-                    }
+                    resolver.resolve_bg_4bpp_tile(
+                        frame,
+                        src_table,
+                        atlas,
+                        layer_index,
+                        chr_slot_base,
+                        entry_word,
+                    )
                 };
 
                 let bg_w = (cols * 8) as i32;
@@ -1991,15 +2016,8 @@ fn extract_modern_frame_from_sources_with_missing_sources<S: SourceTableView + ?
         &dialogue_vwf_screen_tiles,
         dialogue_vwf_tiles,
     );
-    if dbg {
-        eprintln!("[SRC_DEBUG] bg_tiles={dbg_total} wrong_cell={dbg_mismatch} gap={dbg_gap} stale_of_kind6={dbg_stale}");
-        for (slot, tile, kind, pack, off) in &dbg_samples {
-            eprintln!(
-                "[SRC_DEBUG]   slot=0x{slot:03x} tile=0x{tile:03x} src=(kind={kind},pack=0x{pack:04x},off={off})"
-            );
-        }
-    }
-    (modern, cells, missing_sources)
+    resolver.dbg.report();
+    (modern, resolver.cells, missing_sources)
 }
 
 /// The ROM maps the VWF render buffer as six rows of 21 sequential BG3 tiles.

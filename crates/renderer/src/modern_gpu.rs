@@ -365,34 +365,25 @@ impl ModernGpuVariantRenderer {
         execution: &PreparedModernVariantExecution<'_, '_>,
         output_view: &wgpu::TextureView,
     ) {
-        let frame = execution.frame();
-        let bg_cells = execution.bg_cells();
-        let sprite_cells = execution.sprite_cells();
+        let ctx = ModernGpuWorkContext {
+            device,
+            queue,
+            frame: execution.frame(),
+            bg_cells: execution.bg_cells(),
+            sprite_cells: execution.sprite_cells(),
+            output_view,
+        };
         let command_plan = execution
             .mode1_effect_render_plan(&self.atlas)
             .into_command_plan();
         command_plan.execute_with(|command| {
-            self.render_mode1_effect_command(
-                device,
-                queue,
-                frame,
-                bg_cells,
-                sprite_cells,
-                output_view,
-                command,
-            );
+            self.render_mode1_effect_command(&ctx, command);
         });
     }
 
-    #[allow(clippy::too_many_arguments)]
     fn render_mode1_effect_command(
         &self,
-        device: &wgpu::Device,
-        queue: &wgpu::Queue,
-        frame: &ModernFrame,
-        bg_cells: &[ModernIndexTile],
-        sprite_cells: &[ModernIndexTile],
-        output_view: &wgpu::TextureView,
+        ctx: &ModernGpuWorkContext<'_>,
         command: PreparedMode1EffectRenderCommand<'_, '_>,
     ) {
         if let Mode1EffectCommandSource::Rank(rank_index) = command.source {
@@ -400,14 +391,9 @@ impl ModernGpuVariantRenderer {
         }
         render_modern_gpu_work_command(
             &self.effect_renderer,
-            device,
-            queue,
-            frame,
-            bg_cells,
-            sprite_cells,
             &self.atlas,
-            Some(frame),
-            output_view,
+            ctx,
+            Some(ctx.frame),
             command.command,
         );
     }
@@ -522,85 +508,77 @@ impl ModernGpuVariantRenderer {
     }
 }
 
-#[allow(clippy::too_many_arguments)]
+struct ModernGpuWorkContext<'a> {
+    device: &'a wgpu::Device,
+    queue: &'a wgpu::Queue,
+    frame: &'a ModernFrame,
+    bg_cells: &'a [ModernIndexTile],
+    sprite_cells: &'a [ModernIndexTile],
+    output_view: &'a wgpu::TextureView,
+}
+
 fn render_modern_gpu_work_item(
     effect_renderer: &ModernGpuVariantEffectRenderer,
-    device: &wgpu::Device,
-    queue: &wgpu::Queue,
-    frame: &ModernFrame,
-    bg_cells: &[ModernIndexTile],
-    sprite_cells: &[ModernIndexTile],
     atlas: &crate::modern_variant_atlas::ModernVariantAtlas,
+    ctx: &ModernGpuWorkContext<'_>,
     bg_effect_frame: Option<&ModernFrame>,
-    output_view: &wgpu::TextureView,
     work_item: ModernGpuWorkItem<'_, '_>,
     bg_load: wgpu::LoadOp<wgpu::Color>,
 ) {
     match work_item {
         ModernGpuWorkItem::ClearBackdrop => {
             effect_renderer.render_bg(
-                device,
-                queue,
-                bg_cells,
+                ctx.device,
+                ctx.queue,
+                ctx.bg_cells,
                 atlas,
                 &[],
-                output_view,
-                modern_frame_clear_op(frame),
+                ctx.output_view,
+                modern_frame_clear_op(ctx.frame),
             );
         }
         ModernGpuWorkItem::BgEffect(group) => {
             effect_renderer.render_bg_material_group(
-                device,
-                queue,
-                bg_cells,
+                ctx.device,
+                ctx.queue,
+                ctx.bg_cells,
                 bg_effect_frame,
                 atlas,
                 group,
-                output_view,
+                ctx.output_view,
                 bg_load,
             );
         }
         ModernGpuWorkItem::SpriteEffects(sprite_groups) => {
             effect_renderer.render_sprite_material_groups(
-                device,
-                queue,
-                sprite_cells,
-                frame,
+                ctx.device,
+                ctx.queue,
+                ctx.sprite_cells,
+                ctx.frame,
                 atlas,
                 &sprite_groups,
-                output_view,
+                ctx.output_view,
             );
         }
     }
 }
 
-#[allow(clippy::too_many_arguments)]
 fn render_modern_gpu_work_command(
     effect_renderer: &ModernGpuVariantEffectRenderer,
-    device: &wgpu::Device,
-    queue: &wgpu::Queue,
-    frame: &ModernFrame,
-    bg_cells: &[ModernIndexTile],
-    sprite_cells: &[ModernIndexTile],
     atlas: &crate::modern_variant_atlas::ModernVariantAtlas,
+    ctx: &ModernGpuWorkContext<'_>,
     bg_effect_frame: Option<&ModernFrame>,
-    output_view: &wgpu::TextureView,
     command: ModernGpuWorkCommand<'_, '_>,
 ) {
     let bg_load = match command.target_load {
-        ModernGpuCommandLoad::ClearFrame => modern_frame_clear_op(frame),
+        ModernGpuCommandLoad::ClearFrame => modern_frame_clear_op(ctx.frame),
         ModernGpuCommandLoad::Load => wgpu::LoadOp::Load,
     };
     render_modern_gpu_work_item(
         effect_renderer,
-        device,
-        queue,
-        frame,
-        bg_cells,
-        sprite_cells,
         atlas,
+        ctx,
         bg_effect_frame,
-        output_view,
         command.work_item,
         bg_load,
     );

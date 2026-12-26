@@ -756,54 +756,51 @@ pub(crate) struct ModernCompositedScreens {
     pub(crate) main: Vec<u32>,
 }
 
-/// Composite one screen (main or sub) in SNES Mode 1 z-order, back → front:
-/// `BG3-lo, OBJ0, OBJ1, BG2-lo, BG1-lo, OBJ2, BG2-hi, BG1-hi, OBJ3, BG3-hi`.
-/// `enabled` is the screen's layer-enable mask (bits 0-2 = BG1-3, bit 4 = OBJ).
-/// Byte-for-byte the same order the GPU reference renderer uses, so the modern
-/// software output matches the classic for high-priority BG tiles (e.g. HUD digits
-/// over the play field) and OBJ-vs-BG interleaving.
-#[allow(clippy::too_many_arguments)]
-fn composite_mode1(
-    screen: &mut Screen,
-    frame: &ModernFrame,
-    bg_cells: &[ModernIndexTile],
-    sprite_cells: &[ModernIndexTile],
+#[derive(Clone, Copy)]
+struct Mode1CompositeInputs<'a> {
+    frame: &'a ModernFrame,
+    bg_cells: &'a [ModernIndexTile],
+    sprite_cells: &'a [ModernIndexTile],
+    ctx: &'a crate::modern_hd_overrides::HdOverrideCtx<'a>,
+    out_width: usize,
+    scale: usize,
+}
+
+#[derive(Clone, Copy)]
+struct ScreenCompositeMask<'a> {
     enabled: u8,
     // Per-scanline main-screen TM (HDMA layer-enable). `Some` for the main screen:
     // a pixel on scanline y only shows if `tm[y]` has the layer bit (BG L = 1<<L,
     // OBJ = 0x10), matching the classic per-scanline TM check. `None` for the sub
     // screen (classic skips the per-scanline TM check there).
-    main_tm: Option<&[u8]>,
+    main_tm: Option<&'a [u8]>,
     // This screen's window-enable mask (TMW/$212E for main, TSW/$212F for sub). Bit L
     // masks layer L's pixels where the layer's window region is active. The classic
     // window-masks BOTH screens (unlike the per-scanline TM check, which is main-only),
     // so this is passed for the sub composite too.
     windowed: u8,
-    ctx: &crate::modern_hd_overrides::HdOverrideCtx,
-    // Output-buffer width (`256 * scale`) and integer render `scale`. At `scale == 1`
-    // this is the native 256-wide path, byte-identical to before; at `scale > 1` the
-    // simple (non-mosaic, non-scanline-scroll) branch renders at N× — the mosaic and
-    // scanline branches are only reached at `scale == 1` (the N× entry routes complex
-    // frames to a native render + nearest-upscale), so they pass native dims onward.
-    out_width: usize,
-    scale: usize,
+}
+
+/// Composite one screen (main or sub) in SNES Mode 1 z-order, back → front:
+/// `BG3-lo, OBJ0, OBJ1, BG2-lo, BG1-lo, OBJ2, BG2-hi, BG1-hi, OBJ3, BG3-hi`.
+/// `mask.enabled` is the screen's layer-enable mask (bits 0-2 = BG1-3, bit 4 = OBJ).
+/// Byte-for-byte the same order the GPU reference renderer uses, so the modern
+/// software output matches the classic for high-priority BG tiles (e.g. HUD digits
+/// over the play field) and OBJ-vs-BG interleaving.
+fn composite_mode1(
+    screen: &mut Screen,
+    inputs: Mode1CompositeInputs<'_>,
+    mask: ScreenCompositeMask<'_>,
 ) {
+    let frame = inputs.frame;
+    let enabled = mask.enabled;
     // SNES mosaic ($2106): active only when the block size is >1 AND at least one
     // ENABLED BG layer (1-3) has its mosaic bit set. When inactive, run the existing
     // (pixel-exact) path UNCHANGED so normal frames are byte-for-byte identical.
     let mosaic_active = frame.mosaic_size > 1 && (frame.mosaic_enabled & enabled & 0x07) != 0;
     if mosaic_active {
         // Native-only path (reached only at scale == 1).
-        composite_mode1_mosaic(
-            screen,
-            frame,
-            bg_cells,
-            sprite_cells,
-            enabled,
-            main_tm,
-            windowed,
-            ctx,
-        );
+        composite_mode1_mosaic(screen, inputs, mask);
         return;
     }
     let bg_on = |i: usize| (enabled >> i) & 1 != 0;
@@ -818,17 +815,7 @@ fn composite_mode1(
         bg_on(2) && bg_layer_needs_torus_sampling(frame, 2),
     ];
     if scroll_layers.iter().any(|&v| v) {
-        composite_mode1_scanline_scroll(
-            screen,
-            frame,
-            bg_cells,
-            sprite_cells,
-            enabled,
-            main_tm,
-            windowed,
-            scroll_layers,
-            ctx,
-        );
+        composite_mode1_scanline_scroll(screen, inputs, mask, scroll_layers);
         return;
     }
     // Resolve OBJ-vs-OBJ FIRST, by OAM index (lowest index wins) — NOT by the
@@ -839,61 +826,85 @@ fn composite_mode1(
     let obj = if obj_on {
         Some(resolve_obj_layer(
             frame,
-            sprite_cells,
+            inputs.sprite_cells,
             screen.c5.len(),
-            ctx,
-            out_width,
-            scale,
+            inputs.ctx,
+            inputs.out_width,
+            inputs.scale,
         ))
     } else {
         None
     };
     // BG3-lo
     if bg_on(2) {
-        composite_index_tiles_c5(
-            screen, &bg[2], bg_cells, frame, false, main_tm, windowed, ctx, out_width, scale,
-        );
+        composite_index_tiles_c5(screen, &bg[2], inputs, mask, false);
     }
     // OBJ priority 0, 1 (below BG2/BG1 low)
     if let Some(o) = &obj {
-        paint_obj_priority(screen, o, 0, main_tm, frame, windowed, out_width, scale);
-        paint_obj_priority(screen, o, 1, main_tm, frame, windowed, out_width, scale);
+        paint_obj_priority(
+            screen,
+            o,
+            0,
+            mask.main_tm,
+            frame,
+            mask.windowed,
+            inputs.out_width,
+            inputs.scale,
+        );
+        paint_obj_priority(
+            screen,
+            o,
+            1,
+            mask.main_tm,
+            frame,
+            mask.windowed,
+            inputs.out_width,
+            inputs.scale,
+        );
     }
     // BG2-lo, BG1-lo
     if bg_on(1) {
-        composite_index_tiles_c5(
-            screen, &bg[1], bg_cells, frame, false, main_tm, windowed, ctx, out_width, scale,
-        );
+        composite_index_tiles_c5(screen, &bg[1], inputs, mask, false);
     }
     if bg_on(0) {
-        composite_index_tiles_c5(
-            screen, &bg[0], bg_cells, frame, false, main_tm, windowed, ctx, out_width, scale,
-        );
+        composite_index_tiles_c5(screen, &bg[0], inputs, mask, false);
     }
     // OBJ priority 2 (above BG2/BG1 low)
     if let Some(o) = &obj {
-        paint_obj_priority(screen, o, 2, main_tm, frame, windowed, out_width, scale);
+        paint_obj_priority(
+            screen,
+            o,
+            2,
+            mask.main_tm,
+            frame,
+            mask.windowed,
+            inputs.out_width,
+            inputs.scale,
+        );
     }
     // BG2-hi, BG1-hi
     if bg_on(1) {
-        composite_index_tiles_c5(
-            screen, &bg[1], bg_cells, frame, true, main_tm, windowed, ctx, out_width, scale,
-        );
+        composite_index_tiles_c5(screen, &bg[1], inputs, mask, true);
     }
     if bg_on(0) {
-        composite_index_tiles_c5(
-            screen, &bg[0], bg_cells, frame, true, main_tm, windowed, ctx, out_width, scale,
-        );
+        composite_index_tiles_c5(screen, &bg[0], inputs, mask, true);
     }
     // OBJ priority 3 (above BG2/BG1 high)
     if let Some(o) = &obj {
-        paint_obj_priority(screen, o, 3, main_tm, frame, windowed, out_width, scale);
+        paint_obj_priority(
+            screen,
+            o,
+            3,
+            mask.main_tm,
+            frame,
+            mask.windowed,
+            inputs.out_width,
+            inputs.scale,
+        );
     }
     // BG3-hi
     if bg_on(2) {
-        composite_index_tiles_c5(
-            screen, &bg[2], bg_cells, frame, true, main_tm, windowed, ctx, out_width, scale,
-        );
+        composite_index_tiles_c5(screen, &bg[2], inputs, mask, true);
     }
 }
 
@@ -952,9 +963,11 @@ fn render_bg_layer_buf(
                     frame.cgram_rgba[cgram_idx],
                     ov,
                     ctx.reference(),
-                    hx as u32,
-                    hy as u32,
-                    8,
+                    crate::modern_hd_overrides::HdPixelSample {
+                        lx: hx as u32,
+                        ly: hy as u32,
+                        footprint_px: 8,
+                    },
                 ) {
                     Some(c) => c,
                     None => continue,
@@ -1042,17 +1055,23 @@ fn paint_bg_buf(
 /// Mosaic variant of [`composite_mode1`]: render each enabled BG layer (1-3) into
 /// its own buffer, apply the source-snap to mosaiced layers, then composite in the
 /// SAME Mode-1 z-order. Sprites are NOT mosaiced. Only reached when `mosaic_active`.
-#[allow(clippy::too_many_arguments)]
 fn composite_mode1_mosaic(
     screen: &mut Screen,
-    frame: &ModernFrame,
-    bg_cells: &[ModernIndexTile],
-    sprite_cells: &[ModernIndexTile],
-    enabled: u8,
-    main_tm: Option<&[u8]>,
-    windowed: u8,
-    ctx: &crate::modern_hd_overrides::HdOverrideCtx,
+    inputs: Mode1CompositeInputs<'_>,
+    mask: ScreenCompositeMask<'_>,
 ) {
+    let Mode1CompositeInputs {
+        frame,
+        bg_cells,
+        sprite_cells,
+        ctx,
+        ..
+    } = inputs;
+    let ScreenCompositeMask {
+        enabled,
+        main_tm,
+        windowed,
+    } = mask;
     let bg_on = |i: usize| (enabled >> i) & 1 != 0;
     let obj_on = (enabled >> 4) & 1 != 0;
     let bg = &frame.bg_layers;
@@ -1195,9 +1214,11 @@ fn render_bg_layer_torus(
                     frame.cgram_rgba[cgram_idx],
                     ov,
                     ctx.reference(),
-                    hx as u32,
-                    hy as u32,
-                    8,
+                    crate::modern_hd_overrides::HdPixelSample {
+                        lx: hx as u32,
+                        ly: hy as u32,
+                        footprint_px: 8,
+                    },
                 ) {
                     Some(c) => c,
                     None => continue,
@@ -1265,18 +1286,24 @@ fn sample_scanline_scroll(
 /// in the SAME Mode-1 z-order as [`composite_mode1_mosaic`], with the same TM/window
 /// gates via [`paint_bg_buf`]/[`paint_obj_priority`]. Mosaic is handled by its own
 /// path; this runs only when mosaic is inactive.
-#[allow(clippy::too_many_arguments)]
 fn composite_mode1_scanline_scroll(
     screen: &mut Screen,
-    frame: &ModernFrame,
-    bg_cells: &[ModernIndexTile],
-    sprite_cells: &[ModernIndexTile],
-    enabled: u8,
-    main_tm: Option<&[u8]>,
-    windowed: u8,
+    inputs: Mode1CompositeInputs<'_>,
+    mask: ScreenCompositeMask<'_>,
     scroll_layers: [bool; 3],
-    ctx: &crate::modern_hd_overrides::HdOverrideCtx,
 ) {
+    let Mode1CompositeInputs {
+        frame,
+        bg_cells,
+        sprite_cells,
+        ctx,
+        ..
+    } = inputs;
+    let ScreenCompositeMask {
+        enabled,
+        main_tm,
+        windowed,
+    } = mask;
     let bg_on = |i: usize| (enabled >> i) & 1 != 0;
     let obj_on = (enabled >> 4) & 1 != 0;
     let bg = &frame.bg_layers;
@@ -1418,9 +1445,11 @@ fn resolve_obj_layer(
                     frame.cgram_rgba[cgram_idx],
                     ov,
                     ctx.reference(),
-                    hx as u32,
-                    hy as u32,
-                    fp,
+                    crate::modern_hd_overrides::HdPixelSample {
+                        lx: hx as u32,
+                        ly: hy as u32,
+                        footprint_px: fp,
+                    },
                 ) {
                     Some(c) => c,
                     None => continue,
@@ -1536,19 +1565,24 @@ fn layer_window_masks(
 /// per-tile priority matches `hi_priority` are painted, so the caller can run the
 /// SNES Mode 1 lo-pass and hi-pass with the other layers / OBJ priorities
 /// interleaved between them.
-#[allow(clippy::too_many_arguments)]
 fn composite_index_tiles_c5(
     screen: &mut Screen,
     layer: &crate::modern_frame::ModernBgLayer,
-    cells: &[ModernIndexTile],
-    frame: &ModernFrame,
+    inputs: Mode1CompositeInputs<'_>,
+    mask: ScreenCompositeMask<'_>,
     hi_priority: bool,
-    main_tm: Option<&[u8]>,
-    windowed: u8,
-    ctx: &crate::modern_hd_overrides::HdOverrideCtx,
-    out_width: usize,
-    scale: usize,
 ) {
+    let Mode1CompositeInputs {
+        frame,
+        bg_cells: cells,
+        ctx,
+        out_width,
+        scale,
+        ..
+    } = inputs;
+    let ScreenCompositeMask {
+        main_tm, windowed, ..
+    } = mask;
     let bit = layer.index;
     let tm_bit = 1u8 << bit; // TM enable bit for this BG layer
                              // Per-tile output footprint in pixels (`8 * scale`); at scale == 1 this is 8.
@@ -1613,9 +1647,11 @@ fn composite_index_tiles_c5(
                     frame.cgram_rgba[cgram_idx],
                     ov,
                     ctx.reference(),
-                    hx as u32,
-                    hy as u32,
-                    fp,
+                    crate::modern_hd_overrides::HdPixelSample {
+                        lx: hx as u32,
+                        ly: hy as u32,
+                        footprint_px: fp,
+                    },
                 ) {
                     Some(c) => c,
                     None => continue,
@@ -1753,18 +1789,23 @@ fn build_modern_screens_with_overrides(
     // reference (`gpu_renderer.rs`): BG3-lo, OBJ0, OBJ1, BG2-lo, BG1-lo, OBJ2,
     // BG2-hi, BG1-hi, OBJ3, BG3-hi. Painter-style REPLACE, so a later (more-front)
     // source overwrites earlier ones where opaque.
-    let mut main = Screen::new(backdrop_c5, len);
-    composite_mode1(
-        &mut main,
+    let inputs = Mode1CompositeInputs {
         frame,
         bg_cells,
         sprite_cells,
-        frame.screen_enabled_main,
-        Some(&frame.main_tm_scanlines),
-        frame.screen_windowed_main,
         ctx,
-        width,
-        1,
+        out_width: width,
+        scale: 1,
+    };
+    let mut main = Screen::new(backdrop_c5, len);
+    composite_mode1(
+        &mut main,
+        inputs,
+        ScreenCompositeMask {
+            enabled: frame.screen_enabled_main,
+            main_tm: Some(&frame.main_tm_scanlines),
+            windowed: frame.screen_windowed_main,
+        },
     );
 
     // SUB composite: same Mode 1 z-order over the sub-screen enable mask. The sub
@@ -1772,15 +1813,12 @@ fn build_modern_screens_with_overrides(
     let mut sub = Screen::new(backdrop_c5, len);
     composite_mode1(
         &mut sub,
-        frame,
-        bg_cells,
-        sprite_cells,
-        frame.screen_enabled_sub,
-        None,
-        frame.screen_windowed_sub,
-        ctx,
-        width,
-        1,
+        inputs,
+        ScreenCompositeMask {
+            enabled: frame.screen_enabled_sub,
+            main_tm: None,
+            windowed: frame.screen_windowed_sub,
+        },
     );
 
     (main, sub)
@@ -1841,32 +1879,34 @@ pub fn render_modern_frame_full_scaled(
     // The main and sub composites write disjoint buffers and share only immutable
     // inputs, so build them concurrently (scoped threads → no borrow escape). At scale 1
     // this path isn't taken (the native entry handles it), so parity is unaffected.
+    let inputs = Mode1CompositeInputs {
+        frame,
+        bg_cells,
+        sprite_cells,
+        ctx,
+        out_width,
+        scale,
+    };
     std::thread::scope(|s| {
         s.spawn(|| {
             composite_mode1(
                 &mut main,
-                frame,
-                bg_cells,
-                sprite_cells,
-                frame.screen_enabled_main,
-                Some(&frame.main_tm_scanlines),
-                frame.screen_windowed_main,
-                ctx,
-                out_width,
-                scale,
+                inputs,
+                ScreenCompositeMask {
+                    enabled: frame.screen_enabled_main,
+                    main_tm: Some(&frame.main_tm_scanlines),
+                    windowed: frame.screen_windowed_main,
+                },
             );
         });
         composite_mode1(
             &mut sub,
-            frame,
-            bg_cells,
-            sprite_cells,
-            frame.screen_enabled_sub,
-            None,
-            frame.screen_windowed_sub,
-            ctx,
-            out_width,
-            scale,
+            inputs,
+            ScreenCompositeMask {
+                enabled: frame.screen_enabled_sub,
+                main_tm: None,
+                windowed: frame.screen_windowed_sub,
+            },
         );
     });
     finalize_frame(&main, &sub, frame, out_width, scale)
@@ -1907,18 +1947,28 @@ pub fn upscale_rgba_nearest(rgba: &[u8], width: usize, height: usize, scale: usi
 /// brightness body of `finalize_frame`, factored out so the finalize pass can run it
 /// serially or across parallel row stripes with identical results. `fixed` and
 /// `no_effect_math` are the frame-constant terms hoisted by the caller.
-#[allow(clippy::too_many_arguments)]
+#[derive(Clone, Copy)]
+struct FinalizePixelParams {
+    width: usize,
+    scale: usize,
+    fixed: [i32; 3],
+    no_effect_math: bool,
+}
+
 #[inline]
 fn finalize_pixel(
     i: usize,
     main: &Screen,
     sub: &Screen,
     frame: &ModernFrame,
-    width: usize,
-    scale: usize,
-    fixed: [i32; 3],
-    no_effect_math: bool,
+    params: FinalizePixelParams,
 ) -> [u8; 4] {
+    let FinalizePixelParams {
+        width,
+        scale,
+        fixed,
+        no_effect_math,
+    } = params;
     // Per-output pixel color math, but the window data is NATIVE-length, so index
     // it by the native row/col (`out_y / scale`, `out_x / scale`). At scale == 1
     // these equal the output coords — byte-identical to before.
@@ -2068,9 +2118,15 @@ fn finalize_frame(
         .map(|n| n.get())
         .unwrap_or(1);
     const PARALLEL_MIN_PIXELS: usize = 200_000; // native 256×224 stays serial; scale≥2 parallelizes
+    let finalize_params = FinalizePixelParams {
+        width,
+        scale,
+        fixed,
+        no_effect_math,
+    };
     if n_threads <= 1 || len < PARALLEL_MIN_PIXELS {
         for i in 0..len {
-            let px = finalize_pixel(i, main, sub, frame, width, scale, fixed, no_effect_math);
+            let px = finalize_pixel(i, main, sub, frame, finalize_params);
             out[i * 4..i * 4 + 4].copy_from_slice(&px);
         }
     } else {
@@ -2085,16 +2141,7 @@ fn finalize_frame(
                         let y = row0 + lr;
                         let base = y * width;
                         for x in 0..width {
-                            let px = finalize_pixel(
-                                base + x,
-                                main,
-                                sub,
-                                frame,
-                                width,
-                                scale,
-                                fixed,
-                                no_effect_math,
-                            );
+                            let px = finalize_pixel(base + x, main, sub, frame, finalize_params);
                             let o = lr * width * 4 + x * 4;
                             chunk[o..o + 4].copy_from_slice(&px);
                         }

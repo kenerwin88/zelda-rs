@@ -91,7 +91,7 @@ pub(crate) const TRACE_SELECTFILE_VAR11: usize = 0x0b14;
 pub(crate) const TRACE_SELECTFILE_VAR5: usize = 0x0b15;
 pub(crate) const TRACE_SELECTFILE_VAR10: usize = 0x0b16;
 pub(crate) const TRACE_SELECTFILE_ARR2_1: usize = 0x0cb;
-const PLAYER_IS_INDOORS: usize = 0x001b;
+pub(crate) const PLAYER_IS_INDOORS: usize = 0x001b;
 const EMBEDDED_ASSETS: &[u8] = include_bytes!(env!("ZELDA3_EMBEDDED_ASSETS"));
 
 fn main() {
