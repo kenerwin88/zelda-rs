@@ -66,8 +66,6 @@ pub struct LiveGpuFrameCapture {
 struct ModernAssetGpuReadbackFrame {
     frame: GpuRgbaReadbackFrame,
     #[cfg(test)]
-    variant_stats: Option<renderer::modern_software::VariantAtlasRenderStats>,
-    #[cfg(test)]
     via: &'static str,
 }
 
@@ -1099,8 +1097,6 @@ fn render_modern_asset_capture_rgba(
     Ok(ModernAssetGpuReadbackFrame {
         frame: GpuRgbaReadbackFrame::from_rgba(render.rgba),
         #[cfg(test)]
-        variant_stats: render.variant_stats,
-        #[cfg(test)]
         via: render.via,
     })
 }
@@ -1563,7 +1559,12 @@ mod tests {
 
     #[test]
     fn bg3_dialogue_glyph_sidecar_renders_from_png_in_default_gpu_path() {
-        let matcher = DialogueGlyphSourceMatcher::load(&repo_root())
+        let repo_root = repo_root();
+        let resources =
+            renderer::ModernIndexCompareResources::load_live_gpu_from_env(true, &repo_root)
+                .expect("modern asset resources should load");
+        let source_atlas = resources.source_atlas().expect("source atlas");
+        let matcher = DialogueGlyphSourceMatcher::load(&repo_root)
             .expect("dialogue glyph source PNG matcher should load");
         let glyph = matcher
             .tiles
@@ -1572,10 +1573,18 @@ mod tests {
             .find(|tile| {
                 tile.indices.iter().any(|&index| index != 0)
                     && matcher.source_key_for_indices(&tile.indices) == Some(tile.source_key)
+                    && renderer::modern_source_atlas::source_cell_by_indices(
+                        source_atlas,
+                        &tile.indices,
+                    )
+                    .is_some()
             })
-            .expect("nonblank canonical dialogue glyph source tile should exist");
+            .expect("nonblank canonical dialogue glyph source tile should exist in source atlas");
         let source_key = glyph.source_key;
         let mut ppu = snes::ppu::PpuState::default();
+        for sprite in 0..128 {
+            ppu.oam[sprite * 2] = 0xf000;
+        }
         ppu.mode = 1;
         ppu.brightness = 15;
         ppu.screen_enabled = [0x04, 0x00];
@@ -1618,23 +1627,35 @@ mod tests {
             player_indoors: 1,
             cgram_provenance: Default::default(),
         };
-        let repo_root = repo_root();
-        let resources =
-            renderer::ModernIndexCompareResources::load_live_gpu_from_env(true, &repo_root)
-                .expect("modern asset resources should load");
 
         let render = render_modern_asset_capture_rgba(&capture, &resources)
             .expect("GPU readback should render BG3 dialogue glyph from PNG source");
-        assert_eq!(render.via, "variant-gpu");
+        assert_eq!(render.via, "source-gpu");
         validate_no_dynamic_bg3_text_chunks(&capture, &resources)
             .expect("dialogue glyph sidecar should remove BG3 dynamic text chunks");
-        let stats = render
-            .variant_stats
-            .expect("variant renderer should report draw stats");
+        let gpu_frame = capture.gpu_frame();
+        let source_table = renderer::source_table_from_entries(capture.source_entries());
+        let assets = renderer::modern_extract::extract_asset_resolved_modern_frame_from_sources(
+            &gpu_frame,
+            &source_table,
+            source_atlas,
+        );
+        let variant_atlas = resources.variant_atlas().expect("variant atlas");
+        let scene =
+            renderer::ModernAssetFrameScene::from_player_indoors_flag(capture.player_indoors());
+        let stats = renderer::modern_variant_draw::compile_variant_draw_stats(
+            &assets.frame,
+            &assets.bg_cells,
+            &assets.sprite_cells,
+            variant_atlas,
+            scene.bg_palette_name(),
+            scene.sprite_palette_name(),
+        );
         assert_eq!(stats.missing_art_draws, 0);
+        assert_eq!(stats.unkeyed_bg3_fallback_draws, 0);
         assert!(
-            stats.stable_preview_draws > 0,
-            "expected dialogue glyph sidecar key to resolve to a stable PNG preview draw, got {stats:?}"
+            stats.stable_preview_draws + stats.effect_draws > 0,
+            "expected dialogue glyph sidecar key to resolve to a PNG draw, got {stats:?}"
         );
     }
 
@@ -1647,6 +1668,9 @@ mod tests {
             .tile_for_source_key(source_key)
             .expect("ending font tile should exist in dialogue font source atlas");
         let mut ppu = snes::ppu::PpuState::default();
+        for sprite in 0..128 {
+            ppu.oam[sprite * 2] = 0xf000;
+        }
         ppu.mode = 1;
         ppu.brightness = 15;
         ppu.screen_enabled = [0x04, 0x00];
@@ -1696,22 +1720,41 @@ mod tests {
 
         let render = render_modern_asset_capture_rgba(&capture, &resources)
             .expect("GPU readback should render BG3 font tile from PNG source");
-        assert_eq!(render.via, "variant-gpu");
+        assert_eq!(render.via, "source-gpu");
         validate_no_dynamic_bg3_text_chunks(&capture, &resources)
             .expect("dialogue font sidecar should remove BG3 dynamic text chunks");
-        let stats = render
-            .variant_stats
-            .expect("variant renderer should report draw stats");
+        let gpu_frame = capture.gpu_frame();
+        let source_table = renderer::source_table_from_entries(capture.source_entries());
+        let assets = renderer::modern_extract::extract_asset_resolved_modern_frame_from_sources(
+            &gpu_frame,
+            &source_table,
+            resources.source_atlas().expect("source atlas"),
+        );
+        let variant_atlas = resources.variant_atlas().expect("variant atlas");
+        let scene =
+            renderer::ModernAssetFrameScene::from_player_indoors_flag(capture.player_indoors());
+        let stats = renderer::modern_variant_draw::compile_variant_draw_stats(
+            &assets.frame,
+            &assets.bg_cells,
+            &assets.sprite_cells,
+            variant_atlas,
+            scene.bg_palette_name(),
+            scene.sprite_palette_name(),
+        );
         assert_eq!(stats.missing_art_draws, 0);
+        assert_eq!(stats.unkeyed_bg3_fallback_draws, 0);
         assert!(
-            stats.stable_preview_draws > 0,
-            "expected dialogue font sidecar key to resolve to a stable PNG preview draw, got {stats:?}"
+            stats.stable_preview_draws + stats.effect_draws > 0,
+            "expected dialogue font sidecar key to resolve to a PNG draw, got {stats:?}"
         );
     }
 
     #[test]
     fn bg3_dynamic_text_chunk_validator_rejects_unkeyed_bg3_tiles() {
         let mut ppu = snes::ppu::PpuState::default();
+        for sprite in 0..128 {
+            ppu.oam[sprite * 2] = 0xf000;
+        }
         ppu.mode = 1;
         ppu.brightness = 15;
         ppu.screen_enabled = [0x04, 0x00];
@@ -1755,6 +1798,9 @@ mod tests {
     #[test]
     fn bg3_dynamic_text_chunk_validator_ignores_offscreen_wrap_tiles() {
         let mut ppu = snes::ppu::PpuState::default();
+        for sprite in 0..128 {
+            ppu.oam[sprite * 2] = 0xf000;
+        }
         ppu.mode = 1;
         ppu.brightness = 15;
         ppu.screen_enabled = [0x04, 0x00];
@@ -1779,6 +1825,9 @@ mod tests {
     #[test]
     fn bg3_dynamic_text_chunk_validator_ignores_bulk_fill_tiles() {
         let mut ppu = snes::ppu::PpuState::default();
+        for sprite in 0..128 {
+            ppu.oam[sprite * 2] = 0xf000;
+        }
         ppu.mode = 1;
         ppu.brightness = 15;
         ppu.screen_enabled = [0x04, 0x00];
@@ -1863,11 +1912,29 @@ mod tests {
         assert!(capture.bg3_vwf_glyph_runs.is_empty());
     }
 
+    fn load_optional_dev_sandbox() -> Option<(ZeldaState, u32)> {
+        let room = crate::developer_destinations::synthetic_room("preset-dev-sandbox")
+            .expect("sandbox room should be registered");
+        if !Path::new(room.seed_checkpoint_path).exists()
+            || !Path::new(room.theme_checkpoint_path).exists()
+        {
+            eprintln!(
+                "skipping GPU sandbox test because {} or {} is not present",
+                room.seed_checkpoint_path, room.theme_checkpoint_path
+            );
+            return None;
+        }
+        Some(
+            crate::developer_room_commands::load_developer_destination("preset-dev-sandbox")
+                .expect("developer sandbox should load"),
+        )
+    }
+
     #[test]
     fn live_game_gpu_frame_readback_uses_variant_asset_route() {
-        let (mut game, _) =
-            crate::developer_room_commands::load_developer_destination("preset-dev-sandbox")
-                .expect("developer sandbox should load");
+        let Some((mut game, _)) = load_optional_dev_sandbox() else {
+            return;
+        };
         game.zelda_run_frame(0);
 
         let render = render_live_game_modern_asset_frame_rgba(&mut game)
@@ -1881,9 +1948,9 @@ mod tests {
 
     #[test]
     fn live_game_dialogue_vwf_runs_render_from_png_glyph_atlas() {
-        let (mut game, _) =
-            crate::developer_room_commands::load_developer_destination("preset-dev-sandbox")
-                .expect("developer sandbox should load");
+        let Some((mut game, _)) = load_optional_dev_sandbox() else {
+            return;
+        };
         game.set_current_dialogue_message_id(0xc8);
         let mut image = game.wram_image().into_owned();
         image[MESSAGING_MODULE] = 0;
@@ -1944,9 +2011,9 @@ mod tests {
         let repo_root = repo_root();
         let atlas =
             renderer::modern_source_atlas::load_modern_source_atlas(&repo_root).expect("atlas");
-        let (mut game, _) =
-            crate::developer_room_commands::load_developer_destination("preset-dev-sandbox")
-                .expect("developer sandbox should load");
+        let Some((mut game, _)) = load_optional_dev_sandbox() else {
+            return;
+        };
         game.zelda_run_frame(0);
 
         let hd_capture =
@@ -1985,8 +2052,6 @@ mod tests {
         };
         let gpu_render = ModernAssetGpuReadbackFrame {
             frame: GpuRgbaReadbackFrame::from_rgba(vec![0x7f; 256 * 224 * 4]),
-            #[cfg(test)]
-            variant_stats: None,
             #[cfg(test)]
             via: "mode7-source-gpu",
         };

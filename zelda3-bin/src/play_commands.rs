@@ -3,7 +3,9 @@ use std::panic::{self, AssertUnwindSafe};
 use std::path::Path;
 use std::process;
 
-use platform::{HostMenuAction, HostMenuInput, HostMenuMode, HostMenuState, NativeFrontendOptions};
+use platform::{
+    HostMenuAction, HostMenuInput, HostMenuMode, HostMenuState, NativeFrontendOptions, PacingChoice,
+};
 use zelda3::ZeldaState;
 
 use crate::audio_trace::replay_checksum_samples;
@@ -268,8 +270,11 @@ fn run_play_with_state(mut game: ZeldaState, record_dir: Option<&Path>) {
                         | HostMenuAction::SetLighting(_)
                         | HostMenuAction::SetShadows(_)
                         | HostMenuAction::SetViewport(_)
+                        | HostMenuAction::SetPacing(_)
                         | HostMenuAction::ResetRuntimeSettings(_) => {
-                            renderer.apply_runtime_settings(host_menu.runtime_settings());
+                            let settings = host_menu.runtime_settings();
+                            renderer.apply_runtime_settings(settings);
+                            game.set_pacing(pacing_config_for_choice(settings.pacing));
                         }
                         HostMenuAction::ShowControls(panel) => {
                             eprintln!("host menu controls panel selected: {panel:?}");
@@ -284,6 +289,9 @@ fn run_play_with_state(mut game: ZeldaState, record_dir: Option<&Path>) {
                             match load_developer_destination(id) {
                                 Ok((next_game, next_frame)) => {
                                     game = next_game;
+                                    game.set_pacing(pacing_config_for_choice(
+                                        host_menu.runtime_settings().pacing,
+                                    ));
                                     host_frame = next_frame;
                                     game_started = true;
                                     host_menu.close();
@@ -420,6 +428,14 @@ fn run_play_with_state(mut game: ZeldaState, record_dir: Option<&Path>) {
         }
     }
     game.zelda_write_sram();
+}
+
+fn pacing_config_for_choice(choice: PacingChoice) -> zelda3::PacingConfig {
+    match choice {
+        PacingChoice::Authentic => zelda3::PacingConfig::authentic(),
+        PacingChoice::Snappy => zelda3::PacingConfig::snappy(),
+        PacingChoice::Instant => zelda3::PacingConfig::instant(),
+    }
 }
 
 #[cfg(test)]

@@ -35,8 +35,8 @@ pub mod host_menu;
 pub use host_menu::{
     ControlsPanel, DeveloperCurrentLocation, DeveloperDestination, DeveloperDestinationKind,
     DeveloperDestinationStatus, DeveloperMapPanel, DeveloperThumbnail, HostMenuAction,
-    HostMenuInput, HostMenuMode, HostMenuState, HostMenuTab, LightingChoice, PresentationChoice,
-    RuntimeSettings, ShadowChoice, ViewportChoice,
+    HostMenuInput, HostMenuMode, HostMenuState, HostMenuTab, LightingChoice, PacingChoice,
+    PresentationChoice, RuntimeSettings, ShadowChoice, ViewportChoice,
 };
 
 /// Host-only controls used by the Snes9x route recorder. These never enter
@@ -795,7 +795,9 @@ fn handle_key_input_state_with_menu(
 fn menu_overlay_lines(menu: &HostMenuState) -> Vec<&'static str> {
     match menu.active_tab() {
         HostMenuTab::Play => play_menu_overlay_lines(menu.mode(), menu.selected_label()),
-        HostMenuTab::Video => video_menu_overlay_lines(menu.selected_label()),
+        HostMenuTab::Video => {
+            video_menu_overlay_lines(menu.selected_label(), menu.runtime_settings().pacing)
+        }
         HostMenuTab::Controls => {
             controls_menu_overlay_lines(menu.selected_label(), menu.controls_panel())
         }
@@ -923,13 +925,22 @@ fn play_menu_overlay_lines(mode: HostMenuMode, selected: &'static str) -> Vec<&'
     ]
 }
 
-fn video_menu_overlay_lines(selected: &'static str) -> Vec<&'static str> {
+fn video_menu_overlay_lines(selected: &'static str, pacing: PacingChoice) -> Vec<&'static str> {
+    let pacing_line = match (selected == "Pacing", pacing) {
+        (true, PacingChoice::Authentic) => "> PACING: AUTHENTIC",
+        (false, PacingChoice::Authentic) => "  PACING: AUTHENTIC",
+        (true, PacingChoice::Snappy) => "> PACING: SNAPPY",
+        (false, PacingChoice::Snappy) => "  PACING: SNAPPY",
+        (true, PacingChoice::Instant) => "> PACING: INSTANT",
+        (false, PacingChoice::Instant) => "  PACING: INSTANT",
+    };
     vec![
         "PLAY  VIDEO  CONTROLS  DEV MAP",
         selected_line(selected, "Presentation", "> PRESENTATION", "  PRESENTATION"),
         selected_line(selected, "Lighting", "> LIGHTING", "  LIGHTING"),
         selected_line(selected, "Shadows", "> SHADOWS", "  SHADOWS"),
         selected_line(selected, "Viewport", "> VIEWPORT", "  VIEWPORT"),
+        pacing_line,
     ]
 }
 

@@ -102,11 +102,29 @@ impl ViewportChoice {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PacingChoice {
+    Authentic,
+    Snappy,
+    Instant,
+}
+
+impl PacingChoice {
+    fn next(self) -> Self {
+        match self {
+            Self::Authentic => Self::Snappy,
+            Self::Snappy => Self::Instant,
+            Self::Instant => Self::Authentic,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RuntimeSettings {
     pub presentation: PresentationChoice,
     pub lighting: LightingChoice,
     pub shadows: ShadowChoice,
     pub viewport: ViewportChoice,
+    pub pacing: PacingChoice,
 }
 
 impl Default for RuntimeSettings {
@@ -116,6 +134,7 @@ impl Default for RuntimeSettings {
             lighting: LightingChoice::Off,
             shadows: ShadowChoice::Off,
             viewport: ViewportChoice::Integer,
+            pacing: PacingChoice::Authentic,
         }
     }
 }
@@ -272,6 +291,7 @@ pub enum HostMenuAction {
     SetLighting(LightingChoice),
     SetShadows(ShadowChoice),
     SetViewport(ViewportChoice),
+    SetPacing(PacingChoice),
     ShowControls(ControlsPanel),
     ResetRuntimeSettings(RuntimeSettings),
     WarpToVerifiedDestination(&'static str),
@@ -462,6 +482,11 @@ impl HostMenuState {
         HostMenuAction::SetViewport(self.runtime_settings.viewport)
     }
 
+    pub fn cycle_pacing(&mut self) -> HostMenuAction {
+        self.runtime_settings.pacing = self.runtime_settings.pacing.next();
+        HostMenuAction::SetPacing(self.runtime_settings.pacing)
+    }
+
     pub fn reset_runtime_settings(&mut self) -> HostMenuAction {
         self.runtime_settings = RuntimeSettings::default();
         HostMenuAction::ResetRuntimeSettings(self.runtime_settings)
@@ -551,6 +576,7 @@ impl HostMenuState {
                 1 => Some(self.cycle_lighting()),
                 2 => Some(self.cycle_shadows()),
                 3 => Some(self.cycle_viewport()),
+                4 => Some(self.cycle_pacing()),
                 _ => None,
             },
             HostMenuTab::Controls => match self.selected_index {
@@ -662,7 +688,7 @@ impl HostMenuState {
     }
 
     fn video_items(&self) -> &'static [&'static str] {
-        &["Presentation", "Lighting", "Shadows", "Viewport"]
+        &["Presentation", "Lighting", "Shadows", "Viewport", "Pacing"]
     }
 
     fn controls_items(&self) -> &'static [&'static str] {
@@ -773,12 +799,17 @@ mod tests {
             HostMenuAction::SetShadows(ShadowChoice::Raycast)
         );
         assert_eq!(
+            state.cycle_pacing(),
+            HostMenuAction::SetPacing(PacingChoice::Snappy)
+        );
+        assert_eq!(
             state.runtime_settings(),
             RuntimeSettings {
                 presentation: PresentationChoice::Sharp,
                 lighting: LightingChoice::Ambient,
                 shadows: ShadowChoice::Raycast,
                 viewport: ViewportChoice::Integer,
+                pacing: PacingChoice::Snappy,
             }
         );
     }
@@ -806,6 +837,7 @@ mod tests {
                 lighting: LightingChoice::Ambient,
                 shadows: ShadowChoice::Raycast,
                 viewport: ViewportChoice::Integer,
+                pacing: PacingChoice::Authentic,
             }
         );
     }

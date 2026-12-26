@@ -42,6 +42,17 @@ impl PacingConfig {
         }
     }
 
+    /// Slightly brisker modern feel: faster 2-frame text scroll, smooth 60 Hz wipes,
+    /// and a brief 2-frame dark transition beat.
+    pub const fn snappy() -> Self {
+        Self {
+            dialogue_scroll_steps: [3, 2, 0],
+            spotlight_step_frames: 1,
+            area_transition_hold_frames: 2,
+            poly_step_frames: 1,
+        }
+    }
+
     /// Zero extra presentation holds (useful for fast tests or turbo mode).
     pub const fn instant() -> Self {
         Self {

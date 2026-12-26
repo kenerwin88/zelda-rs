@@ -568,8 +568,41 @@ pub(crate) fn run_dump_developer_tileset(args: &[String]) {
 mod tests {
     use super::*;
 
+    fn sandbox_checkpoints_present(room: &developer_destinations::DeveloperSyntheticRoom) -> bool {
+        let missing = [room.seed_checkpoint_path, room.theme_checkpoint_path]
+            .into_iter()
+            .find(|path| !Path::new(path).exists());
+        if let Some(path) = missing {
+            eprintln!("skipping sandbox checkpoint test because {path} is not present");
+            false
+        } else {
+            true
+        }
+    }
+
+    fn load_optional_sandbox_for_test() -> Option<(ZeldaState, u32)> {
+        let room = developer_destinations::synthetic_room("preset-dev-sandbox")
+            .expect("sandbox room should be registered");
+        if !sandbox_checkpoints_present(&room) {
+            return None;
+        }
+        Some(
+            load_developer_destination("preset-dev-sandbox")
+                .expect("sandbox preset should load from JSON-backed synthetic room"),
+        )
+    }
+
     #[test]
     fn developer_route_start_bookmark_loads_and_stops_replay() {
+        let bookmark = developer_destinations::route_bookmark("route-start")
+            .expect("route-start bookmark should be registered");
+        if !Path::new(bookmark.replay_path).exists() || !Path::new(bookmark.rom_path).exists() {
+            eprintln!(
+                "skipping route-start bookmark test because {} or {} is not present",
+                bookmark.replay_path, bookmark.rom_path
+            );
+            return;
+        }
         let (game, frame) = load_developer_route_bookmark("route-start")
             .expect("route-start bookmark should load bundled route save");
         assert_eq!(frame, 0);
@@ -801,6 +834,9 @@ mod tests {
     fn developer_sandbox_semantic_samples_resolve_to_visible_kakariko_cells() {
         let room = developer_destinations::synthetic_room("preset-dev-sandbox")
             .expect("sandbox room should be registered");
+        if !sandbox_checkpoints_present(&room) {
+            return;
+        }
         let source = load_developer_room_theme_source(room).expect("theme source should load");
         let expected_cells = [
             (DEV_TOWN_ROOF, 2),
@@ -830,8 +866,9 @@ mod tests {
 
     #[test]
     fn developer_sandbox_preset_loads_synthetic_room_state() {
-        let (game, frame) = load_developer_destination("preset-dev-sandbox")
-            .expect("sandbox preset should load from JSON-backed synthetic room");
+        let Some((game, frame)) = load_optional_sandbox_for_test() else {
+            return;
+        };
 
         assert_eq!(frame, 0);
         assert_eq!(game.ram[PLAYER_IS_INDOORS], 1);
@@ -845,8 +882,9 @@ mod tests {
 
     #[test]
     fn developer_sandbox_starts_kakariko_music_after_first_frame() {
-        let (mut game, _) = load_developer_destination("preset-dev-sandbox")
-            .expect("sandbox preset should load from JSON-backed synthetic room");
+        let Some((mut game, _)) = load_optional_sandbox_for_test() else {
+            return;
+        };
 
         assert_eq!(game.wram_image()[MUSIC_CONTROL], DEVELOPER_ROOM_KAKARIKO_MUSIC);
 
@@ -862,8 +900,9 @@ mod tests {
 
     #[test]
     fn developer_sandbox_stays_in_room_after_first_game_frame() {
-        let (mut game, _) = load_developer_destination("preset-dev-sandbox")
-            .expect("sandbox preset should load from JSON-backed synthetic room");
+        let Some((mut game, _)) = load_optional_sandbox_for_test() else {
+            return;
+        };
 
         assert!(!game.state_recorder.replay_mode);
         assert_eq!(game.ram[TRACE_MAIN_MODULE_INDEX], 0x07);
@@ -885,8 +924,9 @@ mod tests {
 
     #[test]
     fn developer_sandbox_responds_to_live_movement_input() {
-        let (mut game, _) = load_developer_destination("preset-dev-sandbox")
-            .expect("sandbox preset should load from JSON-backed synthetic room");
+        let Some((mut game, _)) = load_optional_sandbox_for_test() else {
+            return;
+        };
 
         game.zelda_run_frame(0);
         let start_x = read_le_u16(&game.ram, 0x22);
@@ -903,8 +943,9 @@ mod tests {
 
     #[test]
     fn developer_sandbox_does_not_inherit_room_actors_or_dialogue() {
-        let (game, _) = load_developer_destination("preset-dev-sandbox")
-            .expect("sandbox preset should load from JSON-backed synthetic room");
+        let Some((game, _)) = load_optional_sandbox_for_test() else {
+            return;
+        };
 
         assert!(game.ram[0x0dd0..0x0de0].iter().all(|&state| state == 0));
         assert!(game.ram[0x0e20..0x0e30].iter().all(|&ty| ty == 0));
@@ -922,8 +963,9 @@ mod tests {
         let room = developer_destinations::synthetic_room("preset-dev-sandbox")
             .expect("sandbox room should be registered");
         let manifest = developer_sandbox_tilemap_manifest(room).expect("manifest should parse");
-        let (mut game, _) = load_developer_destination("preset-dev-sandbox")
-            .expect("sandbox preset should load from JSON-backed synthetic room");
+        let Some((mut game, _)) = load_optional_sandbox_for_test() else {
+            return;
+        };
 
         game.zelda_run_frame(0);
         for _ in 0..30 {
@@ -951,8 +993,9 @@ mod tests {
 
     #[test]
     fn developer_sandbox_owns_visible_background_layers() {
-        let (mut game, _) = load_developer_destination("preset-dev-sandbox")
-            .expect("sandbox preset should load from JSON-backed synthetic room");
+        let Some((mut game, _)) = load_optional_sandbox_for_test() else {
+            return;
+        };
 
         game.zelda_run_frame(0);
 
@@ -970,6 +1013,9 @@ mod tests {
     fn developer_sandbox_samples_kakariko_checkpoint_visuals() {
         let room = developer_destinations::synthetic_room("preset-dev-sandbox")
             .expect("sandbox room should be registered");
+        if !sandbox_checkpoints_present(&room) {
+            return;
+        }
         let manifest = developer_sandbox_tilemap_manifest(room).expect("manifest should parse");
         let source = load_developer_room_theme_source(room).expect("theme source should load");
         let (game, _) = load_developer_destination("preset-dev-sandbox")
