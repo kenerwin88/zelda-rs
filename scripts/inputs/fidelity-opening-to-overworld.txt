@@ -1,0 +1,43 @@
+# Live gameplay fidelity script (native 60fps):
+# Title -> Backstory -> File Select -> Save Creation -> Zelda Telepathy
+# -> Uncle Cutscene -> Link's House indoor walk -> Front Door Transition
+# -> Rainy Overworld movement -> Hyrule Castle Guard NPC dialogue.
+#
+# Verified baseline at 8400 frames (Authentic pacing):
+#   frame=7200: main=0x07 indoors=1 x=2424 y=8645 (approaching Link's house door)
+#   frame=7300: main=0x09 indoors=0 x=2232 y=2794 (exited into rainy overworld)
+#   frame=7800: main=0x0e indoors=0 x=2507 y=2968 (castle guard dialogue)
+#   end (8400): main_module=0x0e ram_fnv1a64=80a7bd023688213c sram_fnv1a64=741ac65529933e5d
+1777 START
+2200 A
+2400 A
+2500 START
+3000 A
+4100 A
+4190 A
+4280 A
+4370 A
+4460 A
+4550 A
+4640 A
+4730 A
+4820 A
+4910 A
+5000 A
+5090 A
+5180 A
+5270 A
+5360 A
+5450 A
+5540 A
+5630 A
+5720 A
+5810 A
+5900 A
+5990 A
+6080 A
+6170 A
+7100..7120 RIGHT
+7130..7450 DOWN
+7600..7900 RIGHT
+7920..8300 UP

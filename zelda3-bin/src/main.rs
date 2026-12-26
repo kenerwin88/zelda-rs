@@ -296,6 +296,12 @@ fn run_standalone_smoke(args: &[String]) {
         .ok()
         .and_then(|v| u16::from_str_radix(v.trim_start_matches("0x"), 16).ok())
         .unwrap_or(0);
+    let input_script = env::var_os("ZELDA3_SMOKE_INPUT_SCRIPT").map(|path| {
+        crate::input_script::InputScript::from_path(Path::new(&path)).unwrap_or_else(|e| {
+            eprintln!("failed to load ZELDA3_SMOKE_INPUT_SCRIPT {path:?}: {e}");
+            process::exit(2);
+        })
+    });
     let mut game = load_romless_play_state();
     if env::var_os("ZELDA3_SMOKE_KEEP_SRAM").is_none() {
         game.sram.fill(0);
@@ -311,14 +317,24 @@ fn run_standalone_smoke(args: &[String]) {
     let mut audio = vec![0i16; 735 * 2];
 
     for frame in 0..frames {
-        let input = if pulse != 0 && frame % 16 < 8 { pulse } else { 0 };
+        let input = if let Some(script) = input_script.as_ref() {
+            script.input_for_frame(frame)
+        } else if pulse != 0 && frame % 16 < 8 {
+            pulse
+        } else {
+            0
+        };
         game.zelda_run_frame(i32::from(input));
         if frame % 100 == 0 && env::var_os("ZELDA3_SMOKE_TRACE").is_some() {
+            let wram = game.wram_image();
             eprintln!(
-                "smoke frame={frame} main={:#04x} sub={:#04x} ram_fnv1a64={:016x}",
-                game.wram_image()[0x10],
-                game.wram_image()[0x11],
-                fnv1a64(&game.wram_image())
+                "smoke frame={frame} main={:#04x} sub={:#04x} indoors={} x={} y={} ram_fnv1a64={:016x}",
+                wram[0x10],
+                wram[0x11],
+                wram[0x1b],
+                read_le_u16(&wram, 0x22),
+                read_le_u16(&wram, 0x20),
+                fnv1a64(&wram)
             );
         }
         game.zelda_render_audio(&mut audio, 735, 2);
@@ -326,10 +342,11 @@ fn run_standalone_smoke(args: &[String]) {
         let _display = crate::gpu_capture::capture_gpu_frame_from_game(&mut game);
     }
 
+    let wram = game.wram_image();
     println!(
         "standalone smoke completed frames={frames} main_module={:#04x} ram_fnv1a64={:016x} sram_fnv1a64={:016x}",
-        game.wram_image()[0x10],
-        fnv1a64(&game.wram_image()),
+        wram[0x10],
+        fnv1a64(&wram),
         fnv1a64(&game.sram)
     );
 }

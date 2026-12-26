@@ -1,7 +1,7 @@
 //! WRAM is a wire image. Only the ranges in this registry may be exported
 //! from native owners; projecting all of GameState would revive stale mirrors
 //! and mode-reused-byte clobbers. Add an owner only after its poison proof.
-use super::ZeldaState;
+use super::{GameState, ZeldaState};
 use std::borrow::Cow;
 
 /// One exclusive native range, with inclusive cartridge addresses.
@@ -168,6 +168,93 @@ impl ZeldaState {
         gs.world.overworld.config_table.write_to_ram(image);
     }
 
+    /// Load all direct-native state structs (whose WRAM shadow bridges were retired)
+    /// from an external cartridge WRAM image (e.g. reset, save-state load, import).
+    pub(crate) fn import_direct_native_states(&mut self, image: &[u8]) {
+        let mut loaded = GameState::load_from_ram(image);
+        Self::move_direct_native_states(&mut loaded, &mut self.game_state);
+    }
+
+    /// Carry all live native-owned structs across a legacy RAM-mirror refresh so
+    /// per-frame `sync_native_game_state_from_ram` never clobbers retired-bridge owners.
+    pub(crate) fn preserve_direct_native_states(from: &mut GameState, to: &mut GameState) {
+        to.frame = from.frame;
+        to.system_signals = from.system_signals;
+        to.inventory.player_resources = from.inventory.player_resources;
+        to.inventory.items = from.inventory.items;
+        to.inventory.save_progress = std::mem::take(&mut from.inventory.save_progress);
+        to.display.palette_provenance = std::mem::take(&mut from.display.palette_provenance);
+        Self::move_direct_native_states(from, to);
+    }
+
+    fn move_direct_native_states(from: &mut GameState, to: &mut GameState) {
+        to.inventory.mirror_warp = from.inventory.mirror_warp;
+        to.inventory.dungeon_key_slots = from.inventory.dungeon_key_slots;
+        to.dungeon.entrance_backup = from.dungeon.entrance_backup;
+        to.dungeon.savegame_state = from.dungeon.savegame_state;
+        to.dungeon.moving_floor = from.dungeon.moving_floor;
+        to.dungeon.room_tracking = from.dungeon.room_tracking;
+        to.dungeon.object_tracking = from.dungeon.object_tracking;
+        to.dungeon.room_runtime = from.dungeon.room_runtime;
+        to.dungeon.movable_blocks = std::mem::take(&mut from.dungeon.movable_blocks);
+        to.dungeon.stair_movement = from.dungeon.stair_movement;
+        to.dungeon.header = from.dungeon.header;
+        to.dungeon.stair_lists = from.dungeon.stair_lists;
+        to.dungeon.doors = from.dungeon.doors;
+        to.dungeon.room_load = from.dungeon.room_load;
+        to.dungeon.room_items = from.dungeon.room_items;
+        to.dungeon.door_setup = from.dungeon.door_setup;
+        to.effects.digging_game_prize = from.effects.digging_game_prize;
+        to.sprites.garnish_runtime = from.sprites.garnish_runtime;
+        to.sprites.overworld_sprite_presence =
+            std::mem::take(&mut from.sprites.overworld_sprite_presence);
+        to.sprites.chain_chomp_history = std::mem::take(&mut from.sprites.chain_chomp_history);
+        to.sprites.prize_drop_cycle = from.sprites.prize_drop_cycle;
+        to.sprites.maze_game_timer = from.sprites.maze_game_timer;
+        to.sprites.dual_layer_tile_cache = from.sprites.dual_layer_tile_cache;
+        to.messaging.dialogue_message_index = from.messaging.dialogue_message_index;
+        to.messaging.multiselect_choice = from.messaging.multiselect_choice;
+        to.messaging.dialogue_number = from.messaging.dialogue_number;
+        to.messaging.dialogue_source_offset = from.messaging.dialogue_source_offset;
+        to.messaging.shared_message_timer = from.messaging.shared_message_timer;
+        to.scratch_counter = from.scratch_counter;
+        to.minigame = from.minigame;
+        to.archery_game = from.archery_game;
+        to.sprite_battle = from.sprite_battle;
+        to.enhanced_features = from.enhanced_features;
+        to.player.bg1_movement_accumulator = from.player.bg1_movement_accumulator;
+        to.player.pushed_block = from.player.pushed_block;
+        to.player.swim_acceleration = from.player.swim_acceleration;
+        to.poly.projected_vertices = std::mem::take(&mut from.poly.projected_vertices);
+        to.poly.face_coords = std::mem::take(&mut from.poly.face_coords);
+        to.poly.raster_edge = from.poly.raster_edge;
+        to.world.palette_theme = from.world.palette_theme;
+        to.world.region = from.world.region;
+        to.world.camera_boundaries = from.world.camera_boundaries;
+        to.world.overworld.event_info = std::mem::take(&mut from.world.overworld.event_info);
+        to.world.overworld.map_ui = from.world.overworld.map_ui;
+        to.world.overworld.weather_vane = from.world.overworld.weather_vane;
+        to.world.overworld.map_zoom = from.world.overworld.map_zoom;
+        to.world.overworld.screen_size = from.world.overworld.screen_size;
+        to.world.overworld.exit = from.world.overworld.exit;
+        to.world.overworld.transition = from.world.overworld.transition;
+        to.world.overworld.config_table = std::mem::take(&mut from.world.overworld.config_table);
+        to.display.overworld_palette_backup = from.display.overworld_palette_backup;
+        to.ending.intro_scene = from.ending.intro_scene;
+        to.ending.credits = from.ending.credits;
+    }
+
+    pub(crate) fn reload_direct_native_states_from_ram(&mut self) {
+        let ram = self.ram.clone();
+        self.import_direct_native_states(&ram);
+    }
+
+    pub(crate) fn flush_direct_native_states_to_ram(&mut self) {
+        let mut image = self.ram.clone();
+        self.export_direct_native_states(&mut image);
+        self.ram = image;
+    }
+
     fn wram_image_with_registry(&self, registry: &[NativeOwnedWramRange]) -> Cow<'_, [u8]> {
         if registry.is_empty() {
             return Cow::Borrowed(&self.ram);
@@ -186,6 +273,7 @@ impl ZeldaState {
     /// existing explicit refresh schedule; importing an image is not a frame.
     pub fn import_wram_image(&mut self, image: &[u8]) {
         self.import_wram_image_with_registry(image, NATIVE_OWNED_WRAM);
+        self.import_direct_native_states(image);
     }
 
     /// Live source-bus read. Export at the access, rather than keeping a stale

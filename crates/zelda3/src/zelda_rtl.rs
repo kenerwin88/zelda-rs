@@ -1963,7 +1963,9 @@ pub(crate) fn memorized_tile_mut() -> NativeMemorizedTileBridgeMut {
     }
 
     pub(super) fn clear_attract_low_work_area(&mut self) {
+        self.flush_direct_native_states_to_ram();
         SystemWorkArea::clear_attract_low_work_area(&mut self.ram);
+        self.reload_direct_native_states_from_ram();
         self.sync_native_game_state_from_ram();
     }
 
@@ -2588,30 +2590,13 @@ pub(crate) fn scratch_word_mut() -> NativeDungeonScratchWordBridgeMut {
     pub const HDMA_DYNAMIC_TABLE_LEN: usize = SpotlightHdmaState::DYNAMIC_TABLE_LEN;
 
     pub(crate) fn sync_native_game_state_from_ram(&mut self) {
-        // The palette-provenance mirror is derived metadata that RAM cannot
-        // reconstruct (load_from_ram defaults it to all-Unknown). The palette
-        // shadow is only ever written through the provenance-aware bridge, so
-        // the mirror stays valid across a native resync — carry it over
-        // instead of poisoning it (the ZELDA3_PALETTE_PROVENANCE_CHECK gate
-        // would catch any drift this assumption misses). The one exception is a
-        // full-state snapshot restore, which bulk-writes the palette shadow
-        // outside the bridge; `load_snes_state` reconstitutes the mirror after
-        // resync to cover it.
-        let palette_provenance = std::mem::take(&mut self.game_state.display.palette_provenance);
-        // Refresh legacy mirrors while preserving the live native owners.
-        // External seeds/checkpoints use import_wram_image before this refresh.
-        let frame = self.game_state.frame;
-        let system_signals = self.game_state.system_signals;
-        let resources = self.game_state.inventory.player_resources;
-        let items = self.game_state.inventory.items;
-        let save_progress = self.game_state.inventory.save_progress.clone();
-        self.game_state = GameState::load_from_ram(&self.ram);
-        self.game_state.frame = frame;
-        self.game_state.system_signals = system_signals;
-        self.game_state.inventory.player_resources = resources;
-        self.game_state.inventory.items = items;
-        self.game_state.inventory.save_progress = save_progress;
-        self.game_state.display.palette_provenance = palette_provenance;
+        // Refresh remaining RAM-mirrored legacy structs while preserving all
+        // live native-owned structs (including retired-bridge owners and
+        // palette provenance). External seeds/checkpoints load native owners
+        // explicitly via `import_wram_image` or `reload_direct_native_states_from_ram`.
+        let mut reloaded = GameState::load_from_ram(&self.ram);
+        Self::preserve_direct_native_states(&mut self.game_state, &mut reloaded);
+        self.game_state = reloaded;
     }
 
     #[cfg(test)]
@@ -2658,6 +2643,7 @@ pub(crate) fn scratch_word_mut() -> NativeDungeonScratchWordBridgeMut {
             ending_coords: sprite::PrepOamCoordsRet::default(),
             audio: audio::AudioState::default(),
         };
+        state.reload_direct_native_states_from_ram();
         state.sync_native_game_state_from_ram();
         state
     }
@@ -2922,6 +2908,7 @@ pub(crate) fn scratch_word_mut() -> NativeDungeonScratchWordBridgeMut {
         self.internal_save_load(func);
         self.restore_spotlight_hdma_from_saveload_buffer();
         self.zelda_restore_music_after_load_locked(false);
+        self.reload_direct_native_states_from_ram();
         self.sync_native_game_state_from_ram();
         self.reconstitute_palette_mirror_from_shadow();
         self.assert_native_world_location_state_matches_ram();
@@ -3502,11 +3489,13 @@ pub(crate) fn scratch_word_mut() -> NativeDungeonScratchWordBridgeMut {
     }
 
     fn clear_intro_wram_block_columns(&mut self, start_offset: u16, stop_offset: u16) -> u16 {
+        self.flush_direct_native_states_to_ram();
         let next_offset = SystemWorkArea::clear_intro_wram_block_columns(
             |base| self.write_wram_word(base, 0),
             start_offset,
             stop_offset,
         );
+        self.reload_direct_native_states_from_ram();
         self.sync_native_game_state_from_ram();
         next_offset
     }
