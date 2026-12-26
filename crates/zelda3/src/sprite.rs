@@ -2,7 +2,6 @@
 // Methods ported from zelda3/src/sprite.c and included inside ZeldaState.
 
 use super::*;
-use crate::game_state::constants::{SPR_RANGED_BASED_TOGGLER};
 use crate::tile_definition::{EntityCollision, NativeTile};
 use crate::types::{
     project_speed_from_differences, sign16, sign8, PairU8, Point16U, PointU8, ProjectSpeedRet,
@@ -95,28 +94,6 @@ pub enum DungeonSpriteLoadCheckpoint {
 }
 
 impl DungeonSpriteLoadCheckpoint {
-    /// Last published statement at an instruction boundary in the normal
-    /// record body of Dungeon_LoadSingleSprite. The PC is the next instruction,
-    /// so a pending store still belongs to the continuation.
-    pub(crate) fn from_next_source_pc(pc: u32) -> Option<Self> {
-        Some(match pc {
-            0x09_c38c..=0x09_c38e => Self::State,
-            0x09_c391..=0x09_c395 => Self::TempY,
-            0x09_c398..=0x09_c39e => Self::Floor,
-            0x09_c3a1..=0x09_c3a6 => Self::YLow,
-            0x09_c3a9..=0x09_c3ac => Self::YHigh,
-            0x09_c3af..=0x09_c3b3 => Self::SharedX,
-            0x09_c3b6..=0x09_c3bb => Self::XLow,
-            0x09_c3be..=0x09_c3c1 => Self::XHigh,
-            0x09_c3c4 => Self::Type,
-            0x09_c3c7..=0x09_c3ce => Self::SubtypeClear,
-            0x09_c3d1..=0x09_c3dc => Self::TempSubtype,
-            0x09_c3df..=0x09_c3e1 => Self::SubtypeFinal,
-            0x09_c3e4 => Self::SpawnIndex,
-            0x09_c3e7 => Self::Complete,
-            _ => return None,
-        })
-    }
 }
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]

@@ -94,10 +94,7 @@ pub(super) const GARNISH_FLOOR_SPRITE: usize = 0x1f968;
 pub(super) const OVERLORD_GEN3_SPRITE: usize = 0x0b38;
 pub(super) const OVERLORD_FLOOR_SPRITE: usize = 0x0b40;
 pub(super) const OVERLORD_SPAWNED_IN_AREA_SPRITE: usize = 0x0cca;
-pub(super) const REPULSESPARK_FLOOR_STATUS_SPRITE: usize = 0x0b68;
 pub(super) const REPULSESPARK_TIMER_SPRITE: usize = 0x0fac;
-pub(super) const REPULSESPARK_X_LO_SPRITE: usize = 0x0fad;
-pub(super) const REPULSESPARK_Y_LO_SPRITE: usize = 0x0fae;
 pub(super) const FEATURES0_EXTEND_SCREEN64_SPRITE: u32 = 1;
 pub(super) const FEATURES0_COLLECT_ITEMS_WITH_SWORD_SPRITE: u32 = 16;
 

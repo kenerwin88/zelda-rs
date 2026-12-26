@@ -4,12 +4,9 @@ use super::*;
 
 impl ZeldaState {
     pub(in crate::zelda_rtl) fn overworld_handle_map_scroll(&mut self) {
-
-
         let dir = self.screen_transition_direction_bits();
         let _entry = match dir { 1 => 0x02f2a5, 2 => 0x02f2ac, 4 => 0x02f2b3,
             5 | 6 => 0x02f2ba, 8 => 0x02f2c8, 9 | 10 => 0x02f2cf, _ => 0 };
-
 
         let dst = match dir {
             1 => {
@@ -50,7 +47,6 @@ impl ZeldaState {
         self.write_overworld_vram_word(dst, 0xffff);
         self.write_overworld_vram_word(dst + 1, 0xffff);
         if dst != 0 {
-
             self.set_pending_nmi_subroutine(3);
         }
 
@@ -141,15 +137,9 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn overworld_handle_transitions(&mut self) {
-        // $02:A5E1 JSR $A9C4. Complete self body, excluding map scrolling,
-        // edge eligibility, room reset, graphics and palette children.
-
-
         if self.has_screen_transition_direction_bits() {
-
             self.overworld_handle_map_scroll();
         }
-
 
         let current_area = self.game_state.world.region.current_area_of_player_word();
         let area_half = (self.game_state.world.region.current_area_of_player() >> 1) as usize;
@@ -157,7 +147,6 @@ impl ZeldaState {
         let mut transition: Option<(u8, usize)> = None;
 
         if self.game_state.player.follower_link.y_velocity() != 0 {
-
             let dir = self.game_state.player.follower_link.direction() & 12;
             let t = self
                 .game_state
@@ -166,21 +155,16 @@ impl ZeldaState {
                 .y()
                 .wrapping_sub(OVERWORLD_AREA_BASE_Y[area_half]);
             if t < 4 {
-
                 transition = Some((dir, 3));
             } else {
-
                 if t >= bounds {
-
                     transition = Some((dir, 2));
                 }
             }
         }
 
         if transition.is_none() {
-
             if self.game_state.player.follower_link.x_velocity() != 0 {
-
                 let dir = self.game_state.player.follower_link.direction() & 3;
                 let t = self
                     .game_state
@@ -189,10 +173,8 @@ impl ZeldaState {
                     .x()
                     .wrapping_sub(OVERWORLD_AREA_BASE_X[area_half]);
                 if t < 6 {
-
                     transition = Some((dir, 1));
                 } else {
-
                     if t >= bounds.wrapping_add(4) {
                         transition = Some((dir, 0));
                     }
@@ -208,15 +190,11 @@ impl ZeldaState {
             return;
         };
 
-
         let expected_dir = [1u8, 2, 4, 8][y_idx];
         let rejected = if expected_dir != dir {
             true
         } else {
-
-
             let rejected = self.link_check_for_edge_screen_transition();
-
 
             rejected
         };
@@ -228,7 +206,6 @@ impl ZeldaState {
 
             return;
         }
-
 
         self.dungeon_reset_torch_background_and_player_inner();
 
@@ -243,38 +220,30 @@ impl ZeldaState {
 
         let old_screen = self.game_state.world.location.overworld_screen_index();
         if old_screen == 0x2a {
-
             self.set_ambient_sound_effect(0x80);
         }
-
 
         let new_area = OVERWORLD_AREA_TILEMAP_HEADS[pushed]
             | self.game_state.inventory.save_progress.dark_world_state();
         self.set_overworld_screen(new_area);
         self.set_overworld_area_index(new_area);
         let has_music = if self.game_state.inventory.save_progress.dark_world_state() == 0 {
-
             true
         } else {
-
             let has_pearl = self.game_state.inventory.items.moon_pearl() != 0;
 
             has_pearl
         };
         if has_music {
-
             let music = self.overworld_config_table().music(new_area as usize);
             if music & 0xf0 == 0 {
-
                 self.set_ambient_sound_effect(5);
             }
 
             if !self.zelda_is_playing_music_track(music & 0x0f) {
-
                 self.set_music_control(0xf1);
             }
         }
-
 
         self.overworld_load_gfx_and_screen_size();
 
@@ -285,7 +254,6 @@ impl ZeldaState {
         // $02:AAC7 shifts the actual direction until its first set bit.
         let mut remaining = dir;
         loop {
-
             if remaining & 1 != 0 { break; }
 
             remaining >>= 1;
@@ -307,22 +275,18 @@ impl ZeldaState {
         self.set_transition_counter(0);
 
         let mosaic = if old_screen & 0x3f == 0 {
-
             true
         } else {
-
             let mosaic = self.game_state.world.location.overworld_screen_index() & 0xbf == 0;
 
             mosaic
         };
         if mosaic {
-
             self.set_subsubmodule(0);
             self.set_submodule(13);
             self.set_mosaic_copy(0);
             self.clear_mosaic_level();
         } else {
-
             let sc = self.game_state.world.location.overworld_screen_index() as usize;
             self.overworld_load_palettes(
                 self.get_overworld_bg_palette(sc as u8),

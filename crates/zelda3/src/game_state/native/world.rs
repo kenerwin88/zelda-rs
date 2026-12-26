@@ -74,14 +74,6 @@ impl OverworldMap16DecodeScratch {
         }
     }
 
-    pub(crate) fn write_decompressed_byte<R: RamTarget + ?Sized>(
-        ram: &mut R,
-        dst: usize,
-        value: u8,
-    ) {
-        ram.write_byte(dst, value);
-    }
-
     pub(crate) fn decode_block_fill(ram: &mut [u8], dst: usize, table: &[u8], x: usize) {
         ram[dst] = table[x];
         ram[dst + 2] = table[x + 1];
@@ -2712,109 +2704,6 @@ pub(crate) struct WorldState {
 }
 
 impl WorldState {
-    pub(crate) fn write_overlay_byte(&mut self,address:usize,value:u8)->bool {
-        if address==0xc21b {self.overworld.transition.previous_screen_transition=value;return true;}
-        if address==0xc21c {return true;} // Companion byte retained by the source word store.
-        let (word,byte)=match address {
-            0x410..=0x411=>(&mut self.overworld.transition.edge_direction_bits,address-0x410),
-            0x416..=0x417=>(&mut self.overworld.transition.direction_bits,address-0x416),
-            0x418..=0x419=>(&mut self.overworld.transition.screen_transition,address-0x418),
-            0xc213..=0xc214=>(&mut self.region.previous_screen_index,address-0xc213),
-            0xc215..=0xc216=>(&mut self.overworld.map16.previous_load.src_off,address-0xc215),
-            0xc217..=0xc218=>(&mut self.overworld.map16.previous_load.y_unit,address-0xc217),
-            0xc219..=0xc21a=>(&mut self.overworld.map16.previous_load.dst_off,address-0xc219),
-            0xc21d..=0xc21e=>(&mut self.overworld.transition.previous_direction_bits,address-0xc21d),
-            0xc21f..=0xc220=>(&mut self.overworld.transition.previous_direction_bits2,address-0xc21f),
-            _=>return false,
-        };
-        let shift=byte*8;*word=(*word&!(255<<shift))|(u16::from(value)<<shift);true
-    }
-
-    /// Publish one retired overworld-properties byte to its scalar or table owner.
-    pub(crate) fn write_properties_byte(&mut self, address: usize, value: u8) -> bool {
-        match address {
-            0xaa0 => { self.palette_theme.overworld_tile_theme_index = value; return true; }
-            0xaa2 => { self.palette_theme.aux_tile_theme_index = value; return true; }
-            0xab4 => { self.palette_theme.overworld_palette_aux1_hi = value; return true; }
-            0x714 => { self.overworld.screen_size.big_area_backup = value; return true; }
-            0x15b00..=0x15b9f => {
-                self.overworld.config_table.set_music(address - 0x15b00, value);
-                return true;
-            }
-            _ => {}
-        }
-        let word = match address & !1 {
-            0x84 => &mut self.overworld.map16.active_load.src_off,
-            0x86 => &mut self.overworld.map16.active_load.dst_off,
-            0x88 => &mut self.overworld.map16.active_load.y_unit,
-            0x624..=0x62a => &mut self.camera_boundaries.scroll_counters[(address - 0x624) / 2],
-            0x708 => &mut self.scroll.overworld_offset_base_y,
-            0x70a => &mut self.scroll.overworld_offset_mask_y,
-            0x70c => &mut self.scroll.overworld_offset_base_x,
-            0x70e => &mut self.scroll.overworld_offset_mask_x,
-            0x712 => &mut self.overworld.screen_size.big_area,
-            0x716 => &mut self.overworld.screen_size.right_bottom_scroll_bound,
-            _ => return false,
-        };
-        let shift = (address & 1) * 8;
-        *word = (*word & !(255 << shift)) | (u16::from(value) << shift);
-        true
-    }
-
-    #[cfg(test)]
-    pub(crate) fn assert_entrance_matches_ram(&self, ram: &[u8]) {
-        assert_eq!(self.location, WorldLocationState::load_from_ram(ram));
-        assert_eq!(self.region, WorldRegionState::load_from_ram(ram));
-        assert_eq!(self.camera_boundaries, WorldCameraBoundariesState::load_from_ram(ram));
-        assert_eq!(self.room_bounds, RoomBoundsState::load_from_ram(ram));
-        assert_eq!(self.transient, WorldTransientState::load_from_ram(ram));
-        assert_eq!(self.palette_theme, WorldPaletteThemeState::load_from_ram(ram));
-        assert_eq!(self.overworld.exit, OverworldExitState::load_from_ram(ram));
-        assert_eq!(self.overworld.map16, OverworldMap16State::load_from_ram(ram));
-    }
-
-    /// Retire a dungeon-entrance byte without importing or projecting other fields.
-    /// Odd word stores in the entrance table can cross a room-boundary word.
-    pub(crate) fn write_entrance_byte(&mut self, address: usize, value: u8) -> bool {
-        match address {
-            0x1b => { self.location.indoor_flag = value; return true; }
-            0xa6 => { self.transient.quadrant_fullsize_x = value; return true; }
-            0xa7 => { self.transient.quadrant_fullsize_y = value; return true; }
-            0xaa1 => { self.palette_theme.main_tile_theme_index = value; return true; }
-            _ => {}
-        }
-        let camera = &mut self.camera_boundaries;
-        let word = match address & !1 {
-            0x8a => &mut self.location.overworld_screen,
-            0x8c => &mut self.region.overlay_index,
-            0xa0 => &mut self.location.dungeon_room,
-            0x600..=0x606 => &mut self.room_bounds.y_bounds[(address - 0x600) / 2],
-            0x608..=0x60e => &mut self.room_bounds.x_bounds[(address - 0x608) / 2],
-            0x610..=0x616 => &mut camera.scroll_targets[(address - 0x610) / 2],
-            0x618 => &mut camera.camera_y_low,
-            0x61a => &mut camera.camera_y_hi,
-            0x61c => &mut camera.camera_x_low,
-            0x61e => &mut camera.camera_x_hi,
-            0x696 => &mut self.region.overworld_entrance_value,
-            0xc140 => &mut self.region.exit_area_index,
-            0xc142 => &mut self.transient.exit_tilemap_layer_copy,
-            0xc14c => &mut self.overworld.exit.exit_screen,
-            0xc14e => &mut self.overworld.map16.exit_src_off,
-            0xc150 => &mut camera.exit_camera_y_low,
-            0xc152 => &mut camera.exit_camera_x_low,
-            0xc154 => &mut camera.exit_room_bounds_y_start,
-            0xc156 => &mut camera.exit_room_bounds_y_end,
-            0xc158 => &mut camera.exit_room_bounds_x_start,
-            0xc15a => &mut camera.exit_room_bounds_x_end,
-            0xc15c..=0xc162 => &mut camera.exit_scroll_targets[(address - 0xc15c) / 2],
-            0xc16a..=0xc170 => &mut camera.exit_scroll_counters[(address - 0xc16a) / 2],
-            _ => return false,
-        };
-        let shift = (address & 1) * 8;
-        *word = (*word & !(255 << shift)) | (u16::from(value) << shift);
-        true
-    }
-
     pub(crate) fn load_from_ram(ram: &[u8]) -> Self {
         Self {
             location: WorldLocationState::load_from_ram(ram),
@@ -3059,15 +2948,6 @@ mod tests;
 adopting_bridge!(NativeBirdTravelDestinationBridgeMut, destinations: BirdTravelDestinationsState);
 
 impl<'a> NativeBirdTravelDestinationBridgeMut<'a> {
-    /// Save loading retires the high and low coordinate bytes separately.
-    pub(crate) fn write_destination_byte(&mut self,address:usize,value:u8) {
-        assert!((BIRD_TRAVEL_X_LO..BIRD_TRAVEL_Y_HI+BIRD_TRAVEL_DESTINATION_SLOTS).contains(&address));
-        self.ram[address]=value;
-        let slot=(address-BIRD_TRAVEL_X_LO)%BIRD_TRAVEL_DESTINATION_SLOTS;
-        self.destinations.set_destination(slot,
-            u16::from(self.ram[BIRD_TRAVEL_X_LO+slot]) | u16::from(self.ram[BIRD_TRAVEL_X_HI+slot])<<8,
-            u16::from(self.ram[BIRD_TRAVEL_Y_LO+slot]) | u16::from(self.ram[BIRD_TRAVEL_Y_HI+slot])<<8);
-    }
     forward_synced! { destinations; fn set_destination(slot: usize, x: u16, y: u16); }
 
     pub(crate) fn clear_destination(&mut self, slot: usize) {

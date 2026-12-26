@@ -10,24 +10,6 @@ pub(crate) enum PlayerAxis {
 }
 
 impl PlayerAxis {
-    /// Encode only when retaining a continuation in the compatibility scheduler.
-    pub(crate) fn rom_pass(self) -> u8 {
-        match self {
-            Self::Y => 0,
-            Self::X => 2,
-            Self::Z => 4,
-        }
-    }
-
-    /// Decode the X register at the ROM timing boundary, never in gameplay.
-    pub(crate) fn from_rom_pass(pass: u8) -> Self {
-        match pass {
-            0 => Self::Y,
-            2 => Self::X,
-            4 => Self::Z,
-            _ => panic!("invalid Link_MovePosition ROM pass {pass}"),
-        }
-    }
 }
 
 /// A coordinate with eight fractional bits. Z's fraction is supplied by the

@@ -61,28 +61,20 @@ impl ZeldaState {
     pub(super) fn ancilla1_e_dash_dust(&mut self, k: usize) {
         // $08:BC92..BCC3: control and prep call, inside $08:833C.
 
-
         if self.ancilla_slot_view(k).step() != 0 {
-
             self.dash_dust_motive(k);
-
 
             return;
         }
 
-
         if self.ancilla_slot_view(k).timer() == 0 {
-
             self.ancilla_slot_view_mut(k).set_timer(3);
             let item_to_link = self.ancilla_slot_view_mut(k).advance_item_to_link();
             if item_to_link == 5 {
-
-
                 return;
             }
 
             if item_to_link == 6 {
-
                 self.ancilla_slot_view_mut(k).clear();
 
                 return;
@@ -91,11 +83,8 @@ impl ZeldaState {
         }
 
         if self.ancilla_slot_view(k).item_to_link() == 5 {
-
-
             return;
         }
-
 
         let (info_x, info_y) = self.ancilla_prep_oam_coord(k);
         // $08:BCC4..BD4B: complete three-entry dust drawing loop.
@@ -105,7 +94,6 @@ impl ZeldaState {
         let r12 = ANCILLA1_E_DASH_DUST_DASH_DUST_DRAW_X1
             [self.game_state.player.follower_link.facing_index()] as i16;
         if self.game_state.player.follower_link.water_ripple_or_grass_state() == 1 {
-
         }
 
         let mut t = 3
@@ -123,11 +111,7 @@ impl ZeldaState {
                 });
 
         for _remaining in (0..=2).rev() {
-
             if ANCILLA1_E_DASH_DUST_DASH_DUST_DRAW_CHAR[t] != 0xff {
-
-
-                // $08:BD25 JSR F6E1: complete XY body, once per executed draw.
                 self.ancilla_set_oam_marked(
                     oam,
                     info_x
@@ -142,7 +126,6 @@ impl ZeldaState {
                 oam += 4;
             }
 
-
             t += 1;
         }
 
@@ -152,13 +135,10 @@ impl ZeldaState {
         // $09:ADF4..AE3D: complete dust caller, excluding allocation,
         // coordinate preparation and the separate SetOamXY child.
 
-
         if self.ancilla_slot_view(k).timer() == 0 {
-
             self.ancilla_slot_view_mut(k).set_timer(3);
             let item_to_link = self.ancilla_slot_view_mut(k).advance_item_to_link();
             if item_to_link == 3 {
-
                 self.ancilla_slot_view_mut(k).clear();
                 return;
             }
@@ -166,7 +146,6 @@ impl ZeldaState {
         }
 
         if self.game_state.player.follower_link.facing() == 2 {
-
             self.oam_allocate_from_region_b(4);
         }
         let frame = self.ancilla_slot_view(k).item_to_link() as usize;
@@ -195,7 +174,6 @@ impl ZeldaState {
         let mut oam = self.game_state.oam.current_pointer_usize();
         for _ in (0..=3).rev() {
             if WALL_HIT_DRAW_WALL_HIT_CHAR[t] != 0 {
-                // $08:9519 JSR F6E1: complete XY body, once per executed draw.
                 self.ancilla_set_oam_marked(
                     oam,
                     info_x.wrapping_add(WALL_HIT_DRAW_WALL_HIT_X[t] as i16 as u16),
@@ -241,7 +219,6 @@ impl ZeldaState {
             let t = j * 2 + i;
             let offset = DOOR_DEBRIS_DRAW_DOOR_DEBRIS_OFFSET[t];
             let tile = DOOR_DEBRIS_DRAW_DOOR_DEBRIS_TILE[t];
-            // $08:A0F1 JSR F6E1: complete XY body, once per executed draw.
             self.ancilla_set_oam_marked(
                 oam,
                 x.wrapping_add(offset.x),
@@ -255,21 +232,11 @@ impl ZeldaState {
     }
 
     pub(super) fn ancilla20_blanket(&mut self, k: usize) {
-        // Cycle ledger: Ancilla20_Blanket $08:C013 (m8 x8), entered by
-        // Ancilla_ExecuteOne's JMP (abs), so it charges into that scope.
-        // $08:C013-C028 JSR Ancilla_PrepOamCoord, REP LDA STA LDA STA STA SEP
-        // PHX, LDA $037d : BNE (320); pose 0 runs $08:C02A LDA #$10 JSL
-        // RegionB BRA (100), else the BNE is taken (+6) into $08:C032 LDA
-        // #$10 JSL RegionA (78). Then $08:C038-C03B LDA $037d : BEQ (48),
-        // taken (+6) for pose 0, else $08:C03D LDA #$04 (16); $08:C03F-C044
-        // TAX LDA #$03 STA $0a LDY #$00 (70).
         let (mut x, mut y) = self.ancilla_prep_oam_coord(k);
 
         if self.game_state.player.follower_link.opening_pose() == 0 {
-
             self.oam_allocate_from_region_b(0x10);
         } else {
-
             self.oam_allocate_from_region_a(0x10);
         }
 
@@ -280,17 +247,7 @@ impl ZeldaState {
             0
         };
         for i in (0..=3).rev() {
-            // $08:C046-C075 per sprite (682, JSR Ancilla_SetOam_XY included)
-            // plus Ancilla_SetOam_XY $08:F6E1 itself (a JSR target the C
-            // inlined into Ancilla_SetOam): PHX LDX #$f0 LDA $01 BNE (78);
-            // a high Y byte takes the BNE (+6) straight to $08:F6F7-F6FD INY
-            // TXA STA INY PLX RTS (158); else LDA $03 BNE (40) does the same
-            // for a high X byte; else $08:F6EC-F6F4 LDA STA LDA CMP #$f0 BCS
-            // (126), taken (+6) for Y >= $f0, else $08:F6F6 TAX (14).
-
             {
-
-
             }
             self.ancilla_set_oam(
                 oam,
@@ -301,9 +258,6 @@ impl ZeldaState {
                 2,
             );
             // After DEC $0a : BMI (in the 682): counts 2 and 0 take the
-            // $08:C077-C07B LDA CMP #$01 BNE (56 + 6) back to the loop, count
-            // 1 falls into $08:C07D-C08D (232, BRA included), and the final
-            // negative count takes the BMI (+6) into $08:C08F PLX : RTS (70).
 
             x = x.wrapping_add(16);
             if i == 2 {
@@ -333,7 +287,6 @@ impl ZeldaState {
         let x_velocity = self.ancilla_slot_view_mut(k).add_x_velocity(step);
 
         if abs8(x_velocity) >= 8 {
-
             self.ancilla_slot_view_mut(k)
                 .set_step((-(step as i8)) as u8);
         }
@@ -343,7 +296,6 @@ impl ZeldaState {
         self.ancilla_move_x(k);
 
         if self.ancilla_y(k) <= self.game_state.player.follower_link.y().wrapping_sub(24) {
-
             self.ancilla_slot_view_mut(k).clear();
         }
 
@@ -400,7 +352,6 @@ impl ZeldaState {
         self.oam_allocate_from_region_b(16);
         let mut oam = self.game_state.oam.current_pointer_usize();
         for i in 0..4 {
-            // $08:EE16 JSR F6E1: complete XY body, once per executed draw.
             self.ancilla_set_oam_marked(
                 oam,
                 x,
@@ -586,7 +537,6 @@ impl ZeldaState {
         let chr = MORPH_POOF_DRAW_MORPH_POOF_CHAR[j];
         for i in 0..4 {
             let offset = MORPH_POOF_DRAW_MORPH_POOF_OFFSET[j * 4 + i];
-            // $08:D46A JSR F6E1: complete XY body, once per executed draw.
             self.ancilla_set_oam_marked(
                 oam,
                 x.wrapping_add(offset.x as i16 as u16),
@@ -639,7 +589,6 @@ impl ZeldaState {
 
         let mut j = self.ancilla_slot_view(k).item_to_link() as usize * 4;
         for _ in 0..4 {
-            // $08:D56A JSR F6E1: complete XY body, once per executed draw.
             self.ancilla_set_oam_marked(
                 oam,
                 x.wrapping_add(ANCILLA3_F_BUSH_POOF_BUSH_POOF_DRAW_X[j] as i16 as u16),
@@ -950,7 +899,6 @@ impl ZeldaState {
         }
         let oam = self.game_state.oam.current_pointer_usize()
             + ((self.game_state.world.overworld.weather_vane.oam_offset >> 2) as usize) * 4;
-        // $08:D1B3 JSR F6E1: complete XY body, once per executed draw.
         self.ancilla_set_oam_marked(
             oam,
             x,
@@ -1114,7 +1062,6 @@ impl ZeldaState {
         let mut x = x;
         let mut flags = 0;
         for _ in (0..=1).rev() {
-            // $08:A967 JSR F6E1: complete XY body, once per executed draw.
             self.ancilla_set_oam_marked(
                 oam,
                 x,
@@ -1152,7 +1099,6 @@ impl ZeldaState {
         x = x.wrapping_add(ANCILLA17_SHOVEL_DIRT_SHOVEL_DIRT_XY[j * 2 + 1] as i16 as u16);
         y = y.wrapping_add(ANCILLA17_SHOVEL_DIRT_SHOVEL_DIRT_XY[j * 2] as i16 as u16);
         for i in 0..2 {
-            // $08:A9FB JSR F6E1: complete XY body, once per executed draw.
             self.ancilla_set_oam_marked(
                 oam,
                 x.wrapping_add((i * 8) as u16),
@@ -1211,7 +1157,6 @@ impl ZeldaState {
         let mut j = self.ancilla_slot_view(k).item_to_link() as usize * 2;
         for _ in 0..2 {
             if ANCILLA41_WATERFALL_SPLASH_WATERFALL_SPLASH_CHAR[j] != 0xff {
-                // $08:ED61 JSR F6E1: complete XY body, once per executed draw.
                 self.ancilla_set_oam_marked(
                     oam,
                     x.wrapping_add(ANCILLA41_WATERFALL_SPLASH_WATERFALL_SPLASH_X[j] as i16 as u16),
@@ -1323,7 +1268,6 @@ impl ZeldaState {
         let mut j = self.ancilla_slot_view(k).item_to_link() as usize * 2;
         for _ in 0..2 {
             if OBJECT_SPLASH_DRAW_OBJECT_SPLASH_DRAW_CHAR[j] != 0xff {
-                // $08:CA5B JSR F6E1: complete XY body, once per executed draw.
                 self.ancilla_set_oam_marked(
                     oam,
                     x.wrapping_add(OBJECT_SPLASH_DRAW_OBJECT_SPLASH_DRAW_X[j] as i16 as u16),
@@ -1501,37 +1445,26 @@ impl ZeldaState {
     }
 
     fn gt_cutscene_sparkle_a_lot(&mut self, mut oam: usize) -> usize {
-        // $08:CDEA JSR CF35: all 24 actual slots; F6E1 owns each XY child.
-
-
         for k in (0..=0x17).rev() {
-
             if self.game_state.effects.tower_seal.sparkle(k).is_free() {
-
-
                 continue;
             }
 
-
             let timer = self.tower_seal_sparkle_mut(k).tick_timer();
             if sign8(timer) {
-
                 self.tower_seal_sparkle_mut(k).set_timer(4);
                 let phase = self.tower_seal_sparkle_mut(k).advance_phase();
                 if phase == 3 {
                     self.tower_seal_sparkle_mut(k).set_phase(0xff);
-
 
                     continue;
                 }
 
             }
 
-
             let x = self.game_state.effects.tower_seal.sparkle(k).x();
             let y = self.game_state.effects.tower_seal.sparkle(k).y();
             let j = self.game_state.effects.tower_seal.sparkle(k).phase() as usize;
-            // $08:CF83 JSR F6E1: complete XY body, once per executed draw.
             self.ancilla_set_oam_marked(
                 oam,
                 x,

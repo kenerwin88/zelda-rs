@@ -5,16 +5,6 @@
 use super::*;
 
 impl ZeldaState {
-    /// Preserve each native bus store, including the first byte's intermediate
-    /// latch value. A later IRQ or an NMI overrun cannot rewrite earlier rows.
-    pub(super) fn dma_with_native_hdma_enable(&self) -> DmaState {
-        let mut dma = self.dma.clone();
-        for (index, channel) in dma.channel.iter_mut().enumerate() {
-            channel.hdma_active = self.game_state.display.is_hdma_channel_enabled(index);
-        }
-        dma
-    }
-
     // BG scroll copy2 (0xe0/0xe2/0xe6/0xe8) is owned solely by PpuScrollCopyState; these
     // legacy `set_bgN_{x,y}` names delegate to it so the ~80 callers stay unchanged.
     pub(crate) fn set_bg1_x(&mut self, value: u16) {
@@ -264,30 +254,6 @@ impl ZeldaState {
 
     pub(super) fn simple_hdma_get_ptr(&self, p: u32) -> Option<Vec<u8>> {
         Self::simple_hdma_get_ptr_from_ram(&self.ram, p)
-    }
-
-    /// Immutable descriptor bytes shared by the translated setup and a
-    /// retained CPU's real HDMA bus. Transfer operands still come from WRAM.
-    pub(crate) fn native_hdma_descriptor_byte(address: u32) -> Option<u8> {
-        // $0A:BDDD..BDE3 ends in zero. The final active indirect channel's
-        // terminal reload reads that zero as the low byte and $0A:BDE4 as
-        // the high byte. It is immutable ROM even though no payload follows.
-        if address == 0x0abde4 { return Some(0xff); }
-        for (base, bytes) in [
-            (0x0cfa87, ATTRACT_BG_DMA_SETUP.as_slice()),
-            (0x0cfa94, ATTRACT_TILEMAP_DMA_SETUP.as_slice()),
-            (0x0ebd53, ENDING_HDMA_SETUP.as_slice()),
-            (0x00f2fb, SPOTLIGHT_INDIRECT_HDMA_SETUP.as_slice()),
-            (0x0abdcf, MAP_MODE_HDMA_SETUP_NEAR.as_slice()),
-            (0x0abdd6, MAP_MODE_HDMA_SETUP_FAR.as_slice()),
-            (0x0abddd, ATTRACT_INDIRECT_HDMA_SETUP.as_slice()),
-            (0x02c80c, PRAYING_SCENE_HDMA_SETUP.as_slice()),
-        ] {
-            if let Some(byte) = address.checked_sub(base).and_then(|at| bytes.get(at as usize)) {
-                return Some(*byte);
-            }
-        }
-        None
     }
 
     pub(super) fn simple_hdma_get_ptr_from_ram(ram: &[u8], p: u32) -> Option<Vec<u8>> {

@@ -538,7 +538,6 @@ impl ZeldaState {
             self.set_dungeon_map_current_floor(floor);
             scroll_draw_offset = scroll_draw_offset.wrapping_sub(0x300) & 0x0fff;
         } else {
-            // $0A:E9F1 complements the low byte, then INC A twice: 1-r3.
             if (!r3).wrapping_add(2) == self.game_state.dungeon_map_display.dungmap_cur_floor_byte()
             {
                 return;

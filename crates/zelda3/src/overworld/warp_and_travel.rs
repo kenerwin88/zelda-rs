@@ -115,10 +115,6 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn overworld_weathervane_explosion(&mut self) {}
 
     pub(in crate::zelda_rtl) fn initialize_mirror_hdma(&mut self) {
-        // $02:B232 JSL $00:FDEE, M8/X8, DB=$00: initialize wave
-        // scratch/channel registers and the ROM's 224-word table prefix.
-
-
         self.clear_hdma_enable_mask();
 
         self.game_state.inventory.mirror_warp.initialize_hdma_wave_state();
@@ -128,7 +124,6 @@ impl ZeldaState {
         let value = self.game_state.display.ppu_scroll_copy.bg2_h_copy2();
         // $00:FE3E..FE55: X=$3E down to zero, seven interleaved stores.
         for i in (0..32).rev() {
-
             for stripe in 0..7 {
                 self.set_spotlight_hdma_table_dynamic_entry(i + stripe * 32, value);
             }
@@ -261,10 +256,6 @@ impl ZeldaState {
     }
 
     pub(super) fn complete_mirror_warp_finalize_after_reload(&mut self) {
-
-
-        // $02:B297 follows the completed $B293 JSL, including on continuation.
-
         self.overworld_set_song_list();
 
         self.set_hdma_enable_mask(0x80);
@@ -274,11 +265,8 @@ impl ZeldaState {
         self.set_music_control(music & 0x0f);
         self.set_ambient_sound_effect(music >> 4);
         if self.game_state.world.location.overworld_screen_index() < 0x40 {
-
         } else {
-
             if self.game_state.inventory.items.moon_pearl() != 0 {
-
             }
         }
         if self.game_state.world.location.overworld_screen_index() >= 0x40
@@ -286,7 +274,6 @@ impl ZeldaState {
         {
             self.set_music_control(4);
         }
-
 
         self.save_submodule_for_menu();
         self.set_submodule(0);
@@ -297,27 +284,18 @@ impl ZeldaState {
 
     /// ROM: `Module09_MirrorWarp`
     pub(in crate::zelda_rtl) fn module09_mirror_warp(&mut self) {
-        // $02:B1FA JSL $B1FF (Module09/$23's $A453 table word). JumpTableLong pulls
-        // its return: only STY/PLY remain in that child; the rest is this frame.
-
-
         {
-
-
         }
 
         self.increment_core_update_disable_flag();
         match self.game_state.frame.subsubmodule {
             0 => {
-
                 if self.game_state.world.location.overworld_screen_index() >= 0x80 {
-
                     self.set_submodule(0);
                     self.set_subsubmodule(0);
                     self.set_overworld_map_state(0);
                     return;
                 }
-
 
                 self.set_music_control(8);
                 self.set_flag_overworld_area_changed(8);
@@ -338,7 +316,6 @@ impl ZeldaState {
                 self.increment_subsubmodule();
             }
             1 => {
-
                 self.increment_subsubmodule();
                 self.set_hdma_enable_mask(0xc0);
                 self.mirror_warp_build_waving_hdma_table();
@@ -751,25 +728,6 @@ impl ZeldaState {
         self.complete_bird_travel_position_after_sprite_reload();
     }
 
-    /// ROM: `FluteMenu_LoadTransportThroughInitialSpriteDisable`
-    pub(in crate::zelda_rtl) fn flute_menu_load_transport_through_initial_sprite_disable(&mut self) {
-        self.memorized_tile_mut().clear_count();
-        let k = self.birdtravel_status() as usize;
-        let bird_travel_index_x2 = self.birdtravel_status_word() << 1;
-        self.set_birdtravel_status_word(bird_travel_index_x2);
-        self.overworld_load_bird_travel_pos_prefix(k);
-        self.sprite_disable_all();
-    }
-
-    pub(in crate::zelda_rtl) fn complete_bird_travel_initial_reset_and_begin_reload(&mut self) {
-        self.sprite_reset_all_no_disable();
-        self.sprite_disable_all();
-    }
-
-    pub(in crate::zelda_rtl) fn complete_bird_travel_reload_reset_before_presence(&mut self) {
-        self.sprite_reset_all_no_disable();
-    }
-
     pub(in crate::zelda_rtl) fn complete_bird_travel_position_after_sprite_reload(&mut self) {
         self.follower_link_state_mut().clear_doorway_state();
         self.dungeon_reset_torch_background_and_player_inner();
@@ -902,8 +860,6 @@ impl ZeldaState {
     }
 
     pub(super) fn overworld_load_new_screen_properties_from(&mut self, _priced_exit: bool) {
-
-
         self.tile_detect_position_mut()
             .set_location_calc_mask(!7u16);
         self.overworld_load_gfx_and_screen_size();
@@ -927,8 +883,6 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn load_cached_entrance_properties(&mut self) {
-
-
         self.restore_exit_area_index();
         self.restore_exit_layer_masks();
 
@@ -937,19 +891,16 @@ impl ZeldaState {
         self.follower_link_state_mut()
             .restore_position_from_overworld_exit();
         if self.game_state.world.location.dungeon_room() < 0x0124 {
-
             let link_y = self.game_state.player.follower_link.y().wrapping_sub(0x10);
             self.follower_link_state_mut().set_y(link_y);
         }
 
         self.follower_link_state_mut().set_facing(2);
         if self.game_state.world.region.ow_entrance_value() == 0xffff {
-
             let link_y = self.game_state.player.follower_link.y().wrapping_add(0x20);
             self.follower_link_state_mut().set_y(link_y);
             self.follower_link_state_mut().set_facing(0);
         }
-
 
         let overworld_screen = self.exit_screen_index();
         self.set_overworld_screen_word(overworld_screen);

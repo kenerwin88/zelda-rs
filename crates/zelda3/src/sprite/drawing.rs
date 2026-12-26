@@ -3,16 +3,7 @@
 use super::*;
 
 impl ZeldaState {
-
-    // void Oam_ResetRegionBases() {  // 8683d3
-    //   memcpy(oam_region_base, kOam_ResetRegionBases, 12);
-    // }
     pub(in crate::zelda_rtl) fn oam_reset_region_bases(&mut self) {
-        // Cycle ledger: Oam_ResetRegionBases $06:83D3 (entry m8 x8). LDY #0 :
-        // REP #$20 (38), six passes (Y = 0..10) of LDA abs,y STA abs,y INY
-        // INY CPY #$0b BCC (146, no page crossing) with the BCC taken five
-        // times, then SEP #$20 : RTS (64): 38 + 6 x 146 + 5 x 6 + 64 = 1,008.
-
         for (i, value) in OAM_RESET_REGION_BASES_OAM_RESET_REGION_BASES
             .into_iter()
             .enumerate()
@@ -21,24 +12,7 @@ impl ZeldaState {
         }
     }
 
-    // void Sprite_CorrectOamEntries(int k, int n, uint8 islarge) {  // 86febc
-    //   OamEnt *oam = GetOamCurPtr();
-    //   uint8 *extp = &g_ram[oam_ext_cur_ptr];
-    //   uint16 spr_x = Sprite_GetX(k);
-    //   uint16 spr_y = Sprite_GetY(k);
-    //   uint8 scrollx = spr_x - BG2HOFS_copy2;
-    //   uint8 scrolly = spr_y - BG2VOFS_copy2;
-    //   do {
-    //     uint16 x = spr_x + (int8)(oam->x - scrollx);
-    //     uint16 y = spr_y + (int8)(oam->y - scrolly);
-    //     uint8 ext = sign8(islarge) ? (*extp & 2) : islarge;
-    //     *extp = ext + ((uint16)(x - BG2HOFS_copy2) >= 0x100);
-    //     if ((uint16)(y + 0x10 - BG2VOFS_copy2) >= 0x100)
-    //       oam->y = 0xf0;
-    //   } while (oam++, extp++, --n >= 0);
-    // }
     pub(in crate::zelda_rtl) fn sprite_correct_oam_entries(&mut self, k: usize, n: i32, islarge: u8) {
-
          // $FEBC..FEC8, including coordinate JSR
         // Sprite_GetScreenRelativeCoords, $FF26..FF48, fixed 8-bit slot reads.
 
@@ -91,9 +65,6 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn sprite_correct_oam_entries_long(&mut self, k: usize, n: i32, islarge: u8) {
-        // $06:FEB4..FEBB: bank wrapper, including JSR of the shared body.
-
-
         self.sprite_correct_oam_entries(k, n, islarge);
 
     }
@@ -140,9 +111,6 @@ impl ZeldaState {
     /// Coordinates and pause precede KillSelf; draw scratch belongs to the
     /// shared return path and must remain unpublished while that call is parked.
     fn sprite_prep_oam_coord_prefix(&mut self, k: usize) -> (bool, bool) {
-        // Cycle ledger: Sprite_PrepOamCoordOrDoubleRet $06:E41E (entry m8 x8,
-        // X <= 15 so no abs,x page crossing). The blocks are charged where
-        // the bounds test resolves, below.
         let value = 0;
         self.sprite_slot_view_mut(k).set_pause(value);
         let cur_x = self.game_state.sprites.workspace.current_sprite_x();
@@ -158,10 +126,6 @@ impl ZeldaState {
         } else {
             0
         };
-        // $06:E41E-E434 STZ $f00,x, REP, LDA $0fd8 SEC SBC $e2 STA $00 CLC ADC
-        // #$40 CMP #$170 SEP, BCS (278). The ROM has no extended-screen
-        // margin; with the feature off these tests are the ROM's, and with it
-        // on the ROM cost of the same outcome is charged.
         let x_out_of_bounds = x.wrapping_add(0x40 + xt) >= 0x170 + xt * 2;
         let _y_out_of_bounds = y.wrapping_add(0x40) >= 0x170;
         let _flags4_keeps_offscreen = self.sprite_slot_view(k).flags4() & 0x20 != 0;
@@ -179,16 +143,9 @@ impl ZeldaState {
         let out = x.wrapping_add(0x40 + xt) >= 0x170 + xt * 2
             || (y.wrapping_add(0x40) >= 0x170 && self.sprite_slot_view(k).flags4() & 0x20 == 0);
         if out {
-            // $06:E485-E48B INC $f00,x LDA $caa,x BMI (100): a deflecting
-            // sprite takes the BMI (+6), else $06:E48D JSL Sprite_KillSelf
-            // (62; the callee charges its own body). Then $06:E491-E494 PLA
-            // PLA SEC BRA (92; BRA's 22 already includes the taken cycles)
-            // into the shared exit.
-
             let value = self.sprite_slot_view(k).pause().wrapping_add(1);
             self.sprite_slot_view_mut(k).set_pause(value);
             if (self.sprite_slot_view(k).deflection_bits() & 0x80) == 0 {
-
                 return (true, true);
             }
         }
@@ -196,10 +153,6 @@ impl ZeldaState {
     }
 
     fn sprite_prep_oam_coord_suffix(&mut self, k: usize, out: bool) -> (PrepOamCoordsRet, bool) {
-
-        // $06:E45F-E475 LDA $f50,x EOR $b89,x STA $05 STZ $04 LDA $00 STA
-        // $0fa8 LDA $02 STA $0fa9 LDY #0 RTS (282), both paths.
-
         let ret_x = self.game_state.sprites.workspace.oam_prep_x();
         let ret_y = self.game_state.sprites.workspace.oam_prep_y();
         let ret = PrepOamCoordsRet {
@@ -215,34 +168,6 @@ impl ZeldaState {
         (ret, out)
     }
 
-    /// Bank-5 draw wrapper suspended inside its shared off-screen KillSelf call.
-    pub(in crate::zelda_rtl) fn sprite_prep_oam_coord_bank5_until_kill_self(&mut self, k: usize) {
-
-
-        assert_eq!(self.sprite_prep_oam_coord_prefix(k), (true, true));
-    }
-
-    pub(in crate::zelda_rtl) fn sprite_prep_oam_coord_bank5_complete_kill_self(&mut self, k: usize) {
-        {
-
-            {
-
-                {
-
-
-                    self.sprite_kill_self(k);
-                    self.sprite_prep_oam_coord_suffix(k, true);
-                }
-
-            }
-
-        }
-
-    }
-
-    // void Sprite_DrawMultiple(int k, const DrawMultipleData *src, int n,
-    //                          PrepOamCoordsRet *info)
-    //   See sprite.c:900.
     /// Draw the entries relative to the sprite and return the prepared OAM
     /// coordinates. The original always stores them, even when the sprite is
     /// off screen and nothing is drawn, so callers can position extra parts.
@@ -382,7 +307,6 @@ impl ZeldaState {
         src: impl IntoIterator<Item = DrawMultipleWordData>,
         info: (u16, u16, u8),
     ) {
-
         let (info_x, info_y, info_flags) = info;
         // r4 is always 0 in C's Sprite_PrepOamCoordOrDoubleRet (sprite.c:1843).
         let info_r4: u8 = 0;
@@ -412,21 +336,11 @@ impl ZeldaState {
         }
     }
 
-    // void Sprite_DrawMultiplePlayerDeferred(int k, ...) {
-    //   Oam_AllocateDeferToPlayer(k);
-    //   Sprite_DrawMultiple(k, src, n, info);
-    // }
     pub(in crate::zelda_rtl) fn sprite_draw_multiple_player_deferred(
         &mut self,
         k: usize,
         src: &[DrawMultipleData],
     ) -> PrepOamCoordsRet {
-        // Cycle ledger: Sprite_DrawMultiplePlayerDeferred $05:DF75 (JSL
-        // target): JSR Sprite_DrawMultiple_prep_oam_deferred (46), whose
-        // prologue allocates the deferred OAM region before the shared
-        // coordinate prep, then the shared $05:DF78 tail.
-
-
         let (prepared, drawable) = self.sprite_prepare_draw_multiple_from(k, true);
         self.sprite_draw_multiple_body(
             k,
@@ -452,12 +366,6 @@ impl ZeldaState {
             .unwrap_or(0)
     }
 
-    // void SpriteDraw_SingleLarge(int k) {  // 86dc10
-    //   PrepOamCoordsRet info;
-    //   if (Sprite_PrepOamCoordOrDoubleRet(k, &info))
-    //     return;
-    //   Sprite_PrepAndDrawSingleLargeNoPrep(k, &info);
-    // }
     pub(in crate::zelda_rtl) fn sprite_draw_single_large(&mut self, k: usize) {
         let (mut info, out) = self.sprite_prep_oam_coord_or_double_ret_body(k);
         if out {
@@ -627,12 +535,8 @@ impl ZeldaState {
             oam += 4;
         }
 
-
     }
 
-    // void SpriteDraw_FallingHelmaBeetle(int k) {  // 86fd17
-    //   ...see sprite.c...
-    // }
     pub(in crate::zelda_rtl) fn sprite_draw_falling_helma_beetle(&mut self, k: usize) {
         let mut base = usize::from(self.sprite_slot_view(k).graphics()).min(5);
         if self.sprite_slot_view(k).sprite_type() == 0x13 {
@@ -644,12 +548,8 @@ impl ZeldaState {
         );
     }
 
-    // void SpriteDraw_FallingHumanoid(int k) {  // 86fe5b
-    //   ...see sprite.c...
-    // }
     pub(in crate::zelda_rtl) fn sprite_draw_falling_humanoid(&mut self, k: usize) {
         // $06:FE5B..FEB3: selection, inline writer and correction call only.
-
 
         let Some((x, y, flags)) = self.sprite_prep_oam_coord_or_double_ret(k) else {
             return;
@@ -657,14 +557,12 @@ impl ZeldaState {
         let q = usize::from(self.sprite_slot_view(k).graphics());
         let mut oam = self.game_state.oam.current_pointer_usize();
 
-
         let n = if q < 12 && (q & 3) == 0 { 3 } else { 0 };
         for n_cur in (0..=n).rev() {
             let i = q * 4 + n_cur;
 
             for (_low, _pc) in [(0x43, 0x06fe7f), (0x7b, 0x06fe87),
                 (0xb3, 0x06fe8d), (0xeb, 0x06fe93), (0x23, 0x06fea0)] {
-
             }
 
             self.set_oam_plain_at(
@@ -682,15 +580,10 @@ impl ZeldaState {
 
     }
 
-    // void ScatterDebris_Draw(int k, Point16U pt) {  // 89f198
-    //   ...see sprite.c...
-    // }
     pub(in crate::zelda_rtl) fn scatter_debris_draw(&mut self, k: usize, pt: Point16U) {
         // $09:F198..F1F7: the three inline OAM entries; no child call.
 
-
         if self.garnish_slot_view(k).countdown() == 16 {
-
             let value = 0;
             self.garnish_slot_view_mut(k).set_garnish_type(value);
         }
@@ -698,8 +591,6 @@ impl ZeldaState {
         let mut oam = self.game_state.oam.current_pointer_usize();
         let base = usize::from(((self.garnish_slot_view(k).countdown() & 0x0f) >> 2) * 3);
         for i in (0..=2usize).rev() {
-
-
             let j = base + i;
             self.set_oam_helper1_at(
                 oam,
@@ -714,11 +605,7 @@ impl ZeldaState {
 
     }
 
-    // void Garnish16_ThrownItemDebris(int k) {  // 89f0cb
     pub(in crate::zelda_rtl) fn garnish16_thrown_item_debris(&mut self, k: usize) {
-        // $09:B110 RTS-dispatch -> F0CB. F198 scatter and prep remain children.
-
-
         let mut pt = Point16U { x: 0, y: 0 };
         if self.garnish_return_if_prep_fails(k, &mut pt) {
             return;
@@ -730,7 +617,6 @@ impl ZeldaState {
         }
 
         if self.garnish_slot_view(k).sprite() == 3 {
-
             self.scatter_debris_draw(k, pt);
              return;
         }
@@ -746,10 +632,8 @@ impl ZeldaState {
         }
         if garnish_sprite == 4 {   }
         else {
-
             if garnish_sprite != 2 {  }
             else {
-
                 if self.game_state.world.location.is_indoors() {  }
             }
         }
@@ -758,10 +642,8 @@ impl ZeldaState {
         for i in (0..=3usize).rev() {
             let j = usize::from(base) + i;
 
-
             if self.game_state.scratch_counter.value() == 0 {  }
             else {
-
                 if self.game_state.scratch_counter.value() < 0x80 {  }
             }
 
@@ -785,14 +667,10 @@ impl ZeldaState {
 
     }
 
-    // void Oam_AllocateDeferToPlayer(int k) — sprite.c:2920
     pub(in crate::zelda_rtl) fn oam_allocate_defer_to_player(&mut self, k: usize) {
-
-
         if self.sprite_slot_view(k).floor()
             != self.game_state.player.follower_link.lower_level_state()
         {
-
             return;
         }
 
@@ -801,23 +679,19 @@ impl ZeldaState {
         // still needs its caller-owned scalar charge.
 
         if right.b.wrapping_add(0x10) >= 0x20 {
-
             return;
         }
 
         let below = self.sprite_is_below_link(k);
 
         if below.b.wrapping_add(0x20) >= 0x48 {
-
             return;
         }
 
         let nslots = ((self.sprite_slot_view(k).flags2() & 0x1f) + 1) << 2;
         if below.a != 0 {
-
             self.oam_allocate_from_region_c(nslots);
         } else {
-
             self.oam_allocate_from_region_b(nslots);
         }
     }

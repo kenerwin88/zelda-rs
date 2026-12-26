@@ -25,45 +25,13 @@ mod helpers;
 use crate::types::{sign8};
 
 impl ZeldaState {
-    pub(crate) fn native_receipt_animation_table_byte(address:u32)->Option<u8> {
-        match address {
-            0x08c375..=0x08c377=>Some(RECEIVE_ITEM_MILESTONE_GFX_SOURCES[(address-0x08c375) as usize]),
-            0x08c378..=0x08c37a=>Some(RECEIVE_ITEM_MILESTONE_FRAME_TIMERS[(address-0x08c378) as usize]),
-            0x08c37b..=0x08c37d=>Some(RECEIVE_ITEM_CRYSTAL_FRAME_SEQUENCE[(address-0x08c37b) as usize]),
-            _=>None,
-        }
-    }
-
-    pub(crate) fn native_ancilla_oam_table_byte(address: u32) -> Option<u8> {
-        match address {
-            0x09849c..=0x0984e7=>Some(WISH_POND_ITEM_OAM_FLAGS[(address-0x09849c) as usize]),
-            0x08c003..=0x08c00a => Some(ANCILLA20_BLANKET_BEDSPREAD_CHAR[(address - 0x08c003) as usize]),
-            0x08c00b..=0x08c012 => Some(ANCILLA20_BLANKET_BEDSPREAD_FLAGS[(address - 0x08c00b) as usize]),
-            0x08f66d..=0x08f670 => Some(ANCILLA_PREP_OAM_COORD_TAGALONG_LAYER_BITS[(address - 0x08f66d) as usize]),
-            _ => None,
-        }
-    }
-
-    pub(crate) fn native_ancilla_sprite_count(kind: usize) -> Option<u8> {
-        ANCILLA_DRAW_SPRITE_COUNTS.get(kind).copied()
-    }
-
     pub(super) fn ancilla_main(&mut self) {
-        // Cycle ledger: Ancilla_Main $08:8242 (m8 x8, JSL target): PHB PHK PLB
-        // JSR Ancilla_WeaponTink JSR Ancilla_ExecuteAll PLB RTL (236; the
-        // callees charge their own bodies).
-
-
         self.ancilla_weapon_tink();
         self.ancilla_execute_all();
     }
 
     fn ancilla_weapon_tink(&mut self) {
-        // Cycle ledger: Ancilla_WeaponTink $08:8F89 (m8 x8, JSR target).
-
-        // $08:8F89-8F8C LDA $0fac : BEQ (48), taken (+6) to $08:8F81 RTS (42).
         if self.game_state.sprites.garnish_runtime.repulsespark_timer() == 0 {
-
             return;
         }
 
@@ -71,22 +39,13 @@ impl ZeldaState {
     }
 
     fn ancilla_weapon_tink_after_guard(&mut self) {
-
         self.sprite_system_mut().set_alert_flag(2);
         let anim_delay = self.game_state.sprites.garnish_runtime.decrement_repulsespark_anim_delay();
-        // $08:8F8E-8F96 LDA #$02 STA $0fdc DEC $0faf BPL (110): a negative
-        // delay falls into $08:8F98-8F9D DEC $0fac LDA #$01 STA $0faf (94),
-        // else the BPL is taken (+6).
         if sign8(anim_delay) {
-
             self.game_state.sprites.garnish_runtime.decrement_repulsespark_timer();
             self.game_state.sprites.garnish_runtime.set_repulsespark_anim_delay(1);
         }
 
-        // $08:8FA0-8FA5 LDA #$10 LDY $0fb3 BEQ (64): sorting off takes the
-        // BEQ (+6) into $08:8FB8 JSL RegionA (62); sorting on runs
-        // $08:8FA7-8FAA LDY $0b68 : BNE (48) then $08:8FAC JSL RegionD : BRA
-        // (84) or the taken BNE (+6) into $08:8FB2 JSL RegionF : BRA (84).
         if self.game_state.oam.has_sprite_sorting() {
             if self
                 .game_state
@@ -95,14 +54,11 @@ impl ZeldaState {
                 .repulsespark_floor_status()
                 != 0
             {
-
                 self.oam_allocate_from_region_f(0x10);
             } else {
-
                 self.oam_allocate_from_region_d(0x10);
             }
         } else {
-
             self.oam_allocate_from_region_a(0x10);
         }
 
@@ -118,13 +74,8 @@ impl ZeldaState {
             .garnish_runtime
             .repulsespark_y_lo()
             .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_v_copy2_low());
-        // $08:8FBC-8FC5 LDA $0fad SEC SBC $00e2 CMP #$f8 BCS (110), then
-        // $08:8FC7-8FD2 STA $00 LDA $0fae SEC SBC $00e8 CMP #$f0 BCS (134);
-        // either taken BCS (+6) lands on $08:9009 STZ $0fac : RTS (74).
         if x >= 0xf8 {
-
         } else if y >= 0xf0 {
-
         }
         if x >= 0xf8 || y >= 0xf0 {
             self.game_state.sprites.garnish_runtime.clear_repulsespark_timer();
@@ -140,13 +91,7 @@ impl ZeldaState {
             .garnish_runtime
             .repulsespark_floor_status()
             as usize];
-        // $08:8FD4-8FDB STA $01 LDA $0fac CMP #$03 BCC (88): a timer of 3 or
-        // more runs $08:8FDD-8FEF (250; its CPX #$09 BCS is taken, +6, for
-        // 9 and up, else $08:8FF1 LDA #$92, 16) and $08:8FF3-9008 (352, RTS
-        // included); below 3 the BCC is taken (+6) into the four-sprite
-        // block $08:900D-907F (1,644, RTS included).
         if self.game_state.sprites.garnish_runtime.repulsespark_timer() >= 3 {
-
             self.set_oam_plain(
                 oam_idx,
                 x,
@@ -161,7 +106,6 @@ impl ZeldaState {
             );
             return;
         }
-
 
         let c = ANCILLA_WEAPON_TINK_REPULSE_SPARK_CHAR
             [self.game_state.sprites.garnish_runtime.repulsespark_timer() as usize];
@@ -205,10 +149,6 @@ impl ZeldaState {
     }
 
     fn ancilla_execute_all(&mut self) {
-        // Cycle ledger: Ancilla_ExecuteAll $08:832B (m8 x8, JSR target):
-        // $08:832B LDX #$09 (16), then the slot loop below.
-
-
         self.ancilla_execute_slots_below(10);
     }
 
@@ -216,7 +156,6 @@ impl ZeldaState {
         for i in (0..from).rev() {
             self.sprite_system_mut().set_cur_object_index(i as u8);
             let ty = self.ancilla_slot_view(i).ancilla_type();
-
 
             if ty != 0 {
                 let ancilla = self.ancilla_slot_view(i);
@@ -242,44 +181,22 @@ impl ZeldaState {
                 ));
             }
         }
-        // $08:833B RTS (42).
 
     }
 
     fn ancilla_execute_one(&mut self, ty: u8, k: usize) {
-        // Cycle ledger: Ancilla_ExecuteOne $08:833C (m8 x8, JSR target; the
-        // handler is entered by JMP (abs) and runs inside this scope).
-        // $08:833C-833F PHA CPX #$06 BCS (54): slots 6+ take the BCS (+6);
-        // below that the ROM inlines the OAM allocation: $08:8341-8347 LDA
-        // $c90,x LDY $0fb3 BEQ (80), sorting off taking the BEQ (+6) into
-        // $08:835A JSL RegionA (62), sorting on running $08:8349-834C LDY
-        // $c7c,x : BNE (48) then $08:834E JSL RegionD : BRA (84) or the taken
-        // BNE (+6) into $08:8354 JSL RegionF : BRA (84); then $08:835E-835F
-        // TYA STA $c86,x (52).
-
         if k < 6 {
-
-
             let num_sprites = self.ancilla_slot_view(k).num_sprites();
             let idx = self.ancilla_allocate_oam_from_region_a_or_d_or_f(k, num_sprites);
             self.ancilla_slot_view_mut(k).set_oam_index(idx as u8);
         }
 
-        // $08:8362-8364 LDY $11 : BNE (40), taken (+6) outside submodule 0;
-        // else $08:8366-8369 LDY $c68,x : BEQ (48) and $08:836B DEC $c68,x
-        // (52) or the taken BEQ (+6).
         if self.game_state.frame.submodule != 0 {
-
         } else if self.ancilla_slot_view(k).timer() != 0 {
-
         }
         if self.game_state.frame.submodule == 0 && self.ancilla_slot_view(k).timer() != 0 {
             self.ancilla_slot_view_mut(k).tick_timer();
         }
-
-        // $08:836E-837C PLA DEC ASL TAY LDA $837f,y STA $00 LDA $8380,y STA
-        // $01 JMP ($00) (222); the two abs,y reads cross a page (+6 each)
-        // from type $42 on, the second one already at type $41.
 
         self.ancilla_execute_body(ty,k);
     }

@@ -4,7 +4,6 @@ use super::*;
 use crate::game_state::ObjectRecord;
 
 impl ZeldaState {
-
     pub(super) fn load_type1_object_subtype1(&mut self, idx: u8, width: u8, height: u8, dsto: u16) {
         let Some(src) = object_subtype1_param(idx) else {
             panic!("load_type1_object_subtype1 invalid object id {idx:#04x}");
@@ -755,26 +754,18 @@ impl ZeldaState {
             | 0xbe
             | 0xbf => {}
             0xdd => {
-                // $01:93DC..93F6, then the final $93F7 fallthrough (no JSR).
-
-
                 let width = width as u16 + 1;
                 let height = height as u16 * 2 + 2;
                 self.object_table_helper_observed(src, dsto, width, 0x0193ff);
 
                 for y in 1..height {
-
                     self.object_table_helper_observed(src + 8, dsto + y * 64, width, 0x0193ff);
-
 
                 }
 
                 self.object_table_helper_observed(src + 16, dsto + height * 64, width, 0x0193f7);
 
-
                 for _i in 0..width {
-
-
                 }
 
                 self.object_table_helper(src + 24, dsto + (height + 1) * 64, width);
@@ -866,15 +857,11 @@ impl ZeldaState {
                 self.room_draw_rightwards2x2(src, dsto);
             }
             0x12 => {
-
-
                 if self.game_state.dungeon.savegame_state.savegame_state_bits() & 0x1000 == 0 {
-
                     if self.room_plane_offset() != 0 {  }
                     let dst = dsto | self.room_plane_offset();
                     let src = 0x1dd6;
                     for i in 0..3 {
-
                         let col = i * 2;
                         self.room_write_bg2(dst + col, self.tile_word(src, 0));
                         self.room_write_bg2(dst + col + 3 * 64, self.tile_word(src, 0));
@@ -908,10 +895,7 @@ impl ZeldaState {
             0x1c => {
                 // $01:A31C..A369: list append and four inline dual-plane columns.
 
-
                 for _column in 0..4 {
-
-
                 }
 
                 self.game_state.dungeon.stair_lists
@@ -985,8 +969,6 @@ impl ZeldaState {
             0x28 => self.room_draw_lower_door_stairs_down(src, dsto, true),
             0x29 => self.room_draw_lower_door_stairs_down(src, dsto, false),
             0x2a => {
-
-
                 self.room_draw_single_lamp_cone(0x0514, 0x16dc);
 
                 self.room_draw_single_lamp_cone(0x0554, 0x17f6);
@@ -1079,20 +1061,16 @@ impl ZeldaState {
             0x4b | 0x76 | 0x77 => self.room_draw_1x3_rightwards(src, dsto, 8),
             0x4c => self.room_draw_some_big_decors(6, 0x1f92, dsto),
             0x4d | 0x5d => {
-                // $01:9A0C..9A11: LDA #6 and tail JMP; drawer owns its body.
-
                 self.room_draw_1x3_rightwards(src, dsto, 6);
             }
             0x54 => self.room_draw_fortune_teller_room(dsto),
             0x55 | 0x5b => {
                 // $01:A194..A1D0: three direct rows between top and bottom.
 
-
                 for x in 0..3 {
                     self.room_write_current(dsto + x, self.tile_word(src, x as usize));
                 }
                 for y in 1..=3 {
-
                     for x in 0..3 {
                         self.room_write_current(
                             dsto + y * 64 + x,
@@ -1110,8 +1088,6 @@ impl ZeldaState {
                 }
             }
             0x5a => {
-                // $01:9D6C LDA #2; shared $9D6F body already owns its work.
-
                 self.room_draw_water_holding_object(2, src, dsto);
             }
             0x60 | 0x61 => {
@@ -1196,8 +1172,6 @@ impl ZeldaState {
             0x14..=0x17 => self.object_draw_nx3_both_bgs(4, src, dsto),
             0x18..=0x1b | 0x27 | 0x2b | 0x34 => self.room_draw_rightwards2x2(src, dsto),
             0x1d | 0x21 | 0x26 => {
-                // $01:8F30..8F35: LDA #2 and tail JMP; drawer owns its body.
-
                 self.room_draw_1x3_rightwards(src, dsto, 2);
             }
             0x1e => self.room_draw_rightwards2x2(src, dsto),
@@ -1379,7 +1353,6 @@ impl ZeldaState {
                 let plane = self.room_plane_offset();
                 // $01:A4B4..A4F4: actual plane branch and list stores.
 
-
                 let next = self.game_state.dungeon.stair_lists.append_interroom_staircase(
                     DungeonStairList::WallUpNorthSpiral,
                     dsto.wrapping_sub(0x40) | plane,
@@ -1398,7 +1371,6 @@ impl ZeldaState {
                     ],
                     next,
                 );
-                // $01:A563 JSR owns only the call; $A569 owns edge flags/RTS.
 
                 self.room_draw_1x3_rightwards(0x1148, dsto, 4);
 
@@ -1456,7 +1428,6 @@ impl ZeldaState {
             0x3b => {
                 let plane = self.room_plane_offset();
                 // $01:A584..A5D1: plane branch, list stores, child, edge flags.
-
 
                 let next = self.game_state.dungeon.stair_lists.append_interroom_staircase(
                     DungeonStairList::WallDownNorthSpiralBg1,

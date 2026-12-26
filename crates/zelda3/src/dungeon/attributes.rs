@@ -4,7 +4,6 @@ use super::*;
 use crate::tile_definition::{DungeonRole, NativeTile, TilePair};
 
 impl ZeldaState {
-
     /// ROM: `Dungeon_LoadAttributeTable`
     pub(in crate::zelda_rtl) fn dungeon_load_attribute_table(&mut self) {
         self.game_state.dungeon.room_load
@@ -28,18 +27,12 @@ impl ZeldaState {
 
     /// ROM: `Dungeon_LoadAttribute_Selectable`
     pub(super) fn dungeon_load_attribute_selectable(&mut self) {
-        // Cycle ledger: Dungeon_LoadAttribute_Selectable $01:B8B4, entered
-        // with M=8 X=8. $01B8B4-$01B8BE: LDA $0200, ASL, TAX, JSR ($B8A8,X)
-        // (62, priced in the block), SEP #$30, RTL: 188 for every state.
-
-
         match self.overworld_map_state() {
             0 => {
                 // Table entry 0 is Dungeon_LoadBasicAttribute $01:B8E3:
                 // $01B8E3-$01B8EA REP #$20, INC $0200, STZ $B2, STZ $B4 (148),
                 // then it falls through into Dungeon_LoadBasicAttr_partial at
                 // $01B8EC (188) and the shared body, all under this frame.
-
 
                 self.set_overworld_map_state(1);
                 self.game_state.dungeon.room_load
@@ -58,7 +51,6 @@ impl ZeldaState {
                 // INC $0200, LDA $7EC172, BEQ (102); JSL the flip (62, the
                 // callee charges itself) or BEQ taken (+6); RTS (42).
 
-
                 self.set_overworld_map_state(5);
                 if self
                     .game_state
@@ -67,7 +59,6 @@ impl ZeldaState {
                     .orange_blue_barrier_state()
                     != 0
                 {
-
                     self.dungeon_flip_crystal_peg_attribute();
                 }
 
@@ -79,17 +70,11 @@ impl ZeldaState {
 
     /// ROM: `Dungeon_LoadBasicAttribute_full`
     fn dungeon_load_basic_attribute_full(&mut self, loops: usize) {
-        // Cycle ledger: the 0x40-loop form is Dungeon_LoadBasicAttr_partial
-        // $01:B8EC (M=8 X=8 at entry): REP #$20, LDA #$0040, STA $00 (78) and
-        // then the shared entry at $01:B8F3 (Dungeon_LoadBasicAttribute_full,
-        // reached by JSR from Dungeon_LoadAttributeTable with $00 already set):
-        // PHB, LDX #$7E, PHX, PLB, REP #$10 (110).
         let (_address, _entry) = if loops == 0x40 {
             (0x01_b8ec, 188)
         } else {
             (0x01_b8f3, 110)
         };
-
 
         self.dungeon_load_basic_attribute_body(loops);
     }
@@ -97,7 +82,6 @@ impl ZeldaState {
     /// The loop of Dungeon_LoadBasicAttribute_full from $01:B8FA, unscoped so
     /// that the three entries ($01B8E3, $01B8EC, $01B8F3) can each own it.
     fn dungeon_load_basic_attribute_body(&mut self, loops: usize) {
-
         for loop_index in 0..loops {
             // $01B8FA-$01B918: both tile words, the two attribute lookups,
             // SEP #$20, CMP #$10 with BCC priced not taken.

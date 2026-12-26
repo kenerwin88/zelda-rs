@@ -5,7 +5,6 @@ use crate::tile_definition::{DungeonRole, NativeTile};
 use crate::zelda_rtl::misc::DUNG_ANIMATED_TILES;
 
 impl ZeldaState {
-
     /// ROM: `Module07_0E_01_HandleMusicAndResetProps`
     pub(super) fn module07_0e_01_handle_music_and_reset_props(&mut self) {
         let room = self.game_state.world.location.dungeon_room();
@@ -386,14 +385,12 @@ impl ZeldaState {
 
     /// ROM: `Dungeon_DetectStaircase`
     pub(super) fn dungeon_detect_staircase(&mut self) {
-
          // Direction mask and no-probe branch.
         let k = self.game_state.player.follower_link.direction() & 12;
         if k == 0 {
              // Taken branch and shared SEP/RTS.
             return;
         }
-
 
         let lookup = DUNGEON_DETECT_STAIRCASE_BUGGY_LOOKUP[(k >> 1) as usize] as i16 as u16;
         let mut pos = (self
@@ -411,7 +408,6 @@ impl ZeldaState {
             .follower_link
             .lower_level_tilemap_offset();
 
-
         let at_pos = pos.wrapping_add(if k == 4 { 0x80 } else { 0 }) as usize;
         let head = self.game_state.dungeon.bg2_attributes.bg2_tile(at_pos);
 
@@ -419,7 +415,6 @@ impl ZeldaState {
             DungeonRole::StraightStairHead { descending } => Some(descending),
             DungeonRole::SpiralStairHead | DungeonRole::WallSpiralStairHead { .. } => None,
             _ => {
-
                 return;
             }
         };
@@ -450,8 +445,6 @@ impl ZeldaState {
         }
 
          // Taken BPL belongs to this semantic prefix.
-        // $01:C386 `TAY` copies the accumulator's hidden high byte, last set
-        // by the head lookup's 16-bit address (`ADC #$0080` when facing up).
         self.dungeon_detect_staircase_after_landing(head, u16::from(attr2) | (at_pos as u16 & 0xff00));
     }
 
@@ -477,14 +470,12 @@ impl ZeldaState {
 
          // Resume after quadrant call and test straight-stair heads.
         if let Some(descending) = straight {
-
             self.game_state.dungeon.stair_movement
                 .set_staircase_move_counter(0x20);
             if descending {
                  // Taken south branch and JSL.
                 self.dungeon_start_inter_room_trans_down();
             } else {
-
                 self.dungeon_start_inter_room_trans_up();
                  // BRA after north call returns.
             }
@@ -520,7 +511,6 @@ impl ZeldaState {
         self.follower_link_state_mut().clear_direction_lock_bits(1);
 
         if head == NativeTile::SPIRAL_STAIR_HEAD {
-
             self.set_submodule(6);
             let sound_effect_1 = if self
                 .game_state
@@ -529,16 +519,13 @@ impl ZeldaState {
                 .current_staircase_plane()
                 < 0x34
             {
-
                 22
             } else {
-
                 24
             };
              // Sound store and RTS.
             self.set_sound_effect_1(sound_effect_1);
         } else if let Some(descending) = straight {
-
             let submodule = if descending { 19 } else { 18 };
             self.set_submodule(submodule);
             // The source's LinkResetPushTimer is semantically inlined here.
@@ -877,10 +864,7 @@ impl ZeldaState {
 
     /// ROM: `SpiralStairs_MakeNearbyWallsHighPriority_Exiting`
     pub(super) fn spiral_stairs_make_nearby_walls_high_priority_exiting(&mut self) {
-
-
         if self.game_state.dungeon.stair_movement.staircase_index() & 4 != 0 {
-
             return;
         }
 
@@ -894,7 +878,6 @@ impl ZeldaState {
         let mut x = 0usize;
         let mut p;
         loop {
-
             p = self.game_state.dungeon.stair_lists.inter_staircase_pos(x);
             if (p.wrapping_mul(2) & 0x007f) == lf {
                 break;
@@ -1535,5 +1518,4 @@ impl ZeldaState {
         }
     }
 }
-
 

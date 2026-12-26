@@ -704,7 +704,6 @@ pub(crate) const DIALOGUE_MESSAGE_INDEX: usize = 0x1cf0;
 pub(crate) const MULTISELECT_CHOICE: usize = 0x1ce8;
 pub(crate) const MULTISELECT_CHOICE_BACKUP: usize = 0x1cf4;
 pub(crate) const DIALOGUE_MSG_SRC_OFFS: usize = 0x1cdd;
-pub(crate) const DIALOGUE_NEXT_POSITION: usize = 0x1ce6;
 pub(crate) const DIALOGUE_SCROLL_SPEED: usize = 0x1cea;
 pub(crate) const TEXT_INCREMENTAL_STATE: usize = 0x1cd7;
 pub(crate) const VWF_LINE_SPEED_CUR: usize = 0x1cd5;

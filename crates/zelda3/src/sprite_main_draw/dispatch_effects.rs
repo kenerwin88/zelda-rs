@@ -4,23 +4,12 @@ use super::*;
 use crate::types::sign8;
 
 impl ZeldaState {
-
     // -----------------------------------------------------------------------
-    // void SpriteDraw_BigShadow(int k, int anim) {  // 9dd1a8 — sprite_main.c:17651
-    //   cur_sprite_y += sprite_z[k];
-    //   oam_cur_ptr += 16;
-    //   oam_ext_cur_ptr += 4;
-    //   Sprite_DrawMultiple(k, &kLargeShadow_Dmd[anim * 3], 3, NULL);
-    //   Sprite_Get16BitCoords(k);
-    // }
     pub(in crate::zelda_rtl) fn sprite_draw_big_shadow(&mut self, k: usize, anim: i32) {
-
-
         self.sprite_draw_big_shadow_body(k, anim, true, true);
     }
 
     fn sprite_draw_big_shadow_body(&mut self, k: usize, anim: i32, _marked: bool, _entry_children: bool) {
-
         // Both entries execute the same bank-local DrawMultiple and
         // coordinate wrappers; their children keep separate scopes.
 
@@ -39,50 +28,23 @@ impl ZeldaState {
         self.sprite_get16_bit_coords(k);
     }
 
-    // void SpriteActive_Main(int k) {  // 869271
     pub(in crate::zelda_rtl) fn sprite_active_main(&mut self, k: usize) {
         if (0x41..=0x70).contains(&self.sprite_slot_view(k).sprite_type()) {
-            // $06:9271 RTS-dispatches through BFEA. Restore the two real
-            // call frames; these 844 clocks were already charged together
-            // by charge_sprite_active_main_dispatch, not missing work.
-
-
             return self.sprite_active_main_dispatch(k);
         }
         self.charge_sprite_active_main_dispatch(k);
         // Types $79-$BC and $BD-$D7 dispatch to the bank-6 bounces
-        // $06:BFEF/BFF4 (JSL ... RTS, 104, charged into the open scope) into
-        // SpriteActive3_MainLong $1E:8B11 / SpriteActive4_MainLong $1D:C21A
-        // (PHB PHK PLB JSR ... PLB RTL, 190). Their SpriteActive3/4_Main
-        // ($1E:8B19 / $1D:C222) is a second RTS dispatch (290) whose handler
-        // runs inside its frame, so the handler charges into that scope.
         let (_long, _main) = match self.sprite_slot_view(k).sprite_type() {
             0x79..=0xbc => (0x1e_8b11, 0x1e_8b19),
             0xbd..=0xd7 => (0x1d_c21a, 0x1d_c222),
             _ => return self.sprite_active_main_dispatch(k),
         };
 
-
         self.sprite_active_main_dispatch(k);
     }
 
     pub(in crate::zelda_rtl) fn charge_sprite_active_main_dispatch(&self, k: usize) {
-        // Cycle ledger: SpriteActive_Main $06:9271 (entry m8 x8) as reached
-        // by Sprite_ExecuteSingle's JMP: an RTS dispatch (LDA $e20,x REP #$30
-        // AND #$00ff ASL TAY LDA $9283,y DEC PHA SEP #$30 RTS, 260) that runs
-        // inside the frame that jumped, so it charges into the open scope
-        // (no scope of its own; `sprite_active_main_jsr` is the JSR form).
-        // Types $41-$70 dispatch to the bank-6 bounce
-        // SpriteModule_Active_bounce $06:BFEA (JSL $05:B5C3 62 ... RTS 42)
-        // into SpriteModule_Active $05:B5C3 (PHB PHK PLB JSR $05:B5D3 PLB
-        // RTL, 190), whose SpriteActive2_Main $05:B5D3 is a second RTS
-        // dispatch (LDA $e20,x SEC SBC #$41 REP #$30 AND ASL TAY LDA $b5e8,y
-        // DEC PHA SEP RTS, 290); all of it charges into the open scope. The
-        // other trampolines at $06:BFEF/BFF4/BFFE/C003/C008/D04A are not
-        // charged here.
-
         if (0x41..=0x70).contains(&self.sprite_slot_view(k).sprite_type()) {
-
         }
     }
 
@@ -91,7 +53,6 @@ impl ZeldaState {
     /// SpritePrep_TrooperAndArcherSoldier and the $06:8526 wrapper): a JSR
     /// target, so the scope encloses the dispatch and the handler.
     pub(in crate::zelda_rtl) fn sprite_active_main_jsr(&mut self, k: usize) {
-
         self.sprite_active_main(k);
     }
 
@@ -99,8 +60,6 @@ impl ZeldaState {
     /// $06:9271 PLB RTL, 190) used from other banks (SpriteModule_Burn's
     /// bounce, SpriteExplode_SpawnEA, the credits sprite draws).
     pub(in crate::zelda_rtl) fn sprite_active_main_long(&mut self, k: usize) {
-
-
         self.sprite_active_main_jsr(k);
     }
 
@@ -149,10 +108,7 @@ impl ZeldaState {
             0x28 => self.sprite_28_dark_world_hint_npc(k),
             0x29 => self.sprite_human_multi_1(k),
             0x2a => {
-
                 {
-
-
                     self.sprite_sweeping_lady(k);
 
                 }
@@ -175,18 +131,13 @@ impl ZeldaState {
             0x39 => self.sprite_39_locksmith(k),
             0x3a => self.sprite_3_a_magic_bat(k),
             0x3b => {
-
-
                 {
-
-
                 self.sprite_dash_item(k);
 
                 }
 
             }
             0x3c => {
-
                 self.sprite_kakariko_boy(k);
 
             }
@@ -246,7 +197,6 @@ impl ZeldaState {
             0x72 => self.sprite_72_fairy_pond(k),
             0x73 => self.sprite_73_uncle_and_priest(k),
             0x74 => {
-
                 self.sprite_running_boy(k);
 
             }
@@ -381,9 +331,6 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void DustCloud_Draw(int k) {  // 8dd120
-    //   Four cloud tiles selected by sprite_graphics.
-    // }
     pub(super) fn dust_cloud_draw(&mut self, k: usize) {
         let value = 0x14;
         self.sprite_slot_view_mut(k).set_oam_flags(value);
@@ -392,7 +339,6 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void Sprite_DustCloud(int k) {  // 85f2b2
     pub(super) fn sprite_dust_cloud(&mut self, k: usize) {
         self.dust_cloud_draw(k);
         if self.sprite_return_if_inactive(k) {
@@ -415,13 +361,7 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void Sprite_DrawLargeShadow2(int k) {  // 9dd1af
-    //   Clamp z-derived animation and delegate to SpriteDraw_BigShadow.
-    // }
     pub(in crate::zelda_rtl) fn sprite_draw_large_shadow2(&mut self, k: usize) {
-        // $1D:D1A3, $1D:E75E and $1E:AFFD JSL D1AF (bank wrapper included).
-
-
         let z = self.sprite_slot_view(k).z() >> 3;
 
         let z = z.min(4);
@@ -430,34 +370,24 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void Flame_Draw(int k) {  // 9ec35c
-    //   Two flame tiles selected by sprite_graphics.
-    // }
     pub(in crate::zelda_rtl) fn flame_draw(&mut self, k: usize) {
         let base = (self.sprite_slot_view(k).graphics() as usize) * 2;
         self.sprite_draw_multiple(k, &FLAME_DRAW_FRAMES[base..base + 2]);
     }
 
     // -----------------------------------------------------------------------
-    // void SeekerEnergyBall_Draw(int k) {  // 9edc3e
-    //   Four small orb tiles toggled by subtype animation.
-    // }
     pub(super) fn seeker_energy_ball_draw(&mut self, k: usize) {
         let base = (((self.sprite_slot_view(k).subtype2() >> 2) & 1) as usize) * 4;
         self.sprite_draw_multiple(k, &ENERGY_BALL_DRAW_FRAMES[base..base + 4]);
     }
 
     // -----------------------------------------------------------------------
-    // void Wizzbeam_Draw(int k) {  // 8dbe68
-    //   Two small tiles selected by sprite_D.
-    // }
     pub(in crate::zelda_rtl) fn wizzbeam_draw(&mut self, k: usize) {
         let base = (self.sprite_slot_view(k).direction() as usize) * 2;
         self.sprite_draw_multiple(k, &WIZZBEAM_DRAW_FRAMES[base..base + 2]);
     }
 
     // -----------------------------------------------------------------------
-    // void Trident_Draw(int k) {  // 9d9c1c
     pub(in crate::zelda_rtl) fn trident_draw(&mut self, k: usize) {
         let g = self.sprite_slot_view(k).g();
         if g == 0 {

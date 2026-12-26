@@ -151,8 +151,6 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn load_overworld_from_dungeon(&mut self) {
-
-
         self.set_indoor_flag(0);
         self.dungeon_torch_mut().clear_dungeon_dark_with_lantern();
         self.set_overworld_fixed_color_adjustment(0);
@@ -162,11 +160,9 @@ impl ZeldaState {
         let room = self.game_state.world.location.dungeon_room();
 
         if room != 0x0104 && (0x0100..0x0180).contains(&room) {
-
             self.load_cached_entrance_properties();
 
         } else {
-
             let exit_screen = self
                 .asset_raw(130)
                 .expect("load_overworld_from_dungeon missing kExitData_ScreenIndex asset")
@@ -223,8 +219,6 @@ impl ZeldaState {
             let k = (0..79)
                 .rev()
                 .find(|&k| {
-
-
                     let matched = read_word_from_slice(&exit_rooms, k * 2) == room;
 
                     matched
@@ -233,17 +227,13 @@ impl ZeldaState {
                     panic!("load_overworld_from_dungeon missing exit data for room {room:#06x}")
                 });
 
-
             for (_pc, _base) in [(0x02e4dd, 0xdf15), (0x02e4ea, 0xdfb3),
                 (0x02e4f7, 0xe051), (0x02e4fc, 0xe0ef), (0x02e501, 0xde77),
                 (0x02e51d, 0xe18d), (0x02e528, 0xe22b), (0x02e538, 0xe367),
                 (0x02e53e, 0xe405)] {
-
             }
             for (_pc, _base) in [(0x02e549, 0xde28), (0x02e556, 0xe2c9)] {
-
             }
-
 
             let scroll_y = read_word_from_slice(&exit_scroll_y, k * 2);
             self.set_bg1_bg2_v_live_and_copy(scroll_y);
@@ -479,8 +469,6 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn complete_module09_load_aux_gfx(&mut self) {
-        // $02:ABB0..ABC5: two JSLs, request stores, submodule INC, RTS.
-
         self.load_trans_aux_gfx();
         self.prep_trans_aux_gfx();
         self.set_core_update_disable_flag(9);
@@ -494,8 +482,6 @@ impl ZeldaState {
     /// run `finish_overworld_load_overlays` (route host 1568434: the credits'
     /// master-sword grove scene advanced the submodule twice).
     pub(super) fn prepare_overworld_load_overlays(&mut self) -> bool {
-
-
         let overworld_screen = self.game_state.world.location.overworld_screen();
         self.set_prev_screen_index_word(overworld_screen);
         self.store_overworld_prev_map16_load_state(
@@ -511,30 +497,21 @@ impl ZeldaState {
         let si = u16::from(self.game_state.world.location.overworld_screen_index());
         let mut xv;
         if si >= 0x80 {
-
             xv = 0x97;
             let room = self.game_state.world.location.dungeon_room();
             if room == 0x0180 {
-
                 if self.game_state.world.overworld.event_info.event_info(0x80) & 0x40 != 0 {
-
                     self.set_sub_screen_layers(0);
                     self.increment_submodule();
                     return true;
                 }
 
             } else if room == 0x0181 {
-
                 xv = 0x94;
             } else if room == 0x0189 {
-
-
                 xv = 0x93;
             } else {
-
-
                 if room == 0x0182 || room == 0x0183 {
-
                     self.set_ambient_sound_effect(1);
                 }
 
@@ -543,10 +520,8 @@ impl ZeldaState {
                 return true;
             }
         } else if (si & 0x3f) == 0 {
-
             if si & 0x40 != 0 {   }
             else {
-
                 if self.game_state.world.overworld.event_info.event_info(0x80) & 0x40 != 0 {  }
             }
             xv = if (si & 0x40) == 0
@@ -557,24 +532,18 @@ impl ZeldaState {
                 0x9d
             };
         } else if matches!(si, 0x03 | 0x05 | 0x07) {
-
-
             xv = 0x95;
         } else if matches!(si, 0x43 | 0x45 | 0x47) {
-
             for _pc in [0x02afc3, 0x02afcd, 0x02afd2, 0x02afd7] {  }
 
             xv = 0x9c;
         } else if si == 0x70 {
-
             for _pc in [0x02afc3, 0x02afcd, 0x02afd2, 0x02afd7, 0x02afdf, 0x02afe4, 0x02afe9, 0x02afee] {  }
             xv = 0x9c;
             if self.game_state.world.overworld.event_info.event_info(0x70) & 0x20 == 0 {
-
                 xv = 0x9f;
             }
         } else {
-
             for _pc in [0x02afc3, 0x02afcd, 0x02afd2, 0x02afd7, 0x02afdf, 0x02afe4, 0x02afe9] {  }
 
             if self.game_state.inventory.save_progress.progress_indicator() < 2 {  }
@@ -584,7 +553,6 @@ impl ZeldaState {
                 0x96
             };
         }
-
 
         self.set_overworld_map16_src_off(0x0390);
         self.set_overlay_index_word(xv);
@@ -608,7 +576,6 @@ impl ZeldaState {
             let _branch = match xv { 0x97 => 0x02b054, 0x94 => 0x02b058, 0x93 => 0x02b05c,
                 0x9d => 0x02b060, 0x9e => 0x02b064, _ => 0x02b068 };
             for _pc in [0x02b056, 0x02b05a, 0x02b05e, 0x02b062, 0x02b066] {
-
             }
 
             self.set_color_math_control(0x72);
@@ -617,7 +584,6 @@ impl ZeldaState {
             if xv == 0x95 {  }
             else {  if xv == 0x9c {  }
                 else {
-
                     let _prev = self.game_state.world.region.prev_screen_index_byte();
 
                 }
@@ -646,14 +612,10 @@ impl ZeldaState {
     }
 
     pub(super) fn finish_overworld_load_overlays_suffix(&mut self) {
-
-
         if self.game_state.world.region.overlay_index() == 0x94 {
-
             let value = self.game_state.display.ppu_scroll_copy.bg1_v_copy2() | 0x0100;
             self.set_bg1_y(value);
         }
-
 
         let overworld_screen = self.game_state.world.region.prev_screen_index_word();
         self.set_overworld_screen_word(overworld_screen);
@@ -733,15 +695,11 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn load_overworld_overlay(&mut self) {
-
-
         self.overworld_load_load_sub_overlay_map32();
         self.load_overworld_overlay_after_map32();
     }
 
     pub(super) fn load_overworld_overlay_after_map32(&mut self) {
-
-
         self.map16_to_map8(OverworldMap16SourcePage::Overlay, 0x1000);
 
         self.set_pending_nmi_subroutine(4);

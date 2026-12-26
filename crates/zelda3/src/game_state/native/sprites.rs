@@ -1,5 +1,4 @@
 use crate::game_state::constants::{
-    GARNISH_ACTIVE, OVERWORLD_BOULDER_TRAP_COUNT,
     ALT_SPRITES_FLAG, ALT_SPRITE_GRAPHICS, ALT_SPRITE_SPAWNED_FLAG, ALT_SPRITE_STATE,
     ALT_SPRITE_TYPE, ALT_SPRITE_X_HI, ALT_SPRITE_X_LO, ALT_SPRITE_Y_HI, ALT_SPRITE_Y_LO,
     ANCILLA_AUX_TIMER, ANCILLA_ITEM_TO_LINK, ANCILLA_STEP, ANCILLA_TIMER, ANCILLA_X_HI,
@@ -196,79 +195,6 @@ pub(crate) struct SpriteState {
 }
 
 impl SpriteState {
-    pub(crate) fn write_record_byte(&mut self, address: usize, value: u8) -> bool {
-        match address {
-            0..=3 => self.workspace.write_zero_page_byte(address, value),
-            SPRITE_ROOM_ORIGIN_X_HI => self.workspace.set_room_origin_x_high(value),
-            SPRITE_ROOM_ORIGIN_Y_HI => self.workspace.set_room_origin_y_high(value),
-            SPRITE_SHARED_WORK_A => self.workspace.set_shared_scratch_a(value),
-            0xbc0..=0xbcf | 0xd00..=0xd3f | 0xdd0..=0xddf |
-            0xe20..=0xe3f | 0xf20..=0xf2f => self.sprite_slots.set_byte_at(address, value),
-            // A marker applies to the preceding slot with an eight-bit index.
-            // Before the first slot that index wraps; publish the physical
-            // sprite field reached by DIE_ACTION + index, without clamping it.
-            _ if (SPRITE_DIE_ACTION..SPRITE_DIE_ACTION + 0x100).contains(&address)
-                && SpriteSlotsState::field_offsets().any(|offset| offset == address) => {
-                self.sprite_slots.set_byte_at(address, value);
-            }
-            _ => return false,
-        }
-        true
-    }
-
-    pub(crate) fn write_cache_byte(&mut self, address: usize, value: u8) -> bool {
-        if address == ALT_SPRITES_FLAG {
-            self.system.alt_sprites_flag = value;
-        } else if CACHED_SPRITE_ALT_FIELDS.iter().any(|&base| (base..base + 16).contains(&address)) {
-            self.cached_sprites.write_bank_byte(address, value);
-            if address == ALT_SPRITE_SPAWNED_FLAG {
-                self.system.alt_sprite_spawned_flag = value;
-            }
-        } else {
-            return false;
-        }
-        true
-    }
-
-    pub(crate) fn write_reset_suffix_byte(&mut self, address: usize, value: u8) -> bool {
-        match address {
-            SPRITE_ALERT_FLAG => self.system.set_alert_flag(value),
-            0xfdd => {
-                assert_eq!(value, 0);
-                self.garnish_runtime.clear_haunted_grove_flute_event_latch();
-            }
-            0x1df80..=0x1ef7f => {
-                // This physical bank is shared by dungeon kill masks and the
-                // overworld presence table. A reset clears both native views.
-                self.workspace.where_in_room[address - 0x1df80] = value;
-                self.overworld_sprite_presence.set_marker(address - 0x1df80, value);
-            }
-            0x1ef80..=0x1f17f => self.overworld_sprite_loaded.set_byte(address - 0x1ef80, value),
-            SPRITE_LIMIT_INSTANCE | SPRITE_CHR_HALFSLOT_STATE | OVERWORLD_BOULDER_TRAP_COUNT => {
-                assert!(self.write_disable_byte(address, value));
-            }
-            _ => return false,
-        }
-        true
-    }
-
-    pub(crate) fn write_disable_byte(&mut self, address: usize, value: u8) -> bool {
-        match address {
-            0xdd0..=0xddf => self.sprite_slots.set_byte_at(address, value),
-            0xc4a..=0xc53 => self.ancilla_slots.set_type(address - 0xc4a, value),
-            SPRITE_LIMIT_INSTANCE => self.system.set_limit_instance(value),
-            SPRITE_CHR_HALFSLOT_STATE => self.system.set_chr_halfslot_state(value),
-            SPRITE_RESET_WORK_A => self.workspace.set_reset_scratch_a(value),
-            SPRITE_RESET_WORK_B => self.workspace.set_reset_scratch_b(value),
-            GARNISH_ACTIVE => self.garnish_runtime.set_active_type(value),
-            OVERWORLD_BOULDER_TRAP_COUNT => {
-                self.garnish_runtime.set_boulder_trap_count(value);
-            }
-            _ => return false,
-        }
-        true
-    }
-
     /// Resync the ancilla slot models from RAM. Used after code writes WRAM that the
     /// ancilla model also covers but doesn't go through the ancilla bridge — e.g. the
     /// boomerang temp coords (BOOMERANG_TEMP_X/Y at 0x399-0x39c) alias ANCILLA_G[5..9],
@@ -529,24 +455,6 @@ impl SpriteSlotsState {
         }
     }
 
-    pub(crate) fn copy_slot_from(&mut self, source: &Self, ram: &mut [u8], slot: usize) {
-        assert!(slot < SPRITE_SLOT_COUNT);
-        for &(base, width) in SPRITE_SLOTS_FIELD_RANGES {
-            let offsets = if width == SPRITE_SLOT_COUNT {
-                [base + slot, base + slot]
-            } else {
-                assert_eq!(width, SPRITE_SLOT_COUNT * 2);
-                [base + slot * 2, base + slot * 2 + 1]
-            };
-            let count = if width == SPRITE_SLOT_COUNT { 1 } else { 2 };
-            for &offset in &offsets[..count] {
-                let value = source.byte_at(offset);
-                self.set_byte_at(offset, value);
-                ram[offset] = value;
-            }
-        }
-    }
-
     pub(crate) fn slot(&self, slot: usize) -> NativeSpriteSlotView<'_> {
         NativeSpriteSlotView { state: self, slot }
     }
@@ -568,21 +476,6 @@ impl SpriteSlotsState {
             .iter()
             .copied()
             .flat_map(|(base, width)| (0..width).map(move |offset| base + offset))
-    }
-
-    /// A retained sprite instruction owns only its addressed field bytes.
-    pub(crate) fn write_instruction_store(&mut self, ram: &mut [u8], address: usize, value: u16, width: u8) -> bool {
-        assert!(matches!(width, 1 | 2));
-        if !(address..address + usize::from(width)).all(|at|
-            SPRITE_SLOTS_FIELD_RANGES.iter().any(|&(base, len)| (base..base + len).contains(&at))) {
-            return false;
-        }
-        for byte in 0..usize::from(width) {
-            let value = (value >> (byte * 8)) as u8;
-            self.set_byte_at(address + byte, value);
-            ram[address + byte] = value;
-        }
-        true
     }
 
     fn work_index(offset: usize) -> usize {
@@ -1519,24 +1412,6 @@ pub(crate) struct CachedSpritesState {
 }
 
 impl CachedSpritesState {
-    fn write_bank_byte(&mut self, address: usize, value: u8) {
-        // The native cache includes borrowed Trinexx slots beyond the source's
-        // sixteen-slot banks. Retire every view that aliases this physical byte.
-        for (index, slot) in self.slots.iter_mut().enumerate() {
-            for (base, field) in [
-                (ALT_SPRITE_STATE, &mut slot.state),
-                (ALT_SPRITE_TYPE, &mut slot.type_byte),
-                (ALT_SPRITE_X_LO, &mut slot.x_low),
-                (ALT_SPRITE_X_HI, &mut slot.x_high),
-                (ALT_SPRITE_Y_LO, &mut slot.y_low),
-                (ALT_SPRITE_Y_HI, &mut slot.y_high),
-                (ALT_SPRITE_GRAPHICS, &mut slot.graphics),
-            ] {
-                if address == base + index { *field = value; }
-            }
-        }
-    }
-
     pub(crate) fn load_from_ram(ram: &[u8]) -> Self {
         let mut state = Self::default();
         for slot in 0..CACHED_SPRITE_SLOT_COUNT {
@@ -1724,38 +1599,6 @@ impl<'a> NativeCachedSpriteBridgeMut<'a> {
         self.adopt_live_slots_from_ram();
     }
 
-    pub(crate) fn load_cached_fields_into_live_before_nmi(
-        &mut self,
-        backup: &mut [u8; 24],
-        copied_fields: usize,
-    ) {
-        // The CPU cycle budget may suspend the reverse restore walk at any
-        // field boundary. Fields below the cut remain cached at NMI.
-        debug_assert!(copied_fields <= CACHED_SPRITE_LIVE_FIELDS.len());
-        for i in 0..copied_fields {
-            backup[i] = self.ram[CACHED_SPRITE_LIVE_FIELDS[i] + self.slot];
-            self.ram[CACHED_SPRITE_LIVE_FIELDS[i] + self.slot] =
-                self.ram[CACHED_SPRITE_ALT_FIELDS[i] + self.slot];
-        }
-        self.sync_slot_from_ram();
-        self.adopt_live_slots_from_ram();
-    }
-
-    pub(crate) fn complete_cached_dynamic_fields_into_live_after_nmi(
-        &mut self,
-        backup: &mut [u8; 24],
-        copied_fields: usize,
-    ) {
-        debug_assert!(copied_fields <= CACHED_SPRITE_LIVE_FIELDS.len());
-        for i in copied_fields..CACHED_SPRITE_LIVE_FIELDS.len() {
-            backup[i] = self.ram[CACHED_SPRITE_LIVE_FIELDS[i] + self.slot];
-            self.ram[CACHED_SPRITE_LIVE_FIELDS[i] + self.slot] =
-                self.ram[CACHED_SPRITE_ALT_FIELDS[i] + self.slot];
-        }
-        self.sync_slot_from_ram();
-        self.adopt_live_slots_from_ram();
-    }
-
     pub(crate) fn restore_live_suffix_from_backup_before_nmi(
         &mut self,
         backup: &[u8; 24],
@@ -1775,19 +1618,6 @@ impl<'a> NativeCachedSpriteBridgeMut<'a> {
     ) {
         debug_assert!(live_fields <= CACHED_SPRITE_LIVE_FIELDS.len());
         for i in (0..live_fields).rev() {
-            self.ram[CACHED_SPRITE_LIVE_FIELDS[i] + self.slot] = backup[i];
-        }
-        self.adopt_live_slots_from_ram();
-    }
-
-    pub(crate) fn restore_live_range_from_backup(
-        &mut self,
-        backup: &[u8; 24],
-        remaining_before: usize,
-        remaining_after: usize,
-    ) {
-        assert!(remaining_after <= remaining_before && remaining_before <= backup.len());
-        for i in (remaining_after..remaining_before).rev() {
             self.ram[CACHED_SPRITE_LIVE_FIELDS[i] + self.slot] = backup[i];
         }
         self.adopt_live_slots_from_ram();
@@ -1963,10 +1793,6 @@ impl SpriteSystemState {
         self.alt_sprites_flag = 0;
     }
 
-    pub(crate) fn set_ranged_based_toggler(&mut self,value:u8) {
-        self.ranged_based_toggler=value;
-    }
-
     fn increment_ranged_based_toggler(&mut self) {
         self.ranged_based_toggler = self.ranged_based_toggler.wrapping_add(1);
     }
@@ -2078,10 +1904,6 @@ impl Default for SpriteWorkspaceState {
 }
 
 impl SpriteWorkspaceState {
-    pub(crate) fn write_zero_page_byte(&mut self, offset: usize, value: u8) {
-        self.zero_page_work[offset] = value;
-    }
-
     pub(crate) fn load_from_ram(ram: &[u8]) -> Self {
         let mut graphics_subsets = [0; SPRITE_GRAPHICS_SUBSET_COUNT];
         for (slot, value) in graphics_subsets.iter_mut().enumerate() {
@@ -2280,11 +2102,6 @@ impl SpriteWorkspaceState {
         self.draw_priority_override = (self.draw_priority_override & 0xff00) | u16::from(value);
     }
 
-    pub(crate) fn write_draw_priority_byte(&mut self, high: bool, value: u8) {
-        let shift = usize::from(high) * 8;
-        self.draw_priority_override = (self.draw_priority_override & !(255 << shift)) | (u16::from(value) << shift);
-    }
-
     fn set_current_sprite_x(&mut self, value: u16) {
         self.current_sprite_x = value;
     }
@@ -2456,16 +2273,6 @@ impl<'a> NativeSpriteWorkspaceBridgeMut<'a> {
         // stale markers.
         self.ram[SPRITE_WHERE_IN_ROOM..SPRITE_WHERE_IN_ROOM + SPRITE_WHERE_IN_ROOM_BYTES].fill(0);
         self.overworld_sprite_presence.clear_all();
-        self.sync();
-    }
-
-    /// Publish a byte range of the source's descending reset loop, keeping
-    /// both native interpretations of the shared WRAM region coherent.
-    pub(crate) fn clear_where_in_room_range(&mut self, range: std::ops::Range<usize>) {
-        assert!(range.start <= range.end && range.end <= SPRITE_WHERE_IN_ROOM_BYTES);
-        self.state.where_in_room[range.clone()].fill(0);
-        self.overworld_sprite_presence.markers[range.clone()].fill(0);
-        self.ram[SPRITE_WHERE_IN_ROOM + range.start..SPRITE_WHERE_IN_ROOM + range.end].fill(0);
         self.sync();
     }
 
@@ -3021,16 +2828,6 @@ pub(crate) struct SpriteDrawHitboxWorkState {
 }
 
 impl SpriteDrawHitboxWorkState {
-    pub(crate) fn write_instruction_byte(&mut self, address: usize, value: u8) {
-        match address {
-            DRAW_WORK_POSITION_X => self.draw_position_x = value,
-            DRAW_WORK_POSITION_Y => self.draw_position_y = value,
-            HITBOX_WORK_Y_OFFSET => self.hitbox_y_offset = value,
-            DRAW_WORK_FLAGS_HI => self.draw_flags_or_hitbox_x_offset = value,
-            _ => unreachable!("unowned sprite drawing byte {address:04x}"),
-        }
-    }
-
     pub(crate) fn load_from_ram(ram: &[u8]) -> Self {
         debug_assert_eq!(DRAW_WORK_FLAGS_HI, HITBOX_WORK_X_OFFSET);
         Self {

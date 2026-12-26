@@ -382,8 +382,6 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn intro_copy_sprite_type4_to_oam(&mut self, k: usize) {
-
-
         self.animate_scene_sprite_add_objects_to_oam_buffer(
             k,
             if k == 2 {
@@ -395,7 +393,6 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn exit_0_cca90(&mut self, _k: usize) {
-         // $0C:C84F RTS, tail of C534.
     }
 
     #[rustfmt::skip]
@@ -405,11 +402,6 @@ impl ZeldaState {
 
     #[rustfmt::skip]
     pub(super) fn animate_scene_sprite_add_objects_to_oam_buffer_with_offset(&mut self, k: usize, entries: &[IntroSpriteEnt], x_delta: i16, y_delta: i16) {
-        // $0C:C972 (JSR target): 520 setup, per entry 454 + the Y clip
-        // ($C9BD's 70, or BCC taken) + 654, BNE taken back on all but the
-        // last, then the 92-cycle exit.
-
-
         let x = self.intro_actor(k).x();
         let y = self.intro_actor(k).y();
         let mut oam = self.allocate_intro_sprite_oam_entries(entries.len());

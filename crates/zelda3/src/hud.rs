@@ -861,8 +861,6 @@ impl ZeldaState {
             self.game_state.inventory.save_progress
                 .set_hud_current_item_slot(btn_index, item);
             let jh = self.game_state.player.follower_link.filtered_joypad_h();
-            // $0D:DF6E branches past the `STA $BD` when no direction moved
-            // the cursor, so a lone Select or Y press leaves $BD clear.
             if jh & (JOYPAD_HIGH_UP | JOYPAD_HIGH_DOWN | JOYPAD_HIGH_LEFT | JOYPAD_HIGH_RIGHT) != 0 {
                 self.set_prev_joypad_h(jh);
             }
@@ -886,8 +884,6 @@ impl ZeldaState {
 
     pub(super) fn hud_update_hud(&mut self) {
         self.increment_overworld_map_state();
-        // $0D:DFAC JSR $FA85 enters past Hud_Rebuild's template MVN, so the
-        // floor indicator words the menu blanked stay blank until close.
         self.hud_update_only();
         self.hud_update_equipped_item();
     }
@@ -2005,7 +2001,6 @@ pub(super) const fn pv(a: [u16; 8]) -> u16 {
         | (a[7] & 1)
         | (((a[7] >> 1) & 1) << 8)
 }
-
 
 fn hud_int_to_decimal(number: u32) -> [u8; 4] {
     [

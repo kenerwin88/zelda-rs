@@ -131,10 +131,6 @@ impl PlayerPresentationState {
     }
 
 
-    pub(crate) fn palette_bits_of_oam(&self) -> u8 {
-        self.palette_bits_of_oam as u8
-    }
-
     pub(crate) fn palette_bits_of_oam_word(&self) -> u16 {
         self.palette_bits_of_oam
     }
@@ -234,10 +230,6 @@ impl PlayerPresentationState {
         self.animation_step = 0;
     }
 
-    pub(super) fn set_animation_step(&mut self, value: u8) {
-        self.animation_step = value;
-    }
-
     pub(super) fn increment_opening_pose(&mut self) {
         self.opening_pose = self.opening_pose.wrapping_add(1);
     }
@@ -291,10 +283,6 @@ impl PlayerPresentationState {
 
     pub(super) fn decrement_index_of_dashing_sfx(&mut self) {
         self.index_of_dashing_sfx = self.index_of_dashing_sfx.wrapping_sub(1);
-    }
-
-    pub(super) fn set_throw_oam_state_index(&mut self, value: u8) {
-        self.throw_oam_state_index = value;
     }
 
     pub(super) fn set_item_hold_pose(&mut self, value: u8) {

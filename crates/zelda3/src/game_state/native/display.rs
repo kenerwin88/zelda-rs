@@ -623,9 +623,6 @@ impl HudTilemapState {
         }
     }
 
-    pub(crate) fn set_tile_byte(&mut self, offset: usize, value: u8) {
-        self.tile_indices[offset] = value;
-    }
 }
 
 pub(crate) struct HudStateRead<'a> {
@@ -1606,12 +1603,6 @@ impl<'a> NativePaletteBufferBridgeMut<'a> {
         write_le_u16(self.ram, OVERWORLD_PALETTE_AUX_OR_MAIN, 0x0200);
     }
 
-    pub(crate) fn set_palette_destination_high(&mut self,value:u8) {
-        let old=self.display.palette_buffer.overworld_aux_or_main_offset();
-        self.display.palette_buffer.set_overworld_aux_or_main_offset((old&255)|(u16::from(value)<<8));
-        self.ram[OVERWORLD_PALETTE_AUX_OR_MAIN+1]=value;
-    }
-
     pub(crate) fn keep_overworld_aux_or_main_low_byte(&mut self) {
         self.display
             .palette_buffer
@@ -2155,35 +2146,6 @@ impl Default for PpuScrollCopyState {
 }
 
 impl PpuScrollCopyState {
-    pub(crate) fn write_room_entry_cache_word(&mut self, address: usize, value: u16) {
-        match address {
-            BG2_H_SCROLL_COPY2_CACHED => self.bg2_h_copy2_cached = value,
-            BG2_V_SCROLL_COPY2_CACHED => self.bg2_v_copy2_cached = value,
-            _ => unreachable!("unowned scroll cache word {address:05x}"),
-        }
-    }
-
-    pub(crate) fn write_entrance_byte(&mut self, address: usize, value: u8) -> bool {
-        let word = match address & !1 {
-            0xe0 => &mut self.bg1_h_copy2,
-            0xe2 => &mut self.bg2_h_copy2,
-            0xe6 => &mut self.bg1_v_copy2,
-            0xe8 => &mut self.bg2_v_copy2,
-            0x620 => &mut self.bg1_h_subpixel,
-            0x622 => &mut self.bg1_v_subpixel,
-            0x11e => &mut self.bg2_h_copy,
-            0x120 => &mut self.bg1_h_copy,
-            0x122 => &mut self.bg2_v_copy,
-            0x124 => &mut self.bg1_v_copy,
-            0xc144 => &mut self.exit_bg2_v_copy2,
-            0xc146 => &mut self.exit_bg2_h_copy2,
-            _ => return false,
-        };
-        let shift = (address & 1) * 8;
-        *word = (*word & !(255 << shift)) | (u16::from(value) << shift);
-        true
-    }
-
     pub(crate) fn load_from_ram(ram: &[u8]) -> Self {
         Self {
             bg1_h_copy: read_le_u16(ram, BG1_H_SCROLL_COPY),
@@ -2369,10 +2331,6 @@ impl PpuScrollCopyState {
 
     pub(crate) fn bg3_h_high(&self) -> u8 {
         (self.bg3_h_copy2 >> 8) as u8
-    }
-
-    pub(crate) fn bg3_h_copy2(&self) -> u16 {
-        self.bg3_h_copy2
     }
 
     pub(crate) fn bg3_h_copy2_low(&self) -> u8 {
@@ -2913,62 +2871,6 @@ pub(crate) struct DisplayState {
 }
 
 impl DisplayState {
-    pub(crate) fn write_properties_byte(&mut self, address: usize, value: u8) -> bool {
-        match address {
-            0x134..=0x135 => {
-                let shift = (address & 1) * 8;
-                self.animated_tile_vram_destination_address =
-                    (self.animated_tile_vram_destination_address & !(255 << shift))
-                    | (u16::from(value) << shift);
-            }
-            0x412 => self.incremental_vram_upload_counter = value,
-            0xaac => self.palette_buffer.sprite_palette_0_left = value,
-            0xaad => self.palette_buffer.sprite_palette_5_left = value,
-            0xaae => self.palette_buffer.sprite_palette_6_left = value,
-            0xab6 => self.palette_buffer.main_palette_indoors = value,
-            0xab2 => self.palette_buffer.hud_palette = value,
-            0xab3 => self.palette_buffer.overworld_palette_mode = value,
-            0xab5 => self.palette_buffer.overworld_aux2_bg_palettes_5_to_7_high = value,
-            0xab8 => self.palette_buffer.overworld_aux3_bg_palette_7_low = value,
-            0xc20a => self.overworld_palette_backup.main_indoors = value,
-            0xc20b => self.overworld_palette_backup.aux3_bg_palette_7 = value,
-            0xc20c => self.overworld_palette_backup.main_indoors_copy = value,
-            _ => return false,
-        }
-        true
-    }
-
-    pub(crate) fn write_load_parent_byte(&mut self, address: usize, value: u8) -> bool {
-        let byte = match address {
-            0x13 => &mut self.screen_brightness,
-            0x1c => &mut self.main_screen_layers,
-            0x1d => &mut self.sub_screen_layers,
-            0x94 => &mut self.bg_mode,
-            0x95 => &mut self.mosaic_copy,
-            0x99 => &mut self.palette_filter.color_window_selection,
-            0x9a => &mut self.palette_filter.color_math_control,
-            0x9c => &mut self.palette_filter.fixed_color_red,
-            0x9d => &mut self.palette_filter.fixed_color_green,
-            0x9e => &mut self.palette_filter.fixed_color_blue,
-            0x4b4 => &mut self.hud_runtime.super_bomb_indicator_timer,
-            0xab1 => &mut self.palette_buffer.sprite_palette_6_right_indoors,
-            0xc007 => &mut self.palette_filter.countdown,
-            0xc008 => &mut self.palette_filter.countdown_high,
-            0xc009 => &mut self.palette_filter.darkening_or_lightening_screen,
-            0xc00a => &mut self.palette_filter.darkening_or_lightening_screen_high,
-            0xc00b => &mut self.mosaic_target_level,
-            0xc011 => &mut self.mosaic_level,
-            0xaa9 => {
-                self.palette_buffer.overworld_aux_or_main_offset =
-                    (self.palette_buffer.overworld_aux_or_main_offset & 255) | (u16::from(value) << 8);
-                return true;
-            }
-            _ => return false,
-        };
-        *byte = value;
-        true
-    }
-
     pub(crate) fn load_from_ram(ram: &[u8]) -> Self {
         Self {
             screen_brightness: ram_byte(ram, INIDISP_COPY),

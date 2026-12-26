@@ -50,7 +50,6 @@ impl ZeldaState {
     ) -> ProjectSpeedRet {
         // $04:EB63..EBA9, excluding the $06:EA1A projection child.
 
-
         let old_x = self.sprite_get_x(0);
         let old_y = self.sprite_get_y(0);
         let old_z = self.sprite_slot_view(0).z();
@@ -66,13 +65,10 @@ impl ZeldaState {
     }
 
     fn bomb_check_sprite_damage(&mut self, k: usize) {
-
         // $08:8287..832A: all sixteen slot tests and actual damage paths.
         // Hitbox, overlap, damage and recoil children retain their own work.
 
-
         for j in (0..16).rev() {
-
             'slot: {
             if (((j as u8 ^ self.game_state.frame.frame_counter) & 3)
                 | self.sprite_slot_view(j).hit_timer()
@@ -89,7 +85,6 @@ impl ZeldaState {
             if self.sprite_slot_view(j).state() < 9 {
                  break 'slot;
             }
-
 
             let ax = self.ancilla_get_x(k).wrapping_sub(24);
             let ay = self
@@ -119,10 +114,8 @@ impl ZeldaState {
             }
 
             if self.sprite_slot_view(j).sprite_type() == 0x92 {
-
                 if self.sprite_slot_view(j).c() >= 3 {  break 'slot; }
             }
-
 
             self.ancilla_check_damage_to_sprite(j, self.ancilla_slot_view(k).ancilla_type());
 
@@ -139,23 +132,17 @@ impl ZeldaState {
             self.sprite_slot_view_mut(j).set_y_recoil(value);
             }
 
-
         }
 
     }
 
     fn bomb_check_sprite_and_player_damage(&mut self, k: usize) {
-        // $08:9815..9912 and the shared $97B5 RTS; children own their bodies.
-
-
         let bomb_phase = self.ancilla_slot_view(k).item_to_link();
         if bomb_phase == 0 {
-
             return;
         }
 
         if bomb_phase >= 9 {
-
             return;
         }
 
@@ -168,7 +155,6 @@ impl ZeldaState {
             .sprite_damage_disable_timer()
             != 0
         {
-
             if k + 1 != self.game_state.player.follower_link.ancilla_pickup_flag() as usize {
                   return;
             }
@@ -179,7 +165,6 @@ impl ZeldaState {
                     .follower_link
                     .is_lifting_or_carrying()
             {
-
                 self.follower_link_state_mut()
                     .clear_lifting_or_carrying_state();
                 self.follower_link_state_mut().clear_direction_lock();
@@ -189,20 +174,16 @@ impl ZeldaState {
         }
 
         if self.game_state.player.follower_link.has_auxiliary_state() {
-
             return;
         }
 
         if self.game_state.player.follower_link.incapacitated_timer() != 0 {
-
             return;
         }
 
         if self.ancilla_slot_view(k).floor() != self.game_state.player.follower_link.lower_level_state() {
-
             return;
         }
-
 
         let link_x = self.game_state.player.follower_link.x();
         let link_y = self.game_state.player.follower_link.y();
@@ -226,10 +207,8 @@ impl ZeldaState {
         let overlap = self.check_if_hit_boxes_overlap(&hb);
 
         if !overlap {
-
             return;
         }
-
 
         let x = self.ancilla_get_x(k).wrapping_sub(8);
         let y = self.ancilla_get_y(k).wrapping_sub(12);
@@ -243,12 +222,10 @@ impl ZeldaState {
         );
 
         if self.game_state.player.follower_link.blink_countdown() != 0 {
-
             return;
         }
 
         if self.game_state.player.follower_link.has_menu_block_flag(2) {
-
             return;
         }
 
@@ -257,7 +234,6 @@ impl ZeldaState {
         // $98E7 repeats the distance child after storing projected velocity.
         let j = self.bomb_get_displacement_from_link(k) as usize;
 
-
         self.follower_link_state_mut()
             .set_actual_z_velocity_and_copy(BOMB_CHECK_SPRITE_AND_PLAYER_DAMAGE_BOMB_DMG_ZVEL[j]);
         self.follower_link_state_mut()
@@ -265,7 +241,6 @@ impl ZeldaState {
         self.follower_link_state_mut().set_auxiliary_state(1);
         self.follower_link_state_mut().set_blink_countdown(58);
         if self.game_state.dungeon.savegame_state.savegame_state_bits() & 0x8000 == 0 {
-
             let armor = self.game_state.inventory.items.armor() as usize;
             self.follower_link_state_mut()
                 .set_given_damage(BOMB_CHECK_SPRITE_AND_PLAYER_DAMAGE_BOMB_DMG_TO_LINK[armor]);
@@ -481,15 +456,12 @@ impl ZeldaState {
     fn bomb_get_displacement_from_link(&self, k: usize) -> i32 {
         // $08:9CCE..9D0F: both signed absolute values and the distance index.
 
-
         let x = self.ancilla_get_x(k);
         let y = self.ancilla_get_y(k);
         if (self.game_state.player.follower_link.x().wrapping_add(8).wrapping_sub(x) as i16) >= 0 {
-
         }
 
         if (self.game_state.player.follower_link.y().wrapping_add(12).wrapping_sub(y) as i16) >= 0 {
-
         }
 
         (((abs16(
@@ -638,19 +610,15 @@ impl ZeldaState {
         // $08:F18D..F27B: timer and nine explosion callers. A7AB's
         // existing writer, allocation, sound and destructible children stay separate.
 
-
         if self.game_state.frame.submodule == 0
             && self.ancilla_slot_view_mut(k).tick_work_byte_3() == 0
         {
-
             let bomb_phase = self.ancilla_slot_view_mut(k).advance_item_to_link();
             if bomb_phase == 2 {
-
                 self.ancilla_sfx2_pan(k, 0x0c);
             }
 
             if bomb_phase == 11 {
-
                 self.ancilla_slot_view_mut(k).clear();
                 return;
             }
@@ -658,7 +626,6 @@ impl ZeldaState {
             self.ancilla_slot_view_mut(k)
                 .set_work_byte_3(BOMB_PHASE_TIMERS[bomb_phase as usize]);
         } else if self.game_state.frame.submodule == 0 {  }
-
 
         self.oam_state_mut().set_priority_word(0x3000);
         let bomb_phase = self.ancilla_slot_view(k).item_to_link() as usize;
@@ -668,8 +635,6 @@ impl ZeldaState {
 
         let mut yy = 0usize;
         for i in (0..=8).rev() {
-
-
             let x = self
                 .ancilla_get_x(k)
                 .wrapping_add(ANCILLA3_A_BIG_BOMB_EXPLOSION_SUPER_BOMB_EXPLODE_X[i] as i16 as u16)
@@ -680,7 +645,6 @@ impl ZeldaState {
                 .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_v_copy2());
 
             if x < 256 && y < 256 {
-
                 self.ancilla_allocate_oam_from_region_a_or_d_or_f(j * 2, 0x18);
 
                 let base_oam = self.game_state.oam.current_pointer_usize();
@@ -689,20 +653,15 @@ impl ZeldaState {
                 yy += next_oam - oam;
             }
 
-
         }
-
 
         if self.ancilla_slot_view(k).item_to_link() != 3 {  }
         else {
-
             if self.ancilla_slot_view(k).work_byte_3() != 1 {  }
         }
         if self.ancilla_slot_view(k).item_to_link() == 3
             && self.ancilla_slot_view(k).work_byte_3() == 1
         {
-
-
             let old = if self
                 .game_state
                 .enhanced_features
@@ -775,11 +734,9 @@ impl ZeldaState {
         x: u16,
         y: u16,
     ) -> usize {
-
         let base_frame = frame;
         loop {
             let tile = ANCILLA_DRAW_EXPLOSION_BOMB_DRAW_EXPLOSION_TILE[frame];
-            // $08:A7AB..A7B0: tile read, sentinel comparison and BEQ.
 
             if tile.char != 0xff {
                 let i = idx + base_frame;
@@ -796,36 +753,27 @@ impl ZeldaState {
             }
             frame += 1;
             idx += 1;
-            // $08:A802..A80A: INX twice, INC, LDA, CMP and actual BNE.
 
             if idx == idx_end {
                 break;
             }
         }
-         // $08:A80C RTS.
         oam
     }
 
     fn bomb_draw(&mut self, k: usize) {
-
-
         // $08:9E9E..9FB5: Bomb_Draw self work; called bodies own their work.
 
         let (x, mut y) = self.ancilla_prep_adjusted_oam_coord(k);
 
         let z = self.ancilla_slot_view(k).z() as i8;
 
-
         // STA $04 preserves CMP #$0080 / ORA #$FF00 flags: the BEQ at
         // $9EB3 is not a test of the stored zero altitude and is never taken.
         {
-
             if z == -1 {  } else {
-
                 if self.ancilla_slot_view(k).k() == 3 {  } else {
-
                     if self.ancilla_slot_view(k).object_priority() == 0 {
-
                     }
                 }
             }
@@ -844,9 +792,7 @@ impl ZeldaState {
 
         let mut r11 = 2;
         if self.ancilla_slot_view(k).item_to_link() == 0 {
-
             if self.ancilla_slot_view(k).work_byte_3() >= 0x20 {
-
             }
             r11 = if self.ancilla_slot_view(k).work_byte_3() < 0x20 {
                 self.ancilla_slot_view(k).work_byte_3() & 0x0e
@@ -855,52 +801,37 @@ impl ZeldaState {
             };
         }
 
-
         if self.ancilla_slot_view(k).item_to_link() == 0 {
             // $08:9F17..9F72: source short-circuit allocation branches.
 
             let mut region_b = false;
             if self.ancilla_slot_view(k).l() != 0 {  } else {
-
                 let eligible = if self.sprite_slot_view(0).sprite_type() == 0x92 {
                      true
                 } else {
-
                     if k + 1 != self.game_state.player.follower_link.ancilla_pickup_flag() as usize {
                          false
                     } else { true }
                 };
                 if eligible {
-
                     if !self.game_state.player.follower_link.is_lifting_or_carrying() {
                          region_b = true;
                     } else {
-
                         if self.ancilla_slot_view(k).k() == 3 {  } else {
-
                             if self.game_state.player.follower_link.facing() != 0 {
-
                             } else { region_b = true; }
                         }
                     }
                 }
             }
             if region_b {  } else {
-
                 if !self.game_state.oam.has_sprite_sorting() {  } else {
-
                     if self.ancilla_slot_view(k).floor() == 0 {  } else {
-
                         if self.ancilla_slot_view(k).l() != 0 {
-
                         } else {
-
                             if k + 1 != self.game_state.player.follower_link.ancilla_pickup_flag() as usize {
-
                             } else {
-
                                 if !self.game_state.player.follower_link.is_lifting_or_carrying() {
-
                                 }
                             }
                         }
@@ -936,7 +867,6 @@ impl ZeldaState {
             }
         }
 
-
         let oam_org = self.game_state.oam.current_pointer_usize();
         let numframes =
             BOMB_DRAW_FRAME_COUNTS[self.ancilla_slot_view(k).item_to_link() as usize] as usize;
@@ -948,7 +878,6 @@ impl ZeldaState {
             oam += 8;
         }
 
-
         self.ancilla_draw_explosion(oam, j, 0, numframes, r11, x, y);
 
         oam += numframes * 4;
@@ -957,7 +886,6 @@ impl ZeldaState {
         let underside = self.bomb_check_underside_sprite_status(k, &mut pt);
 
         if let Some(r10) = underside {
-
             if oam != oam_org + 4 {
                 oam = oam_org;
             }
@@ -1011,7 +939,6 @@ impl ZeldaState {
         } else {
             2
         };
-        // $08:AA8F JSR F6E1: complete XY body, once per executed draw.
         self.ancilla_set_oam_marked(
             self.game_state.oam.current_pointer_usize(),
             x,
@@ -1165,5 +1092,4 @@ impl ZeldaState {
     }
 
 }
-
 

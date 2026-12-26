@@ -11,11 +11,6 @@ impl ZeldaState {
     }
 
     pub(super) fn overworld_map16_stripe_source_word(&self, source_offset: u16) -> u16 {
-        // $82:F3DB/$82:F4A5 use `LDA [$00],Y` with a $7E:2000 base.
-        // The 65816 therefore keeps reading contiguous WRAM when the 16-bit
-        // source offset passes the nominal $2000-byte BG2 map page. Those
-        // adjacent words are intentional inputs to edge stripes; clamping to
-        // the typed BG2 page changes the published tilemap.
         read_le_u16(&self.ram, DUNG_BG2 + usize::from(source_offset))
     }
 
@@ -130,9 +125,6 @@ impl ZeldaState {
 
     /// ROM: `BuildFullStripeDuringTransition_North`
     pub(in crate::zelda_rtl) fn build_full_stripe_during_transition_north(&mut self, dst: usize) -> usize {
-
-        // $02:F2F1..F310: header, child JSR, offsets and return.
-
         self.write_overworld_vram_word(dst, 0x0080);
         let dst = self.buffer_and_build_map16_stripes_y(dst + 1);
         let src = self.overworld_map16_src_off().wrapping_sub(0x80);
@@ -144,7 +136,6 @@ impl ZeldaState {
 
     /// ROM: `BuildFullStripeDuringTransition_South`
     pub(in crate::zelda_rtl) fn build_full_stripe_during_transition_south(&mut self, dst: usize) -> usize {
-
         // $02:F325..F344; conversion body belongs to F482/F50A.
 
         self.write_overworld_vram_word(dst, 0x0080);
@@ -158,9 +149,6 @@ impl ZeldaState {
 
     /// ROM: `BuildFullStripeDuringTransition_West`
     pub(in crate::zelda_rtl) fn build_full_stripe_during_transition_west(&mut self, dst: usize) -> usize {
-
-        // $02:F363..F37E; two actual DEC $84 instructions.
-
         self.write_overworld_vram_word(dst, 0x8040);
         let dst = self.buffer_and_build_map16_stripes_x(dst + 1);
         let src = self.overworld_map16_src_off().wrapping_sub(2);
@@ -172,9 +160,6 @@ impl ZeldaState {
 
     /// ROM: `BuildFullStripeDuringTransition_East`
     pub(in crate::zelda_rtl) fn build_full_stripe_during_transition_east(&mut self, dst: usize) -> usize {
-
-        // $02:F39D..F3B8; two actual INC $84 instructions.
-
         self.write_overworld_vram_word(dst, 0x8040);
         let dst = self.buffer_and_build_map16_stripes_x(dst + 1);
         let src = self.overworld_map16_src_off().wrapping_add(2);
@@ -608,19 +593,13 @@ impl ZeldaState {
 
     /// ROM: `CheckForNewlyLoadedMapAreas_North`
     pub(in crate::zelda_rtl) fn check_for_newly_loaded_map_areas_north(&mut self, dst: usize) -> usize {
-        // $02:F2C8/$F2CF JSR $F2DD; stripe construction is a separate child.
-
-
         let src = self.overworld_map16_src_off();
         if (src as i16).wrapping_sub(0x80) < 0 {
-
-
             return dst;
         }
 
         let mut dst = dst;
         if !self.overworld_map_is_small() {
-
             self.write_overworld_vram_word(dst, 0x0080);
             dst = self.buffer_and_build_map16_stripes_y(dst + 1);
         }
@@ -634,19 +613,13 @@ impl ZeldaState {
 
     /// ROM: `CheckForNewlyLoadedMapAreas_South`
     pub(in crate::zelda_rtl) fn check_for_newly_loaded_map_areas_south(&mut self, dst: usize) -> usize {
-        // $02:F2B3/$F2BA JSR $F311; only this caller's executed instructions.
-
-
         let src = self.overworld_map16_src_off();
         if src >= 0x1800 {
-
-
             return dst;
         }
 
         let mut dst = dst;
         if !self.overworld_map_is_small() {
-
             self.write_overworld_vram_word(dst, 0x0080);
             dst = self.buffer_and_build_map16_stripes_y(dst + 1);
         }
@@ -660,27 +633,19 @@ impl ZeldaState {
 
     /// ROM: `CheckForNewlyLoadedMapAreas_West`
     pub(in crate::zelda_rtl) fn check_for_newly_loaded_map_areas_west(&mut self, dst: usize) -> usize {
-        // $02:F2AC JSR $F345, including each executed normalization pass.
-
-
         let mut pos = self.overworld_map16_src_off();
 
         while pos >= 0x80 {
-
             pos = pos.wrapping_sub(0x80);
 
         }
 
-
         if pos == 0 {
-
-
             return dst;
         }
 
         let mut dst = dst;
         if !self.overworld_map_is_small() {
-
             self.write_overworld_vram_word(dst, 0x8040);
             dst = self.buffer_and_build_map16_stripes_x(dst + 1);
         }
@@ -695,27 +660,19 @@ impl ZeldaState {
 
     /// ROM: `CheckForNewlyLoadedMapAreas_East`
     pub(in crate::zelda_rtl) fn check_for_newly_loaded_map_areas_east(&mut self, dst: usize) -> usize {
-        // $02:F2A5 JSR $F37F; the $F3B9 stripe child keeps its own cost.
-
-
         let mut pos = self.overworld_map16_src_off();
 
         while pos >= 0x80 {
-
             pos = pos.wrapping_sub(0x80);
 
         }
 
-
         if pos >= 0x60 {
-
-
             return dst;
         }
 
         let mut dst = dst;
         if !self.overworld_map_is_small() {
-
             self.write_overworld_vram_word(dst, 0x8040);
             dst = self.buffer_and_build_map16_stripes_x(dst + 1);
         }

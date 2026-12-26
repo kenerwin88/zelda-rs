@@ -5,7 +5,6 @@ use crate::tile_definition::{NativeTile, TilePair};
 use crate::zelda_rtl::sprite::SpriteSpawnInfo;
 
 impl ZeldaState {
-
     pub(in crate::zelda_rtl) fn load_ow_music_if_needed(&mut self) -> bool {
         if !self.resident_song_bank_is_dungeon() {
             return false;
@@ -114,13 +113,8 @@ impl ZeldaState {
                 self.adjust_water_hdma_window();
             }
             1 => {
-                // $01:EFEC..F045. Sixteen long stores per X position,
-                // then INX/INX/CPX/BNE; the caller's long dispatch is separate.
-
-
                 let tile = self.tile_word(0x01e0, 0);
                 for x in 0..0x100usize {
-
                     for plane in 0..16 {
                         self.dungeon_room_tilemaps_mut().set_bg1_tile(plane * 0x100 + x, tile);
                     }
@@ -268,8 +262,6 @@ impl ZeldaState {
     /// ROM: `WaterFlood_BuildOneQuadrantForVRAM`
     pub(in crate::zelda_rtl) fn water_flood_build_one_quadrant_for_vram(&mut self) {
         assert_ne!(self.game_state.dungeon.header.primary_header_tag(), 25);
-
-        // $00:91C4..91C8, BNE taken into TileMapPrep_NotWaterOnTag.
 
         self.tile_map_prep_not_water_on_tag();
     }
@@ -424,11 +416,6 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn orient_lamp_light_cone(&mut self) {
-        // Cycle ledger: OrientLampLightCone $00:F567 (JSL target, m8 x8).
-        // $00:F567 LDA $0458 : BEQ (48; taken +6 into the $00:F566 RTL, 44,
-        // without the lantern), $00:F56C LDA $11 : CMP #$14 : BEQ (56; taken
-        // +6 into the same RTL in submodule $14).
-
         let dark_with_lantern = self.game_state.dungeon.torch.dungeon_dark_with_lantern();
         let lamp_submodule = self.game_state.frame.submodule == 20;
 
@@ -436,27 +423,16 @@ impl ZeldaState {
             return;
         }
 
-        // $00:F572-F581 REP #$30, the facing load into $00 and X, LDA $6C,
-        // AND #$00FF, BEQ (196; taken +6 with no doorway).
-
         let a = self.game_state.player.follower_link.facing() >> 1;
         let mut idx = a;
         if self.game_state.player.follower_link.doorway_state() != 0 {
             idx = self.game_state.player.follower_link.doorway_state() & 0xfe;
-            // $00:F583 AND #$00FE : ASL : TAX : BEQ (68; taken +6 for a
-            // zero doorway index).
             if idx != 0 {
-                // $00:F58A LDA $00 : CMP #$0004 : BCS (72); facing up/down
-                // runs $00:F591-F59A the x + 8 low byte and BRA (116) into
-                // $00:F5AB CMP #$0080 : BCC (40; taken +6 below $80, else
-                // $00:F5B0 INX : INX, 28). Facing left/right takes the BCS
-                // (+6) into $00:F59C TAX : BRA (36).
                 if a < 2 {
                     let far = self.game_state.player.follower_link.x().wrapping_add(8) as u8 >= 0x80;
 
                     idx = idx.wrapping_add(u8::from(far));
                 } else {
-
                     idx = a;
                 }
             } else if a >= 2 {
@@ -474,8 +450,6 @@ impl ZeldaState {
         }
 
         let idx = idx as usize;
-        // $00:F5B2 CPX #$0004 : BCS (40; taken +6 into $00:F600 for a
-        // left/right cone).
 
         if idx >= 4 {
             return;
@@ -782,7 +756,6 @@ impl ZeldaState {
         // here; the translation splits it at SpawnMaiden's
         // LoadFollowerGraphics, so the second half reopens the scope.
 
-
         self.set_color_math_control(0x33);
         self.set_countdown(0);
         self.set_darkening_or_lightening_screen(0);
@@ -799,11 +772,6 @@ impl ZeldaState {
     }
 
     fn crystal_cutscene_spawn_maiden_before_follower_graphics(&mut self) {
-
-        // $1E:CD48..CD90: clear the sixteen sprite states (68 per pass, BPL
-        // taken fifteen times), spawn and set up the maiden; then $CD92 for
-        // room $18 (palace index $18) or BNE taken into $CD9B.
-
         self.sprite_system_mut().fill_live_states(0);
         let mut info = SpriteSpawnInfo::default();
         let j = self.sprite_spawn_dynamically(0, 0xab, &mut info);
@@ -833,7 +801,6 @@ impl ZeldaState {
     fn crystal_cutscene_spawn_maiden_after_follower_graphics(&mut self) {
         // $1E:CD9D..CDD8: the follower-graphics call and the floor offsets.
 
-
         self.follower_state_mut().set_indicator(0);
 
         let floor_x = self
@@ -853,7 +820,6 @@ impl ZeldaState {
 
     /// ROM: `Dungeon_HandleLayerEffect`
     pub(in crate::zelda_rtl) fn dungeon_handle_layer_effect(&mut self) {
-
          // LDA, ASL, TAX, indirect tail jump.
         match self.game_state.dungeon.room_load.header_collision_2() {
             0 | 1 => self.layer_effect_nothing(),
@@ -874,9 +840,7 @@ impl ZeldaState {
 
     /// ROM: `LayerEffect_Scroll`
     pub(super) fn layer_effect_scroll(&mut self) {
-
         if self.game_state.dungeon.savegame_state.savegame_state_bits() & 0x8000 != 0 {
-
             self.game_state.dungeon.room_load.clear_header_collision_2();
             return;
         }
@@ -885,19 +849,16 @@ impl ZeldaState {
         self.game_state.dungeon.moving_floor.set_floor_y_velocity(0);
         let flags = self.game_state.dungeon.moving_floor.floor_move_flags();
         if flags & 1 != 0 {
-
             return;
         }
 
         let subpixel = self.game_state.player.bg1_movement_accumulator.advance_x_subpixel(0x80);
         let mut t = (subpixel >> 8) as i16;
         if flags & 2 != 0 {
-
             t = -t;
         }
 
         if flags < 4 {
-
             self.game_state.dungeon.moving_floor
                 .set_floor_x_velocity(t as u16);
             let x_offs = self
@@ -915,7 +876,6 @@ impl ZeldaState {
                 .wrapping_add(x_offs);
             self.set_bg1_x(bg1);
         } else {
-
             self.game_state.dungeon.moving_floor
                 .set_floor_y_velocity(t as u16);
             let y_offs = self
@@ -937,7 +897,6 @@ impl ZeldaState {
 
     /// ROM: `LayerEffect_Trinexx`
     pub(super) fn layer_effect_trinexx(&mut self) {
-
         let x = self
             .game_state
             .dungeon
@@ -961,16 +920,13 @@ impl ZeldaState {
         let j = self.game_state.frame.frame_counter & 0x7f;
         // The ROM tests 3, 5, 36, 38 in that order, sharing the two palette tails.
 
-
         if j == 3 || j == 36 {
-
             self.set_main_color_constant(0x6d, 0x1d59);
             self.set_main_color_constant(0x6e, 0x25ff);
             self.set_main_color_constant(0x6f, 0x001a);
             self.set_main_color_constant(0x77, 0x001a);
             self.increment_cgram_update_flag();
         } else if j == 5 || j == 38 {
-
             self.copy_color(
                 (zelda3_palette::Bank::Aux, 0x6d),
                 (zelda3_palette::Bank::Main, 0x6d),
@@ -995,10 +951,8 @@ impl ZeldaState {
 
     /// ROM: `LayerEffect_InvisibleFloor`
     pub(super) fn layer_effect_invisible_floor(&mut self) {
-
         let mut count = 0;
         for i in 0..16 {
-
             if self
                 .game_state
                 .dungeon
@@ -1007,7 +961,6 @@ impl ZeldaState {
                 & 0x8000
                 != 0
             {
-
                 count += 1;
             }
 
@@ -1016,13 +969,10 @@ impl ZeldaState {
         let (x, y) = if count == 0 { (0, 0) } else { (0x2940, 0x4e60) };
 
         if self.game_state.display.palette_buffer.aux_color(0x7b) != x {
-
             self.set_main_color_constant(0x7b, x);
             self.set_aux_color_constant(0x7b, x);
             self.set_main_color_constant(0x7c, y);
             self.set_aux_color_constant(0x7c, y);
-            // $0A:FF9B is INC $15 with a 16-bit accumulator. Carry belongs
-            // to the adjacent HUD-update flag, not a discarded byte overflow.
             if self.increment_cgram_update_flag() == 0 {
                 self.game_state.system_signals.increment_hud_update_flag();
             }
@@ -1033,11 +983,9 @@ impl ZeldaState {
 
     /// ROM: `LayerEffect_Ganon`
     pub(super) fn layer_effect_ganon(&mut self) {
-
         let mut count = 0u8;
         // The source stops at byte offset 6: only the first three object words.
         for i in 0..3 {
-
             if self
                 .game_state
                 .dungeon
@@ -1046,7 +994,6 @@ impl ZeldaState {
                 & 0x8000
                 != 0
             {
-
                 count = count.wrapping_add(1);
             }
 
@@ -1054,15 +1001,12 @@ impl ZeldaState {
 
         self.dungeon_torch_mut().set_ganon_torch_count(count);
         if count == 0 {
-
             self.set_sub_screen_layers(0);
             self.set_color_math_control(0xb3);
         } else if count == 1 {
-
             self.set_sub_screen_layers(2);
             self.set_color_math_control(0x70);
         } else {
-
             self.set_sub_screen_layers(0);
             self.set_color_math_control(0x70);
         }
@@ -1070,7 +1014,6 @@ impl ZeldaState {
 
     /// ROM: `LayerEffect_WaterRapids`
     pub(super) fn layer_effect_water_rapids(&mut self) {
-
         let t = self.game_state.player.bg1_movement_accumulator.advance_x_subpixel(0x80);
         self.game_state.dungeon.moving_floor
             .set_floor_x_velocity((-(t as i16 >> 8)) as u16);

@@ -182,319 +182,6 @@ pub(crate) struct DungeonState {
 }
 
 impl DungeonState {
-    pub(crate) fn write_room_entry_cache_byte(&mut self, address: usize, value: u8) -> bool {
-        match address {
-            DUNG_FLAG_MOVABLE_BLOCK_WAS_PUSHED => self.environment.movable_block_was_pushed = value,
-            DUNG_FLAG_STATECHANGE_WATERPUZZLE => self.environment.water_puzzle_state_changed = value,
-            DUNG_CUR_FLOOR_CACHED => self.stair_movement.cached_floor = value,
-            _ => return false,
-        }
-        true
-    }
-
-    pub(crate) fn write_attribute_byte(&mut self, address: usize, value: u8) -> bool {
-        match address {
-            0xb2..=0xb5 => self.write_object_parser_byte(address, value),
-            0x42e..=0x42f => { assert!(self.write_room_parent_byte(address, value)); }
-            0x44a..=0x44b => {
-                let word = &mut self.stair_movement.in_room_kind;
-                let shift = (address & 1) * 8;
-                *word = (*word & !(255 << shift)) | (u16::from(value) << shift);
-            }
-            0x6e0..=0x6eb => {
-                let word = &mut self.room_items.chest_locations[(address - 0x6e0) / 2];
-                let shift = (address & 1) * 8;
-                *word = (*word & !(255 << shift)) | (u16::from(value) << shift);
-            }
-            0xfe00..=0xffff => self.room_parser.tile_attributes[address - 0xfe00] = NativeTile::from_cartridge(value),
-            0x12000..=0x13fff => self.bg2_attributes.set_bg2_tile(address - 0x12000, NativeTile::from_cartridge(value)),
-            _ => return false,
-        }
-        true
-    }
-
-    pub(crate) fn write_door_state_word(&mut self, address: usize, value: u16) {
-        match address {
-            0x400 => self.doors.opened_doors = value,
-            0x68c => self.doors.opened_doors_including_adjacent = value,
-            0x436 | 0x460 | 0x1980..=0x19de => {
-                for (byte, value) in value.to_le_bytes().into_iter().enumerate() {
-                    assert!(self.write_room_parent_byte(address + byte, value));
-                }
-            }
-            _ => unreachable!("unowned door state word {address:04x}"),
-        }
-    }
-
-    pub(crate) fn write_saved_object_word(&mut self, address: usize, value: u16) {
-        match address {
-            0xae => self.header.tags = value.to_le_bytes(),
-            // The word increment also writes the unmodeled companion byte.
-            0x45a => self.torch.lit_torches = value as u8,
-            0x560..=0x5de => {
-                self.room_items.replacement_tilemap_quads[(address & 0x1f) / 2][(address - 0x560) / 0x20] = value;
-            }
-            0x6a0..=0x6ae => self.room_parser.star_switch_tilemap_positions[(address - 0x6a0) / 2] = value,
-            // The source indexes the physical list without bounding the star
-            // count. Overflow belongs to the adjacent staircase tables.
-            0x6b0..=0x6b6 => self.stair_lists.inter_staircases[(address - 0x6b0) / 2] = value,
-            0x6b8..=0x6de => self.stair_lists.stairs_table_1[(address - 0x6b8) / 2] = value,
-            0x6e0..=0x6ea => self.room_items.chest_locations[(address - 0x6e0) / 2] = value,
-            0x42c | 0x42e | 0x432 | 0x496 | 0x498 | 0x500..=0x55e => {
-                for (byte, value) in value.to_le_bytes().into_iter().enumerate() {
-                    assert!(self.write_room_parent_byte(address + byte, value));
-                }
-            }
-            _ => unreachable!("unowned saved object word {address:04x}"),
-        }
-    }
-
-    pub(crate) fn write_object_tile_word(&mut self, address: usize, value: u16) {
-        match address {
-            0x3f4 => self.environment.somaria_block_bg_check_flag = value as u8,
-            0x47c => self.room_items.replacement_tile_source_x2 = value,
-            0x4b0 => self.door_setup.width_road_address = value,
-            _ => unreachable!("unowned shared object word {address:04x}"),
-        }
-    }
-
-    pub(crate) fn write_object_parser_byte(&mut self, address: usize, value: u8) {
-        let word = match address {
-            0xb2..=0xb3 => &mut self.room_load.draw_width_indicator,
-            0xb4..=0xb5 => &mut self.room_load.draw_height_indicator,
-            0xba..=0xbb => &mut self.room_load.load_ptr_offset,
-            _ => unreachable!("unowned object parser byte {address:04x}"),
-        };
-        let shift = (address & 1) * 8;
-        *word = (*word & !(255 << shift)) | (u16::from(value) << shift);
-    }
-
-    pub(crate) fn write_floor_byte(&mut self, address: usize, value: u8) -> bool {
-        if (DUNG_LINE_PTRS_ROW0..DUNG_LINE_PTRS_ROW0 + DUNGEON_DRAW_LINE_POINTER_BYTES).contains(&address) {
-            self.room_tilemaps.line_pointer_bytes[address - DUNG_LINE_PTRS_ROW0] = value;
-            return true;
-        }
-        let word = match address {
-            0xba..=0xbb => &mut self.room_load.load_ptr_offset,
-            0x46a..=0x46b => &mut self.room_parser.floor_2_filler_tiles,
-            0x490..=0x491 => &mut self.room_parser.floor_1_filler_tiles,
-            0x2000..=0x3fff => &mut self.room_tilemaps.bg2_tiles[(address - 0x2000) / 2],
-            0x4000..=0x5fff => &mut self.room_tilemaps.bg1_tiles[(address - 0x4000) / 2],
-            _ => return false,
-        };
-        let shift = (address & 1) * 8;
-        *word = (*word & !(255 << shift)) | (u16::from(value) << shift);
-        true
-    }
-
-    /// Publish the room caller's cursor, reset tables and child-return state.
-    /// Each byte belongs to its native component before the bus writes WRAM.
-    pub(crate) fn write_room_parent_byte(&mut self, address: usize, value: u8) -> bool {
-        let store_word_byte = |word: &mut u16, byte: usize| {
-            let shift = byte * 8;
-            *word = (*word & !(255 << shift)) | (u16::from(value) << shift);
-        };
-        for list in ALL_DUNGEON_STAIR_LISTS {
-            let base = stair_list_counter_address(list);
-            if address & !1 == base {
-                store_word_byte(&mut self.stair_lists.counters[stair_list_index(list)], address & 1);
-                return true;
-            }
-        }
-        let byte = match address {
-            0xb9 => &mut self.door_setup.active_room_load_ptr_bank,
-            0xc0..=0xdf => &mut self.room_tilemaps.line_pointer_bytes[address - DUNG_LINE_PTRS_ROW0],
-            0x333 => { self.torch.target = NativeTile::from_cartridge(value); return true; }
-            0x3f4 => &mut self.environment.somaria_block_bg_check_flag,
-            0x430 => &mut self.doors.switch_triggered,
-            0x452 => &mut self.room_effects.blast_wall_x_open,
-            0x453 => &mut self.room_effects.blast_wall_y_open,
-            0x45c => &mut self.room_load.quadrant_upload_index,
-            0x4f0..=0x4ff => &mut self.torch.timers[address - 0x4f0],
-            0x5fc..=0x5fd => &mut self.object_tracking.changeable_object_indices[address - 0x5fc],
-            // These exact reset bytes have no modeled scalar owner. Keep
-            // their native stores in WRAM, including the flag companion bytes.
-            0x420..=0x421 | 0x431 | 0x45d => return true,
-            0x44e..=0x451 => {
-                let (count, positions) = if address < 0x450 {
-                    (&mut self.room_parser.toggle_floor_count_x2, &mut self.room_parser.toggle_floor_positions)
-                } else {
-                    (&mut self.room_parser.toggle_palace_count_x2, &mut self.room_parser.toggle_palace_positions)
-                };
-                store_word_byte(count, address & 1);
-                // With no live toggle slots these bytes belong to the stair
-                // tables. Retire the native toggle view without clearing RAM.
-                if *count == 0 { positions.fill(0); }
-                return true;
-            }
-            _ => {
-                let (word, byte) = match address {
-                    0xb7..=0xb8 => (&mut self.door_setup.active_room_load_ptr, address - 0xb7),
-                    0xba..=0xbb => (&mut self.room_load.load_ptr_offset, address & 1),
-                    0xfc..=0xfd => (&mut self.door_setup.reset_xy_check_flags, address & 1),
-                    0x310..=0x311 => (&mut self.moving_floor.y_velocity, address & 1),
-                    0x312..=0x313 => (&mut self.moving_floor.x_velocity, address & 1),
-                    0x40e..=0x40f => (&mut self.room_parser.room_layout_and_starting_quadrant, address & 1),
-                    0x41a..=0x41b => (&mut self.moving_floor.move_flags, address & 1),
-                    0x422..=0x423 => (&mut self.moving_floor.x_offset, address & 1),
-                    0x424..=0x425 => (&mut self.moving_floor.y_offset, address & 1),
-                    0x428..=0x429 => (&mut self.room_load.header_collision_2_mirror, address & 1),
-                    0x42c..=0x42d => (&mut self.object_tracking.misc_object_index, address & 1),
-                    0x42e..=0x42f => (&mut self.torch.torch_index, address & 1),
-                    0x432..=0x433 => (&mut self.room_parser.star_switch_count_x2, address & 1),
-                    0x436..=0x437 => (&mut self.door_setup.invisible_door_marker, address & 1),
-                    0x454..=0x455 => (&mut self.room_effects.crush_wall_progress, address & 1),
-                    0x456..=0x457 => (&mut self.room_effects.blast_wall_door_index_x2, address & 1),
-                    0x460..=0x461 => (&mut self.doors.current_door_index, address & 1),
-                    0x478..=0x479 => (&mut self.torch.torches_start_index, address & 1),
-                    0x496..=0x497 => (&mut self.room_items.num_chests_x2, address & 1),
-                    0x498..=0x499 => (&mut self.room_items.num_big_key_locks_x2, address & 1),
-                    0x4b0..=0x4b1 => (&mut self.door_setup.width_road_address, address & 1),
-                    0x500..=0x51f => (&mut self.object_tracking.replacement_tile_states[(address - 0x500) / 2], address & 1),
-                    0x520..=0x53f => (&mut self.object_tracking.object_data_positions[(address - 0x520) / 2], address & 1),
-                    0x540..=0x55f => (&mut self.object_tracking.object_tilemap_positions[(address - 0x540) / 2], address & 1),
-                    0x1980..=0x199f => (&mut self.doors.door_types[(address - 0x1980) / 2], address & 1),
-                    0x19a0..=0x19bf => (&mut self.doors.door_tilemap_addresses[(address - 0x19a0) / 2], address & 1),
-                    0x19c0..=0x19df => (&mut self.doors.door_directions[(address - 0x19c0) / 2], address & 1),
-                    0x19e0..=0x19e1 => (&mut self.door_setup.exit_door_count_x2, address & 1),
-                    0x19e2..=0x19e9 => (&mut self.door_setup.exit_door_addresses[(address - 0x19e2) / 2], address & 1),
-                    _ => return false,
-                };
-                store_word_byte(word, byte);
-                return true;
-            }
-        };
-        *byte = value;
-        true
-    }
-
-    /// Publish the header continuation's individual stores, including partial
-    /// pointers and the adjacent-door scan, without reloading a RAM snapshot.
-    pub(crate) fn write_header_byte(&mut self, address: usize, value: u8) -> bool {
-        let byte = match address {
-            0xa8 => &mut self.room_load.layout_quadrant_key,
-            0xad => &mut self.room_load.header_collision_2,
-            0xae..=0xaf => &mut self.header.tags[address - 0xae],
-            0xb9 => &mut self.door_setup.active_room_load_ptr_bank,
-            0x414 => &mut self.room_load.bg2_properties,
-            0x46c => &mut self.room_load.header_collision,
-            0x4ba => &mut self.room_load.overlay_to_load,
-            0x4c7 => &mut self.room_runtime.room_tag_skip_count,
-            // The header's word STZ also clears the overlay's unmodeled
-            // companion byte. Preserve it in the exact WRAM store below.
-            0x4bb => return true,
-            0x63c..=0x640 => &mut self.header.plane_scratch[address - 0x63c],
-            0x641 => &mut self.environment.movable_block_was_pushed,
-            0x466..=0x467 => {
-                let shift=(address & 1)*8;
-                self.environment.block_trap_related_tile=(self.environment.block_trap_related_tile & !(255<<shift)) | (u16::from(value)<<shift);
-                return true;
-            }
-            0x642 => &mut self.environment.water_puzzle_state_changed,
-            0x646 => &mut self.environment.somaria_block_switch_counter,
-            0xc000..=0xc004 => &mut self.header.travel_destinations[address - 0xc000],
-            0xc005 => &mut self.torch.lights_out_request,
-            0xc006 => &mut self.torch.lights_out_request_copy,
-            0xc208 => &mut self.room_load.bg2_properties_backup,
-            _ => {
-                let (word, byte) = match address {
-                    0xb7..=0xb8 => (&mut self.door_setup.active_room_load_ptr, address - 0xb7),
-                    0x110..=0x111 => (&mut self.room_runtime.room_index_x3, address - 0x110),
-                    0x400..=0x401 => (&mut self.doors.opened_doors, address - 0x400),
-                    0x402..=0x403 => (&mut self.savegame_state.state_bits, address - 0x402),
-                    0x408..=0x409 => (&mut self.room_load.quadrants_visited, address - 0x408),
-                    0x468..=0x469 => (&mut self.environment.trapdoors_down, address - 0x468),
-                    0x62c..=0x62d => (&mut self.room_load.loading_bg_offset_h, address - 0x62c),
-                    0x62e..=0x62f => (&mut self.room_load.loading_bg_offset_v, address - 0x62e),
-                    0x68c..=0x68d => (&mut self.doors.opened_doors_including_adjacent, address - 0x68c),
-                    0x1100..=0x1101 => (&mut self.door_setup.adjacent_door_flags, address - 0x1100),
-                    0x1110..=0x1121 => (&mut self.door_setup.adjacent_doors[(address - 0x1110) / 2], address & 1),
-                    0x19a0..=0x19bf => (&mut self.doors.door_tilemap_addresses[(address - 0x19a0) / 2], address & 1),
-                    _ => return false,
-                };
-                let shift = byte * 8;
-                *word = (*word & !(255 << shift)) | (u16::from(value) << shift);
-                return true;
-            }
-        };
-        *byte = value;
-        true
-    }
-
-    pub(crate) fn write_load_parent_byte(&mut self, address: usize, value: u8) -> bool {
-        let byte = match address {
-            0x458 => &mut self.torch.dark_with_lantern,
-            0x45a => &mut self.torch.lit_torches,
-            0x4c7 => &mut self.room_runtime.room_tag_skip_count,
-            0xc005 => &mut self.torch.lights_out_request,
-            0xc006 => &mut self.torch.lights_out_request_copy,
-            0xc017 => &mut self.room_effects.fixed_color_plusminus,
-            _ => {
-                let word = match address & !1 {
-                    0xa2 => &mut self.room_tracking.previous_room_index,
-                    0x402 => &mut self.savegame_state.state_bits,
-                    0x62c => &mut self.room_load.loading_bg_offset_h,
-                    0x62e => &mut self.room_load.loading_bg_offset_v,
-                    _ => return false,
-                };
-                let shift = (address & 1) * 8;
-                *word = (*word & !(255 << shift)) | (u16::from(value) << shift);
-                return true;
-            }
-        };
-        *byte = value;
-        true
-    }
-
-    #[cfg(test)]
-    pub(crate) fn assert_entrance_matches_ram(&self, ram: &[u8]) {
-        assert_eq!(self.room_tracking, DungeonRoomTrackingState::load_from_ram(ram));
-        assert_eq!(self.stair_movement, DungeonStairMovementState::load_from_ram(ram));
-        assert_eq!(self.object_tracking, DungeonObjectTrackingState::load_from_ram(ram));
-        assert_eq!(self.entrance_backup, DungeonEntranceBackupState::load_from_ram(ram));
-        assert_eq!(self.environment, DungeonEnvironmentState::load_from_ram(ram));
-        assert_eq!(self.room_effects, DungeonRoomEffectsState::load_from_ram(ram));
-        assert_eq!(self.movable_blocks, DungeonMovableBlockState::load_from_ram(ram));
-        assert_eq!(self.torch, DungeonTorchState::load_from_ram(ram));
-        assert_eq!(self.room_parser, DungeonRoomParserState::load_from_ram(ram));
-    }
-
-    /// Publish entrance scalars and reset-table bytes at their actual stores.
-    pub(crate) fn write_entrance_byte(&mut self, address: usize, value: u8) -> bool {
-        match address {
-            0x4bc => { self.room_effects.star_tile_phase = value; return true; }
-            // The source clears the adjacent byte as part of its 16-bit STZ.
-            0x4bd | 0xc173 => return true,
-            0xc164..=0xc167 => {
-                self.entrance_backup.exit_tile_themes[address - 0xc164] = value;
-                return true;
-            }
-            0xc172 => {
-                self.environment.orange_blue_barrier_state = value;
-                return true;
-            }
-            _ => {}
-        }
-        let word = match address & !1 {
-            0xa4 => &mut self.stair_movement.current_floor_word,
-            0x48e => &mut self.room_tracking.room_index2,
-            0x698 => &mut self.object_tracking.big_rock_starting_address,
-            0xf580..=0xf7fe => &mut self.room_parser.pot_reveal_masks[(address - 0xf580) / 2],
-            0xf940..=0xfaca => {
-                let offset = address - 0xf940;
-                &mut self.movable_blocks.records[offset / 4][(offset / 2) & 1]
-            }
-            0xfb40..=0xfc5e => &mut self.torch.torch_data_words[(address - 0xfb40) / 2],
-            // These are the copied continuation of the cartridge's tables,
-            // beyond the records scanned by the native block/torch models.
-            0xfacc..=0xfb3e | 0xfc60..=0xfcbe => return true,
-            _ => return false,
-        };
-        let shift = (address & 1) * 8;
-        *word = (*word & !(255 << shift)) | (u16::from(value) << shift);
-        true
-    }
-
     pub(crate) fn load_from_ram(ram: &[u8]) -> Self {
         Self {
             header: DungeonHeaderState::load_from_ram(ram),
@@ -593,11 +280,6 @@ impl Default for DungeonRoomTilemapState {
 }
 
 impl DungeonRoomTilemapState {
-    /// Retire one map word without importing the overlapping line-pointer view.
-    pub(crate) fn write_map_tile_word(&mut self,address:usize,value:u16) {
-        assert!((DUNG_BG2..DUNG_BG1+DUNGEON_ROOM_TILEMAP_WORDS*2).contains(&address));
-        self.set_tile_at_abs(address,value);
-    }
     pub(crate) fn load_from_ram(ram: &[u8]) -> Self {
         let mut state = Self::default();
         for index in 0..DUNGEON_ROOM_TILEMAP_WORDS {
@@ -1729,12 +1411,6 @@ impl Default for DungeonRoomTrackingState {
 }
 
 impl DungeonRoomTrackingState {
-    pub(crate) fn write_history_byte(&mut self, index: usize, value: u8) {
-        let word = &mut self.history[index / 2];
-        let shift = (index & 1) * 8;
-        *word = (*word & !(255 << shift)) | (u16::from(value) << shift);
-    }
-
     pub(crate) fn load_from_ram(ram: &[u8]) -> Self {
         let mut history = [0xffff; DUNGEON_ROOM_HISTORY_COUNT];
         for (index, entry) in history.iter_mut().enumerate() {
@@ -2192,10 +1868,6 @@ impl DungeonRoomRuntimeState {
     pub(crate) fn clear_reserved_gfx_config(&mut self) {
         self.reserved_gfx_config_word = 0;
     }
-    pub(crate) fn set_reserved_gfx_config_low(&mut self, value: u8) {
-        self.reserved_gfx_config_word=(self.reserved_gfx_config_word&0xff00)|u16::from(value);
-    }
-
     pub(crate) fn skip_room_tags_once(&mut self) {
         self.room_tag_skip_count = self.room_tag_skip_count.wrapping_add(1);
     }
@@ -3315,10 +2987,6 @@ impl DungeonBg2AttributeState {
         self.bg2_tile(DUNGEON_BG1_ATTR_BUFFER_OFFSET + offset)
     }
 
-    pub(crate) fn bg1_attr(&self, offset: usize) -> u8 {
-        self.bg1_tile(offset).cartridge_attribute()
-    }
-
     pub(crate) fn bg2_attr_pair(&self, offset: usize) -> Option<(u8, u8)> {
         Some((
             self.attrs.get(offset)?.cartridge_attribute(),
@@ -3357,11 +3025,6 @@ impl DungeonBg2AttributeState {
     // both byte identities without treating this as a gameplay tile edit.
     fn import_aliased_map8_word(&mut self, offset: usize, value: u16) {
         self.set_bg2_tiles(offset, NativeTile::import_pair(value));
-    }
-
-    #[cfg(test)]
-    fn set_bg1_attr_word(&mut self, offset: usize, value: u16) {
-        self.set_bg1_tiles(offset, NativeTile::import_pair(value));
     }
 
     #[cfg(test)]
@@ -3872,17 +3535,9 @@ impl DungeonScratchWordState {
 adopting_bridge!(NativeDungeonScratchWordBridgeMut, scratch: DungeonScratchWordState);
 
 impl<'a> NativeDungeonScratchWordBridgeMut<'a> {
-    pub(crate) fn write_graphics_scratch(&mut self,address:usize,value:u16,width:u8) {
-        assert!((0xbf..=0xcd).contains(&address));
-        assert!(matches!(width,1|2)&&address+usize::from(width)<=0xcf);
-        self.ram[address..address+usize::from(width)].copy_from_slice(&value.to_le_bytes()[..usize::from(width)]);
-        *self.scratch=DungeonScratchWordState::load_from_ram(self.ram);
-        self.debug_assert_matches_ram();
-    }
     forward_synced! {
         scratch;
         fn decrement_high() -> u8;
-        fn set_word(value: u16);
         fn set_liftable_tile_probe_position(y: u16, x: u16);
         fn set_ganon_door_bounce_countdown(value: u16);
         fn decrement_ganon_door_bounce_low() -> u8;
@@ -3953,12 +3608,6 @@ impl<'a> NativeDungeonBg2AttributeBridgeMut<'a> {
     pub(crate) fn set_bg2_attr(&mut self, offset: usize, value: u8) {
         self.state.set_bg2_attr(offset, value);
         self.publish(offset, 1);
-    }
-
-    #[cfg(test)]
-    pub(crate) fn set_bg1_attr_word(&mut self, offset: usize, value: u16) {
-        self.state.set_bg1_attr_word(offset, value);
-        self.publish(DUNGEON_BG1_ATTR_BUFFER_OFFSET + offset, 2);
     }
 
     #[cfg(test)]
@@ -4136,11 +3785,6 @@ impl<'a> NativeDungeonRoomEffectsBridgeMut<'a> {
 adopting_bridge!(NativeDungeonRoomParserBridgeMut, state: DungeonRoomParserState);
 
 impl<'a> NativeDungeonRoomParserBridgeMut<'a> {
-    pub(crate) fn write_tile_attribute_byte(&mut self, index: usize, value: u8) {
-        self.state.tile_attributes[index] = NativeTile::from_cartridge(value);
-        self.ram[ATTRIBUTES_FOR_TILE_PLAYER + index] = value;
-    }
-
     forward_synced! { state; fn append_star_switch_tile(tilemap_pos: u16) -> usize; }
 
     pub(crate) fn clear_room_parser_words(&mut self, offsets: &[usize]) {

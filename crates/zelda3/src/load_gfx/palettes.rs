@@ -291,8 +291,6 @@ impl ZeldaState {
                 ^ 2;
             self.set_darkening_or_lightening_screen_word(mode);
             if mode != 0 {
-                // $00:EBBE `INC $27` (16-bit): the attract legend flag in
-                // module $14, Link's actual Y/X velocity word elsewhere.
                 if self.game_state.frame.main_module == 0x14 {
                     self.attract_scene_mut().increment_legend_flag();
                 } else {

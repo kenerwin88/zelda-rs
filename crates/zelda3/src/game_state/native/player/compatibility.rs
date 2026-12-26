@@ -7,86 +7,6 @@ use super::*;
 use crate::game_state::native::ram_target::RamTarget;
 
 impl FollowerLinkState {
-    pub(crate) fn write_properties_byte(&mut self, address: usize, value: u8) -> bool {
-        match address {
-            LINK_IS_BUNNY => self.actions.bunny_state = value,
-            LINK_IS_BUNNY_MIRROR => self.actions.bunny_mirror = value,
-            LINK_NEED_FOR_POOF_FOR_TRANSFORM => self.actions.transform_poof_needed = value,
-            DRAW_WATER_RIPPLES_OR_GRASS => self.presentation.water_ripple_or_grass_state = value,
-            0x3f5..=0x3f6 => {
-                let shift = (address - 0x3f5) * 8;
-                self.actions.temp_bunny_timer = (self.actions.temp_bunny_timer & !(255 << shift))
-                    | (u16::from(value) << shift);
-            }
-            _ => return false,
-        }
-        true
-    }
-
-    /// Block collision and its camera continuation publish only retired bytes.
-    pub(crate) fn write_push_block_byte(&mut self, address: usize, value: u8) -> bool {
-        if matches!(address, 0x20..=0x23 | 0x40..=0x41 | 0x68..=0x69) {
-            return self.write_sprite_player_byte(address, value);
-        }
-        if matches!(address, LINK_QUADRANT_X | LINK_QUADRANT_Y) {
-            return self.write_entrance_byte(address, value);
-        }
-        match address {
-            LINK_RECOIL_TIMER => self.movement.recoil_timer = value,
-            LINK_ACTUAL_Y_VELOCITY => self.movement.actual_y_velocity = value,
-            LINK_ACTUAL_X_VELOCITY => self.movement.actual_x_velocity = value,
-            LINK_Y_VELOCITY => self.movement.y_velocity = value,
-            LINK_X_VELOCITY => self.movement.x_velocity = value,
-            PLAYER_DEFENSE_FLAGS => self.actions.defense_flags = value,
-            LINK_CANT_CHANGE_DIRECTION => self.movement.direction_lock = value,
-            LINK_DIRECTION => self.movement.direction = value,
-            LINK_STATE_BITS => self.actions.action_state_bits = value,
-            LINK_PICKING_THROW_STATE => self.actions.picking_throw_state = value,
-            Y_BUTTON_ACTION_TIMER => self.actions.y_button_action_timer = value,
-            LINK_GRABBING_WALL => self.movement.grabbing_wall = value,
-            FORCE_MOVE_ANY_DIRECTION | 0x4a => {
-                let shift = (address - FORCE_MOVE_ANY_DIRECTION) * 8;
-                self.movement.force_move_any_direction = (self.movement.force_move_any_direction
-                    & !(255 << shift))
-                    | (u16::from(value) << shift);
-            }
-            _ => return false,
-        }
-        true
-    }
-
-    /// Sprite execution caches player coordinates and stops movement for
-    /// dialogue. Preserve partial words through an interrupt between stores.
-    pub(crate) fn write_sprite_player_byte(&mut self, address: usize, value: u8) -> bool {
-        match address {
-            LINK_X_COORD_SAFE_RETURN_HI => {
-                self.movement.safe_return_x = (self.movement.safe_return_x & 255) | (u16::from(value) << 8);
-            }
-            LINK_Y_COORD_SAFE_RETURN_HI => {
-                self.movement.safe_return_y = (self.movement.safe_return_y & 255) | (u16::from(value) << 8);
-            }
-            LINK_X_PAGE_MOVEMENT_DELTA => self.movement.x_page_movement_delta = value,
-            LINK_Y_PAGE_MOVEMENT_DELTA => self.movement.y_page_movement_delta = value,
-            LINK_SPEED_SETTING => self.movement.speed_setting = value,
-            LINK_AUXILIARY_STATE => self.actions.auxiliary_state = value,
-            LINK_INCAPACITATED_TIMER => self.actions.incapacitated_timer = value,
-            _ => {
-                let word = match address & !1 {
-                    LINK_X_COORD => &mut self.movement.x,
-                    LINK_Y_COORD => &mut self.movement.y,
-                    DRAG_PLAYER_X => &mut self.movement.drag_player_x,
-                    DRAG_PLAYER_Y => &mut self.movement.drag_player_y,
-                    LINK_X_COORD_PREV => &mut self.movement.previous_x,
-                    LINK_Y_COORD_PREV => &mut self.movement.previous_y,
-                    _ => return false,
-                };
-                let shift = (address & 1) * 8;
-                *word = (*word & !(255 << shift)) | (u16::from(value) << shift);
-            }
-        }
-        true
-    }
-
     pub(crate) fn write_drawing_byte(&mut self, address: usize, value: u8) -> bool {
         match address {
             LINK_LAST_DIRECTION => self.movement.last_direction = value,
@@ -111,121 +31,6 @@ impl FollowerLinkState {
                 *word = (*word & !(255 << shift)) | (u16::from(value) << shift);
             }
         }
-        true
-    }
-
-    pub(crate) fn write_opening_byte(&mut self, address: usize, value: u8) {
-        match address {
-            LINK_Y_COORD..=0x23 => { assert!(self.write_entrance_byte(address, value)); }
-            LINK_HANDLER_STATE => self.actions.handler_state = value,
-            LINK_COUNTDOWN_FOR_DASH => self.movement.dash_countdown = value,
-            PLAYER_SLEEP_IN_BED_STATE => self.presentation.sleep_in_bed_state = value,
-            LINK_POSE_DURING_OPENING => self.presentation.opening_pose = value,
-            _ => unreachable!("unowned opening player byte {address:05x}"),
-        }
-    }
-
-    pub(crate) fn write_sprite_reset_parent_byte(&mut self, address: usize, value: u8) {
-        match address {
-            LINK_STATE_BITS => self.actions.action_state_bits = value,
-            LINK_PICKING_THROW_STATE => self.actions.picking_throw_state = value,
-            _ => unreachable!("unowned sprite-reset player byte {address:05x}"),
-        }
-    }
-
-    pub(crate) fn write_sprite_disable_byte(&mut self, address: usize, value: u8) -> bool {
-        match address {
-            FLAG_IS_ANCILLA_TO_PICK_UP => self.actions.ancilla_pickup_flag = value,
-            FLAG_BLOCK_LINK_MENU => self.actions.menu_block_flag = value,
-            _ => return false,
-        }
-        true
-    }
-
-    pub(crate) fn set_speed_setting(&mut self, value: u8) {
-        self.movement.set_speed_setting(value);
-    }
-
-    pub(crate) fn write_room_entry_cache_byte(&mut self, address: usize, value: u8) -> bool {
-        match address {
-            LINK_QUADRANT_X_CACHED => self.movement.cached_quadrant_x = value,
-            LINK_QUADRANT_Y_CACHED => self.movement.cached_quadrant_y = value,
-            LINK_FACING_CACHED => self.movement.cached_facing = value,
-            LINK_IS_ON_LOWER_LEVEL_CACHED => self.movement.cached_lower_level_state = value,
-            LINK_IS_ON_LOWER_LEVEL_MIRROR_CACHED => self.movement.cached_lower_level_mirror_state = value,
-            _ => {
-                let word = match address & !1 {
-                    LINK_Y_COORD_CACHED => &mut self.movement.cached_y,
-                    LINK_X_COORD_CACHED => &mut self.movement.cached_x,
-                    _ => return false,
-                };
-                let shift = (address & 1) * 8;
-                *word = (*word & !(255 << shift)) | (u16::from(value) << shift);
-            }
-        }
-        true
-    }
-
-    pub(crate) fn write_interactive_cleanup_byte(&mut self, address: usize, value: u8) -> bool {
-        match address {
-            BUTTON_MASK_B_Y => self.input.button_mask_b_y = value,
-            LINK_INCAPACITATED_TIMER => self.actions.incapacitated_timer = value,
-            PLAYER_DEFENSE_FLAGS => self.actions.defense_flags = value,
-            LINK_CANT_CHANGE_DIRECTION => self.movement.direction_lock = value,
-            LINK_HANDLER_STATE => self.actions.handler_state = value,
-            LINK_SPEED_SETTING => self.movement.speed_setting = value,
-            FLAG_IS_ANCILLA_TO_PICK_UP => self.actions.ancilla_pickup_flag = value,
-            ANCILLA_INTERACTIVE_RESET_FLAG => self.actions.ancilla_interactive_reset_flag = value,
-            LINK_ELECTROCUTE_ON_TOUCH => self.actions.electrocute_on_touch = value,
-            LINK_POSITION_MODE => self.movement.position_mode = value,
-            LINK_DISABLE_SPRITE_DAMAGE => self.actions.sprite_damage_disabled = value,
-            RELATED_TO_HOOKSHOT => self.actions.hookshot_interlock = value,
-            FLUTE_COUNTDOWN => self.actions.flute_countdown = value,
-            PLAYER_SPECIAL_DRAW_FLAG => self.presentation.player_special_draw_flag = value,
-            _ => return false,
-        }
-        true
-    }
-
-    pub(crate) fn write_load_parent_byte(&mut self, address: usize, value: u8) -> bool {
-        match address {
-            0x57 => self.movement.speed_modifier = value,
-            0x3a => self.input.button_mask_b_y = value,
-            0x3c => self.input.button_b_frames = value,
-            _ => return false,
-        }
-        true
-    }
-
-    pub(crate) fn write_entrance_byte(&mut self, address: usize, value: u8) -> bool {
-        let byte = match address {
-            LINK_Z_VELOCITY => &mut self.movement.z_velocity,
-            LINK_FACING => &mut self.movement.facing,
-            LINK_DIRECTION_MASK_A => &mut self.movement.direction_mask_a,
-            LINK_DIRECTION_MASK_B => &mut self.movement.direction_mask_b,
-            PLAYER_OAM_Y_OFFSET => &mut self.presentation.oam_y_offset,
-            PLAYER_OAM_X_OFFSET => &mut self.presentation.oam_x_offset,
-            IS_STANDING_IN_DOORWAY => &mut self.movement.doorway_state,
-            LINK_QUADRANT_X => &mut self.movement.quadrant_x,
-            LINK_QUADRANT_Y => &mut self.movement.quadrant_y,
-            LINK_IS_ON_LOWER_LEVEL => &mut self.movement.floor,
-            LINK_IS_ON_LOWER_LEVEL_MIRROR => &mut self.movement.lower_level_mirror_state,
-            // Exit coordinates use the retained WRAM cache, as do the native
-            // restore_position_from_overworld_exit methods below.
-            0xc148..=0xc14b => return true,
-            _ => {
-                let word = match address & !1 {
-                    LINK_Y_COORD => &mut self.movement.y,
-                    LINK_X_COORD => &mut self.movement.x,
-                    LINK_Z_COORD => &mut self.movement.z,
-                    _ => return false,
-                };
-                let shift = (address & 1) * 8;
-                *word = (*word & !(255 << shift)) | (u16::from(value) << shift);
-                return true;
-            }
-        };
-        *byte = value;
         true
     }
 
@@ -832,175 +637,6 @@ impl<'a> NativeFollowerLinkBridgeMut<'a> {
         self.debug_assert_matches_ram();
     }
 
-    /// Publish one retained Link_Initialize store. A reset may be interrupted
-    /// between any two stores, so unrelated player fields stay untouched.
-    #[track_caller]
-    pub(crate) fn write_initialization_store(&mut self, address: usize, value: u16, width: u8) {
-        crate::types::ww_check(address, usize::from(width), "player initialization store", u32::from(value));
-        if matches!(address, 0x326 | 0x328) {
-            assert_eq!(width, 2);
-            self.state.movement.swim_stroke_frame_counters[(address - 0x326) / 2] = value;
-        } else {
-            assert_eq!(width, 1);
-            let value = value as u8;
-            match address {
-                0x25 => self.state.movement.z = (self.state.movement.z & 255) | (u16::from(value) << 8),
-                LINK_LAST_DIRECTION => self.state.movement.last_direction = value,
-                LINK_FACING => self.state.movement.facing = value,
-                BUTTON_MASK_B_Y => self.state.input.button_mask_b_y = value,
-                Y_BUTTON_ACTION_FLAGS => self.state.actions.y_button_action_flags = value,
-                BUTTON_B_FRAMES => self.state.input.button_b_frames = value,
-                LINK_DELAY_TIMER_SPIN_ATTACK => self.state.actions.spin_attack_delay_timer = value,
-                LINK_INCAPACITATED_TIMER => self.state.actions.incapacitated_timer = value,
-                PLAYER_DEFENSE_FLAGS => self.state.actions.defense_flags = value,
-                LINK_AUXILIARY_STATE => self.state.actions.auxiliary_state = value,
-                LINK_CANT_CHANGE_DIRECTION => self.state.movement.direction_lock = value,
-                LINK_CAPE_MODE => self.state.actions.cape_mode = value,
-                LINK_SPEED_SETTING => self.state.movement.speed_setting = value,
-                LINK_DIRECTION => self.state.movement.direction = value,
-                LINK_SPIN_ATTACK_STEP_COUNTER => self.state.actions.spin_attack_step_counter = value,
-                LINK_DEBUG_VALUE_1 => self.state.actions.item_debug_value_1 = value,
-                SWIMMING_COUNTDOWN => self.state.movement.swimming_countdown = value,
-                LINK_POSE_FOR_ITEM => self.state.presentation.item_hold_pose = value,
-                LINK_IS_TRANSFORMING => self.state.actions.transforming = value,
-                LINK_BUNNY_TRANSFORM_TIMER => self.state.actions.bunny_transform_timer = value,
-                PLAYER_ON_SOMARIA_PLATFORM => self.state.movement.somaria_platform_state = value,
-                PLAYER_HANDLER_TIMER => self.state.actions.action_handler_timer = value,
-                LINK_ITEM_IN_HAND => self.state.actions.item_in_hand = value,
-                LINK_STATE_BITS => self.state.actions.action_state_bits = value,
-                LINK_PICKING_THROW_STATE => self.state.actions.picking_throw_state = value,
-                Y_BUTTON_ACTION_STEP => self.state.actions.y_button_action_step = value,
-                LINK_ITEM_ACTION_STEP => self.state.actions.item_action_step = value,
-                LINK_THROW_OAM_STATE_INDEX => self.state.presentation.throw_oam_state_index = value,
-                COUNTDOWN_FOR_BLINK => self.state.presentation.blink_countdown = value,
-                LINK_MAYBE_SWIM_FASTER => self.state.movement.swim_fast_state = value,
-                LINK_SWIM_HARD_STROKE => self.state.movement.hard_swim_stroke = value,
-                LINK_DEBUG_VALUE_2 => self.state.actions.item_action_debug_value_2 = value,
-                LINK_ELECTROCUTE_ON_TOUCH => self.state.actions.electrocute_on_touch = value,
-                LINK_GRABBING_WALL => self.state.movement.grabbing_wall = value,
-                LINK_POSITION_MODE => self.state.movement.position_mode = value,
-                LINK_DISABLE_SPRITE_DAMAGE => self.state.actions.sprite_damage_disabled = value,
-                _ => panic!("unowned Link initialization store {address:04x}"),
-            }
-        }
-        self.ram[address..address + usize::from(width)]
-            .copy_from_slice(&value.to_le_bytes()[..usize::from(width)]);
-        self.debug_assert_matches_ram();
-    }
-
-    /// Preserve each diagonal collision store across an interrupted room relocation.
-    pub(crate) fn write_diagonal_collision_store(&mut self, address: usize, value: u16, width: u8) {
-        match address {
-            0x318 | 0x31a => {
-                assert_eq!(width, 2);
-                if address == 0x318 { self.state.movement.moving_floor_y = value; }
-                else { self.state.movement.moving_floor_x = value; }
-            }
-            _ => {
-                assert_eq!(width, 1);
-                match address {
-                    0x42 => self.state.movement.direction_mask_a = value as u8,
-                    0x43 => self.state.movement.direction_mask_b = value as u8,
-                    0x66 => self.state.movement.last_direction_moved_towards = value as u8,
-                    0x6a => self.state.movement.num_orthogonal_directions = value as u8,
-                    0xee => self.state.movement.floor = value as u8,
-                    _ => panic!("unowned diagonal collision store {address:04x}"),
-                }
-            }
-        }
-        self.ram[address..address + usize::from(width)].copy_from_slice(&value.to_le_bytes()[..usize::from(width)]);
-        self.debug_assert_matches_ram();
-    }
-
-    /// Publish each main tile response byte, preserving adjacent state at interrupts.
-    pub(crate) fn write_main_tile_response_store(&mut self,address:usize,value:u8) {
-        match address {
-            0x2cb=>self.state.movement.swimming_countdown=value,
-            0x32a=>self.state.movement.swim_fast_state=value,
-            0x34f=>self.state.movement.hard_swim_stroke=value,
-            0x340=>self.state.movement.swim_direction_flags=value,
-            0x345=>self.state.movement.deep_water_state=value,
-            0x34a=>self.state.movement.movement_flag=value,
-            0x351=>self.state.presentation.water_ripple_or_grass_state=value,
-            0x2db=>self.state.movement.whirlpool_trigger=value,
-            0x2ed=>self.state.actions.item_pickup_in_progress=value,
-            0x56=>self.state.actions.bunny_state=value,
-            0x2e0=>self.state.actions.bunny_mirror=value,
-            0x3f7=>self.state.actions.transform_poof_needed=value,
-            0x3f5|0x3f6=>{
-                let shift=(address-0x3f5)*8;
-                self.state.actions.temp_bunny_timer=(self.state.actions.temp_bunny_timer&!(255<<shift))|(u16::from(value)<<shift);
-            }
-            _=>panic!("unowned main tile response store {address:04x}"),
-        }
-        self.ram[address]=value;
-        self.debug_assert_matches_ram();
-    }
-
-    /// Publish the individual ground direction stores without changing their neighbors.
-    pub(crate) fn write_ground_movement_store(&mut self, address: usize, value: u8) {
-        match address {
-            0x2a => self.state.movement.y_subpixel = value,
-            0x2b => self.state.movement.x_subpixel = value,
-            0x6b => self.state.movement.moving_against_diag_tile = value,
-            0x371 => self.state.movement.push_fatigue_timer = value,
-            0x375 => self.state.movement.jump_ledge_timer = value,
-            _ => panic!("unowned ground movement store {address:04x}"),
-        }
-        self.ram[address] = value;
-        self.debug_assert_matches_ram();
-    }
-
-    /// Publish the byte stores in velocity selection and the fractional axis loop.
-    pub(crate) fn write_ground_velocity_store(&mut self, address: usize, value: u8) {
-        let byte_word = |word: &mut u16, high: bool| {
-            *word = if high {
-                (*word & 255) | (u16::from(value) << 8)
-            } else {
-                (*word & 0xff00) | u16::from(value)
-            };
-        };
-        match address {
-            0x20..=0x21 => byte_word(&mut self.state.movement.y, address == 0x21),
-            0x22..=0x23 => byte_word(&mut self.state.movement.x, address == 0x23),
-            0x24..=0x25 => byte_word(&mut self.state.movement.z, address == 0x25),
-            0x27 => self.state.movement.actual_y_velocity = value,
-            0x28 => self.state.movement.actual_x_velocity = value,
-            0x29 => self.state.movement.z_velocity = value,
-            0x3e | 0x40 => byte_word(&mut self.state.movement.safe_return_y, address == 0x40),
-            0x3f | 0x41 => byte_word(&mut self.state.movement.safe_return_x, address == 0x41),
-            0x57 => self.state.movement.speed_modifier = value,
-            0x68 => self.state.movement.y_page_movement_delta = value,
-            0x69 => self.state.movement.x_page_movement_delta = value,
-            _ => panic!("unowned ground velocity store {address:04x}"),
-        }
-        self.ram[address] = value;
-        self.debug_assert_matches_ram();
-    }
-
-    /// Preserve split coordinate-cache writes at the cardinal kickback entry.
-    pub(crate) fn write_cardinal_collision_store(&mut self, address: usize, value: u8) {
-        match address {
-            0x6d => self.state.movement.moving_against_diag_deadlocked = value,
-            0x315 => self.state.movement.tile_collision_flag = value,
-            0x2dc..=0x2df => {
-                let word = if address < 0x2de {
-                    &mut self.state.movement.copied_x
-                } else {
-                    &mut self.state.movement.copied_y
-                };
-                *word = if address & 1 == 0 {
-                    (*word & 0xff00) | u16::from(value)
-                } else {
-                    (*word & 255) | (u16::from(value) << 8)
-                };
-            }
-            _ => panic!("unowned cardinal collision store {address:04x}"),
-        }
-        self.ram[address] = value;
-        self.debug_assert_matches_ram();
-    }
-
     pub(crate) fn restore_position_from_cached(&mut self) {
         let x = self.state.movement.cached_x;
         let y = self.state.movement.cached_y;
@@ -1129,13 +765,6 @@ impl<'a> NativeFollowerLinkBridgeMut<'a> {
         self.ram[LINK_Y_COORD..LINK_Y_COORD + 0x70].fill(0);
         self.sync_from_ram();
         self.sync();
-    }
-
-    /// One retired STZ in the title exit's descending Link-state clear.
-    pub(crate) fn clear_link_state_word_for_ending(&mut self,address:usize) {
-        assert!((LINK_Y_COORD..LINK_Y_COORD+0x70).contains(&address)&&address&1==0);
-        self.ram[address..address+2].fill(0);
-        self.sync_from_ram();
     }
 
     pub(crate) fn subtract_axis_velocity_delta(&mut self, horizontal: bool, delta: u8) {
@@ -1389,26 +1018,6 @@ impl<'a> NativeFollowerLinkBridgeMut<'a> {
         self.state
             .movement
             .set_movement_velocity_from_position_delta(x, y, old_x, old_y);
-        self.sync();
-    }
-
-    /// Link_HandleVelocity's four STZ stores in source order ($27,$28,$68,$69).
-    pub(crate) fn clear_velocity_selection_store(&mut self, store: u8) {
-        match store {
-            0 => {
-                self.state.movement.actual_y_velocity = 0;
-            }
-            1 => {
-                self.state.movement.actual_x_velocity = 0;
-            }
-            2 => {
-                self.state.movement.y_page_movement_delta = 0;
-            }
-            3 => {
-                self.state.movement.x_page_movement_delta = 0;
-            }
-            _ => panic!("velocity-selection clear store is outside the source sequence"),
-        }
         self.sync();
     }
 
@@ -1914,7 +1523,6 @@ impl<'a> NativeFollowerLinkBridgeMut<'a> {
         fn increment_spin_animation_step_counter() -> u8;
         fn clear_spin_animation_step_counter();
         fn clear_animation_step();
-        fn set_animation_step(value: u8);
         fn increment_opening_pose();
         fn clear_animation_step_if_at_least(threshold: u8);
         fn subtract_animation_step_if_at_least(threshold: u8, delta: u8);
@@ -1934,7 +1542,6 @@ impl<'a> NativeFollowerLinkBridgeMut<'a> {
         fn increment_player_pose_draw_counter();
         fn clear_player_special_draw_flag();
         fn set_player_special_draw_flag(value: u8);
-        fn set_throw_oam_state_index(value: u8);
         fn set_link_dma_graphics_index_word(value: u16);
         fn set_link_dma_left_sprite_bank_word(value: u16);
         fn set_link_dma_right_sprite_bank_word(value: u16);

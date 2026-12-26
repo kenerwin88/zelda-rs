@@ -62,19 +62,8 @@ const RECEIVE_ITEM_GRAPHICS: [u8; 76] = [
     0x0c, 0x38,
 ];
 const LIT_TORCH_COLOR_PLUS_BY_COUNT: [u8; 4] = [31, 8, 4, 0];
-pub(crate) fn native_item_receipt_table_byte(address: u32) -> Option<u8> {
-    match address {
-        0x09836c..=0x0983b7 => Some(RECEIVE_ITEM_DRAW_Y_OFFSETS[(address - 0x09836c) as usize] as u8),
-        0x0983b8..=0x098403 => Some(RECEIVE_ITEM_PALETTE_BITS[(address - 0x0983b8) as usize]),
-        0x098404..=0x09844f => Some(RECEIVE_ITEM_GRAPHICS[(address - 0x098404) as usize]),
-        0x098450..=0x09849b => Some(RECEIVE_ITEM_OAM_EXT_SIZES[(address - 0x098450) as usize]),
-        0x0dbb5b..=0x0dbb5d => Some([0, 0x80, 0x40][(address - 0x0dbb5b) as usize]),
-        _ => None,
-    }
-}
 const ITEM_RECEIPT_BOTTLED_ITEM_IDS: [u8; 7] = [0x16, 0x2b, 0x2c, 0x2d, 0x3d, 0x3c, 0x48];
 const ITEM_RECEIPT_POTION_ITEM_IDS: [u8; 5] = [0x2e, 0x2f, 0x30, 0xff, 0x0e];
-
 
 const ARBITRARY_SFX_PAN_BY_SCREEN_COLUMN: [u8; 8] = [0x80, 0x80, 0x80, 0, 0, 0x40, 0x40, 0x40];
 const LINK_BODY_DMA_BASE_SOURCES: [u16; 303] = [
@@ -539,11 +528,6 @@ impl ZeldaState {
     }
 
     pub(super) fn dungeon_prep_overlay_dma_next_prep(&mut self, dst: usize, r8: u16) -> usize {
-        // $01:B88E JSR $F764 (also door/torch callers): M16/X16.
-        // $01:F764..F77B selects four rows and the horizontal/vertical header;
-        // the shared $F77C body is a fallthrough, not another source call.
-
-
         let vertical = (r8 & 0x003f) >= 0x003a;
 
         let r6 = 0x0880 + u16::from(vertical);
@@ -551,35 +535,26 @@ impl ZeldaState {
     }
 
     pub(super) fn dungeon_prep_overlay_dma_watergate(&mut self, dst: usize, r8: u16, r6: u16, loops: usize) -> usize {
-        // $01:F396/$F650 JSR $F77C, M16/X16; callers supply row count/header.
-
         self.dungeon_prep_overlay_dma_body(dst, r8, r6, loops)
     }
 
     #[rustfmt::skip]
     fn dungeon_prep_overlay_dma_body(&mut self, dst: usize, r8: u16, r6: u16, loops: usize) -> usize {
-        // $01:F77C..F7F0: address packing, four tile words per row,
-        // actual orientation and row branches, shared STY/RTS exactly once.
-
         let mut dst = dst;
         let mut r8 = r8;
         for _row in 0..loops {
-
             let x = (r8 >> 1) as usize;
             self.set_overworld_tile_upload_word(dst, ((r8 & 0x40) << 4) | ((r8 & 0x303f) >> 1) | ((r8 & 0x0f80) >> 2));
             self.set_overworld_tile_upload_word(dst + 1, r6);
             let attr0 = self.overworld_tile_attribute_word(x);
             self.set_overworld_tile_upload_word(dst + 2, attr0);
             if r6 & 1 == 0 {
-
                 for j in 1..=3 {
                     let attr = self.overworld_tile_attribute_word(x + j);
                     self.set_overworld_tile_upload_word(dst + 2 + j, attr);
                 }
                 r8 = r8.wrapping_add(128);
             } else {
-
-
                 for (j, offset) in [64usize, 128, 192].into_iter().enumerate() {
                     let attr = self.overworld_tile_attribute_word(x + offset);
                     self.set_overworld_tile_upload_word(dst + 3 + j, attr);
@@ -1397,7 +1372,6 @@ impl ZeldaState {
     }
 
     pub(super) fn module_main_routing(&mut self) {
-
         // `Module_MainRouting` (`$00:80B5`): `LDY $10`, three `LDA $80xx,Y
         // : STA $0x` table loads of the module's long pointer (Y is at most
         // 27, no page crossing) and `JML [$03]`: 24 + 3 x (32 + 24) + 48.

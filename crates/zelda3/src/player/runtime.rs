@@ -4,19 +4,6 @@ use super::*;
 use crate::game_state::constants::{BIT9_OF_XCOORD, OAM_PRIORITY_VALUE, OAM_PRIORITY_VALUE_2, SORT_SPRITES_OFFSET_INTO_OAM_BUFFER};
 
 impl ZeldaState {
-    pub(crate) fn native_player_animation_table_byte(address: u32) -> Option<u8> {
-        let (table, base): (&[u8], u32) = match address {
-            0x07e671..=0x07e674 => (&LINK_HANDLE_MOVING_ANIMATION_FULL_LONG_ENTRY_FACING_DIRECTION_BITS, 0x07e671),
-            0x07e675..=0x07e684 => (&LINK_HANDLE_MOVING_ANIMATION_START_WITH_DASH_POSE_ANIMATION_DELAYS, 0x07e675),
-            0x07e685..=0x07e69c => (&LINK_HANDLE_MOVING_ANIMATION_START_WITH_DASH_WALK_ANIMATION_DELAYS, 0x07e685),
-            0x07e842..=0x07e879 => (&LINK_HANDLE_MOVING_ANIMATION_DASH_DASH_CHARGE_ANIM_DELAYS, 0x07e842),
-            0x07e87a..=0x07e880 => (&LINK_HANDLE_MOVING_ANIMATION_DASH_DASH_CHARGE_MIN_ANIM_STEPS, 0x07e87a),
-            0x07e881..=0x07e887 => (&LINK_HANDLE_MOVING_ANIMATION_DASH_DASH_CHARGE_ANIM_THRESHOLDS, 0x07e881),
-            _ => return None,
-        };
-        Some(table[(address - base) as usize])
-    }
-
     pub(super) fn bit_sum4(value: u8) -> u8 {
         (value & 1) + ((value >> 1) & 1) + ((value >> 2) & 1) + ((value >> 3) & 1)
     }
@@ -120,145 +107,6 @@ impl ZeldaState {
         true
     }
 
-    pub(crate) fn native_load_player_initialization_store(&mut self, address: usize, value: u16, width: u8) -> bool {
-        match address {
-            0x25 | 0x26 | 0x2f | 0x3a..=0x3d | 0x46 | 0x48 | 0x4d | 0x50 | 0x55 | 0x5e | 0x67 | 0x79 |
-            0x20b | 0x2cb | 0x2da | 0x2e1 | 0x2e2 | 0x2f5 | 0x300 | 0x301 | 0x308 | 0x309 | 0x30a |
-            0x30d | 0x30e | 0x31f | 0x326 | 0x328 | 0x32a | 0x34f | 0x350 | 0x360 | 0x376 | 0x37a | 0x37b => {
-                self.follower_link_state_mut().write_initialization_store(address, value, width);
-            }
-            0x32b | 0x32d => {assert_eq!(width,2);self.game_state.player.swim_acceleration.set_mode(address-0x32b,value);}
-            0x32f | 0x331 => {assert_eq!(width,2);self.game_state.player.swim_acceleration.set_speed_active_flag(address-0x32f,value);}
-            0x334 | 0x336 => {assert_eq!(width,2);self.game_state.player.swim_acceleration.set_max_speed(address-0x334,value);}
-            0x33c | 0x33e => {assert_eq!(width,2);self.game_state.player.swim_acceleration.set_acceleration(address-0x33c,value);}
-            _ => return false,
-        }
-        true
-    }
-
-    /// New-game placement and its blanket child publish their player, scratch,
-    /// and ancilla stores in order, preserving the child coordinate handoff.
-    pub(crate) fn native_opening_player_store(&mut self, address: u32, value: u16, width: u8) -> bool {
-        let address = if (0x7e0000..0x800000).contains(&address) {
-            address as usize - 0x7e0000
-        } else { address as usize };
-        match address {
-            0 | 2 => {
-                assert_eq!(width, 2);
-                for (index, byte) in value.to_le_bytes().into_iter().enumerate() {
-                    self.game_state.sprites.workspace.write_zero_page_byte(address + index, byte);
-                }
-            }
-            0x20 | 0x22 => {
-                assert_eq!(width, 2);
-                for (index, byte) in value.to_le_bytes().into_iter().enumerate() {
-                    self.game_state.player.follower_link.write_opening_byte(address + index, byte);
-                }
-            }
-            0x5d | 0x374 | 0x37c | 0x37d => {
-                assert_eq!(width, 1);
-                self.game_state.player.follower_link.write_opening_byte(address, value as u8);
-            }
-            0x280 | 0x3ca | 0xbfa | 0xc04 | 0xc0e | 0xc18 | 0xc4a | 0xc7c | 0xc90 => {
-                // AncillaAdd_Blanket selects slot zero, then its coordinate
-                // child retires the four bytes from the retained DP words.
-                assert_eq!(width, 1);
-                self.game_state.sprites.ancilla_slots.set_shared_byte(address, value as u8);
-            }
-            _ => return false,
-        }
-        for byte in 0..usize::from(width) { self.write_wram_byte(address + byte, value.to_le_bytes()[byte]); }
-        true
-    }
-
-    /// Room-entry caching publishes its reset bytes and camera/player snapshots
-    /// in source order, retaining partial caches across interruption boundaries.
-    pub(crate) fn native_room_entry_cache_store(&mut self, address: u32, value: u16, width: u8) -> bool {
-        let address = if (0x7e0000..0x800000).contains(&address) {
-            address as usize - 0x7e0000
-        } else { address as usize };
-        if matches!(address, 0xc180..=0xc19e) {
-            assert_eq!(width, 2);
-            assert_eq!(address & 1, 0);
-            let world = &mut self.game_state.world;
-            match address {
-                0xc180 | 0xc182 => self.game_state.display.ppu_scroll_copy.write_room_entry_cache_word(address, value),
-                0xc184 | 0xc186 | 0xc19e => {
-                    for (i, byte) in value.to_le_bytes().into_iter().enumerate() {
-                        assert!(self.game_state.player.follower_link.write_room_entry_cache_byte(address + i, byte));
-                    }
-                }
-                0xc188 => world.transient.cached_room_bounds_y_start = value,
-                0xc18a => world.transient.cached_room_bounds_y_end = value,
-                0xc18c => world.transient.cached_room_bounds_x_start = value,
-                0xc18e => world.transient.cached_room_bounds_x_end = value,
-                0xc190..=0xc196 => world.camera_boundaries.cached_scroll_targets[(address - 0xc190) / 2] = value,
-                0xc198 => world.camera_boundaries.cached_camera_y_low = value,
-                0xc19a => world.camera_boundaries.cached_camera_x_low = value,
-                0xc19c => {
-                    world.transient.cached_quadrant_fullsize_x = value as u8;
-                    world.transient.cached_quadrant_fullsize_y = (value >> 8) as u8;
-                }
-                _ => unreachable!(),
-            }
-        } else {
-            if !matches!(address, 0x11 | 0xb0 | 0x200 | 0x418 | 0x641 | 0x642 | 0xc1a6..=0xc1aa) {
-                return false;
-            }
-            assert_eq!(width, 1);
-            let byte = value as u8;
-            match address {
-                0x11 => self.game_state.frame.set_submodule(byte),
-                0xb0 => self.game_state.frame.set_subsubmodule(byte),
-                0x200 => self.game_state.world.overworld.map_ui.set_map_state(byte),
-                0x418 => self.game_state.world.overworld.transition.set_screen_transition(byte),
-                0x641 | 0x642 | 0xc1aa => {
-                    assert!(self.game_state.dungeon.write_room_entry_cache_byte(address, byte));
-                }
-                0xc1a6..=0xc1a8 => {
-                    assert!(self.game_state.player.follower_link.write_room_entry_cache_byte(address, byte));
-                }
-                0xc1a9 => self.game_state.world.transient.set_standing_in_doorway_cached(byte),
-                _ => unreachable!(),
-            }
-        }
-        for byte in 0..usize::from(width) { self.write_wram_byte(address + byte, value.to_le_bytes()[byte]); }
-        true
-    }
-
-    /// Interactive cleanup retains its slot loop and pickup/recoil decisions.
-    /// Publish each retired store without adopting other components from RAM.
-    pub(crate) fn native_interactive_cleanup_store(&mut self, address: u32, value: u16, width: u8) -> bool {
-        let address = if (0x7e0000..0x800000).contains(&address) {
-            address as usize - 0x7e0000
-        } else { address as usize };
-        assert_eq!(width, 1);
-        let byte = value as u8;
-        if self.game_state.player.follower_link.write_interactive_cleanup_byte(address, byte) {
-            // The native player component owns these individual action bytes.
-        } else {
-            match address {
-                0xc4a..=0xc4f => self.game_state.sprites.ancilla_slots.set_type(address - 0xc4a, byte),
-                0x2f2 => {
-                    assert_eq!(byte, 0);
-                    self.game_state.sprites.follower_runtime.clear_event_flags();
-                }
-                0x35f => {
-                    assert_eq!(byte, 0);
-                    self.game_state.minigame.clear_flag_boomerang_in_place();
-                }
-                0x3fc => self.game_state.minigame.set_is_archer_or_shovel_game(byte),
-                0x646 => {
-                    assert_eq!(byte, 0);
-                    self.game_state.dungeon.environment.clear_somaria_block_switch_counter();
-                }
-                _ => return false,
-            }
-        }
-        self.ram[address] = byte;
-        true
-    }
-
     pub(in crate::zelda_rtl) fn link_initialize(&mut self) {
         self.follower_link_state_mut()
             .initialize_link_action_state();
@@ -327,9 +175,6 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn link_reset_swimming_state(&mut self) {
-        // $07:8158, $07:83E1 and $07:9747 JSL $983A.
-
-
         self.follower_link_state_mut().reset_swim_stroke_state();
         self.reset_all_acceleration();
 
@@ -404,7 +249,6 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn link_main(&mut self) {
-
          // Bank/width setup, saved XY, pause and immobilization gate.
         self.follower_link_state_mut()
             .cache_previous_position_from_current_xy_order();
@@ -527,8 +371,6 @@ impl ZeldaState {
     }
 
     pub(super) fn handle_link_from1_d(&mut self) {
-
-
         self.follower_link_state_mut().clear_item_in_hand();
         self.follower_link_state_mut().clear_position_mode();
         self.follower_link_state_mut().clear_action_scratch_state();
@@ -573,27 +415,19 @@ impl ZeldaState {
     pub(super) fn player_handler_15_hold_item(&mut self) {}
 
     pub(super) fn link_handle_bunny_transformation(&mut self) -> bool {
-        // $07:82DA..8364 with the shared $82D8 CLC/RTS; calls exclude children.
-
-
         if self.game_state.player.follower_link.temp_bunny_timer() == 0 {
-
             return false;
         }
 
         if !self.game_state.player.follower_link.needs_transform_poof() {
-
             if self.game_state.player.follower_link.handler_state() == 23 {
-
             } else {
-
                 if self.game_state.player.follower_link.handler_state() == 28 {  }
             }
             if matches!(
                 self.game_state.player.follower_link.handler_state(),
                 23 | 28
             ) {
-
                 self.follower_link_state_mut().clear_temp_bunny_timer();
                 return false;
             }
@@ -604,7 +438,6 @@ impl ZeldaState {
                 .follower_link
                 .picking_throw_state_has(2)
             {
-
                 self.follower_link_state_mut().clear_state_bits();
             }
 
@@ -615,17 +448,13 @@ impl ZeldaState {
                 .set_state_bits(preserved_lift_bit);
 
             for i in 0..5 {
-
                 if self.ancilla_slot_view(i).ancilla_type() == 0x30 {  }
                 else {
-
                     if self.ancilla_slot_view(i).ancilla_type() != 0x31 {  }
                 }
                 if matches!(self.ancilla_slot_view(i).ancilla_type(), 0x30 | 0x31) {
-
                     self.ancilla_slot_view_mut(i).set_ancilla_type(0);
                 }
-
 
             }
 
@@ -640,7 +469,6 @@ impl ZeldaState {
         }
 
         if (self.follower_link_state_mut().tick_cape_transform_timer() as i8).is_negative() {
-
             self.follower_link_state_mut().set_handler_state(28);
             self.follower_link_state_mut().finish_bunny_transform_poof();
             self.load_gear_palettes_bunny();
@@ -950,10 +778,6 @@ impl ZeldaState {
         }
     }
 
-    pub(in crate::zelda_rtl) fn player_handler_00_ground_3_after_a_press(&mut self, ran_a_press: bool) {
-        self.player_handler_00_ground_3_after_a_press_body(ran_a_press, false);
-    }
-
     fn player_handler_00_ground_3_after_a_press_body(&mut self, ran_a_press: bool, marked: bool) {
         let mut clear_vel_after = false;
         let run_y_item = ran_a_press
@@ -988,7 +812,6 @@ impl ZeldaState {
         self.link_handle_cape_passive_lift_check();
 
         if self.game_state.player.follower_link.incapacitated_timer() != 0 {
-
             if self.game_state.player.follower_link.moving_against_diag_tile() == 0 {  }
 
             self.follower_link_state_mut()
@@ -1000,7 +823,6 @@ impl ZeldaState {
             self.follower_link_state_mut()
                 .clear_state_item_and_grab_flags();
             if self.game_state.player.follower_link.button_mask_b_y() & 0x80 == 0 {
-
                 self.follower_link_state_mut().clear_direction_lock_bits(1);
             }
 
@@ -1008,43 +830,31 @@ impl ZeldaState {
             return;
         }
 
-
         if self.game_state.player.follower_link.has_pull_action_state() {
-
             self.follower_link_state_mut().set_direction(0);
             clear_vel_after = true;
         } else {
-
             let p = &self.game_state.player.follower_link;
             if p.is_transforming() {  }
             else {
-
                 if p.grabbing_wall() & !2 != 0 {  }
                 else {
-
                     if p.state_bits() & 0x7f != 0 {  }
                     else {
-
                         let mut skip = false;
                         if p.state_bits() & 0x80 == 0 {  }
                         else {
-
                             if p.picking_throw_state() & 1 != 0 {  skip = true; }
                         }
                         if !skip {
-
                             if p.item_in_hand() != 0 {  }
                             else {
-
                                 if p.position_mode() != 0 {  }
                                 else {
-
                                     if p.button_b_frames() >= 9 {  }
                                     else {
-
                                         if p.button_mask_b_y() & 0x20 != 0 {  }
                                         else {
-
                                             if p.button_mask_b_y() & 0x80 == 0 {  }
                                         }
                                     }
@@ -1066,15 +876,12 @@ impl ZeldaState {
                 || (self.game_state.player.follower_link.button_mask_b_y() & 0x20) != 0
                 || (self.game_state.player.follower_link.button_mask_b_y() & 0x80) == 0)
         {
-
             if self.game_state.player.follower_link.flag_moving() != 0 {
-
                 self.game_state.player.swim_acceleration.set_max_speed(0, 0x0180);
                 self.game_state.player.swim_acceleration.set_max_speed(2, 0x0180);
                 self.link_handle_swim_movements();
                 return;
             }
-
 
             self.reset_all_acceleration();
 
@@ -1085,9 +892,7 @@ impl ZeldaState {
                 .force_move_any_direction() as u8)
                 & 0x0f;
             if dir == 0 {
-
                 if self.game_state.player.follower_link.grabbing_wall_has(2) {
-
                     self.finish_ground_movement_tail_marked(clear_vel_after, marked);
                     return;
                 }
@@ -1096,7 +901,6 @@ impl ZeldaState {
 
             }
             if dir == 0 {
-
                 self.follower_link_state_mut()
                     .clear_movement_velocity_and_direction();
                 self.follower_link_state_mut().set_last_direction(0);
@@ -1105,10 +909,8 @@ impl ZeldaState {
                 self.follower_link_state_mut().reset_push_fatigue_timer();
                 self.follower_link_state_mut().reset_jump_ledge_timer();
             } else {
-
                 self.follower_link_state_mut().set_direction(dir);
                 if dir != self.game_state.player.follower_link.last_direction() {
-
                     self.follower_link_state_mut().set_last_direction(dir);
                     self.follower_link_state_mut().clear_movement_subpixels();
                     self.follower_link_state_mut()

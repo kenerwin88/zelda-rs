@@ -3,7 +3,6 @@
 use super::*;
 
 impl ZeldaState {
-
     /// ROM: `ResetTransitionPropsAndAdvance_ResetInterface`
     pub(in crate::zelda_rtl) fn reset_transition_props_and_advance_reset_interface(&mut self) {
         self.set_overworld_map_state(0);
@@ -11,7 +10,6 @@ impl ZeldaState {
     }
 
     pub(super) fn reset_transition_props_and_advance_submodule(&mut self) {
-
          // $8CAC-$8CCD, through the darkness branch.
         self.clear_mosaic_level_word();
         self.set_darkening_or_lightening_screen(0);
@@ -20,7 +18,6 @@ impl ZeldaState {
         self.game_state.dungeon.room_runtime.clear_reserved_gfx_config();
         self.dungeon_torch_mut().clear_lit_torches();
         if self.game_state.dungeon.torch.dungeon_dark_with_lantern() {
-
             self.set_color_window_selection(0x02);
             self.set_color_math_control(0xb3);
         }
@@ -107,8 +104,6 @@ impl ZeldaState {
 
     /// ROM: `Dungeon_AdjustQuadrant`
     pub(super) fn dungeon_adjust_quadrant(&mut self) {
-
-
         let quadrant_y = self.game_state.player.follower_link.quadrant_y();
         let quadrant_x = self.game_state.player.follower_link.quadrant_x();
         // dung_layout_and_starting_quadrant is owned solely by DungeonRoomParserState
@@ -125,8 +120,6 @@ impl ZeldaState {
 
     /// ROM: `Dungeon_AdjustForRoomLayout`
     pub(super) fn dungeon_adjust_for_room_layout(&mut self) {
-
-
         self.dungeon_adjust_quadrant();
 
         let flags =
@@ -143,7 +136,6 @@ impl ZeldaState {
             blast_wall_y_open,
         );
         let reset_xy_flags = self.game_state.dungeon.door_setup.reset_xy_check_flags();
-
 
         self.apply_reset_xy_quadrant_overrides(reset_xy_flags);
         if crate::debug_env::var_os!("ZELDA3_DEBUG_QUADRANT").is_some() {
@@ -755,28 +747,22 @@ impl ZeldaState {
     }
 
     pub(super) fn subtile_transition_calculate_landing(&mut self) {
-
-
         let st = self.screen_transition();
         let mut a = self.calculate_transition_landing();
 
         if a == 2 {
-
             a = 1;
         }
 
         if a == 4 {
-
             a = 2;
         }
 
         let index = a as usize + self.screen_transition() as usize * 5;
         let mut v = STAIRCASE_LANDING_COORDINATES[index];
         if v < 0 {
-
             v = v.wrapping_add(8);
         } else {
-
             v = v.wrapping_sub(8);
         }
 
@@ -808,29 +794,22 @@ impl ZeldaState {
     pub(super) fn dungeon_transition_move_link_out_door(&mut self) -> bool {
         // $02:C191..C1E4: complete direction/coordinate update and carry return.
 
-
         let index = self.game_state.dungeon.room_runtime.landing_class() as usize
             + self.screen_transition() as usize * 5;
         let target = STAIRCASE_LANDING_COORDINATES[index] as u8;
         let step = if self.screen_transition() & 1 != 0 {
-
             (-2i16) as u16
         } else {
-
             2
         };
 
         if self.screen_transition() & 2 == 0 {
-
-
             let y = self.game_state.player.follower_link.y().wrapping_add(step);
             self.follower_link_state_mut().set_y(y);
             let done = (y as u8 & 0xfe) == target;
 
             done
         } else {
-
-
             let x = self.game_state.player.follower_link.x().wrapping_add(step);
             self.follower_link_state_mut().set_x(x);
             let done = (x as u8 & 0xfe) == target;
@@ -928,7 +907,6 @@ impl ZeldaState {
             // C writes `ram[DUNG_CUR_DOOR_POS_DUNGEON] = 0` as a byte here (0x68e only),
             // leaving the high byte 0x68f intact (a stale leftover).
             self.game_state.dungeon.doors.clear_current_door_pos_low_byte();
-            // $02:8BD0 is also an 8-bit STZ; $0691 remains live scratch.
             self.game_state.dungeon.doors.set_door_animation_step_low(0);
             self.set_submodule(5);
         }
@@ -953,7 +931,6 @@ impl ZeldaState {
         // attribute/DMA work. The drawing, DMA and attribute bodies own
         // their instructions, including the drawing child's cursor advance.
 
-
         let overlay_index = self.game_state.dungeon.room_load.overlay_to_load() as usize;
         let overlay_offs = self.asset_u16(49, overlay_index) as usize;
         let overlay_data = self
@@ -962,7 +939,6 @@ impl ZeldaState {
             .to_vec();
         let overlay = &overlay_data[overlay_offs..];
         if self.game_state.dungeon.room_load.load_ptr_offset() == 0 {
-
             self.game_state.dungeon.room_load.set_draw_height_indicator_word(0);
             self.dungeon_draw_room_overlay(overlay);
 
@@ -973,10 +949,8 @@ impl ZeldaState {
         let mut dst_pos = 0usize;
         let mut offset = usize::from(self.game_state.dungeon.room_load.load_ptr_offset());
         loop {
-
             let marker = overlay[offset] as u16 | ((overlay[offset + 1] as u16) << 8);
             if marker == 0xffff {
-
                 break;
             }
 
@@ -1201,7 +1175,6 @@ impl ZeldaState {
 
     /// ROM: `Dungeon_TryScreenEdgeTransition`
     pub(in crate::zelda_rtl) fn dungeon_try_screen_edge_transition(&mut self) {
-
          // REP, Y-velocity test.
         let mut dir = None;
 
@@ -1209,12 +1182,10 @@ impl ZeldaState {
              // Axis direction, masked Y, north comparison.
             let y = self.game_state.player.follower_link.y() & 0x01ff;
             if y < 4 {
-
                 dir = Some(3);
             } else {
                  // South comparison.
                 if y >= 476 {
-
                     dir = Some(2);
                 }
             }
@@ -1226,7 +1197,6 @@ impl ZeldaState {
                  // Axis direction, masked X, west comparison.
                 let x = self.game_state.player.follower_link.x() & 0x01ff;
                 if x < 8 {
-
                     dir = Some(1);
                 } else {
                      // East comparison.
@@ -1246,11 +1216,9 @@ impl ZeldaState {
         let blocked = self.link_check_for_edge_screen_transition();
          // BCS after the predicate returns.
         if blocked {
-
         } else {
              // Main-module gate.
             if self.game_state.frame.main_module == 7 {
-
                 self.dungeon_handle_edge_transition_movement(dir);
                 self.dungeon_finish_screen_edge_after_movement();
                 return;
@@ -1262,14 +1230,12 @@ impl ZeldaState {
     pub(super) fn dungeon_finish_screen_edge_after_movement(&mut self) {
          // Recheck after movement (which can exit the dungeon).
         if self.game_state.frame.main_module == 7 {
-
             self.set_submodule(2);
         }
 
     }
     /// ROM: `Dungeon_HandleEdgeTransitionMovement`
     pub(super) fn dungeon_handle_edge_transition_movement(&mut self, dir: u8) {
-
         self.follower_link_state_mut().mask_direction(
             DUNGEON_HANDLE_EDGE_TRANSITION_MOVEMENT_LIMIT_DIRECTION_ON_ONE_AXIS[dir as usize],
         );
@@ -1285,7 +1251,6 @@ impl ZeldaState {
     /// ROM: `Dungeon_AdjustAfterSpiralStairs`
     pub(in crate::zelda_rtl) fn dungeon_adjust_after_spiral_stairs(&mut self) {
         // Straight-line $02:A2F0..A37B; all byte-high adjustments, no children.
-
 
         let room = self.game_state.world.location.dungeon_room();
         let prev = self
@@ -1354,7 +1319,4 @@ impl ZeldaState {
         }
     }
 }
-
-
-
 

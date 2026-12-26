@@ -724,22 +724,6 @@ impl ZeldaState {
 
     }
 
-    pub(super) fn link_item_lamp_after_native_magic_entry(&mut self) {
-        // The retained CPU owns through JSR A25E; only its return executes here.
-
-        let paid = self.link_check_magic_cost(6);
-
-        if paid {
-
-            self.ancilla_add_magic_powder(0x1a, 0);
-
-            self.dungeon_light_torch();
-
-            self.ancilla_add_lamp_flame(0x2f, 2);
-        }
-        self.finish_lamp_item_marked();
-    }
-
     fn finish_lamp_item(&mut self) {
         self.follower_link_state_mut().clear_item_in_hand();
         self.follower_link_state_mut().set_button_mask_b_y(0);

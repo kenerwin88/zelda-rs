@@ -260,7 +260,6 @@ impl ZeldaState {
 
         let mut j = item.wrapping_sub(1) as usize * 4;
         for _ in 0..4 {
-            // $08:C2B0 JSR F6E1: complete XY body, once per executed draw.
             self.ancilla_set_oam_marked(
                 oam,
                 x.wrapping_add(ANCILLA35_MASTER_SWORD_RECEIPT_SWORD_CEREMONY_X[j] as i16 as u16),
@@ -307,7 +306,6 @@ impl ZeldaState {
 
         let (x, y) = self.ancilla_prep_adjusted_oam_coord(k);
         let oam = self.game_state.oam.current_pointer_usize();
-        // $08:D01E JSR F6E1: complete XY body, once per executed draw.
         self.ancilla_set_oam_marked(
             oam,
             x,
@@ -357,7 +355,6 @@ impl ZeldaState {
     }
 
     pub(super) fn ancilla_receive_item_draw(&mut self, k: usize, x: u16, y: u16) -> usize {
-
          // PHX, palette/item locals, LDY #0, JSR SetOam_XY.
         let mut oam = self.game_state.oam.current_pointer_usize();
         let j = self.ancilla_slot_view(k).item_to_link() as usize;
@@ -365,7 +362,6 @@ impl ZeldaState {
          // Character store and palette lookup/test.
         let mut a = WISH_POND_ITEM_OAM_FLAGS[j];
         if sign8(a) {
-
             a = self.ancilla_slot_view(k).work_byte_4();
         }
          // Flags/extended store and second-tile test.
@@ -400,7 +396,6 @@ impl ZeldaState {
     }
 
     pub(super) fn ancilla22_item_receipt(&mut self, k: usize) {
-
          // Immobilized-state load, compare and BEQ.
         if self.game_state.player.follower_link.immobilized_flag() != 2 {
             // The successive submodule comparisons stop at their taken branch.
@@ -430,7 +425,6 @@ impl ZeldaState {
                     }
                      // Taken BPL : CMP #0 : BEQ.
                     if self.ancilla_slot_view(k).aux_timer() == 0 {
-
                         self.ancilla22_item_receipt_show_message(k);
                     } else {
                          // CMP #40 : BNE.
@@ -440,12 +434,10 @@ impl ZeldaState {
                             if self.ancilla_slot_view(k).step() != 2 {
                                  // JSL AddRupees : BCS.
                                 if self.ancilla_add_rupees(k) {
-
                                     play_sound = true;
                                 } else {
                                      // Item test after carry clear.
                                     if self.ancilla_slot_view(k).item_to_link() != 0x17 {
-
                                         play_sound = true;
                                     }
                                 }
@@ -464,7 +456,6 @@ impl ZeldaState {
                 {
                      // Item, step, timer tests.
                     if self.ancilla_slot_view(k).timer() == 0 {
-
                         self.ancilla22_item_receipt_label_a(k);
                         return;
                     }
@@ -483,7 +474,6 @@ impl ZeldaState {
                     self.ancilla_slot_view_mut(k).set_aux_timer(value);
                     let a = self.ancilla_slot_view(k).aux_timer();
                     if a == 0 {
-
                         self.ancilla22_item_receipt_label_a(k);
                         return;
                     }
@@ -586,7 +576,6 @@ impl ZeldaState {
     }
 
     pub(super) fn ancilla22_item_receipt_show_message(&mut self, k: usize) {
-
          // Indoor test.
         if self.game_state.world.location.is_indoors() {
             let room = self.game_state.world.location.dungeon_room();
@@ -614,7 +603,6 @@ impl ZeldaState {
                  // Special table, message store, SEP : BRA.
                 msg = RECEIVE_ITEM_SPECIAL_MESSAGES[item - 0x38];
             } else {
-
                 general_message = true;
             }
         } else {
@@ -622,12 +610,10 @@ impl ZeldaState {
             if self.ancilla_slot_view(k).step() != 2 {
                  // Heart-piece item test.
                 if item == 0x17 {
-
                     msg = RECEIVE_ITEM_HEART_PIECE_MESSAGES
                         [self.game_state.inventory.player_resources.heart_pieces() as usize];
 
                 } else {
-
                     general_message = true;
                 }
             }
@@ -650,13 +636,11 @@ impl ZeldaState {
     }
 
     fn ancilla22_item_receipt_move_label_b(&mut self, k: usize) {
-
          // Aux timer : CMP #24 : BCC.
         if self.ancilla_slot_view(k).aux_timer() >= 24 {
              // Velocity decrement and lower-bound test.
             let a = self.ancilla_slot_view(k).y_velocity().wrapping_sub(1);
             if a >= 248 {
-
                 let value = a;
                 self.ancilla_slot_view_mut(k).set_y_velocity(value);
             }
@@ -666,21 +650,16 @@ impl ZeldaState {
     }
 
     pub(super) fn ancilla22_item_receipt_draw_and_update(&mut self,k:usize) {
-
-
         if self.ancilla_slot_view(k).item_to_link()==0x20 {
-
             self.ancilla_slot_view_mut(k).set_z(0);
             self.ancilla_add_occasional_sparkle(k);
             self.ancilla_receipt_after_sparkle(k);
         } else {
-
             self.ancilla_receipt_animation_and_draw(k);
         }
     }
 
     fn ancilla_receipt_after_sparkle(&mut self,k:usize) {
-
              // System-bank APUI00 read : BNE.
             if self.zelda_read_apui00_for_song_end_poll() == 0 {
                  // Music store : BRL crystal continuation.
@@ -693,7 +672,6 @@ impl ZeldaState {
     }
 
     fn ancilla_receipt_animation_and_draw(&mut self,k:usize) {
-
          // C613..C61A: SEP and sword test.
         if self.ancilla_slot_view(k).item_to_link() == 1 {
              // First crystal frame and step test.
@@ -702,7 +680,6 @@ impl ZeldaState {
             if self.ancilla_slot_view(k).step() != 2 {
                  // Timer : CMP #16 : BCC.
                 if self.ancilla_slot_view(k).timer() < 16 {
-
                     let value = 0;
                     self.ancilla_slot_view_mut(k).set_work_byte_1(value);
                     let value = RECEIVE_ITEM_CRYSTAL_FRAME_SEQUENCE[0];
@@ -716,7 +693,6 @@ impl ZeldaState {
                         self.ancilla_slot_view_mut(k).set_work_byte_3(value);
                         let mut a = self.ancilla_slot_view(k).work_byte_1().wrapping_add(1);
                         if a == 3 {
-
                             a = 0;
                         }
                          // Frame and palette publication.
@@ -740,7 +716,6 @@ impl ZeldaState {
                  // INC/LDA frame : CMP #3 : BNE.
                 let mut a = self.ancilla_slot_view(k).work_byte_1().wrapping_add(1);
                 if a == 3 {
-
                     a = 0;
                 }
                  // Tables, timer store, PHX and JSL graphics.
@@ -757,7 +732,6 @@ impl ZeldaState {
     }
 
     fn ancilla_receipt_coordinates_and_draw(&mut self,k:usize) {
-
          // JSR adjusted coordinates.
         let (x, y) = self.ancilla_prep_adjusted_oam_coord(k);
          // Save y+8 for the optional second tile.
@@ -1303,7 +1277,6 @@ impl ZeldaState {
             } else {
                 t = (self.game_state.frame.frame_counter >> 2) & 1;
             }
-            // $08:F387 JSR F6E1: complete XY body, once per executed draw.
             self.ancilla_set_oam_marked(
                 oam,
                 x,

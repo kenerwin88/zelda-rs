@@ -934,7 +934,6 @@ impl ZeldaState {
         // The selection prefix retains its early exits. This scope owns only
         // the mutation suffix; secret, packet and spawn children stay separate.
 
-
         let mut yv = 0u16;
         let mut check_secret = false;
         let mut memoize = false;
@@ -953,7 +952,6 @@ impl ZeldaState {
 
                     if self.game_state.world.location.overworld_screen_index() == 0x2a
                     {
-
                         if pos == 0x0492 {  self.set_overworld_hole_tilemap_pos(pos); }
                     }
 
@@ -961,9 +959,7 @@ impl ZeldaState {
                     check_secret = true;
                     memoize = true;
                 } else if attr == 0x037e {
-
                     if position_mode == 1 {
-
                         return attr;
                     }
 
@@ -980,10 +976,7 @@ impl ZeldaState {
 
             if !memoize {
                 if attr == 0x036 || attr == 0x072a {
-
                     if position_mode != 1 {
-
-
                         self.tile_detect_position_mut()
                             .set_interaction_scratch_y((x & !1).wrapping_mul(8));
                         self.tile_detect_position_mut()
@@ -1011,9 +1004,7 @@ impl ZeldaState {
 
         if memoize {
             if check_secret {
-
                 let (secret, _carry) = self.overworld_reveal_secret_result(pos);
-
 
                 if secret != 0 {
                     yv = secret;
@@ -1029,7 +1020,6 @@ impl ZeldaState {
             self.set_bg_vram_load_mode(1);
         }
 
-
         let map8_index = attr as usize * 4 + (((y & 8) >> 2) | (x & 1)) as usize;
         let map16_to_map8 = self
             .asset_raw(70)
@@ -1041,7 +1031,6 @@ impl ZeldaState {
         let tile_attr = tile_attrs[(map8 & 0x01ff) as usize] as u16;
         let terrain = self.game_state.player.tile_detection.interacting_tile();
         if terrain != 0 {
-
             let sx = self
                 .game_state
                 .player
@@ -1063,18 +1052,12 @@ impl ZeldaState {
     // $1B:BD82..BE48 is the selection prefix, before any terrain mutation
     // or secret child. BF1A is owned only on the prefix's actual early exit.
     pub(super) fn price_overworld_tool_tile_prefix(&self, attr: u16) {
-
-
         let hand = self.game_state.player.follower_link.item_in_hand();
         if hand & 2 != 0 {
-
-
             return;
         }
 
         if hand & 0x40 != 0 {
-
-
             return;
         }
 
@@ -1082,11 +1065,8 @@ impl ZeldaState {
             (0x35,0x1bbdfe,0x1bbe01),(0x10d,0x1bbe03,0x1bbe06),(0x10f,0x1bbe08,0x1bbe0b),
             (0xe1,0x1bbe0d,0x1bbe10),(0xe2,0x1bbe12,0x1bbe15),(0xda,0x1bbe17,0x1bbe1a),
             (0xf8,0x1bbe1c,0x1bbe1f),(0x10e,0x1bbe21,0x1bbe24)] {
-
             if attr == value {
-
                 if self.game_state.player.follower_link.position_mode() != 1 {
-
                 }
                 return;
             }
@@ -1115,7 +1095,6 @@ impl ZeldaState {
         } else if attr < 0x52 {
             26
         } else if attr == 0x54 {
-            // $1B:BF3C is `CMP #$54 : BEQ`, so only $54 takes $11.
             17
         } else if attr < 0x58 {
             5

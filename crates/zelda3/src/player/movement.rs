@@ -1,20 +1,15 @@
 //! Swimming, movement animation, velocity integration, slopes, and direction limits.
 
 use super::*;
-use crate::game_state::{CollisionAxis, CollisionDirection, CollisionOrder, MovementProbeKind, PlayerAxis};
+use crate::game_state::{CollisionAxis, CollisionDirection, CollisionOrder, MovementProbeKind};
 use crate::tile_definition::NativeTile;
 
 impl ZeldaState {
     pub(in crate::zelda_rtl) fn check_if_room_needs_double_layer_check_marked(&mut self) -> bool {
-        // $07:B97C..B9B2; even BNE +0 at B98B consumes a taken-branch cycle.
-
-
         let _collision = self.game_state.dungeon.room_load.header_collision();
-
 
         self.check_if_room_needs_double_layer_check()
     }
-
 
     pub(in crate::zelda_rtl) fn link_handle_swim_accels(&mut self) {
         let mut mask = 0x0c;
@@ -281,22 +276,17 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn link_handle_toss(&mut self) -> bool {
         // $07:B5D6..B608: complete leaf; no child charges.
 
-
         if self.game_state.player.follower_link.y_button_action_flags() & 0x80 == 0 {
-
             return false;
         }
 
         if self.game_state.player.follower_link.filtered_joypad_l() & 0x80 == 0 {
-
             return false;
         }
 
         if self.game_state.player.follower_link.is_lift_throw_primed() {
-
             return false;
         }
-
 
         self.follower_link_state_mut()
             .clear_lift_throw_scratch_state();
@@ -307,20 +297,14 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn link_cancel_dash(&mut self) {
-
-
         if !self.game_state.player.follower_link.is_running() {
-
             return;
         }
 
         for i in (0..=4).rev() {
-
             if self.ancilla_slot_view(i).ancilla_type() == 0x1e {
-
                 self.ancilla_slot_view_mut(i).set_ancilla_type(0);
             }
-
 
         }
 
@@ -330,20 +314,14 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn repel_dash(&mut self) {
-
-
         if !self.game_state.player.follower_link.is_running() {
-
         } else {
-
             if self.game_state.player.follower_link.dash_counter() == 64 {
-
             }
         }
         if self.game_state.player.follower_link.is_running()
             && self.game_state.player.follower_link.dash_counter() != 64
         {
-
             self.link_reset_swimming_state();
 
             self.ancilla_add_dash_tremor(29, 1);
@@ -351,17 +329,13 @@ impl ZeldaState {
             self.prepare_apply_rumble_to_sprites();
 
             if self.game_state.system_signals.sound_effect_2() & 0x3f == 27 {
-
             } else {
-
                 if self.game_state.system_signals.sound_effect_2() & 0x3f == 50 {
-
                 }
             }
             if self.game_state.system_signals.sound_effect_2() & 0x3f != 27
                 && self.game_state.system_signals.sound_effect_2() & 0x3f != 50
             {
-
                 self.ancilla_sfx3_near(3);
             }
             self.link_apply_tile_rebound();
@@ -375,14 +349,10 @@ impl ZeldaState {
     }
 
     pub(super) fn link_apply_tile_rebound(&mut self) {
-
-
         if self.game_state.player.follower_link.flag_moving() == 0 {
-
         }
 
         if self.game_state.player.follower_link.last_direction_moved_towards() & 2 != 0 {
-
         }
 
         let dir = self
@@ -443,7 +413,6 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn link_handle_moving_animation_full_long_entry(&mut self) {
-
         if self.game_state.player.follower_link.handler_state() == 4 {
             self.link_handle_moving_animation_swimming();
             return;
@@ -503,23 +472,17 @@ impl ZeldaState {
         // into E70F, so that entry calls this body without these markers.
         // The dash BRL target remains a separate, unpriced child here.
 
-
         if self.game_state.player.follower_link.is_running() {
-
             self.link_handle_moving_animation_dash();
             return;
         }
 
         let mut x = self.game_state.player.follower_link.facing() >> 1;
         if self.game_state.player.follower_link.speed_setting() == 6 {
-
             x = x.wrapping_add(4);
         } else {
-
             if self.game_state.player.follower_link.flag_moving() != 0 {
-
                 if self.game_state.player.follower_link.joypad1h_last() & 0x0f == 0 {
-
                 self.follower_link_state_mut().clear_animation_step();
                 return;
                 }
@@ -528,25 +491,18 @@ impl ZeldaState {
             }
         }
 
-
         if self.game_state.player.follower_link.handler_state() == 23
             || (self.game_state.enhanced_features.has(4096)
                 && self.game_state.player.follower_link.handler_state() == 28)
         {
-
             let step = self.game_state.player.follower_link.animation_step();
             if step >= 4 {
-
                 self.follower_link_state_mut().clear_animation_step();
             } else {
-
                 if self.game_state.player.follower_link.on_somaria_platform() != 2 {
-
                 let delay = LINK_HANDLE_MOVING_ANIMATION_START_WITH_DASH_POSE_ANIMATION_DELAYS[x as usize];
                 if self.read_wram_byte(0x2d).wrapping_add(1) < delay {
-
                 } else {
-
                     if step.wrapping_add(1) != 4 {  }
 
                 }
@@ -556,14 +512,12 @@ impl ZeldaState {
                     0,
                 );
                 } else {
-
                     self.follower_link_state_mut().clear_animation_step();
                 }
             }
 
             return;
         }
-
 
         if self.game_state.frame.submodule == 18 || self.game_state.frame.submodule == 19 {
             x = 12;
@@ -584,24 +538,19 @@ impl ZeldaState {
                 == 0
                 && self.game_state.player.follower_link.button_b_frames() == 0
             {
-
                 let mut idx = self.game_state.player.follower_link.animation_step();
                 if self.game_state.player.follower_link.speed_setting() == 6 {
-
                     idx = idx.wrapping_add(8);
                 }
 
                 if self.game_state.player.follower_link.flag_moving() != 0 {
-
                     idx = idx.wrapping_add(8);
                 }
 
                 if self.game_state.player.follower_link.on_somaria_platform() != 2 {
-
                     let delay = LINK_HANDLE_MOVING_ANIMATION_START_WITH_DASH_WALK_ANIMATION_DELAYS[idx as usize];
                     if self.read_wram_byte(0x2d).wrapping_add(1) < delay {  }
                     else {
-
                         if self.game_state.player.follower_link.animation_step().wrapping_add(1) != 9 {  }
 
                     }
@@ -616,15 +565,12 @@ impl ZeldaState {
             }
         }
 
-
         let step = self.game_state.player.follower_link.animation_step();
 
         if step < 6 && self.game_state.player.follower_link.on_somaria_platform() != 2 {
-
             let delay = LINK_HANDLE_MOVING_ANIMATION_START_WITH_DASH_POSE_ANIMATION_DELAYS[x as usize];
             if self.read_wram_byte(0x2d).wrapping_add(1) < delay {  }
             else {
-
                 if step.wrapping_add(1) != 6 {  }
 
             }
@@ -634,8 +580,6 @@ impl ZeldaState {
                 0,
             );
         } else {
-
-
             self.follower_link_state_mut().clear_animation_step();
         }
 
@@ -732,8 +676,6 @@ impl ZeldaState {
     }
 
     pub(super) fn link_apply_conveyor(&mut self) {
-
-
         if self.game_state.player.follower_link.conveyor_belt_state() == 0 {
             return;
         }
@@ -785,21 +727,16 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn flag67_with_directions(&mut self) {
-
-
         let p = &self.game_state.player.follower_link;
 
         if p.actual_y_velocity() == 0 {  }
         else {
-
             if p.actual_y_velocity_signed() < 0 {  }
-
 
         }
 
         if p.actual_x_velocity() == 0 {  }
         else {
-
             if p.actual_x_velocity_signed() < 0 {  }
 
         }
@@ -809,10 +746,7 @@ impl ZeldaState {
     }
 
     pub(super) fn link_add_in_velocity_y_falling(&mut self) {
-
-
         if self.game_state.player.follower_link.y_velocity_signed().is_negative() {
-
         }
 
         let adjust = i16::from(self.game_state.player.tile_detection.y_low() & 7)
@@ -837,10 +771,7 @@ impl ZeldaState {
     }
 
     pub(super) fn link_add_in_velocity_y(&mut self) {
-
-
         if self.game_state.player.follower_link.y_velocity() < 0x80 {
-
         }
 
         let y =
@@ -918,8 +849,6 @@ impl ZeldaState {
     }
 
     pub(super) fn link_handle_moving_floor(&mut self) {
-
-
         if self.game_state.dungeon.room_load.header_collision() == 0 {
             return;
         }
@@ -978,7 +907,6 @@ impl ZeldaState {
 
     pub(super) fn create_velocity_from_moving_background(&mut self) {
         if self.game_state.dungeon.room_load.header_collision() != 1 {
-
             let x = self
                 .game_state
                 .player
@@ -1008,7 +936,6 @@ impl ZeldaState {
             self.follower_link_state_mut().set_y(new_y);
             self.follower_link_state_mut().set_x(new_x);
             if self.game_state.player.follower_link.direction() != 0 {
-
                 self.follower_link_state_mut()
                     .add_movement_velocity_delta(x, y);
             }
@@ -1138,19 +1065,14 @@ impl ZeldaState {
     }
 
     pub(super) fn link_handle_change_in_z_velocity(&mut self) {
-
-
         let p = &self.game_state.player.follower_link;
 
         if p.handler_state() != 5 {  }
 
         if p.actual_z_velocity() & 0x80 == 0 {
-
         } else {
-
             if p.z_low() == 0 {  }
             else {
-
                 if p.z_low() & 0x80 == 0 {   }
             }
         }
@@ -1165,17 +1087,13 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn run_slope_collision_checks_marked(&mut self, order: CollisionOrder) {
-        // $07:B840 JSR B956 / B845 JSR B969: complete ordered wrappers.
         let entry = if order == CollisionOrder::VerticalFirst { 0x07b956 } else { 0x07b969 };
-
 
         for (index, axis) in order.axes().into_iter().enumerate() {
             let _pc = entry + if index == 0 { 0 } else { 9 };
 
             if axis.blocked_by_slope(self.game_state.player.follower_link.moving_against_diag_tile()) {
-
             } else {
-
                 self.start_movement_collision_checks(axis);
             }
         }
@@ -1501,7 +1419,6 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn link_check_for_edge_screen_transition(&mut self) -> bool {
-
         if !self
             .game_state
             .player
@@ -1519,19 +1436,13 @@ impl ZeldaState {
     }
 
     pub(super) fn player_limit_directions_inner(&mut self) {
-        // $07:B660..B666: shared JSR entry or diagonal parent's fallthrough.
-
         self.follower_link_state_mut().reset_direction_limits();
         self.player_limit_directions_after_reset(None);
     }
 
     pub(super) fn player_limit_directions_after_reset(&mut self, native_vertical_probe: Option<CollisionDirection>) {
-
-
         let direction = self.game_state.player.follower_link.direction();
         if direction & 0x0c != 0 {
-
-
             let probe_direction = native_vertical_probe.unwrap_or_else(|| {
                 self.follower_link_state_mut().increment_orthogonal_direction_count();
                 let probe_direction = CollisionDirection::along(CollisionAxis::Vertical, direction & 8 != 0);
@@ -1605,12 +1516,9 @@ impl ZeldaState {
     }
 
     pub(super) fn player_limit_directions_after_vertical(&mut self, native_horizontal_probe: Option<CollisionDirection>) {
-
         let direction = self.game_state.player.follower_link.direction();
 
         if native_horizontal_probe.is_some() || (direction & 0x0c != 0 && direction & 3 != 0) {
-
-
             let probe_direction = native_horizontal_probe.unwrap_or_else(|| {
                 self.follower_link_state_mut().increment_orthogonal_direction_count();
                 let direction = CollisionDirection::along(CollisionAxis::Horizontal, direction & 2 != 0);
@@ -1679,27 +1587,20 @@ impl ZeldaState {
                 }
             }
 
-
             self.follower_link_state_mut().apply_direction_masks();
         }
 
         // $07:B7A0..B7C2: selected direction and orthogonal count return.
 
         if self.game_state.player.follower_link.direction() & 15 == 0 {
-
         } else {
-
             if self.game_state.player.follower_link.moving_against_diag_tile() & 15 == 0 {
-
             }
         }
 
         if self.game_state.player.follower_link.num_orthogonal_directions() != 2 {
-
         } else {
-
             if self.game_state.player.follower_link.facing() & 4 == 0 {
-
             }
 
         }
@@ -1720,8 +1621,6 @@ impl ZeldaState {
     /// the ROM returned earlier (safe-return/sand-drag, swim, or the
     /// all-blocked collision exit).
     fn link_handle_velocity_before_move_position(&mut self) -> bool {
-
-
         let Some((direction, velocity)) =
             self.link_handle_velocity_before_actual_velocity_resolution()
         else {
@@ -1854,28 +1753,6 @@ impl ZeldaState {
         (self.game_state.player.follower_link.direction(), velocity)
     }
 
-    /// The ROM's `Link_MovePosition` axes in their original execution order.
-    fn link_move_position_axes(&self) -> &'static [PlayerAxis] {
-        if self.game_state.player.follower_link.auxiliary_state() != 0 {
-            &[PlayerAxis::Z, PlayerAxis::X, PlayerAxis::Y]
-        } else {
-            &[PlayerAxis::X, PlayerAxis::Y]
-        }
-    }
-
-    fn link_move_position_axis_velocity(&self, axis: PlayerAxis) -> u8 {
-        match axis {
-            PlayerAxis::Z => self.game_state.player.follower_link.actual_z_velocity(),
-            PlayerAxis::X => self.game_state.player.follower_link.actual_x_velocity(),
-            PlayerAxis::Y => self.game_state.player.follower_link.actual_y_velocity(),
-        }
-    }
-
-    fn link_move_position_full_axis(&mut self, axis: PlayerAxis, velocity: u8) {
-        self.follower_link_state_mut()
-            .move_axis_by_velocity(axis, velocity);
-    }
-
     fn link_dash_in_place(&mut self) {
         let p = &self.game_state.player.follower_link;
         let speed = if p.joypad1h_last() & 15 == 0 {
@@ -1911,8 +1788,6 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn handle_swim_stroke_and_subpixels(&mut self) {
-
-
         self.follower_link_state_mut().clear_actual_velocity_xy();
 
         let mut stroke = [0u16; 2];

@@ -360,20 +360,17 @@ fn ganon_head_direction(link_x: u16, sprite_x: u16) -> u8 {
 }
 
 impl ZeldaState {
-    // void SwishEvery16Frames(int k) {  // 9d8aa9
     pub(super) fn swish_every16_frames(&mut self, k: usize) {
         if (self.game_state.frame.frame_counter & 15) == 0 {
             self.sprite_sfx_queue_sfx3_with_pan(k, 0x06);
         }
     }
 
-    // void Sprite_GanonTrident(int k) {  // 9d8ab6
     pub(super) fn sprite_ganon_trident(&mut self, k: usize) {
         self.trident_draw(k);
         if self.sprite_return_if_inactive(k) {
             return;
         }
-        // $1D:8ABC JSR $1D:C211: both complete damage calls.
         self.sprite_check_damage_to_and_from_link(k);
         self.swish_every16_frames(k);
         self.sprite_move_xy(k);
@@ -406,7 +403,6 @@ impl ZeldaState {
         }
     }
 
-    // void Sprite_FireBat_Trailer(int k) {  // 9d8b49
     pub(super) fn sprite_fire_bat_trailer(&mut self, k: usize) {
         self.fire_bat_draw(k);
         if self.sprite_return_if_inactive(k) {
@@ -415,7 +411,6 @@ impl ZeldaState {
         self.fire_bat_move(k);
     }
 
-    // void Sprite_SpiralFireBat(int k) {  // 9d8b52
     pub(super) fn sprite_spiral_fire_bat(&mut self, k: usize) {
         self.fire_bat_draw(k);
         if self.sprite_return_if_inactive(k) {
@@ -436,13 +431,11 @@ impl ZeldaState {
         self.fire_bat_move(k);
     }
 
-    // void Sprite_FireBat_Launched(int k) {  // 9d8bd7
     pub(super) fn sprite_fire_bat_launched(&mut self, k: usize) {
         self.fire_bat_draw(k);
         if self.sprite_return_if_inactive(k) {
             return;
         }
-        // $1D:8BDD JSL $06:F121: complete body, caller opcode unchanged.
         self.sprite_check_damage_to_link(k);
         match self.sprite_slot_view(k).ai_state() {
             0 => {
@@ -490,7 +483,6 @@ impl ZeldaState {
         }
     }
 
-    // void Sprite_D6_Ganon(int k) {  // 9d8eb4
     pub(super) fn sprite_d6_ganon(&mut self, k: usize) {
         if sign8(self.sprite_slot_view(k).ai_state()) {
             if self.sprite_return_if_inactive(k) {
@@ -953,12 +945,6 @@ impl ZeldaState {
         }
     }
 
-    // void PhantomGanon_Draw(int k) {  // sprite_main.c:14392
-    //   static const DrawMultipleData kPhantomGanon_Dmd[16] = { ... };
-    //   oam_cur_ptr = 0x950;
-    //   oam_ext_cur_ptr = 0xa74;
-    //   Sprite_DrawMultiple(k, &kPhantomGanon_Dmd[sprite_graphics[k] * 8], 8, NULL);
-    // }
     pub(super) fn phantom_ganon_draw(&mut self, k: usize) {
         self.oam_state_mut().set_current_pointer(0x950);
         self.oam_state_mut().set_current_extended_pointer(0xa74);
@@ -970,7 +956,6 @@ impl ZeldaState {
         self.sprite_draw_multiple(k, frames);
     }
 
-    // void Sprite_SpawnPhantomGanon(int k) {  // 9d88a1
     pub(super) fn sprite_spawn_phantom_ganon(&mut self, k: usize) {
         let mut info = crate::zelda_rtl::sprite::SpriteSpawnInfo::default();
         let j = self.sprite_spawn_dynamically(k, 0xc9, &mut info);
@@ -986,7 +971,6 @@ impl ZeldaState {
         self.sprite_slot_view_mut(j).set_oam_flags(0);
     }
 
-    // void Sprite_PhantomGanon(int k) {  // 9d88bc
     pub(super) fn sprite_phantom_ganon(&mut self, k: usize) {
         if self.sprite_slot_view(k).ai_state() == 0 {
             self.phantom_ganon_draw(k);
@@ -1081,35 +1065,12 @@ impl ZeldaState {
         }
     }
 
-    // bool Ganon_AttemptTridentCatch(uint16 x, uint16 y) {  // sprite_main.c:14554
-    //   return (uint16)(cur_sprite_x - x + 4) < 8 && (uint16)(cur_sprite_y - y + 4) < 8;
-    // }
     pub(super) fn ganon_attempt_trident_catch(&self, x: u16, y: u16) -> bool {
         let cx = self.game_state.sprites.workspace.current_sprite_x();
         let cy = self.game_state.sprites.workspace.current_sprite_y();
         cx.wrapping_sub(x).wrapping_add(4) < 8 && cy.wrapping_sub(y).wrapping_add(4) < 8
     }
 
-    // void Ganon_HandleFireBatCircle(int k) {  // sprite_main.c:14558
-    //   static const int8 kGanonMath_X[16] = { 0, 16, 24, 28, 32, 28, 24, 16, 0, -16, -24, -28, -32, -28, -24, -16 };
-    //   static const int8 kGanonMath_Y[16] = { 32, 28, 24, 16, 0, -16, -24, -28, -32, -28, -24, -16, 0, 16, 24, 28 };
-    //   WORD(overlord_x_lo[0]) -= 4;
-    //   for (int i = 0; i != 8; i++) {
-    //     int t = WORD(overlord_x_lo[0]) + i * 64 & 0x1ff;
-    //     if (sprite_ai_state[i + 1] != 2) {
-    //       int j = (t >> 5) - 4 & 0xf;
-    //       sprite_x_vel[i + 1] = (int8)kGanonMath_X[j] >> 2;
-    //       sprite_y_vel[i + 1] = (int8)kGanonMath_Y[j] >> 2;
-    //     }
-    //     int x = Sprite_GetX(0) + GanonSin(t, overlord_x_lo[2]);
-    //     overlord_x_hi[i + 1] = x;
-    //     overlord_y_hi[i + 1] = x >> 8;
-    //     int y = Sprite_GetY(0) + GanonSin(t + 0x80, overlord_x_lo[2]);
-    //     overlord_gen2[i + 1] = y;
-    //     overlord_floor[i + 1] = y >> 8;
-    //   }
-    //   tmp_counter = 8;
-    // }
     pub(super) fn ganon_handle_fire_bat_circle(&mut self, _k: usize) {
         // WORD(overlord_x_lo[0]) -= 4 — 16-bit wrap.
         self.overlord_slot_view_mut(0)
@@ -1143,22 +1104,6 @@ impl ZeldaState {
         self.game_state.scratch_counter.set(8);
     }
 
-    // void Ganon_SpawnSpiralBat(int k) {  // sprite_main.c:14582
-    //   SpriteSpawnInfo info;
-    //   int j = Sprite_SpawnDynamicallyEx(k, 0xc9, &info, 8);
-    //   if (j < 0)
-    //     return;
-    //   Sprite_SetSpawnedCoordinates(j, &info);
-    //   sprite_anim_clock[j] = 4;
-    //   sprite_oam_flags[j] = 3;
-    //   sprite_flags3[j] = 0x40;
-    //   sprite_flags2[j] = 1;
-    //   sprite_defl_bits[j] = 0x80;
-    //   sprite_y_hi[j] = 128;
-    //   sprite_delay_main[j] = 48;
-    //   sprite_bump_damage[j] = 7;
-    //   sprite_ignore_projectile[j] = 7;
-    // }
     pub(super) fn ganon_spawn_spiral_bat(&mut self, k: usize) {
         if let Some((j, info)) = self.spawn_sprite_dynamically_ex(k, 0xc9, 8) {
             self.sprite_set_spawned_coordinates(j, &info);
@@ -1174,14 +1119,6 @@ impl ZeldaState {
         }
     }
 
-    // void Ganon_EnableInvincibility(int k) {  // sprite_main.c:14979
-    //   if ((sprite_hit_timer[k] & 127) == 26) {
-    //     sprite_hit_timer[k] = 0;
-    //     sprite_ai_state[k] = 19;
-    //     sprite_delay_main[k] = 127;
-    //     sprite_type[k] = 215;
-    //   }
-    // }
     pub(super) fn ganon_enable_invincibility(&mut self, k: usize) {
         if (self.sprite_slot_view(k).hit_timer() & 127) == 26 {
             self.sprite_slot_view_mut(k).set_hit_timer(0);
@@ -1191,24 +1128,6 @@ impl ZeldaState {
         }
     }
 
-    // void Ganon_SpawnFallingTilesOverlord(int k) {  // sprite_main.c:14988
-    //   static const uint8 kGanon_Ov_Type[4] = { 12, 13, 14, 15 };
-    //   static const uint8 kGanon_Ov_X[4] = { 0x18, 0xd8, 0xd8, 0x18 };
-    //   static const uint8 kGanon_Ov_Y[4] = { 0x28, 0x28, 0xd8, 0xd8 };
-    //   int j;
-    //   for (j = 7; j >= 0 && overlord_type[j] != 0; j--);
-    //   int t = sprite_anim_clock[k];
-    //   if (t >= 4)
-    //     return;
-    //   sprite_anim_clock[k] = t + 1;
-    //   overlord_type[j] = kGanon_Ov_Type[t];
-    //   overlord_x_lo[j] = kGanon_Ov_X[t];
-    //   overlord_x_hi[j] = link_x_coord >> 8;
-    //   overlord_y_lo[j] = kGanon_Ov_Y[t];
-    //   overlord_y_hi[j] = link_y_coord >> 8;
-    //   overlord_gen1[j] = 0;
-    //   overlord_gen2[j] = 0;
-    // }
     pub(super) fn ganon_spawn_falling_tiles_overlord(&mut self, k: usize) {
         // The C loop keeps walking down past slot 0. The accessor layer keeps
         // the modernized port inside the real overlord slot range.
@@ -1245,30 +1164,6 @@ impl ZeldaState {
         self.overlord_slot_view_mut(j).set_gen2(0);
     }
 
-    // void Ganon_Func1(int k, int t) {  // sprite_main.c:15010
-    //   tmp_counter = t;
-    //   SpriteSpawnInfo info;
-    //   int j = Sprite_SpawnDynamicallyEx(k, 0xC9, &info, 8);
-    //   if (j < 0)
-    //     return;
-    //   SpriteSfx_QueueSfx2WithPan(k, 0x2a);
-    //   Sprite_SetSpawnedCoordinates(j, &info);
-    //   sprite_ignore_projectile[j] = sprite_anim_clock[j] = t;
-    //   sprite_oam_flags[j] = 3;
-    //   sprite_flags3[j] = 0x40;
-    //   sprite_flags2[j] = 0x21;
-    //   sprite_defl_bits[j] = 0x40;
-    //   static const int8 kGanon_Gfx16_Y[2] = { 0, -16 };
-    //   Sprite_SetY(j, info.r2_y + kGanon_Gfx16_Y[sprite_D[k]]);
-    //   Sprite_ApplySpeedTowardsLink(j, 32);
-    //   sprite_delay_main[j] = 16;
-    //   sprite_A[j] = sprite_x_lo[0];
-    //   sprite_B[j] = sprite_x_hi[0];
-    //   sprite_C[j] = sprite_y_lo[0];
-    //   sprite_E[j] = sprite_y_hi[0];
-    //   sprite_bump_damage[j] = 7;
-    //   sprite_ignore_projectile[j] = 7;
-    // }
     pub(super) fn ganon_func1(&mut self, k: usize, t: u8) {
         self.game_state.scratch_counter.set(t);
         if let Some((j, info)) = self.spawn_sprite_dynamically_ex(k, 0xC9, 8) {
@@ -1300,13 +1195,6 @@ impl ZeldaState {
         }
     }
 
-    // void Ganon_Phase1_AnimateTridentSpin(int k) {  // sprite_main.c:15035
-    //   static const uint8 kGanon_GfxFunc2[16] = { 0, 0, 1, 1, 0, 0, 1, 1, 8, 8, 9, 9, 8, 8, 9, 9 };
-    //   int j = (sprite_delay_main[k] >> 2 & 7) + (sprite_D[k] ? 8 : 0);
-    //   sprite_G[k] = kGanon_G_Func2[j];
-    //   sprite_graphics[k] = kGanon_GfxFunc2[j];
-    //   SwishEvery16Frames(k);
-    // }
     pub(super) fn ganon_phase1_animate_trident_spin(&mut self, k: usize) {
         let base = ((self.sprite_slot_view(k).delay_main() >> 2) & 7) as usize;
         let bonus = if self.sprite_slot_view(k).direction() != 0 {
@@ -1319,21 +1207,11 @@ impl ZeldaState {
         self.sprite_slot_view_mut(k)
             .set_graphics(GANON_TRIDENT_SPIN_GRAPHICS[j]);
         // SwishEvery16Frames(k) — inline-ported (sprite_main.c:14416).
-        // void SwishEvery16Frames(int k) {
-        //   if (!(frame_counter & 15))
-        //     SpriteSfx_QueueSfx3WithPan(k, 0x6);
-        // }
         if (self.game_state.frame.frame_counter & 15) == 0 {
             self.sprite_sfx_queue_sfx3_with_pan(k, 0x6);
         }
     }
 
-    // void Ganon_HandleAnimation_Idle(int k) {  // sprite_main.c:15044
-    //   static const uint8 kGanon_G[2] = { 9, 10 };
-    //   static const uint8 kGanon_Gfx[2] = { 2, 10 };
-    //   sprite_G[k] = kGanon_G[sprite_D[k]];
-    //   sprite_graphics[k] = kGanon_Gfx[sprite_D[k]];
-    // }
     pub(super) fn ganon_handle_animation_idle(&mut self, k: usize) {
         let d = self.sprite_slot_view(k).direction() as usize;
         self.sprite_slot_view_mut(k).set_g(GANON_IDLE_G_STATES[d]);
@@ -1341,19 +1219,6 @@ impl ZeldaState {
             .set_graphics(GANON_IDLE_GRAPHICS[d]);
     }
 
-    // void Ganon_SelectWarpLocation(int k, int a) {  // sprite_main.c:15051
-    //   int j;
-    //   static const uint8 kGanon_NextSubtype[32] = { ... };
-    //   static const uint8 kGanon_NextY[8] = { 0x40, 0x30, 0x30, 0x40, 0xb0, 0xc0, 0xc0, 0xb0 };
-    //   static const uint8 kGanon_NextX[8] = { 0x30, 0x50, 0xa0, 0xc0, 0x40, 0x60, 0x90, 0xb0 };
-    //   sprite_subtype[k] = j = kGanon_NextSubtype[GetRandomNumber() & 3 | sprite_subtype[k] << 2];
-    //   swamola_target_x_lo[0] = kGanon_NextX[j];
-    //   swamola_target_y_lo[0] = kGanon_NextY[j];
-    //   sprite_ai_state[k] = a;
-    //   sprite_x_vel[k] = sprite_y_vel[k] = 0;
-    //   sprite_delay_main[k] = 48;
-    //   SpriteSfx_QueueSfx3WithPan(k, 0x28);
-    // }
     pub(super) fn ganon_select_warp_location(&mut self, k: usize, a: u8) {
         let rnd = self.get_random_number();
         // `GetRandomNumber() & 3 | sprite_subtype[k] << 2` — note C precedence:
@@ -1373,10 +1238,6 @@ impl ZeldaState {
         self.sprite_sfx_queue_sfx3_with_pan(k, 0x28);
     }
 
-    // void Ganon_ShakeHead(int k) {  // sprite_main.c:15069
-    //   static const uint8 kGanon_HeadDir[18] = { ... };
-    //   sprite_head_dir[k] = kGanon_HeadDir[sprite_delay_main[k] >> 3];
-    // }
     pub(super) fn ganon_shake_head(&mut self, k: usize) {
         let idx = (self.sprite_slot_view(k).delay_main() >> 3) as usize;
         // The C array is 18 entries; sprite_delay_main >> 3 in the
@@ -1387,7 +1248,6 @@ impl ZeldaState {
             .set_head_direction(GANON_SHAKE_HEAD_DIRECTIONS[idx % 18]);
     }
 
-    // void Ganon_Draw(int k) {  // sprite_main.c:15077
     pub(super) fn ganon_draw(&mut self, k: usize) {
         let g = self.sprite_slot_view(k).graphics();
         if sign8(g)

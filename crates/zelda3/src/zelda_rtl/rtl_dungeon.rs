@@ -204,10 +204,6 @@ impl ZeldaState {
         }
     }
 
-    pub(crate) fn set_dungeon_line_pointer_row0(&mut self, index: usize, value: u16) {
-        write_le_u16(&mut self.ram, DUNG_LINE_PTRS_ROW0 + index * 2, value);
-    }
-
     pub(crate) fn bombos_blast_mut(&mut self, slot: usize) -> NativeBombosBlastBridgeMut<'_> {
         NativeBombosBlastBridgeMut::new(
             &mut self.game_state.effects.bombos_spell,

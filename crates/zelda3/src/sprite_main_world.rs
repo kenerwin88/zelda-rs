@@ -171,24 +171,6 @@ impl ZeldaState {
     // SomariaPlatform cluster (sprite_main.c:25449..25726)
     // ============================================================
 
-    // void SomariaPlatform_LocatePath(int k) {  // 9ef640
-    //   for (;;) {
-    //     uint8 tiletype = SomariaPlatformAndPipe_CheckTile(k);
-    //     sprite_E[k] = tiletype;
-    //     if (tiletype >= 0xb0 && tiletype < 0xbf)
-    //       break;
-    //     Sprite_SetX(k, Sprite_GetX(k) + 8);
-    //     Sprite_SetY(k, Sprite_GetY(k) + 8);
-    //   }
-    //   sprite_x_lo[k] = (sprite_x_lo[k] & ~7) + 4;
-    //   sprite_y_lo[k] = (sprite_y_lo[k] & ~7) + 4;
-    //   sprite_head_dir[k] = sprite_D[k];
-    //   SomariaPlatformAndPipe_HandleMovement(k);
-    //   sprite_ignore_projectile[k]++;
-    //   player_on_somaria_platform = 0;
-    //   sprite_delay_aux4[k] = 14;
-    //   sprite_graphics[k]++;
-    // }
     pub(super) fn somaria_platform_locate_path(&mut self, k: usize) {
         loop {
             let tile = self.somaria_platform_and_pipe_check_tile(k);
@@ -218,7 +200,6 @@ impl ZeldaState {
         self.sprite_slot_view_mut(k).set_graphics(graphics);
     }
 
-    // void Sprite_ED_SomariaPlatform(int k) {  // 9ef6d4
     pub(super) fn sprite_ed_somaria_platform(&mut self, k: usize) {
         match self.sprite_slot_view(k).graphics() {
             0 => {
@@ -303,11 +284,6 @@ impl ZeldaState {
         }
     }
 
-    // void SomariaPlatform_Draw(int k) {  // 9ef860
-    //   static const DrawMultipleData kSomariaPlatform_Dmd[16] = { ... };
-    //   Oam_AllocateFromRegionB(0x10);
-    //   Sprite_DrawMultiple(k, &kSomariaPlatform_Dmd[sprite_delay_aux4[k] & 12], 4, NULL);
-    // }
     pub(super) fn somaria_platform_draw(&mut self, k: usize) {
         self.oam_allocate_from_region_b(0x10);
         let start = (self.sprite_slot_view(k).delay_aux4() & 12) as usize;
@@ -315,9 +291,6 @@ impl ZeldaState {
         self.sprite_draw_multiple(k, &SOMARIA_PLATFORM_DRAW_FRAMES[start..end]);
     }
 
-    // void SomariaPlatform_HandleJunctions(int k) {  // 9ef87d
-    //   See sprite_main.c:25561..25690 for the full switch on sprite_E[k]
-    //   covering 0xb2..0xbe.
     pub(super) fn somaria_platform_handle_junctions(&mut self, k: usize) {
         let Some(junction) = self.sprite_slot_view(k).somaria_pipe().pipe_junction() else {
             return;
@@ -458,15 +431,6 @@ impl ZeldaState {
         }
     }
 
-    // void SomariaPlatform_HandleDragX(int k) {  // 9ef8ad
-    //   if ((sprite_D[k] ^ sprite_head_dir[k]) & 2) {
-    //     uint8 x = (sprite_x_lo[k] & ~7) + 4;
-    //     uint8 t = x - sprite_x_lo[k];
-    //     if (!t) return;
-    //     drag_player_x = (int8)t;
-    //     sprite_x_lo[k] = x;
-    //   }
-    // }
     pub(super) fn somaria_platform_handle_drag_x(&mut self, k: usize) {
         if ((self.sprite_slot_view(k).direction() ^ self.sprite_slot_view(k).head_direction()) & 2)
             != 0
@@ -483,15 +447,6 @@ impl ZeldaState {
         }
     }
 
-    // void SomariaPlatform_HandleDragY(int k) {  // 9ef8d7
-    //   if ((sprite_D[k] ^ sprite_head_dir[k]) & 2) {
-    //     uint8 y = (sprite_y_lo[k] & ~7) + 4;
-    //     uint8 t = y - sprite_y_lo[k];
-    //     if (!t) return;
-    //     drag_player_y = (int8)t;
-    //     sprite_y_lo[k] = y;
-    //   }
-    // }
     pub(super) fn somaria_platform_handle_drag_y(&mut self, k: usize) {
         if ((self.sprite_slot_view(k).direction() ^ self.sprite_slot_view(k).head_direction()) & 2)
             != 0
@@ -507,21 +462,11 @@ impl ZeldaState {
         }
     }
 
-    // void SomariaPlatform_HandleDrag(int k) {  // 9ef901
-    //   SomariaPlatform_HandleDragX(k);
-    //   SomariaPlatform_HandleDragY(k);
-    // }
     pub(super) fn somaria_platform_handle_drag(&mut self, k: usize) {
         self.somaria_platform_handle_drag_x(k);
         self.somaria_platform_handle_drag_y(k);
     }
 
-    // void SomariaPlatform_DragLink(int k) {  // 9efb49
-    //   uint16 x = cur_sprite_x - 8 - link_x_coord;
-    //   if (x) drag_player_x += sign16(x) ? -1 : 1;
-    //   uint16 y = cur_sprite_y - 16 - link_y_coord;
-    //   if (y) drag_player_y += sign16(y) ? -1 : 1;
-    // }
     pub(super) fn somaria_platform_drag_link(&mut self, _k: usize) {
         let cur_x = self.game_state.sprites.workspace.current_sprite_x();
         let cur_y = self.game_state.sprites.workspace.current_sprite_y();
@@ -539,7 +484,6 @@ impl ZeldaState {
         }
     }
 
-    // void Sprite_AE_Pipe_Down(int k) {  // 9efb7e
     pub(super) fn sprite_ae_pipe_down(&mut self, k: usize) {
         if self.sprite_return_if_inactive(k) {
             return;
@@ -687,9 +631,6 @@ impl ZeldaState {
     // MasterSword cluster (sprite_main.c:2077..2368)
     // ============================================================
 
-    // void MasterSword_Main(int k) {  // 8588d6
-    //   See sprite_main.c:2077..2140 for the full switch on sprite_ai_state[k]
-    //   driving the pendant -> sword scene.
     pub(super) fn master_sword_main(&mut self, k: usize) {
         let ow = self.game_state.world.location.overworld_screen_index() as usize;
         if self.game_state.frame.main_module != 26
@@ -775,30 +716,12 @@ impl ZeldaState {
         self.sprite_slot_view_mut(k).set_ai_state(5);
     }
 
-    // void Sprite_MasterSword_LightFountain(int k) {  // 8589dc
-    //   static const uint8 kMasterSword_Gfx1[9] = {0, 1, 1, 2, 2, 2, 1, 1, 0};
-    //   static const uint8 kMasterSword_NumLightBeams[9] = {0, 0, 1, 1, 2, 2, 0, 0, 0};
-    //   SpriteDraw_LightFountain(k);
-    //   sprite_A[k]++;
-    //   if (!sprite_A[k]) {
-    //     sprite_C[k]++;
-    //     sprite_state[k] = 0;
-    //   }
-    //   sprite_D[k] = sprite_A[k] >> 2 & 3;
-    //   int j = sprite_A[k] >> 5 & 7;
-    //   sprite_graphics[k] = kMasterSword_Gfx1[j];
-    //   if (kMasterSword_NumLightBeams[j])
-    //     MasterSword_SpawnLightBeam(k, sprite_A[k] >> 2 & 1, kMasterSword_NumLightBeams[j]);
-    // }
     pub(super) fn sprite_master_sword_light_fountain(&mut self, k: usize) {
-
-
         self.sprite_draw_light_fountain(k);
 
         let new_a = self.sprite_slot_view(k).a().wrapping_add(1);
         self.sprite_slot_view_mut(k).set_a(new_a);
         if new_a == 0 {
-
             self.sprite_slot_view_mut(k).increment_c();
             self.sprite_slot_view_mut(k).set_state(0);
         }
@@ -808,32 +731,18 @@ impl ZeldaState {
         self.sprite_slot_view_mut(k)
             .set_graphics(MASTER_SWORD_FOUNTAIN_GRAPHICS[j]);
         if MASTER_SWORD_FOUNTAIN_LIGHT_BEAM_COUNTS[j] != 0 {
-
             let ain = (new_a >> 2) & 1;
             self.master_sword_spawn_light_beam(k, ain, MASTER_SWORD_FOUNTAIN_LIGHT_BEAM_COUNTS[j]);
         }
 
     }
 
-    // void Sprite_MasterSword_LightWell(int k) {  // 858a16
-    //   SpriteDraw_LightFountain(k);
-    //   sprite_A[k]++;
-    //   if (!sprite_A[k]) {
-    //     sprite_C[k]++;
-    //     sprite_state[k] = 0;
-    //   }
-    //   sprite_D[k] = sprite_A[k] >> 2 & 3;
-    //   sprite_graphics[k] = 0;
-    // }
     pub(super) fn sprite_master_sword_light_well(&mut self, k: usize) {
-
-
         self.sprite_draw_light_fountain(k);
 
         let new_a = self.sprite_slot_view(k).a().wrapping_add(1);
         self.sprite_slot_view_mut(k).set_a(new_a);
         if new_a == 0 {
-
             self.sprite_slot_view_mut(k).increment_c();
             self.sprite_slot_view_mut(k).set_state(0);
         }
@@ -842,14 +751,6 @@ impl ZeldaState {
         self.sprite_slot_view_mut(k).set_graphics(0);
     }
 
-    // void MasterSword_SpawnLightWell(int k) {  // 858ab6
-    //   SpriteSpawnInfo info;
-    //   int j = Sprite_SpawnDynamically(k, 0x62, &info);
-    //   Sprite_SetSpawnedCoordinates(j, &info);
-    //   sprite_subtype2[j] = 4;
-    //   sprite_oam_flags[j] = 5;
-    //   sprite_flags2[j] = 0;
-    // }
     pub(super) fn master_sword_spawn_light_well(&mut self, k: usize) {
         if let Some((j, info)) = self.spawn_sprite_dynamically(k, 0x62) {
             self.sprite_set_spawned_coordinates(j, &info);
@@ -859,14 +760,6 @@ impl ZeldaState {
         }
     }
 
-    // void MasterSword_SpawnLightFountain(int k) {  // 858ad0
-    //   SpriteSpawnInfo info;
-    //   int j = Sprite_SpawnDynamically(k, 0x62, &info);
-    //   Sprite_SetSpawnedCoordinates(j, &info);
-    //   sprite_subtype2[j] = 1;
-    //   sprite_oam_flags[j] = 5;
-    //   sprite_flags2[j] = 0;
-    // }
     pub(super) fn master_sword_spawn_light_fountain(&mut self, k: usize) {
         if let Some((j, info)) = self.spawn_sprite_dynamically(k, 0x62) {
             self.sprite_set_spawned_coordinates(j, &info);
@@ -876,15 +769,6 @@ impl ZeldaState {
         }
     }
 
-    // void Sprite_MasterSword_LightBeam(int k) {  // 858aea
-    //   SpriteDraw_SingleLarge(k);
-    //   if (sprite_A[k]) {
-    //     Sprite_MoveXY(k);
-    //     if (frame_counter & 3) return;
-    //     MasterSword_SpawnReplacementLightBeam(k);
-    //   }
-    //   if (!--sprite_B[k]) sprite_state[k] = 0;
-    // }
     pub(super) fn sprite_master_sword_light_beam(&mut self, k: usize) {
         self.sprite_draw_single_large(k);
         if self.sprite_slot_view(k).a() != 0 {
@@ -902,18 +786,6 @@ impl ZeldaState {
         }
     }
 
-    // void MasterSword_SpawnReplacementLightBeam(int k) {  // 858b20
-    //   SpriteSpawnInfo info;
-    //   int j;
-    //   if ((j = Sprite_SpawnDynamically(k, 0x62, &info)) < 0) return;
-    //   Sprite_SetX(j, info.r0_x);
-    //   Sprite_SetY(j, info.r2_y);
-    //   sprite_subtype2[j] = 2;
-    //   sprite_B[j] = 3;
-    //   sprite_graphics[j] = sprite_graphics[k];
-    //   sprite_oam_flags[j] = sprite_oam_flags[k];
-    //   sprite_flags2[j] = 0;
-    // }
     pub(super) fn master_sword_spawn_replacement_light_beam(&mut self, k: usize) {
         let Some((j, info)) = self.spawn_sprite_dynamically(k, 0x62) else {
             return;
@@ -939,9 +811,6 @@ impl ZeldaState {
         self.sprite_slot_view_mut(j).set_flags2(0);
     }
 
-    // void MasterSword_SpawnLightBeam(int k, uint8 ain, uint8 yin) {  // 858b62
-    //   See sprite_main.c:2232..2299 — spawns four light-beam sprites with
-    //   directional vel/gfx/flags tables.
     pub(super) fn master_sword_spawn_light_beam(&mut self, k: usize, ain: u8, yin: u8) {
         let ai = ain as usize;
 
@@ -1022,23 +891,6 @@ impl ZeldaState {
         self.sprite_slot_view_mut(j).set_b(yin);
     }
 
-    // void MasterSword_SpawnPendantProp(int k, uint8 ain) {  // 858cd3
-    //   static const int8 kMasterSword_Pendant_Xv[4] = {-4, 4, 0, 0};
-    //   static const int8 kMasterSword_Pendant_Yv[4] = {-2, -2, -4, -4};
-    //   SpriteSpawnInfo info;
-    //   int j;
-    //   if ((j = Sprite_SpawnDynamically(k, 0x62, &info)) < 0) return;
-    //   sprite_oam_flags[j] = ain;
-    //   Sprite_SetX(j, link_x_coord);
-    //   Sprite_SetY(j, link_y_coord + 8);
-    //   sprite_graphics[j] = 4;
-    //   sprite_subtype2[j] = 3;
-    //   sprite_flags2[j] = 64;
-    //   sprite_delay_main[j] = 228;
-    //   int i = ain >> 1 & 3;
-    //   sprite_x_vel[j] = kMasterSword_Pendant_Xv[i];
-    //   sprite_y_vel[j] = kMasterSword_Pendant_Yv[i];
-    // }
     pub(super) fn master_sword_spawn_pendant_prop(&mut self, k: usize, ain: u8) {
         let Some((j, _info)) = self.spawn_sprite_dynamically(k, 0x62) else {
             return;
@@ -1059,40 +911,7 @@ impl ZeldaState {
             .set_y_velocity(MASTER_SWORD_PENDANT_Y_VELOCITIES[i] as u8);
     }
 
-    // void Sprite_MasterSword_Prop(int k) {  // 858d29
-    //   Oam_AllocateFromRegionB(4);
-    //   SpriteDraw_SingleLarge(k);
-    //   switch (sprite_ai_state[k]) {
-    //   case 0:  // drifting away
-    //     Sprite_MoveXY(k);
-    //     if (!sprite_delay_main[k]) {
-    //       sprite_ai_state[k] = 1;
-    //       sprite_delay_main[k] = 208;
-    //       sprite_A[k] = sprite_oam_flags[k];
-    //     }
-    //     break;
-    //   case 1:  // flashing
-    //     sprite_oam_flags[k] = (sprite_oam_flags[k] & ~0xe) | ((k << 1 ^ frame_counter) & 0xe);
-    //     if (!sprite_delay_main[k]) {
-    //       sprite_ai_state[k] = 2;
-    //       sprite_oam_flags[k] = sprite_A[k];
-    //     }
-    //     break;
-    //   case 2:  // fly
-    //     Sprite_MoveXY(k);
-    //     if (!sprite_delay_main[k]) {
-    //       sprite_x_vel[k] <<= 1;
-    //       sprite_y_vel[k] <<= 1;
-    //       sprite_delay_main[k] = 6;
-    //     }
-    //     sprite_E[k]++;
-    //     if (sprite_E[k] == 0) sprite_state[k] = 0;
-    //     break;
-    //   }
-    // }
     pub(super) fn sprite_master_sword_prop(&mut self, k: usize) {
-
-
         self.oam_allocate_from_region_b(4);
 
         // ROM $05:8D2F JSL $06:DBF0
@@ -1102,11 +921,9 @@ impl ZeldaState {
 
         match self.sprite_slot_view(k).ai_state() {
             0 => {
-
                 self.sprite_move_xy(k);
 
                 if self.sprite_slot_view(k).delay_main() == 0 {
-
                     self.sprite_slot_view_mut(k).set_ai_state(1);
                     self.sprite_slot_view_mut(k).set_delay_main(208);
                     let oam_flags = self.sprite_slot_view(k).oam_flags();
@@ -1115,12 +932,10 @@ impl ZeldaState {
 
             }
             1 => {
-
                 let mix = (((k as u8) << 1) ^ self.game_state.frame.frame_counter) & 0xe;
                 let oam_flags = (self.sprite_slot_view(k).oam_flags() & !0xe) | mix;
                 self.sprite_slot_view_mut(k).set_oam_flags(oam_flags);
                 if self.sprite_slot_view(k).delay_main() == 0 {
-
                     self.sprite_slot_view_mut(k).set_ai_state(2);
                     let a = self.sprite_slot_view(k).a();
                     self.sprite_slot_view_mut(k).set_oam_flags(a);
@@ -1128,11 +943,9 @@ impl ZeldaState {
 
             }
             2 => {
-
                 self.sprite_move_xy(k);
 
                 if self.sprite_slot_view(k).delay_main() == 0 {
-
                     let x_velocity = self.sprite_slot_view(k).x_velocity().wrapping_shl(1);
                     let y_velocity = self.sprite_slot_view(k).y_velocity().wrapping_shl(1);
                     self.sprite_slot_view_mut(k).set_x_velocity(x_velocity);
@@ -1141,7 +954,6 @@ impl ZeldaState {
                 }
 
                 if self.sprite_slot_view_mut(k).increment_e() == 0 {
-
                     self.sprite_slot_view_mut(k).set_state(0);
                 }
 
@@ -1150,9 +962,6 @@ impl ZeldaState {
         }
     }
 
-    // void MasterSword_Draw(int k) {  // 858da8
-    //   See sprite_main.c:2353..2368 — writes 6 OAM entries by hand and then
-    //   calls Sprite_CorrectOamEntries(k, 5, 0).
     pub(super) fn master_sword_draw(&mut self, k: usize) {
         let Some((x, y, flags)) = self.sprite_prep_oam_coord_or_double_ret(k) else {
             return;
@@ -1174,15 +983,6 @@ impl ZeldaState {
     // Flute cluster (sprite_main.c:1010, 9828..9979)
     // ============================================================
 
-    // bool FluteBoy_CheckIfPlayerClose(int k) {  // sprite_main.c:1010
-    //   int xx = Sprite_GetX(k);
-    //   int yy = Sprite_GetY(k) - 16;
-    //   int x = link_x_coord - xx - (yy < 0); // zelda bug: carry
-    //   int y = link_y_coord - yy - (x < 0);
-    //   if (sign16(x)) x = ~x;
-    //   if (sign16(y)) y = ~y;
-    //   return (uint16)x < 48 && (uint16)y < 48;
-    // }
     pub(super) fn flute_boy_check_if_player_close(&self, k: usize) -> bool {
         let xx = self.sprite_get_x(k) as i32;
         let yy = (self.sprite_get_y(k) as i32) - 16;
@@ -1201,8 +1001,6 @@ impl ZeldaState {
         (x as u16) < 48 && (y as u16) < 48
     }
 
-    // void FluteKid_Human(int k) {  // 86af51
-    //   See sprite_main.c:9828..9879 for the full state machine.
     pub(super) fn flute_kid_human(&mut self, k: usize) {
         if self.sprite_slot_view(k).ai_state() != 3 {
             let c = self.flute_boy_draw(k);
@@ -1264,8 +1062,6 @@ impl ZeldaState {
         }
     }
 
-    // void Sprite_FluteKid_Stumpy(int k) {  // 86b040
-    //   See sprite_main.c:9881..9954 for the conversation / shovel sequence.
     pub(super) fn sprite_flute_kid_stumpy(&mut self, k: usize) {
         self.flute_aardvark_draw(k);
         if self.sprite_return_if_inactive(k) {
@@ -1351,15 +1147,6 @@ impl ZeldaState {
         }
     }
 
-    // void Sprite_FluteKid_Quaver(int k) {  // 86b173
-    //   SpriteDraw_SingleSmall(k);
-    //   if (Sprite_ReturnIfInactive(k)) return;
-    //   Sprite_MoveXY(k);
-    //   Sprite_MoveZ(k);
-    //   if (!sprite_delay_main[k]) sprite_state[k] = 0;
-    //   if (!(frame_counter & 1))
-    //     sprite_x_vel[k] += (frame_counter >> 5 ^ cur_object_index) & 1 ? -1 : 1;
-    // }
     pub(super) fn sprite_flute_kid_quaver(&mut self, k: usize) {
         // ROM $06:B173
         self.sprite_draw_single_small(k);
@@ -1381,18 +1168,6 @@ impl ZeldaState {
         }
     }
 
-    // void FluteKid_SpawnQuaver(int k) {  // 86b1a5
-    //   SpriteSpawnInfo info;
-    //   int j = Sprite_SpawnDynamically(k, 0x2e, &info);
-    //   if (j >= 0) {
-    //     Sprite_SetX(j, info.r0_x + 4);
-    //     Sprite_SetY(j, info.r2_y - 4);
-    //     sprite_head_dir[j] = 1;
-    //     sprite_z_vel[j] = 8;
-    //     sprite_delay_main[j] = 96;
-    //     sprite_ignore_projectile[j] = 96;
-    //   }
-    // }
     pub(super) fn flute_kid_spawn_quaver(&mut self, k: usize) {
         if let Some((j, info)) = self.spawn_sprite_dynamically(k, 0x2e) {
             self.sprite_set_x(j, info.r0_x.wrapping_add(4));
@@ -1409,14 +1184,6 @@ impl ZeldaState {
     // Mirrors SomariaPlatformAndPipe_HandleMovement (sprite_main.c:25524) so
     // SomariaPlatform_LocatePath stays self-contained.
     // ------------------------------------------------------------------
-    // void SomariaPlatformAndPipe_HandleMovement(int k) {  // 9ef7af
-    //   static const int8 kSomariaPlatform_Xvel[8] = {0, 0, -16, 16, -16, 16, 16, -16};
-    //   static const int8 kSomariaPlatform_Yvel[8] = {-16, 16, 0, 0, -16, 16, -16, 16};
-    //   SomariaPlatform_HandleJunctions(k);
-    //   int j = sprite_D[k];
-    //   sprite_x_vel[k] = kSomariaPlatform_Xvel[j];
-    //   sprite_y_vel[k] = kSomariaPlatform_Yvel[j];
-    // }
     fn somaria_platform_and_pipe_handle_movement(&mut self, k: usize) {
         self.somaria_platform_handle_junctions(k);
         let j = self.sprite_slot_view(k).direction() as usize;
@@ -1426,12 +1193,6 @@ impl ZeldaState {
             .set_y_velocity(SOMARIA_PLATFORM_Y_VELOCITIES[j] as u8);
     }
 
-    // void Pipe_HandlePlayerMovement(uint8 dir) {  // 9efcff
-    //   link_direction_last = link_direction = dir;
-    //   Link_HandleVelocity();
-    //   Link_HandleMovingAnimation_FullLongEntry();
-    //   HandleIndoorCameraAndDoors();
-    // }
     pub(super) fn pipe_handle_player_movement(&mut self, dir: u8) {
         self.follower_link_state_mut()
             .set_direction_and_last_direction(dir);
@@ -1440,68 +1201,22 @@ impl ZeldaState {
         self.handle_indoor_camera_and_doors();
     }
 
-    // void Faerie_HandleMovement(int k) {  // 9efd1c
-    //   sprite_graphics[k] = frame_counter >> 3 & 1;
-    //   if (player_is_indoors && !sprite_delay_aux1[k]) {
-    //     if (Sprite_CheckTileCollision(k) & 3) {
-    //       sprite_x_vel[k] = -sprite_x_vel[k];
-    //       sprite_D[k] = -sprite_D[k];
-    //       sprite_delay_aux1[k] = 32;
-    //     }
-    //     if (sprite_wallcoll[k] & 12) {
-    //       sprite_y_vel[k] = -sprite_y_vel[k];
-    //       sprite_A[k] = -sprite_A[k];
-    //       sprite_delay_aux1[k] = 32;
-    //     }
-    //   }
-    //   if (sprite_x_vel[k]) {
-    //     if (sign8(sprite_x_vel[k]))
-    //       sprite_oam_flags[k] &= ~0x40;
-    //     else
-    //       sprite_oam_flags[k] |= 0x40;
-    //   }
-    //   Sprite_MoveXY(k);
-    //   if (!(frame_counter & 63)) {
-    //     uint16 x = (link_x_coord & ~0xff) + GetRandomNumber();
-    //     uint16 y = (link_y_coord & ~0xff) + GetRandomNumber();
-    //     ProjectSpeedRet pt = Sprite_ProjectSpeedTowardsLocation(k, x, y, 16);
-    //     sprite_A[k] = pt.y;
-    //     sprite_D[k] = pt.x;
-    //   }
-    //   if (!(frame_counter & 15)) {
-    //     sprite_y_vel[k] = ((int8)sprite_A[k] + (int8)sprite_y_vel[k]) >> 1;
-    //     sprite_x_vel[k] = ((int8)sprite_D[k] + (int8)sprite_x_vel[k]) >> 1;
-    //   }
-    //   Sprite_MoveZ(k);
-    //   sprite_z_vel[k] += (GetRandomNumber() & 1) ? -1 : 1;
-    //   if (sprite_z[k] < 8) {
-    //     sprite_z[k] = 8;
-    //     sprite_z_vel[k] = 5;
-    //   } else if (sprite_z[k] >= 24) {
-    //     sprite_z[k] = 24;
-    //     sprite_z_vel[k] = -5;
-    //   }
-    // }
     pub(super) fn faerie_handle_movement(&mut self, k: usize) {
         // $1E:FD1C..FE32: self work only. Collision, XY/Z movement,
         // RNG and projection retain their separate instruction owners.
-
 
         let graphics = (self.game_state.frame.frame_counter >> 3) & 1;
         self.sprite_slot_view_mut(k).set_graphics(graphics);
         if self.game_state.world.location.is_outdoors() {  }
         else {
-
             if self.sprite_slot_view(k).delay_aux1() != 0 {  }
         }
         if self.game_state.world.location.is_indoors() && self.sprite_slot_view(k).delay_aux1() == 0
         {
-
             // ROM $1E:FD2F -> $1E:8B2E -> $06:E496
             let collision = self.sprite_check_tile_collision(k);
 
             if (collision & 3) != 0 {
-
                 let x_velocity = 0u8.wrapping_sub(self.sprite_slot_view(k).x_velocity());
                 let direction = 0u8.wrapping_sub(self.sprite_slot_view(k).direction());
                 self.sprite_slot_view_mut(k).set_x_velocity(x_velocity);
@@ -1510,7 +1225,6 @@ impl ZeldaState {
             }
 
             if (self.sprite_slot_view(k).wall_collision() & 12) != 0 {
-
                 let y_velocity = 0u8.wrapping_sub(self.sprite_slot_view(k).y_velocity());
                 let a = 0u8.wrapping_sub(self.sprite_slot_view(k).a());
                 self.sprite_slot_view_mut(k).set_y_velocity(y_velocity);
@@ -1520,12 +1234,9 @@ impl ZeldaState {
         }
 
         if self.sprite_slot_view(k).x_velocity() != 0 {
-
             if (self.sprite_slot_view(k).x_velocity() as i8).is_negative() {
-
                 self.sprite_slot_view_mut(k).and_oam_flags(!0x40);
             } else {
-
                 self.sprite_slot_view_mut(k).or_oam_flags(0x40);
             }
 
@@ -1535,7 +1246,6 @@ impl ZeldaState {
         self.sprite_move_xy(k);
 
         if (self.game_state.frame.frame_counter & 63) == 0 {
-
             let x = (self.game_state.player.follower_link.x() & !0xff)
                 .wrapping_add(u16::from(self.get_random_number()));
 
@@ -1550,7 +1260,6 @@ impl ZeldaState {
         }
 
         if (self.game_state.frame.frame_counter & 15) == 0 {
-
             if sign8(self.sprite_slot_view(k).a()) {  }
 
             if sign8(self.sprite_slot_view(k).y_velocity()) {  }
@@ -1581,11 +1290,9 @@ impl ZeldaState {
         self.sprite_slot_view_mut(k)
             .add_z_velocity(z_velocity_delta);
         if self.sprite_slot_view(k).z() < 8 {
-
             self.sprite_slot_view_mut(k).set_z(8);
             self.sprite_slot_view_mut(k).set_z_velocity(5);
         } else if self.sprite_slot_view(k).z() >= 24 {
-
             self.sprite_slot_view_mut(k).set_z(24);
             self.sprite_slot_view_mut(k).set_z_velocity((-5i8) as u8);
         }
@@ -1598,10 +1305,6 @@ impl ZeldaState {
     // one exists.
     // ------------------------------------------------------------------
 
-    // uint8 SomariaPlatformAndPipe_CheckTile(int k) {  // 9ef7c2
-    //   uint16 x = Sprite_GetX(k), y = Sprite_GetY(k);
-    //   return GetTileAttribute(0, &x, y);
-    // }
     pub(super) fn somaria_platform_and_pipe_check_tile(&mut self, k: usize) -> NativeTile {
         let x = self.sprite_get_x(k);
         let y = self.sprite_get_y(k);

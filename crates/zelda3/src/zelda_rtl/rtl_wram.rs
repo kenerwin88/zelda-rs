@@ -359,14 +359,6 @@ impl ZeldaState {
         }
     }
 
-    pub(super) fn poison_owned_wram(&mut self) {
-        if NATIVE_OWNED_WRAM.is_empty() { return; }
-        if crate::debug_env::var!("ZELDA3_POISON_OWNED_WRAM").is_ok_and(|value| value == "1") {
-            for range in NATIVE_OWNED_WRAM {
-                self.ram[range.lo..=range.hi].fill(0xa5);
-            }
-        }
-    }
 }
 
 #[cfg(test)]

@@ -6,8 +6,6 @@ use super::super::sprite::SpriteSpawnInfo;
 use crate::tile_definition::NativeTile;
 use crate::types::Point16U;
 
-
-
 impl ZeldaState {
     pub(in crate::zelda_rtl) fn link_receive_item(&mut self, item: u8, chest_position: u16) {
         if self.game_state.player.follower_link.has_auxiliary_state() {
@@ -194,9 +192,6 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn overworld_get_link_map16_coords_result(&self) -> (u16, u16, u16) {
-
-        // $1B:BF64..BF9C, M16/X16. Caller REP/SEP and map reads are excluded.
-
         let dir = self.game_state.player.follower_link.facing_index();
         let x = self
             .game_state
@@ -298,19 +293,13 @@ impl ZeldaState {
     }
 
     pub(super) fn link_handle_a_press_marked(&mut self) {
-        // $07:81B0 and $07:8510 JSR $9BAA; resumed tails retain their entry.
-
-
         let p = &self.game_state.player.follower_link;
         if p.has_item_in_hand() {  }
         else {
-
             if p.position_mode_has(0x1f) {  }
             else {
-
                 if p.player_pose_draw_counter() != 0 {  }
                 else {
-
                     if p.button_b_frames() >= 9 {  }
                     else {  if p.button_mask_b_y() & 0x80 == 0 {  } }
                 }
@@ -335,7 +324,6 @@ impl ZeldaState {
              return;
         }
 
-
         let mut action = self.game_state.player.follower_link.tile_action_index();
         if !self.game_state.player.follower_link.has_action_state()
             && !self
@@ -344,18 +332,15 @@ impl ZeldaState {
                 .follower_link
                 .has_grabbing_wall_state()
         {
-
             let new_press = self.link_check_new_a_press();
 
             if !new_press {
-
                 self.follower_link_state_mut().set_y_button_action_flags(0);
                 return;
             }
 
             if !self.game_state.player.follower_link.needs_pull_for_rupees_sprite() {  }
             else {
-
                 if self.game_state.player.follower_link.facing() != 0 {  }
             }
             if self
@@ -365,23 +350,17 @@ impl ZeldaState {
                 .needs_pull_for_rupees_sprite()
                 && self.game_state.player.follower_link.facing() == 0
             {
-
                 action = 7;
             } else {
-
                 if self.game_state.player.follower_link.is_near_moveable_statue() {
                      action = 6;
                 } else {
-
                     let mut attempt_action = false;
                     if self.game_state.player.follower_link.ancilla_pickup_flag() == 0 {
-
                         if self.game_state.player.follower_link.sprite_pickup_flag() == 0 {
-
                             action = self.link_handle_liftables();
                             attempt_action = true;
                         } else {
-
                             let pickup_flag = self.game_state.player.follower_link.sprite_pickup_flag();
                             self.follower_link_state_mut()
                                 .set_sprite_pickup_flag_cached(pickup_flag);
@@ -392,7 +371,6 @@ impl ZeldaState {
 
                         if self.game_state.player.follower_link.button_b_frames() == 0 {  }
                         if self.game_state.player.follower_link.button_b_frames() != 0 {
-
                             self.link_reset_sword_and_item_usage();
                         }
 
@@ -403,14 +381,12 @@ impl ZeldaState {
                             .follower_link
                             .has_item_or_position_mode()
                         {
-
                             self.follower_link_state_mut().clear_item_in_hand();
                             self.follower_link_state_mut().clear_position_mode();
                             self.link_reset_boomerang_y_stuff();
 
                             self.game_state.minigame.clear_flag_boomerang_in_place();
                             if self.ancilla_slot_view(0).ancilla_type() == 5 {
-
                                 self.ancilla_slot_view_mut(0).set_ancilla_type(0);
                             }
                         }
@@ -420,13 +396,11 @@ impl ZeldaState {
                 }
             }
 
-
             if action as usize >= LINK_APRESS_BASIC_ABILITY_BITMASKS.len()
                 || (LINK_APRESS_BASIC_ABILITY_BITMASKS[action as usize]
                     & self.game_state.inventory.player_resources.ability_flags())
                     == 0
             {
-
                 self.follower_link_state_mut().set_y_button_action_flags(0);
                 return;
             }
@@ -434,7 +408,6 @@ impl ZeldaState {
             self.follower_link_state_mut().set_tile_action_index(action);
             self.link_a_press_perform_basic(action.wrapping_mul(2));
         }
-
 
         let action_index = self.game_state.player.follower_link.tile_action_index();
         self.follower_link_state_mut()
@@ -465,19 +438,15 @@ impl ZeldaState {
     pub(super) fn link_check_new_a_press(&mut self) -> bool {
         // $07:B5C0..B5D5: complete predicate, separate from the 9BAA caller.
 
-
         if self.game_state.player.follower_link.y_button_action_flags() & 0x80 != 0 {
-
             return false;
         }
 
         if self.game_state.player.follower_link.incapacitated_timer() != 0 {
-
             return false;
         }
 
         if self.game_state.player.follower_link.filtered_joypad_l() & 0x80 == 0 {
-
             return false;
         }
 
@@ -618,20 +587,15 @@ impl ZeldaState {
     }
 
     pub(super) fn link_permission_for_slosh_sounds(&self) -> bool {
-
-
         if self.game_state.player.follower_link.direction() & 0x0f == 0 {
-
             return true;
         }
 
         if self.game_state.player.follower_link.handler_state() != 17 {
-
             if self.game_state.frame.frame_counter & 0x0f == 0 {
                   false
             } else {   true }
         } else {
-
             if self.game_state.frame.frame_counter & 0x07 != 0 {
                   true
             } else {  false }
@@ -995,7 +959,6 @@ impl ZeldaState {
     }
 
     pub(super) fn gravestone_act_as_barrier(&mut self, k: usize) {
-
          // Coordinates, bounds and first Y comparison.
         let x = self.ancilla_get_x(k);
         let y = self.ancilla_get_y(k);
@@ -1004,22 +967,15 @@ impl ZeldaState {
         let lx = self.game_state.player.follower_link.x().wrapping_add(8);
         let ly = self.game_state.player.follower_link.y().wrapping_add(8);
         let intersects = if ly < y {
-
             false
         } else {
-
             if ly >= r4 {
-
                 false
             } else {
-
                 if lx < x {
-
                     false
                 } else {
-
                     if lx >= r6 {
-
                         false
                     } else {
                         true
@@ -1028,7 +984,6 @@ impl ZeldaState {
             }
         };
         if intersects {
-
             let r10 = ly.abs_diff(r4);
             let new_y = self.game_state.player.follower_link.y().wrapping_add(r10);
             self.follower_link_state_mut().set_y(new_y);
@@ -1043,7 +998,6 @@ impl ZeldaState {
         }
          // SEP, facing load and BEQ.
         if self.game_state.player.follower_link.has_facing() {
-
             // EED7..EEDB reads and writes $48, not the facing byte at $2F.
             self.follower_link_state_mut().and_defense_flags(!4);
         }
@@ -1111,21 +1065,7 @@ impl ZeldaState {
         true
     }
 
-    pub(crate) fn native_push_block_drawing_table_byte(address: u32) -> Option<u8> {
-        match address {
-            0x07f0cc..=0x07f0cf => Some(
-                SPRITE_DUNGEON_DRAW_SINGLE_PUSH_BLOCK_CHARS[(address - 0x07f0cc) as usize],
-            ),
-            0x07f0d0..=0x07f0d8 => Some(
-                SPRITE_DUNGEON_DRAW_SINGLE_PUSH_BLOCK_PUSH_BLOCK_CHAR_INDEX_BY_MODE
-                    [(address - 0x07f0d0) as usize] as u8,
-            ),
-            _ => None,
-        }
-    }
-
     pub(in crate::zelda_rtl) fn sprite_dungeon_draw_single_push_block(&mut self, mut j: usize) {
-
          // PHY, allocation size, JSL allocator.
         j >>= 1;
         self.oam_allocate_from_region_b(4);

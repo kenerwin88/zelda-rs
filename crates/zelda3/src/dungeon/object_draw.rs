@@ -788,10 +788,6 @@ impl ZeldaState {
 
     /// ROM: `RoomDraw_4x4`
     pub(super) fn room_draw_4x4(&mut self, src: usize, dsto: u16) {
-        // Cycle ledger: RoomDraw_4x4 $01:97ED is `LDA #$0004` (24) falling
-        // into RoomDraw_Object_Nx4 at $0197F0, so the body runs under this scope.
-
-
         self.room_data_draw_object_nx4(src, dsto, 4);
     }
 
@@ -973,10 +969,6 @@ impl ZeldaState {
 
     /// ROM: `RoomDraw_A_Many32x32Blocks`
     pub(super) fn room_draw_a_many32x32_blocks(&mut self, n: i32, src: usize, dst: u16) -> u16 {
-        // Cycle ledger: RoomDraw_A_Many32x32Blocks $01:8A44, entered with M=16 X=16
-        // by JSR. RoomDraw_VitreousGooDamage also reaches it by JMP, which uses
-        // the body below so the cost lands in the jumping frame.
-
         self.room_draw_a_many_32x32_blocks_body(n, src, dst)
     }
 
@@ -987,7 +979,6 @@ impl ZeldaState {
         src: usize,
         mut dst: u16,
     ) -> u16 {
-
         // $018A44: STA $0A (the block count).
 
         loop {
@@ -1034,7 +1025,6 @@ impl ZeldaState {
     /// frame that jumped.
     /// ROM: `RoomData_DrawObject_nx4`
     pub(super) fn room_data_draw_object_nx4(&mut self, src: usize, dsto: u16, columns: u16) {
-
         // $0197F0: STA $0E (the column count).
 
         for x in 0..columns {
@@ -1073,14 +1063,11 @@ impl ZeldaState {
     /// `LDA #$0004` (24) and the Nx4 body charge into the jumping frame, no
     /// scope of their own.
     pub(super) fn room_draw_4x4_by_jump(&mut self, src: usize, dsto: u16) {
-
         self.room_data_draw_object_nx4(src, dsto, 4);
     }
 
     /// ROM: `RoomDraw_Object_Nx4`
     pub(super) fn room_draw_object_nx4(&mut self, n: u16, src: usize, dsto: u16) {
-        // Cycle ledger: RoomDraw_Object_Nx4 $01:97F0, entered with M=16 X=16.
-
         self.room_data_draw_object_nx4(src, dsto, n);
     }
 
@@ -1111,17 +1098,11 @@ impl ZeldaState {
 
     /// ROM: `RoomDraw_Rightwards2x2`
     pub(super) fn room_draw_rightwards2x2(&mut self, src: usize, dsto: u16) {
-
-        // $01:9895..98AD: four load/store pairs, four INYs, RTS.
-
         self.room_draw_2x2_tiles(src, dsto);
     }
 
     /// ROM: `RoomDraw_Object_2x2_downwards`
     pub(super) fn room_draw_downwards2x2(&mut self, src: usize, dsto: u16) {
-
-        // $01:B2AF..B2C9: four stores, pointer advance and RTS.
-
         self.room_draw_2x2_tiles(src, dsto);
     }
 
@@ -1176,10 +1157,6 @@ impl ZeldaState {
 
     /// ROM: `DrawObjects_PushableBlock`
     pub(super) fn draw_objects_pushable_block(&mut self, dsto_x2: u16, slot: u16) {
-
-        // $01:B4D6..B508: replace the legacy self scalar; the JMP target
-        // RoomDraw_Rightwards2x2 retains its separate body and RTS.
-
         let x = self.game_state.dungeon.object_tracking.misc_object_index() as usize >> 1;
         let next = self
             .game_state
@@ -1236,32 +1213,23 @@ impl ZeldaState {
 
     /// $01:8E6D/$8E9B/$8EAF JSR $B2CE, M16/X16.
     pub(super) fn room_object_fill_row_width(&mut self, count: u16, src: usize, dsto: u16) {
-
-
         self.room_object_fill_row_body(count, src, dsto);
     }
 
     /// $01:8E85 JSR $B2D0, M16/X16: count arrives in A, not $B2.
     pub(super) fn room_object_fill_row_a(&mut self, count: u16, src: usize, dsto: u16) {
-
         self.room_object_fill_row_body(count, src, dsto);
     }
 
     /// $01:8F03/$8F81 JSR $B2CA, M16/X16: advance X/Y before the shared fill.
     /// Native callers supply the already advanced source/destination.
     pub(super) fn room_object_fill_row_advance(&mut self, count: u16, src: usize, dsto: u16) {
-
-
         self.room_object_fill_row_body(count, src, dsto);
     }
 
     fn room_object_fill_row_body(&mut self, count: u16, src: usize, dsto: u16) {
-        // $01:B2D0..B2E0, including each executed store and the shared RTS.
-
-
         let tile = self.tile_word(src, 0);
         for i in 0..count {
-
             self.room_write_current(dsto + i, tile);
 
         }
@@ -1273,28 +1241,22 @@ impl ZeldaState {
         // $01:8200 subtype-1 table word $8348 selects $8DDC, M16/X16.
         // Price the complete square/edge builder, excluding real size/fill JSRs.
 
-
         self.game_state.dungeon.room_load.set_draw_width_indicator(width);
         self.game_state.dungeon.room_load
             .set_draw_height_indicator(height);
         self.object_size_ato_aplus15(4);
         let width = self.game_state.dungeon.room_load.draw_width_indicator() as u16;
         for y in 0..width {
-
             self.room_object_fill_row_width(width, src, dsto + y * 64);
-
 
         }
 
-
         let edge_src = 0x063c;
         for row in 0..2u16 {
-
             let dst = dsto + if row == 0 { 0 } else { (width - 1) * 64 };
             let src = edge_src + usize::from(row) * 6;
             self.room_write_current(dst, self.tile_word(src, 0));
             for i in 0..width - 2 {
-
                 self.room_write_current(dst + i + 1, self.tile_word(src, 1));
 
             }
@@ -1304,20 +1266,15 @@ impl ZeldaState {
         }
 
         for _step in 0..width - 1 {
-
-
         }
 
         // Source $8E4B..8E64 traverses each complete vertical edge in turn.
         for side in 0..2u16 {
-
             for y in 1..width - 1 {
-
                 self.room_write_current(dsto + side * (width - 1) + y * 64,
                     self.tile_word(0x0648, usize::from(side)));
 
             }
-
 
         }
 
@@ -1417,10 +1374,6 @@ impl ZeldaState {
 
     /// ROM: `RoomDraw_FloorChunks`
     pub(super) fn room_draw_floor_chunks(&mut self, base: usize, src_offset: usize) {
-        // Cycle ledger: RoomDraw_FloorChunks $01:8A1F, entered with M=16 X=16
-        // (the JSR from RoomDraw_DrawFloors; its second pass falls through
-        // into the body without a JSR and is scoped by the caller).
-
         self.room_draw_floor_chunks_body(base, src_offset);
     }
 
@@ -1481,19 +1434,14 @@ impl ZeldaState {
 
     /// ROM: `Dungeon_DrawRoomOverlay`
     pub(super) fn dungeon_draw_room_overlay(&mut self, src: &[u8]) {
-
-
         let mut offset = usize::from(self.game_state.dungeon.room_load.load_ptr_offset());
         loop {
-
             self.game_state.dungeon.room_load
                 .set_draw_width_indicator_word(0);
             self.game_state.dungeon.room_load
                 .set_draw_height_indicator_word(0);
             let marker = src[offset] as u16 | ((src[offset + 1] as u16) << 8);
             if marker == 0xffff {
-
-
                 break;
             }
 
@@ -1505,15 +1453,9 @@ impl ZeldaState {
     }
 
     fn dungeon_draw_overlay_one(&mut self, src: &[u8]) {
-        // $01:F978 JSR $F980, M16/X16: decode one three-byte object,
-        // then write its complete 4x4 tile body ($01:F980..FA49).
-        // $F9A7 and $F9FA each include their own RTS; no priced child.
-
-
         let p = (src[0] as u16 >> 2) | ((src[1] as u16 >> 2) << 6);
         let kind = src[2];
         if kind == 0xa4 {
-
             let mid = self.tile_word(0x05aa, 0);
             let top = self.tile_word(0x063c, 1);
             let bottom = self.tile_word(0x0642, 1);
@@ -1528,8 +1470,6 @@ impl ZeldaState {
                     .set_bg2_tile((p + x + 192) as usize, bottom);
             }
         } else {
-
-
             let floor = self
                 .game_state
                 .dungeon
@@ -1552,14 +1492,8 @@ impl ZeldaState {
 
     /// ROM: `Dungeon_DrawRoomOverlay_Apply`
     pub(super) fn dungeon_draw_room_overlay_apply(&mut self, mut p: usize) {
-        // $01:B892 JSR $FE41, M16/X16: four rows of four attribute
-        // classifications and stores. Overlay drawing is a separate owner.
-
-
         for _row in 0..4 {
-
             for i in 0..4 {
-
                 let t = self.game_state.dungeon.room_tilemaps.bg2_tile(p + i) & 0x03fe;
 
                 let attr = if t == 0x00ee || t == 0x00fe {
@@ -1569,9 +1503,7 @@ impl ZeldaState {
                 };
                 self.dungeon_bg2_attributes_mut().set_bg2_tile(p + i, attr);
 
-
             }
-
 
             p += 64;
         }

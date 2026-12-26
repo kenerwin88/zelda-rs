@@ -19,13 +19,6 @@ mod actions;
 mod player_shared;
 use player_shared::*;
 
-/// Complete ROM call versus a continuation whose source cursor owns the work.
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum MovingBackgroundEntry {
-    Unpriced,
-    Rom07B9B3,
-}
-
 const DASH_FOLLOWER_SLOWDOWN_INDICATORS: [u8; 15] =
     [0xff, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 const DASH_FOLLOWER_RELEASE_INDICATORS: [u8; 15] = [0xff, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];

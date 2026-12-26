@@ -132,11 +132,8 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn intro_periodic_sword_and_intro_flash(&mut self) {
-
-
          // $0C:FE56..FE5C: bank and timer.
         if self.game_state.intro_sword.sparkle_timer() != 0 {
-
             self.intro_sword_mut().decrement_sparkle_timer();
         }
          // $0C:FE5F..FE62: separately owned backdrop call.
@@ -170,7 +167,6 @@ impl ZeldaState {
                 };
                 let flash_component = self.game_state.intro_sword.flash_rgb_channel();
 
-
                 self.or_fixed_color_component(flash_component, flash);
                 self.intro_sword_mut().cycle_flash_rgb_channel();
             }
@@ -200,16 +196,10 @@ impl ZeldaState {
 
          // $0C:FEBB..FEC3: sword landing guard.
         if sword_y != 30 {
-
             if sword_y == 0xffbe {
-
-
                 self.set_sound_effect_1(1);
             } else {
-
                 if sword_y == 14 {
-
-
                     self.intro_sword_mut().set_flash_rgb_channel_word(0);
                     self.attract_scene_mut().set_intro_palette_flash_count(0x20);
                     self.set_sound_effect_1(0x2c);
@@ -235,25 +225,20 @@ impl ZeldaState {
             1 => {
                  // $0C:FF13..FF48: first sparkle countdown/draw.
                 if self.game_state.intro_sword.sparkle_timer() == 0 {
-
                     if self
                         .intro_sword_mut()
                         .decrement_sparkle_step_check_negative()
                     {
-
-
                         self.intro_sword_mut().set_sparkle_step(0);
                         self.intro_sword_mut().set_sparkle_timer(2);
                         self.intro_sword_mut().advance_anim_step();
                         return;
                     }
 
-
                     let timer = INTRO_PERIODIC_SWORD_AND_INTRO_FLASH_INTRO_SWORD_SPARKLE_TIMERS
                         [self.game_state.intro_sword.sparkle_step() as usize];
                     self.intro_sword_mut().set_sparkle_timer(timer);
                 }
-
 
                 self.set_oam_plain(
                     0x50,
@@ -292,7 +277,6 @@ impl ZeldaState {
                     0,
                 );
                 if self.game_state.intro_sword.sparkle_timer() == 0 {
-
                     self.intro_sword_mut().advance_sparkle_y_offset();
                     let _offset = self.game_state.intro_sword.sparkle_y_offset();
 
@@ -300,7 +284,6 @@ impl ZeldaState {
                         self.game_state.intro_sword.sparkle_y_offset(),
                         0x04 | 0x48 | 0x4c | 0x58
                     ) {
-
                         let step = self.game_state.intro_sword.sparkle_step().wrapping_add(2);
                         self.intro_sword_mut().set_sparkle_step(step);
                     }
@@ -458,24 +441,17 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn intro_run_step(&mut self) {
-
-
         // $0C:C448..C44E dispatches through the six-word inline table.
         // JumpTableLocal pops its call frame at $00:8783: its tail belongs
         // to this caller. Never decode the table as instructions.
 
         {
-
-
         }
-
 
         match self.game_state.ending.attract_scene.intro_step_index() {
             0 => {
-
                 self.attract_scene_mut().increment_intro_step_timer();
                 if self.game_state.ending.attract_scene.intro_step_timer() == 64 {
-
                     self.attract_scene_mut().increment_intro_step_index();
                 }
 
@@ -483,39 +459,30 @@ impl ZeldaState {
                 self.poly_runtime_mut().add_angle_a(3);
             }
             1 => {
-
                 if self.game_state.poly.runtime.config1() < 2 {
-
                     self.poly_runtime_mut().clear_config1();
                     self.attract_scene_mut().increment_intro_step_index();
                     self.attract_scene_mut().set_intro_step_timer(64);
                     return;
                 }
 
-
                 self.poly_runtime_mut().subtract_config1(2);
                 self.poly_runtime_mut().add_angle_b(5);
                 self.poly_runtime_mut().add_angle_a(3);
                 if self.game_state.poly.runtime.config1() < 225 {
-
                     self.set_submodule(4);
                 }
 
                 if self.game_state.poly.runtime.config1() == 113 {
-
                     self.set_music_control(1);
                 }
 
             }
             2 => {
-
                 self.attract_scene_mut().decrement_intro_step_timer();
                 if self.game_state.ending.attract_scene.intro_step_timer() == 0 {
-
                     self.attract_scene_mut().increment_intro_step_index();
                 } else {
-
-
                     self.poly_runtime_mut().add_angle_b(5);
                     self.poly_runtime_mut().add_angle_a(3);
                 }
@@ -532,12 +499,10 @@ impl ZeldaState {
                 }
             }
             4 => {
-
                 self.poly_runtime_mut().set_angle_b(0);
                 self.poly_runtime_mut().set_angle_a(0);
                 self.attract_scene_mut().decrement_intro_step_timer();
                 if self.game_state.ending.attract_scene.intro_step_timer() == 0 {
-
                     self.attract_scene_mut().increment_intro_step_index();
                     self.intro_actor_mut(5).set_init_phase(1);
                     self.intro_actor_mut(5).set_subtype(3);
@@ -557,15 +522,9 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn scene_animate_every_sprite(&mut self) {
-
-
-        // $0C:C412..C424: OAM cursor, eight descending calls and RTS.
-
         self.reset_intro_sprite_oam_cursor();
         for k in (0..8).rev() {
-
             self.intro_anim_one_obj(k);
-
 
         }
 

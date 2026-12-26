@@ -8,22 +8,12 @@ use crate::types::ProjectSpeedRet;
 use crate::types::SpriteHitBox;
 
 impl ZeldaState {
-
     // -----------------------------------------------------------------------
-    // void SpriteDraw_WaterRipple_WithOamAdjust(int k) {  // 859fe5
-    //   SpriteDraw_WaterRipple(k);
-    //   oam_cur_ptr += 8;
-    //   oam_ext_cur_ptr += 2;
-    // }
     pub(super) fn sprite_draw_water_ripple_with_oam_adjust(&mut self, k: usize) {
-
         self.sprite_draw_water_ripple_adjust_body(k);
     }
 
     fn sprite_draw_water_ripple_adjust_body(&mut self, k: usize) {
-        // $05:9FE5..9FF9: call, pointer adjustments and RTS. Also a fallthrough.
-
-
         self.sprite_draw_water_ripple(k);
 
         let cur = self.game_state.oam.current_pointer();
@@ -36,13 +26,9 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void WalkingZora_AdjustShadow(int k) {  // 859edb
     pub(super) fn walking_zora_adjust_shadow(&mut self, k: usize) {
-
-
         if self.sprite_slot_view(k).z() != 0 {  }
         else {
-
             if self.game_state.sprites.workspace.tile() != NativeTile::SHALLOW_WATER {  }
         }
 
@@ -54,11 +40,7 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void Zora_Draw(int k) {  // 8598f5
     pub(super) fn zora_draw(&mut self, k: usize) {
-        // $05:9730 JSR $98F5: whole two-tile writer; prep remains a child.
-
-
         let Some((x, y, info_flags)) = self.sprite_prep_oam_coord_or_double_ret(k) else {
             return;
         };
@@ -71,7 +53,6 @@ impl ZeldaState {
 
             let tile_y = y.wrapping_add(ZORA_DRAW_Y_OFFSETS[j] as i16 as u16);
             if tile_y.wrapping_add(16) < 256 {  }
-
 
             self.set_oam_helper0_at(
                 oam,
@@ -87,7 +68,6 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void Sprite_55_Zora(int k) {  // 85967b
     pub(super) fn sprite_55_zora(&mut self, k: usize) {
         if self.sprite_slot_view(k).e() != 0 {
             self.sprite_fireball(k);
@@ -97,7 +77,6 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void Sprite_Fireball(int k) {  // 859683
     pub(in crate::zelda_rtl) fn sprite_fireball(&mut self, k: usize) {
         if self.sprite_fireball_until_after_movement(k) {
             self.sprite_fireball_after_movement(k);
@@ -107,18 +86,13 @@ impl ZeldaState {
     /// `Sprite_Fireball` through its `Sprite_MoveXY`; returns `false` on the
     /// inactive return and the Link-damage kill.
     pub(super) fn sprite_fireball_until_after_movement(&mut self, k: usize) -> bool {
-        // $05:9683..9724: RTS-dispatched fireball; caller/child bodies are separate.
-
-
         let value = self.sprite_slot_view(k).e();
 
         self.sprite_slot_view_mut(k).set_ignore_projectile(value);
         if self.sprite_slot_view(k).delay_main() != 0 {
-
             self.oam_allocate_from_region_c(4);
         }
 
-        // $05:9691 JSL $06:DBF8: whole small-draw wrapper.
         self.sprite_draw_single_small(k);
 
         if self.sprite_return_if_inactive(k) {
@@ -127,16 +101,13 @@ impl ZeldaState {
 
         self.fireball_spawn_trail_garnish(k);
 
-        // $05:969C JSL $06:F121: complete body, caller opcode unchanged.
         let hit = self.sprite_check_damage_to_link(k);
 
         if hit {
-
             let value = 0;
             self.sprite_slot_view_mut(k).set_state(value);
             return false;
         }
-
 
         self.sprite_move_xy(k);
         true
@@ -145,19 +116,12 @@ impl ZeldaState {
     /// `Sprite_Fireball` after `Sprite_MoveXY`: the frame-gated tile
     /// collision kill and the shield-reflect check.
     pub(super) fn sprite_fireball_after_movement(&mut self, k: usize) {
-
-
         if self.game_state.world.location.is_indoors() {
-
             if self.sprite_slot_view(k).delay_aux1() == 0 {
-
                 if (((k as u8) ^ self.game_state.frame.frame_counter) & 3) == 0 {
-
                     let collision = self.sprite_check_tile_collision(k);
 
                     if collision != 0 {
-
-
                         self.sprite_slot_view_mut(k).set_state(0);
                         return;
                     }
@@ -200,7 +164,6 @@ impl ZeldaState {
 
         let mut j = self.game_state.player.follower_link.facing_index() & 3;
         if self.game_state.player.follower_link.button_b_frames() != 0 {
-
             j = usize::from(SPRITE_FIREBALL_OFFSETS[j]);
         }
 
@@ -225,7 +188,6 @@ impl ZeldaState {
         let overlap = self.check_if_hit_boxes_overlap(&hb);
 
         if overlap {
-
             self.sprite_place_rupulse_spark_2(k);
 
             let value = 0;
@@ -235,16 +197,13 @@ impl ZeldaState {
 
     }
 
-    // void Zora_Submerged(int k) {  // 85975a
     pub(super) fn zora_submerged(&mut self, k: usize) {
         // $05:975A..97B4: actual branch-selected submerged state; RNG,
         // coordinate and collision children retain their own work.
 
-
         let value = self.sprite_slot_view(k).delay_main();
         self.sprite_slot_view_mut(k).set_ignore_projectile(value);
         if self.sprite_slot_view(k).delay_main() == 0 {
-
             let org_x = u16::from(self.sprite_slot_view(k).a())
                 | (u16::from(self.sprite_slot_view(k).b()) << 8);
             let org_y = u16::from(self.sprite_slot_view(k).c())
@@ -261,7 +220,6 @@ impl ZeldaState {
             self.sprite_check_tile_collision(k);
 
             if self.game_state.sprites.workspace.tile() == NativeTile::DEEP_WATER {
-
             }
             let spawn_anyway = self.game_state.sprites.workspace.tile()
                 == NativeTile::DEEP_WATER
@@ -296,7 +254,6 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void Sprite_Zora_Main(int k) {  // 859725
     pub(super) fn sprite_zora_main(&mut self, k: usize) {
         // The selector and the entire pre-inactive prefix remain unpriced
         // globally. Inactive exits never reach the dispatch owner below.
@@ -309,45 +266,33 @@ impl ZeldaState {
             return;
         }
 
-
         let _ai = self.sprite_slot_view(k).ai_state();
-
 
         match self.sprite_slot_view(k).ai_state() {
             0 => self.zora_submerged(k),
             1 => {
-
-
                 let value = self.sprite_slot_view(k).delay_main();
                 self.sprite_slot_view_mut(k).set_ignore_projectile(value);
                 if self.sprite_slot_view(k).delay_main() == 0 {
-
                     self.sprite_slot_view_mut(k).add_ai_state(1);
                     let value = 127;
                     self.sprite_slot_view_mut(k).set_delay_main(value);
                     self.sprite_slot_view_mut(k).and_flags3(!0x40);
                 } else {
-
                     let value = ZORA_SURFACING_GRAPHICS
                         [usize::from(self.sprite_slot_view(k).delay_main() >> 3)];
                     self.sprite_slot_view_mut(k).set_graphics(value);
                 }
             }
             2 => {
-
-
-                // $05:97F1 JSR $05:AB93: both complete damage calls.
                 self.sprite_check_damage_to_and_from_link(k);
 
                 if self.sprite_slot_view(k).delay_main() == 0 {
-
                     self.sprite_slot_view_mut(k).add_ai_state(1);
                     let value = 23;
                     self.sprite_slot_view_mut(k).set_delay_main(value);
                 } else {
-
                     if self.sprite_slot_view(k).delay_main() == 48 {
-
                         let _ = self.sprite_spawn_fireball(k);
 
                     }
@@ -358,10 +303,7 @@ impl ZeldaState {
                 }
             }
             3 => {
-
-
                 if self.sprite_slot_view(k).delay_main() == 0 {
-
                     let value = 128;
                     self.sprite_slot_view_mut(k).set_delay_main(value);
                     let value = 0;
@@ -369,7 +311,6 @@ impl ZeldaState {
                     let value = 0;
                     self.sprite_slot_view_mut(k).set_ai_state(value);
                 } else {
-
                     let value = SPRITE_ZORA_MAIN_SUBMERGE_GFX
                         [usize::from(self.sprite_slot_view(k).delay_main() >> 2)];
                     self.sprite_slot_view_mut(k).set_graphics(value);
@@ -380,7 +321,6 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void Sprite_SpawnBigSplash(int k) {  // 859b40
     pub(in crate::zelda_rtl) fn sprite_spawn_big_splash(&mut self, k: usize) {
         self.sprite_sfx_queue_sfx2_with_pan(k, 0x24);
         for i in (0..8usize).rev() {
@@ -423,17 +363,8 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void Sprite_52_KingZora(int k) {  // 85995b
     pub(super) fn sprite_52_king_zora(&mut self, k: usize) {
         assert!(!self.sprite_52_king_zora_impl(k, false));
-    }
-
-    /// Execute King Zora through the exact call site immediately before the
-    /// purchased-flippers sheet decode. This is used only when the timing
-    /// authority proves that the source CPU suspended inside that synchronous
-    /// call; the returned `true` proves the live sprite took that path.
-    pub(in crate::zelda_rtl) fn sprite_52_king_zora_before_flippers_graphics(&mut self, k: usize) -> bool {
-        self.sprite_52_king_zora_impl(k, true)
     }
 
     fn sprite_52_king_zora_impl(&mut self, k: usize, stop_before_flippers_graphics: bool) -> bool {
@@ -578,7 +509,6 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void Sprite_Zora_RegurgitateFlippers(int k) {  // 9de1aa
     pub(super) fn sprite_zora_regurgitate_flippers(&mut self, k: usize) {
         if self.sprite_zora_regurgitate_flippers_before_graphics(k) {
             self.decode_animated_sprite_tile_variable(0x11);
@@ -612,26 +542,20 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void ZoraKing_Draw(int k) {  // 859cab
     pub(super) fn zora_king_draw(&mut self, k: usize) {
         // $05:9CAB..9D49; coordinate, OAM correction and allocation children
         // own their bodies. A double return never reaches the next block.
-
 
         let Some((mut x, mut y, info_flags)) = self.sprite_prep_oam_coord_or_double_ret(k) else {
             return;
         };
 
-
         if self.sprite_slot_view(k).ai_state() >= 2 {
-
             let mut oam = self.game_state.oam.current_pointer_usize();
             let g = usize::from(self.sprite_slot_view(k).graphics());
             for i in (0..4usize).rev() {
-
                 let j = g * 4 + i;
                 let f = ZORA_KING_DRAW_FLAGS_0[j];
-
 
                 self.oam_state_mut().write_entry(
                     oam,
@@ -652,20 +576,15 @@ impl ZeldaState {
             y = poc.1;
         }
 
-
         if self.sprite_slot_view(k).delay_aux2() == 0 {
-
             return;
         }
-
 
         self.oam_allocate_from_region_c(0x10);
 
         let mut oam = self.game_state.oam.current_pointer_usize();
         let g = usize::from((self.sprite_slot_view(k).delay_aux2() >> 1) & 4);
         for i in (0..4usize).rev() {
-
-
             let j = g + i;
             self.set_oam_plain_at(
                 oam,
@@ -681,7 +600,6 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void Sprite_C0_Catfish(int k) {  // 9ddf49
     pub(super) fn sprite_c0_catfish(&mut self, k: usize) {
         if self.sprite_slot_view(k).a() & 0x80 != 0 {
             self.sprite_catfish_splash_of_water(k);
@@ -693,7 +611,6 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void Sprite_Catfish_QuakeMedallion(int k) {  // 9ddf54
     pub(super) fn sprite_catfish_quake_medallion(&mut self, k: usize) {
         if self.sprite_slot_view(k).z() == 0 {
             self.sprite_draw_water_ripple_with_oam_adjust(k);
@@ -765,7 +682,6 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void Catfish_BigFish(int k) {  // 9ddfd1
     pub(in crate::zelda_rtl) fn catfish_big_fish(&mut self, k: usize) {
         self.great_catfish_draw(k);
         if self.sprite_return_if_inactive(k) {
@@ -908,7 +824,6 @@ impl ZeldaState {
             .set_graphics(CATFISH_BIG_FISH_CONVERSATE_GFX[80 >> 3]);
     }
 
-    // void Sprite_Catfish_SplashOfWater(int k) {  // 9de37d
     pub(super) fn sprite_catfish_splash_of_water(&mut self, k: usize) {
         if self.sprite_slot_view(k).delay_main() == 0 {
             let value = 0;
@@ -922,12 +837,8 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void Sprite_56_WalkingZora(int k) {  // 859d4a
     pub(super) fn sprite_56_walking_zora(&mut self, k: usize) {
-
-
         if self.sprite_slot_view(k).f() != 0 {
-
             let value = 0;
             self.sprite_slot_view_mut(k).set_f(value);
             let value = 3;
@@ -942,10 +853,8 @@ impl ZeldaState {
 
         {   }
 
-
         match self.sprite_slot_view(k).b() {
             0 => {
-
                 self.sprite_prep_oam_coord(k);
 
                 if self.sprite_return_if_inactive(k) {
@@ -953,7 +862,6 @@ impl ZeldaState {
                 }
 
                 if self.sprite_slot_view(k).delay_main() == 0 {
-
                     let value = 127;
                     self.sprite_slot_view_mut(k).set_delay_main(value);
                     self.sprite_slot_view_mut(k).add_b(1);
@@ -962,7 +870,6 @@ impl ZeldaState {
 
             }
             1 => {
-
                 self.zora_draw(k);
 
                 if self.sprite_return_if_inactive(k) {
@@ -972,7 +879,6 @@ impl ZeldaState {
                 let value = self.sprite_slot_view(k).delay_main();
                 self.sprite_slot_view_mut(k).set_ignore_projectile(value);
                 if self.sprite_slot_view(k).delay_main() == 0 {
-
                     self.sprite_slot_view_mut(k).and_flags3(!0x40);
                     self.sprite_sfx_queue_sfx2_with_pan(k, 0x28);
 
@@ -986,15 +892,12 @@ impl ZeldaState {
                     let value = dir;
                     self.sprite_slot_view_mut(k).set_head_direction(value);
                 } else {
-
                     let value = ZORA_SURFACING_GRAPHICS
                         [usize::from(self.sprite_slot_view(k).delay_main() >> 3)];
                     self.sprite_slot_view_mut(k).set_graphics(value);
                 }
             }
             2 => {
-
-
                 let value = RECRUIT_GRAPHICS[usize::from(
                     ((self.sprite_slot_view(k).subtype2() >> 1) & 4)
                         + self.sprite_slot_view(k).direction(),
@@ -1005,7 +908,6 @@ impl ZeldaState {
                 if self.sprite_return_if_inactive(k) {
                     return;
                 }
-                // $05:9DEC JSR $05:AB93: complete two-call body.
 
                 self.sprite_check_damage_to_and_from_link(k);
 
@@ -1013,9 +915,7 @@ impl ZeldaState {
 
                 self.sprite_slot_view_mut(k).subtract_z_velocity(2);
                 if sign8(self.sprite_slot_view(k).z().wrapping_sub(1)) {
-
                     if sign8(self.sprite_slot_view(k).z_velocity().wrapping_add(16)) {
-
                         self.sprite_zero_velocity_xy(k);
                     }
 
@@ -1024,13 +924,11 @@ impl ZeldaState {
                     let value = 0;
                     self.sprite_slot_view_mut(k).set_z_velocity(value);
                     if (((k as u8) ^ self.game_state.frame.frame_counter) & 15) == 0 {
-
                         let j = self.sprite_direction_and_offset_to_face_link_bank5(k).0;
 
                         let value = j;
                         self.sprite_slot_view_mut(k).set_head_direction(value);
                         if (((k as u8) ^ self.game_state.frame.frame_counter) & 31) == 0 {
-
                             let value = j;
                             self.sprite_slot_view_mut(k).set_direction(value);
                             self.sprite_apply_speed_towards_link_long_marked(k, 8);
@@ -1043,11 +941,9 @@ impl ZeldaState {
                 self.sprite_check_tile_collision(k);
 
                 if sign8(self.sprite_slot_view(k).z().wrapping_sub(1)) {
-
                     self.walking_zora_adjust_shadow(k);
 
                     if self.game_state.sprites.workspace.tile() == NativeTile::DEEP_WATER {
-
                         self.sprite_kill_self(k);
 
                         self.sprite_sfx_queue_sfx2_with_pan(k, 0x28);
@@ -1065,28 +961,21 @@ impl ZeldaState {
 
                 // $05:BD52 is a real child, shared with guards.
                 {
-
-
                     self.sprite_slot_view_mut(k).add_subtype2(1);
                 }
 
             }
             3 => {
-
-
                 self.sprite_check_damage_from_link(k);
 
                 if (self.game_state.frame.frame_counter & 3) == 0 {
-
                     let g = self.sprite_slot_view(k).g().wrapping_sub(1);
                     let value = g;
                     self.sprite_slot_view_mut(k).set_g(value);
                     if g == 0 {
-
                         let value = 2;
                         self.sprite_slot_view_mut(k).set_b(value);
                         if self.sprite_slot_view(k).state() == 10 {
-
                             self.follower_link_state_mut().clear_state_bits();
                             self.follower_link_state_mut().clear_picking_throw_state();
                         }
@@ -1098,7 +987,6 @@ impl ZeldaState {
                 let shakes = if self.sprite_slot_view(k).g() >= 48 {false}
                     else {if self.game_state.frame.frame_counter&1!=0 {false}else{true}};
                 if shakes {
-
                     let delta = if self.game_state.frame.frame_counter & 2 != 0 {
                         -1
                     } else {
@@ -1135,10 +1023,8 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void WalkingZora_Draw(int k) {  // 859f08
     pub(super) fn walking_zora_draw(&mut self, k: usize) {
         // $05:9F08..9FAB; ripple, coordinate and shadow callees are separate.
-
 
         self.walking_zora_draw_water_ripples(k);
 
@@ -1175,7 +1061,6 @@ impl ZeldaState {
             2,
         );
         if self.sprite_slot_view(k).anim_clock() == 0 {
-
             let mut info = PrepOamCoordsRet { x, y, r4: 0, flags };
             // ROM $05:9FA7
             self.sprite_draw_shadow_custom(k, &mut info, 10);
@@ -1184,10 +1069,8 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void WalkingZora_DrawWaterRipples(int k) {  // 859fe0
     pub(super) fn walking_zora_draw_water_ripples(&mut self, k: usize) {
         // $05:9FE0..9FF9: the nonzero path falls through, without another frame.
-
 
         if self.sprite_slot_view(k).anim_clock() != 0 {
             self.sprite_draw_water_ripple_adjust_body(k);
@@ -1195,28 +1078,12 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void SpriteDraw_WaterRipple(int k) {  // 859ffa
-    //   static const DrawMultipleData kWaterRipple_Dmd[6] = {
-    //     {0, 10, 0x01d8, 0}, {8, 10, 0x41d8, 0},
-    //     {0, 10, 0x01d9, 0}, {8, 10, 0x41d9, 0},
-    //     {0, 10, 0x01da, 0}, {8, 10, 0x41da, 0},
-    //   };
-    //   static const uint8 kWaterRipple_Idx[4] = {0, 1, 2, 1};
-    //   Sprite_DrawMultiple(k, &kWaterRipple_Dmd[kWaterRipple_Idx[frame_counter >> 2 & 3] * 2], 2, NULL);
-    //   OamEnt *oam = GetOamCurPtr();
-    //   uint8 t = (oam[0].flags & 0x30) | 0x4;
-    //   oam[0].flags = t;
-    //   oam[1].flags = t | 0x40;
-    // }
     pub(in crate::zelda_rtl) fn sprite_draw_water_ripple(&mut self, k: usize) {
         // $05:9FFA..A028: complete caller; DF6C and its 8AB1 wrapper are separate.
-
 
         let frame = self.game_state.frame.frame_counter;
         let base = (WATER_RIPPLE_FRAME_INDICES[((frame >> 2) & 3) as usize] as usize) * 2;
         {
-
-             // $05:8AB1 JSL DF6C; the called drawing is unchanged.
             self.sprite_draw_multiple(k, &WATER_RIPPLE_DRAW_FRAMES[base..base + 2]);
 
         }
@@ -1229,7 +1096,6 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void Sprite_CF_Swamola(int k) {  // 9d9cb0
     pub(super) fn sprite_cf_swamola(&mut self, k: usize) {
         if self.sprite_slot_view(k).ai_state() != 0 {
             if sign8(self.sprite_slot_view(k).ai_state()) {
@@ -1247,7 +1113,6 @@ impl ZeldaState {
             return;
         }
         self.sprite_slot_view_mut(k).add_subtype2(1);
-        // $1D:9CC7 JSR $1D:C211: both complete damage calls.
         self.sprite_check_damage_to_and_from_link(k);
         let old_vel = self.sprite_slot_view(k).y_velocity();
         let value = self
@@ -1395,7 +1260,6 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // ProjectSpeedRet Swamola_ProjectVelocityTowardsTarget(int k) {  // 9d9e13
     pub(super) fn swamola_project_velocity_towards_target(&mut self, k: usize) -> ProjectSpeedRet {
         let x = self
             .game_state
@@ -1414,7 +1278,6 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void Swamola_SpawnRipples(int k) {  // 9d9eaa
     pub(super) fn swamola_spawn_ripples(&mut self, k: usize) {
         let mut info = SpriteSpawnInfo::default();
         let j = self.sprite_spawn_dynamically(k, 0xcf, &mut info);
@@ -1435,7 +1298,6 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void Sprite_Swamola_Ripples(int k) {  // 9d9ece
     pub(super) fn sprite_swamola_ripples(&mut self, k: usize) {
         self.swamola_ripples_draw(k);
         if self.sprite_return_if_inactive(k) {
@@ -1448,12 +1310,7 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void SwamolaRipples_Draw(int k) {  // 9d9f1d
     pub(super) fn swamola_ripples_draw(&mut self, k: usize) {
-        // $1D:9F1D..9F3B, including its real JMP to the separately owned
-        // $8549 wrapper. Allocation and drawing retain their child prices.
-
-
         self.oam_allocate_from_region_b(8);
 
         let base = usize::from((self.sprite_slot_view(k).delay_main() >> 2) & 3) * 2;
@@ -1461,7 +1318,6 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void Swamola_Draw(int k) {  // 9d9f64
     pub(super) fn swamola_draw(&mut self, k: usize) {
         self.swamola_draw_before_segments(k);
         for segment in 0..4 {
@@ -1555,7 +1411,6 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void Kyameron_Draw(int k) {  // 9ea158
     pub(in crate::zelda_rtl) fn kyameron_draw(&mut self, k: usize) {
         let j = self.sprite_slot_view(k).graphics();
         if j < 12 {
@@ -1574,7 +1429,6 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void Pirogusu_Draw(int k) {  // 9ea93b
     pub(in crate::zelda_rtl) fn pirogusu_draw(&mut self, k: usize) {
         let j = usize::from(self.sprite_slot_view(k).a());
         let value = (self.sprite_slot_view(k).oam_flags() & 0x3f) | PIROGUSU_DRAW_FLAGS[j];
@@ -1605,7 +1459,6 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void GreatCatfish_Draw(int k) {  // 9de320
     pub(super) fn great_catfish_draw(&mut self, k: usize) {
         let g = self.sprite_slot_view(k).graphics();
         if g != 0 {

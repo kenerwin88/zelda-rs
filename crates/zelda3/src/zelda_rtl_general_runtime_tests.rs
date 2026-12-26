@@ -9,10 +9,6 @@ use crate::game_state::constants::{
 };
 use crate::game_state::CachedSpriteCacheField;
 
-fn test_sync_all(state: &mut ZeldaState) {
-    state.ram[0x42] = state.ram[0x42].wrapping_add(1);
-}
-
 
 
 

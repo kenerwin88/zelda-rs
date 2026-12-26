@@ -95,13 +95,13 @@ pub(crate) use misc::{
 };
 pub(crate) use oam::{NativeOamStateBridgeMut, OamState};
 #[cfg(test)]
-pub(crate) use player::Bg1MovementAccumulatorState;
+pub(crate) use player::{Bg1MovementAccumulatorState, PlayerAxis};
 pub(crate) use player::TileResult;
 pub(crate) use player::{
     CollisionAxis, CollisionDirection, CollisionOrder, FollowerLinkState, MovementProbe,
     MovementProbeKind, NativeFollowerLinkBridgeMut,
     NativeSpecialExitPositionBridgeMut,
-    NativeTileDetectionBridgeMut, PlayerAxis, PlayerFootprint,
+    NativeTileDetectionBridgeMut, PlayerFootprint,
     PlayerState,
 };
 pub(crate) use poly::{

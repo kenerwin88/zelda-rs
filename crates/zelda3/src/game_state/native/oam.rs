@@ -46,25 +46,6 @@ impl Default for OamState {
 }
 
 impl OamState {
-    /// Publish one actual retired shadow or bytewise extension store.
-    pub(crate) fn write_drawing_byte(&mut self, address: usize, value: u8) -> bool {
-        let word = match address & !1 {
-            OAM_PRIORITY_VALUE => Some(&mut self.priority_value),
-            0x90 => Some(&mut self.current_pointer),
-            0x92 => Some(&mut self.current_extended_pointer),
-            base @ 0xfe0..=0xfea => Some(&mut self.region_base[(base-0xfe0)/2]),
-            base @ 0xfec..=0xff6 => Some(&mut self.region_alloc[(base-0xfec)/2]),
-            _ => None,
-        };
-        if let Some(word)=word {
-            let shift=(address&1)*8;
-            *word=(*word & !(255<<shift)) | (u16::from(value)<<shift);
-            return true;
-        }
-        self.set_shadow_byte(address, value) || self.set_bytewise_extended_byte(address, value)
-            || ((EXTENDED_OAM..BYTEWISE_EXTENDED_OAM).contains(&address)
-                && self.set_packed_extended_byte(address-EXTENDED_OAM,value))
-    }
     pub(crate) fn load_from_ram(ram: &[u8]) -> Self {
         let mut state = Self {
             priority_value: read_le_u16(ram, OAM_PRIORITY_VALUE),
@@ -140,19 +121,6 @@ impl OamState {
         );
     }
 
-    /// Re-adopt the OAM shadow and packed extended table from RAM after a
-    /// caller restored the rest of the native state around a staged OAM
-    /// build (the Module09 transition staging keeps only those bytes).
-    pub(crate) fn reload_staged_shadow_from_ram(&mut self, ram: &[u8]) {
-        copy_from_ram(ram, OAM_BUF, &mut self.shadow_entries, OAM_SHADOW_BYTES);
-        copy_from_ram(
-            ram,
-            EXTENDED_OAM,
-            &mut self.packed_extended,
-            PACKED_EXTENDED_OAM_BYTES,
-        );
-    }
-
     pub(crate) fn priority_word(&self) -> u16 {
         self.priority_value
     }
@@ -191,13 +159,6 @@ impl OamState {
 
     pub(crate) fn has_sprite_sorting(&self) -> bool {
         self.sprite_sorting_setting != 0
-    }
-
-    pub(crate) fn packed_extended_oam_byte(&self, index: usize) -> u8 {
-        (self.extended_byte(3 + index * 4) << 6)
-            | (self.extended_byte(2 + index * 4) << 4)
-            | (self.extended_byte(1 + index * 4) << 2)
-            | self.extended_byte(index * 4)
     }
 
     pub(crate) fn priority_value_2(&self) -> u16 {

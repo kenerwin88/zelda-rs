@@ -271,11 +271,8 @@ const LINK_Y_COORD: usize = 0x20;
 const LINK_X_COORD: usize = 0x22;
 const LINK_Z_COORD: usize = 0x24;
 const LINK_DIRECTION_LAST: usize = 0x26;
-const NMI_LOAD_BG_FROM_VRAM: usize = 0x14;
-const NMI_COPY_PACKETS_FLAG: usize = 0x18;
 const FLAG_UPDATE_CGRAM_IN_NMI: usize = 0x15;
 const HUD_TILEMAP_NMI_WORDS: usize = 165;
-const HUD_TILEMAP_VRAM_DESTINATION: usize = 0x6040;
 const FULL_TILEMAP_NMI_WORDS: usize = 0x400;
 // Shared zero-page scratch; NES_Ver2 aliases include BMWORK/CRTNL/CRTNR, but these slots
 // are reused by unrelated player, overworld, and tile-detection code paths.
@@ -293,7 +290,6 @@ const LINK_X_COORD_SAFE_RETURN_HI: usize = 0x41;
 const LINK_DELAY_TIMER_SPIN_ATTACK: usize = 0x3d;
 // NES_Ver2: HANIFG1, "sword defense flag".
 const PLAYER_DEFENSE_FLAGS: usize = 0x48;
-const CAPE_DECREMENT_COUNTER: usize = 0x4c;
 const LINK_SPRITE_OAM_STATE_TIMER: usize = 0x5c;
 const LINK_CANT_CHANGE_DIRECTION: usize = 0x50;
 const LINK_CAPE_MODE: usize = 0x55;
@@ -302,11 +298,9 @@ const LINK_IS_BUNNY: usize = 0x56;
 const LINK_LAST_DIRECTION_MOVED_TOWARDS: usize = 0x66;
 const LINK_MOVING_AGAINST_DIAG_TILE: usize = 0x6b;
 const LINK_DIRECTION: usize = 0x67;
-const LINK_SPIN_ATTACK_STEP_COUNTER: usize = 0x79;
 const BG1_X_OFFSET: usize = 0x11a;
 const BG1_Y_OFFSET: usize = 0x11c;
 const LAST_LIGHT_VS_DARK_WORLD: usize = 0x7b;
-const DUNG_LINE_PTRS_ROW0: usize = 0xbf;
 const DUNG_LOAD_PTR_OFFS: usize = 0xba;
 const QUADRANT_FULLSIZE_X: usize = 0xa6;
 const QUADRANT_FULLSIZE_Y: usize = 0xa7;
@@ -327,8 +321,6 @@ const CHEAT_WALK_THROUGH_WALLS: usize = 0x37f;
 // NES_Ver2: GOVRCFG, game-over check flag.
 // NES_Ver2: BKMODE, "block mode flag".
 const SWIMMING_COUNTDOWN: usize = 0x2cb;
-const TIMER_TAGALONG_REACQUIRE: usize = 0x2d2;
-const SHARED_MESSAGE_TIMER: usize = 0x2cd;
 const SWIM_STROKE_ANIM_STEP: usize = 0x2cc;
 const TILE_INTERACTION_SHARED_FLAG: usize = 0x223;
 const LINK_POSE_FOR_ITEM: usize = 0x2da;
@@ -341,8 +333,6 @@ const LINK_RECEIVEITEM_INDEX: usize = 0x2d8;
 // NES_Ver2: ATMTTM, item holding timer.
 const LINK_ITEM_HOLDING_TIMER: usize = 0x2d9;
 const ITEM_PICKUP_IN_PROGRESS_FLAG: usize = 0x2ed;
-const MESSAGE_OR_SPRITE_STATE_CACHE: usize = 0x2f0;
-const LINK_WANT_MAKE_NOISE_WHEN_DASHED: usize = 0x2f8;
 const LINK_IS_NEAR_MOVEABLE_STATUE: usize = 0x2fa;
 const PLAYER_HANDLER_TIMER: usize = 0x300;
 // NES_Ver2: PKYNOT, player key-not flag; Rust call sites use it to gate pit correction.
@@ -351,8 +341,6 @@ const EQ_SELECTED_ROD: usize = 0x307;
 const DUNG_FLOOR_X_VEL: usize = 0x312;
 const LINK_IS_ON_LOWER_LEVEL_MIRROR: usize = 0x476;
 // NES_Ver2: PYDMMD/PYDMFM, Y-button action mode and frame counter.
-const STEP_COUNTER_FOR_SPIN_ATTACK: usize = 0x31d;
-const SPIN_ATTACK_SOUND_LATCH: usize = 0x324;
 const COUNTDOWN_FOR_BLINK: usize = 0x31f;
 // NES_Ver2 swim RAM block: frame counter, mode, active flag, max speed, direction, acceleration.
 const SWIM_STROKE_FRAME_COUNTER: usize = 0x326;
@@ -362,11 +350,7 @@ const LINK_IS_IN_DEEP_WATER: usize = 0x345;
 const LINK_FLAG_MOVING: usize = 0x34a;
 const LINK_SWIM_HARD_STROKE: usize = 0x34f;
 const LINK_DEBUG_VALUE_2: usize = 0x350;
-const FLAG_FOR_BOOMERANG_IN_PLACE: usize = 0x35f;
 const LINK_ELECTROCUTE_ON_TOUCH: usize = 0x360;
-const LINK_ACTUAL_VEL_Z_MIRROR: usize = 0x362;
-const LINK_ACTUAL_VEL_Z_COPY_MIRROR: usize = 0x363;
-const LINK_Z_COORD_MIRROR: usize = 0x364;
 const LINK_ACTUAL_VEL_Z_COPY: usize = 0x2c7;
 const LINK_RECOILMODE_TIMER: usize = 0x2c6;
 const LINK_TIMER_JUMP_LEDGE: usize = 0x375;
@@ -393,8 +377,6 @@ const HUD_FLOOR_CHANGED_TIMER: usize = 0x04a0;
 // NES_Ver2 WN* window/iris work RAM: X center, Y buffer, radius, and wipe state.
 const DRAG_PLAYER_X: usize = 0x0b7c;
 const DRAG_PLAYER_Y: usize = 0x0b7e;
-const ARCHERY_GAME_HIT_COUNTER: usize = 0x0b88;
-const ITEM_DROP_COUNTER: usize = 0x0b9b;
 const ENHANCED_FEATURES0: usize = 0x064c;
 const RAM_BUGS_FIXED: usize = 0x064a;
 const BUGFIX_POLY_RENDERER: u8 = 1;
@@ -408,9 +390,7 @@ const ANCILLA_AUX_TIMER: usize = 0x3b1;
 const ANCILLA_Y_LO: usize = 0x0bfa;
 const ANCILLA_Y_HI: usize = 0x0c0e;
 const ANCILLA_X_HI: usize = 0x0c18;
-const ANCILLA_X_VEL: usize = 0x0c2c;
 const OVERWORLD_SPRITE_WAS_LOADED: usize = 0x1ef80;
-const EXTENDED_OAM: usize = 0x0a00;
 const LINK_ITEM_BOW: usize = 0x0f340;
 const LINK_ITEM_BOMBS: usize = 0x0f343;
 const LINK_ITEM_BOTTLE_INFO: usize = 0x0f35c;
@@ -429,19 +409,16 @@ const NUMBER_OF_TIMES_HURT_BY_SPRITES: usize = 0x0cfc;
 const SAVE_DUNG_INFO: usize = 0x0f000;
 const PEG_TILE_GFX_BUFFER: usize = 0xb340;
 // Reuses NES_Ver2 SPYPS as the low byte of a prison soldier X sentinel.
-const OVERWORLD_MAP_STATE: usize = 0x200;
 // NES_Ver2: OPTHPT/OPTBPT, option head/body DMA pointers.
 const RAW_SFX_PAN_VALUE: usize = 0x0cf8;
 const SPRITE_FLAGS5: usize = 0x0be0;
 const SPRITE_DEFL_BITS: usize = 0x0caa;
-const SPRITE_X_LO: usize = 0x0d10;
 const SPRITE_Y_VEL: usize = 0x0d40;
 const SPRITE_X_VEL: usize = 0x0d50;
 const SPRITE_AI_STATE: usize = 0x0d80;
 const SPRITE_A: usize = 0x0d90;
 const SPRITE_STATE: usize = 0x0dd0;
 const SPRITE_DELAY_MAIN: usize = 0x0df0;
-const SPRITE_TYPE: usize = 0x0e20;
 const SPRITE_E: usize = 0x0e90;
 const SPRITE_PAUSE: usize = 0x0f00;
 const SPRITE_OAM_FLAGS: usize = 0x0f50;
@@ -451,10 +428,6 @@ const REPULSESPARK_TIMER: usize = 0x0fac;
 const BLIND_HEAD_ANIM_COUNTER: usize = 0x0b69;
 // NES_Ver2: MEMSTT, bird-travel status.
 const BEAMOS_X_HI: usize = 0x1fe00;
-const LINK_DMA_SOURCE_OFFSET: usize = 0x0c00f;
-const LINK_DMA_COUNTDOWN: usize = 0x0c013;
-const DUNG_WANT_LIGHTS_OUT: usize = 0x0c005;
-const DUNG_WANT_LIGHTS_OUT_COPY: usize = 0x0c006;
 const AGAHNIM_PAL_SETTING: usize = 0x0c019;
 const DEBUG_ROOM_BOUNDS_TOP: usize = 0x600;
 const LINK_Y_COORD_CACHED: usize = 0x0c184;
@@ -1871,17 +1844,8 @@ pub(crate) fn memorized_tile_mut() -> NativeMemorizedTileBridgeMut {
         self.display_core_mut().set_irq_control_flag(value);
     }
 
-    pub(crate) fn clear_irq_control_flag(&mut self) {
-        self.display_core_mut().clear_irq_control_flag();
-    }
-
     pub(crate) fn set_vertical_irq_trigger(&mut self, value: u8) {
         self.display_core_mut().set_vertical_irq_trigger(value);
-    }
-
-    pub(crate) fn advance_crystal_rotation_counter(&mut self, amount: u8) -> bool {
-        self.display_core_mut()
-            .advance_crystal_rotation_counter(amount)
     }
 
     pub(crate) fn set_mosaic_copy(&mut self, value: u8) {
@@ -1936,12 +1900,10 @@ pub(crate) fn memorized_tile_mut() -> NativeMemorizedTileBridgeMut {
         self.display_core_mut().clear_mosaic_direction();
     }
 
-
     pub(crate) fn reset_bg_tile_animation_countdown(&mut self, value: u16) {
         self.display_core_mut()
             .reset_bg_tile_animation_countdown(value);
     }
-
 
     pub(crate) fn set_animated_tile_data_source_address(&mut self, value: u16) {
         self.display_core_mut()
@@ -2027,16 +1989,6 @@ pub(crate) fn scratch_word_mut() -> NativeDungeonScratchWordBridgeMut {
 
     pub(crate) fn save_load_scratch_mut(&mut self) -> NativeSaveLoadTransferBridgeMut<'_> {
         NativeSaveLoadTransferBridgeMut::new(&mut self.game_state.save_load_transfer, &mut self.ram, self.game_state.frame.main_module)
-    }
-
-    #[track_caller]
-    pub(crate) fn set_main_color(&mut self, index: usize, value: u16) {
-        self.palette_buffer_mut().set_main_color(index, value);
-    }
-
-    #[track_caller]
-    pub(crate) fn set_aux_color(&mut self, index: usize, value: u16) {
-        self.palette_buffer_mut().set_aux_color(index, value);
     }
 
     /// Palette word read from ROM or a palette asset (baked constant data).
@@ -2302,13 +2254,6 @@ pub(crate) fn scratch_word_mut() -> NativeDungeonScratchWordBridgeMut {
         }
     }
 
-    pub(crate) fn set_hud_tile_byte(&mut self, offset: usize, value: u8) {
-        assert!(offset < MOVING_WALL_REPLACEMENT_BUFFER - HUD_TILE_INDICES_BUFFER);
-        self.game_state.display.hud_tilemap.set_tile_byte(offset, value);
-        self.ram[HUD_TILE_INDICES_BUFFER + offset] = value;
-        self.debug_assert_hud_tilemap_matches_ram();
-    }
-
     pub(crate) fn initialize_default_hud_inventory_order(&mut self, count: usize) {
         self.hud_inventory_order_bridge_mut()
             .initialize_default_order(count);
@@ -2502,10 +2447,6 @@ pub(crate) fn scratch_word_mut() -> NativeDungeonScratchWordBridgeMut {
             .set_word_at_byte_offset(byte_offset, value);
     }
 
-    pub(crate) fn set_messaging_render_buffer_byte(&mut self, offset: usize, value: u8) {
-        self.messaging_render_buffer_mut().set_byte(offset, value);
-    }
-
     pub(crate) fn xor_messaging_render_buffer_mask(&mut self, offset: usize, mask: u8) {
         self.messaging_render_buffer_mut().xor_mask(offset, mask);
     }
@@ -2513,7 +2454,6 @@ pub(crate) fn scratch_word_mut() -> NativeDungeonScratchWordBridgeMut {
     pub(crate) fn clear_messaging_render_buffer_mask(&mut self, offset: usize, mask: u8) {
         self.messaging_render_buffer_mut().clear_mask(offset, mask);
     }
-
 
     pub(crate) fn fill_messaging_render_buffer_word_range(
         &mut self,
@@ -3431,9 +3371,6 @@ pub(crate) fn scratch_word_mut() -> NativeDungeonScratchWordBridgeMut {
     }
 
     fn set_backdrop_color_black(&mut self) {
-
-        // $0E:D60B..D617: three fixed-color stores and RTL.
-
         self.set_fixed_color_red(0x20);
         self.set_fixed_color_green(0x40);
         self.set_fixed_color_blue(0x80);
@@ -3498,10 +3435,6 @@ pub(crate) fn scratch_word_mut() -> NativeDungeonScratchWordBridgeMut {
         next_offset
     }
 
-    #[cfg(test)]
-    fn debug_compatibility_ram_u32(&self, offset: usize) -> u32 {
-        u32::from_le_bytes(std::array::from_fn(|byte| self.read_wram_byte(offset + byte)))
-    }
 }
 
 impl Default for ZeldaState {
@@ -3515,15 +3448,6 @@ fn strip_copier_header(rom: &[u8]) -> &[u8] {
         &rom[0x200..]
     } else {
         rom
-    }
-}
-
-fn next_snes_addr(addr: u32) -> u32 {
-    let next = addr.wrapping_add(1);
-    if next & 0x8000 == 0 {
-        next.wrapping_add(0x8000)
-    } else {
-        next
     }
 }
 
@@ -3662,7 +3586,6 @@ mod rtl_vram;
 mod rtl_wram;
 pub use rtl_wram::{NativeOwnedWramRange, NATIVE_OWNED_WRAM};
 pub use rtl_types_display::*;
-
 
 #[cfg(test)]
 #[path = "zelda_rtl_tests/dialogue.rs"]

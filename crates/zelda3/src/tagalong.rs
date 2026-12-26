@@ -626,7 +626,6 @@ impl ZeldaState {
             4 => 94,
             17 => 120,
             _ => {
-
                 return false;
             }
         };
@@ -676,30 +675,6 @@ impl ZeldaState {
         y = y.wrapping_add(z).wrapping_add(12);
         x = x.wrapping_add(8);
         abs16(0x1568u16.wrapping_sub(y)) < 24 && abs16(0x1980u16.wrapping_sub(x)) < 24
-    }
-
-    /// Retain each follower initialization publication without refreshing the
-    /// trail or timer companions from RAM between stores.
-    pub(crate) fn native_follower_initialization_store(&mut self, address: u32, value: u16, width: u8) -> bool {
-        let address = if (0x7e0000..0x800000).contains(&address) {
-            address as usize - 0x7e0000
-        } else { address as usize };
-        assert_eq!(width, 1);
-        let byte = value as u8;
-        if !self.game_state.sprites.tagalong_trail.write_initial_sample_byte(address, byte) {
-            let follower = &mut self.game_state.sprites.follower_runtime;
-            match address {
-                0x2cf => follower.set_data_index(byte),
-                0x2d0 => { assert_eq!(byte, 0); follower.clear_hookshot_interlock(); }
-                0x2d2 => follower.set_reacquire_timer_low(byte),
-                0x2d3 => follower.set_tail_write_index(byte),
-                0x2d6 => { assert_eq!(byte, 0); follower.clear_jump_timer(); }
-                0x5e => self.game_state.player.follower_link.set_speed_setting(byte),
-                _ => return false,
-            }
-        }
-        self.ram[address] = byte;
-        true
     }
 
     pub(super) fn follower_initialize(&mut self) {
@@ -764,19 +739,13 @@ impl ZeldaState {
     }
 
     pub(super) fn follower_main(&mut self) {
-        // Cycle ledger: Follower_Main $09:9FC4 (m8 x8, JSR target of the
-        // Tagalong_Main_ wrapper). $09:9FC4-9FC8 LDA long $7ef3cc : BNE
-        // (56): no follower falls into $09:9FCA RTS (42).
-
         if self.game_state.sprites.follower_runtime.indicator() == 0 {
-
             return;
         }
         // BNE taken (+6), $09:9FCB-9FCD CMP #$0e : BNE (32): the trigger
         // follower falls into $09:9FCF BRL Follower_HandleTrigger (30; the
         // handler is a branch target and is not priced here).
         if self.game_state.sprites.follower_runtime.indicator() == 0x0e {
-
             self.follower_handle_trigger();
             return;
         }
@@ -785,23 +754,11 @@ impl ZeldaState {
             .position(|&v| v == self.game_state.sprites.follower_runtime.indicator())
             .map(|v| v as i32)
             .unwrap_or(-1);
-        // $09:9FD2 LDY #$02 (16), then the table search from Y = 2 down:
-        // $09:9FD4-9FDB LDA long CMP $9fb5,y BEQ (88, +6 on the match) and
-        // $09:9FDD-9FDE DEY : BPL (30, +6 taken) per miss; three misses end
-        // with $09:9FE0 BRL Follower_NoTimedMessage (30).
-
 
         if j >= 0 {
-            // $09:9FE3-9FE5 LDA $11 : BNE Tagalong_5_14 (40, +6 taken); then
-            // $09:9FE7-9FE9 CPY #$02 : BNE (32, +6 taken for j != 2) and for
-            // j == 2 $09:9FEB-9FEF LDA $8a AND #$40 BNE Tagalong_5_14 (56,
-            // +6 taken).
             if self.game_state.frame.submodule != 0 {
-
             } else if j == 2 {
-
                 if self.game_state.world.location.overworld_screen_index() & 0x40 != 0 {
-
                 }
             }
         }
@@ -810,19 +767,10 @@ impl ZeldaState {
             && !(j == 2 && self.game_state.world.location.overworld_screen_index() & 0x40 != 0)
         {
             let timer = self.tick_shared_message_timer();
-            // $09:9FF1-9FF6 REP #$20 DEC $02cd BPL Tagalong_5_14 (100, +6
-            // taken while non-negative); a negative timer runs $09:9FF8-9FFE
-            // SEP JSL Follower_ValidateMessageFreedom BCS (100): blocked
-            // falls into $09:A000-A006 STZ STZ BRA (86), free takes the BCS
-            // (+6) into $09:A008-A023 (382, JSL Main_ShowTextMessage
-            // included).
             if sign16(timer) {
-
                 if !self.follower_validate_message_freedom() {
-
                     self.clear_shared_message_timer();
                 } else {
-
                     let j = j as usize;
                     self.start_shared_message_timer(TAGALONG_MESSAGE_TIMERS[j]);
                     self.game_state.messaging.dialogue_message_index.set_value(TAGALONG_MSG[j]);
@@ -842,25 +790,14 @@ impl ZeldaState {
     }
 
     pub(super) fn follower_no_timed_message(&mut self) {
-        // Cycle ledger: Follower_NoTimedMessage $09:A02B is a branch target
-        // (charges into Follower_Main's scope). $09:A02B-A031 SEP LDA long
-        // dropped BEQ (78): a dropped follower runs $09:A033 BRL and
-        // $09:A0DE BRL Follower_NotFollowing (60; NotFollowing itself is not
-        // priced here).
         if self.game_state.sprites.follower_runtime.dropped() != 0 {
-
             self.follower_not_following();
             return;
         }
         // BEQ taken (+6), $09:A036-A03C LDA long CMP #$0c BNE (72).
 
         if self.game_state.sprites.follower_runtime.indicator() == 12 {
-            // $09:A03E-A040 LDA $4d : BNE (40): an auxiliary state takes the
-            // BNE (+6) into $09:A04C BRL Follower_CheckGameMode (30); else
-            // $09:A042 BRA (22) into the drop-condition chain, which is not
-            // priced (the translation evaluates it in a different order).
             if self.game_state.player.follower_link.has_auxiliary_state() {
-
             }
             if !self.game_state.player.follower_link.has_auxiliary_state()
                 && self.follower_can_drop()
@@ -871,13 +808,9 @@ impl ZeldaState {
         } else if self.game_state.sprites.follower_runtime.indicator() == 13 {
             // BNE taken (+6), $09:A044-A04A LDA long CMP #$0d BEQ taken (72
             // + 6), $09:A04F-A053 LDA $4d CMP #$02 BEQ (56, +6 taken) and
-            // $09:A055-A059 LDA $5b CMP #$02 BEQ (56, +6 taken) into the
-            // drop; otherwise the drop-condition chain (not priced).
 
             if self.game_state.player.follower_link.auxiliary_state() == 2 {
-
             } else if self.game_state.player.follower_link.near_pit_state_is(2) {
-
             }
             if self.game_state.player.follower_link.auxiliary_state() == 2
                 || self.game_state.player.follower_link.near_pit_state_is(2)
@@ -919,17 +852,8 @@ impl ZeldaState {
     }
 
     fn follower_drop(&mut self) {
-        // Cycle ledger ($09:A084 onward, inside Follower_Main's scope):
-        // $09:A084-A08A LDA long CMP #$0d BNE (72, +6 taken for other
-        // followers); the super bomb runs $09:A08C-A08E LDA $1b : BNE (40,
-        // +6 taken indoors) and outdoors $09:A090-A094 CMP #$08 BEQ (56),
-        // $09:A096 CMP #$09 BEQ (32), $09:A09A CMP #$0a BEQ (32) with the
-        // matching medallion state taking its branch (+6) to
-        // Follower_CheckGameMode, else $09:A09E-A0A5 (96). Then
-        // $09:A0A8-A0DA (552) and $09:A0DE BRL Follower_NotFollowing (30).
         if self.game_state.sprites.follower_runtime.indicator() == 13 {
             if self.game_state.world.location.indoor_flag() != 0 {
-
             } else {
                 let _handler = self.game_state.player.follower_link.handler_state();
 
@@ -961,13 +885,6 @@ impl ZeldaState {
     }
 
     pub(super) fn follower_check_game_mode(&mut self) {
-        // Cycle ledger: Follower_CheckGameMode $09:A0E1 is a branch target
-        // (charges into Follower_Main's scope). Tagalong_IsFollowing is the
-        // test chain $09:A0E1-A102: SEP LDA $02e4 BNE (70), LDX $10 LDY $11
-        // CPY #$0a BEQ (80), CPX #$09 BNE (32) [CPY #$23 BEQ (32)], CPX #$0e
-        // BNE (32) [CPY #$01 BEQ (32), CPY #$02 BNE (32)]; a taken exit (+6)
-        // lands on $09:A104 BRL $09:A18C (30). Then $09:A107-A10B LDA $30 ORA
-        // $31 BEQ (64, +6 taken when Link is still).
         {
             let main = self.game_state.frame.main_module;
             let sub = self.game_state.frame.submodule;
@@ -995,7 +912,6 @@ impl ZeldaState {
             };
 
             if self.tagalong_is_following() {
-
             }
         }
         if self.tagalong_is_following() && self.game_state.player.follower_link.is_moving() {
@@ -1005,11 +921,6 @@ impl ZeldaState {
                 .follower_runtime
                 .tail_write_index()
                 .wrapping_add(1);
-            // $09:A10D-A113 LDX $02d3 INX CPX #$14 BNE (78, +6 taken below
-            // 20, else $09:A115 LDX #$00 16); $09:A117-A11E STX LDA $24 CMP
-            // #$f0 BCC (88, +6 taken below $f0, else $09:A120 LDA #$00 16);
-            // $09:A122-A161 (798, its final BNE taken +6 unless swimming).
-
 
             if k == 20 {
                 k = 0;
@@ -1027,14 +938,10 @@ impl ZeldaState {
             // when clear) else $09:A170 (86); then $09:A178-A17D LDY #$80 LDA
             // $0351 BEQ (64, +6 taken with no surface effect), else CMP #$01
             // BEQ (32, +6 taken for ripples) or $09:A183 LDY #$40 (16), then
-            // $09:A185-A189 TYA ORA STA (84).
             if link.is_swimming() {
-
                 layerbits |= 0x20;
             } else {
-
                 if link.is_hookshot() {
-
                 }
                 if link.is_hookshot()
                     && self
@@ -1060,8 +967,6 @@ impl ZeldaState {
             follower.set_position(x, y);
             follower.set_layer_bits(layerbits);
         }
-        // $09:A18C-A193 LDA long DEC ASL TAX JMP (abs,x) (128): the
-        // per-follower handler runs inside Follower_Main's scope (unpriced).
 
         match self.game_state.sprites.follower_runtime.indicator() {
             2 | 4 => self.follower_old_man(),
@@ -1081,9 +986,7 @@ impl ZeldaState {
         let indicator = self.game_state.sprites.follower_runtime.indicator();
 
         if indicator != 10 {
-
         } else if !self.game_state.player.follower_link.has_auxiliary_state() {
-
         }
         if self.game_state.sprites.follower_runtime.indicator() == 10
             && self.game_state.player.follower_link.has_auxiliary_state()
@@ -1113,11 +1016,8 @@ impl ZeldaState {
         // $A1E4-A204: maiden room/flag checks precede the trigger callee.
 
         if indicator != 6 {
-
         } else if self.game_state.world.location.dungeon_room() != 0xac {
-
         } else if self.saved_room_flags(101) & 0x100 == 0 {
-
         }
         if self.game_state.sprites.follower_runtime.indicator() == 6
             && self.game_state.world.location.dungeon_room() == 0x0ac
@@ -1151,7 +1051,6 @@ impl ZeldaState {
         {
              // $A243 CPY/BNE.
             if !self.game_state.player.follower_link.is_hookshot() {
-
             }
             if self.game_state.player.follower_link.is_hookshot()
                 && self
@@ -1170,7 +1069,6 @@ impl ZeldaState {
         } else {
              // Taken BNE; $A253 CPY/BEQ.
             if self.game_state.player.follower_link.is_hookshot() {
-
                 self.advance_follower_tail();
 
                 self.tagalong_draw();
@@ -1184,7 +1082,6 @@ impl ZeldaState {
                 .hookshot_release_tail_index()
                 != self.game_state.sprites.follower_runtime.data_index()
             {
-
                 self.advance_follower_data_index();
 
                 self.tagalong_draw();
@@ -1199,7 +1096,6 @@ impl ZeldaState {
         if self.tagalong_slot(k).is_above_ground() {
              // $A26C-A272 tail-index comparison.
             if self.game_state.sprites.follower_runtime.tail_write_index() != k as u8 {
-
                 self.advance_follower_data_index();
 
                 self.tagalong_draw();
@@ -1448,29 +1344,22 @@ impl ZeldaState {
         // Price only the room search and trigger scan, not the message /
         // sprite handoff suffix at A657..A6C9 or CheckForTrigger's body.
 
-
         // Every path rejoins this one shared SEP/RTS after its children.
 
         if self.game_state.frame.submodule != 0 {
-
-
             return;
         }
 
         let (infos, start, end) = if self.game_state.world.location.is_indoors() {
-
             let room = self.game_state.world.location.dungeon_room();
             let mut found = None;
             for j in (0..TAGALONG_INDOOR_ROOMS.len()).rev() {
-
                 if TAGALONG_INDOOR_ROOMS[j] == room {
                      found = Some(j); break;
                 }
 
-
             }
             let Some(j) = found else {
-
                 return;
             };
 
@@ -1480,19 +1369,15 @@ impl ZeldaState {
                 TAGALONG_INDOOR_OFFSETS[j + 1] as usize,
             )
         } else {
-
             let screen = self.game_state.world.location.overworld_screen();
             let mut found = None;
             for j in (0..TAGALONG_OUTDOOR_ROOMS.len()).rev() {
-
                 if TAGALONG_OUTDOOR_ROOMS[j] == screen {
                      found = Some(j); break;
                 }
 
-
             }
             let Some(j) = found else {
-
                 return;
             };
 
@@ -1520,12 +1405,9 @@ impl ZeldaState {
         };
         let _indoor = self.game_state.world.location.is_indoors();
         for (_index, info) in infos[start..end].iter().enumerate() {
-
             let same = info.tagalong == self.game_state.sprites.follower_runtime.indicator();
             let hit = if same {
-
                 let hit = self.follower_check_for_trigger(info);
-
 
                 hit
             } else {
@@ -1557,7 +1439,6 @@ impl ZeldaState {
                 return;
             }
 
-
         }
 
     }
@@ -1573,7 +1454,6 @@ impl ZeldaState {
             .appearance_none_flag()
             != 0
         {
-
             return;
         }
          // A90D-A915 after BEQ.
@@ -1581,7 +1461,6 @@ impl ZeldaState {
             self.tagalong_slot(self.game_state.sprites.follower_runtime.data_index() as usize);
          // A917-A91D, or A915 taken.
         if current_follower.z() == 0 || self.game_state.world.location.is_indoors() {
-
         } // A91F-A932 priority selection.
         let priority = if current_follower.z() != 0 && !self.game_state.world.location.is_indoors()
         {
@@ -1705,13 +1584,11 @@ impl ZeldaState {
                         .increment_and_cycle_draw_anim_frame();
                 }
             } else {
-
                 if self.game_state.frame.frame_counter & 7 == 0 {
                     self.follower_state_mut().increment_and_cycle_draw_anim_frame();
                 }
             }
         } else {
-
             if self.game_state.frame.frame_counter & 7 == 0 {
                 self.follower_state_mut().increment_and_cycle_draw_anim_frame();
             }
@@ -1787,8 +1664,6 @@ impl ZeldaState {
     }
 
     pub(super) fn follower_check_for_trigger(&self, info: &TagalongMessageInfo) -> bool {
-
-
         let link = self.game_state.player.follower_link;
         let mut x = link
             .x()
@@ -1799,7 +1674,6 @@ impl ZeldaState {
             .wrapping_add(12)
             .wrapping_sub(info.y.wrapping_add(8));
         if sign16(y) {
-
             y = 0u16.wrapping_sub(y);
         }
 
@@ -1808,7 +1682,6 @@ impl ZeldaState {
         }
 
         if sign16(x) {
-
             x = 0u16.wrapping_sub(x);
         }
 
@@ -1995,15 +1868,4 @@ impl ZeldaState {
 }
 
 impl ZeldaState {
-    pub(crate) fn native_follower_table_byte(address: u32) -> Option<u8> {
-        let offset = address.checked_sub(0x099fb5)? as usize;
-        match offset {
-            0..=2 => Some(TAGALONG_MESSAGE_FOLLOWER_INDICATORS[offset]),
-            3..=8 => {
-                Some(TAGALONG_MESSAGE_TIMERS[(offset - 3) / 2].to_le_bytes()[(offset - 3) & 1])
-            }
-            9..=14 => Some(TAGALONG_MSG[(offset - 9) / 2].to_le_bytes()[(offset - 9) & 1]),
-            _ => None,
-        }
-    }
 }

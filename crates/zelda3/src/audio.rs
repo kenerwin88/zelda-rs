@@ -563,16 +563,6 @@ impl ZeldaState {
         self.audio.modern.queue.mark_vwf_glyph_tone_crossed_vblank();
     }
 
-    pub(crate) fn zelda_mark_vwf_glyph_tone_crossed_vblank_with_retention(
-        &mut self,
-        retain_incomplete_click: bool,
-    ) {
-        self.audio
-            .modern
-            .queue
-            .mark_vwf_glyph_tone_crossed_vblank_with_retention(retain_incomplete_click);
-    }
-
     pub(crate) fn zelda_prepare_vwf_glyph_tone_boundary_marker(&mut self) {
         // This is the original CPU source byte ($012f), sampled immediately
         // after VWF_RenderSingle's optional click write. The translated audio
@@ -589,23 +579,12 @@ impl ZeldaState {
         queue.prepare_vwf_glyph_tone_boundary(effect2);
     }
 
-    pub(crate) fn zelda_complete_vwf_glyph_boundary_marker(&mut self) {
-        self.audio.modern.queue.complete_vwf_glyph();
-    }
-
     pub fn zelda_debug_apu_write_ports(&self) -> [u8; 4] {
         self.audio.modern.queue.pending_write.legacy_ports()
     }
 
     pub fn zelda_engine_audio_commands(&self) -> EngineAudioCommandBatch {
         self.audio.modern.queue.input_commands
-    }
-
-    /// Values currently driven by the SPC onto the main CPU's APUI read ports.
-    /// ROM timing shadows must inherit these latches just like WRAM, PPU, and
-    /// DMA state or NMI audio handshakes can follow the wrong control-flow path.
-    pub(crate) fn zelda_audio_apu_output_ports(&self) -> [u8; 4] {
-        self.audio.modern.queue.acknowledged_commands.legacy_ports()
     }
 
     pub fn zelda_audio_command_acknowledged(&self, command: EngineAudioCommand) -> bool {

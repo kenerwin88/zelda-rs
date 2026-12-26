@@ -56,22 +56,7 @@ const BOTTLE_VENDOR_DRAW_FRAMES: [DrawMultipleData; 4] = [
 impl ZeldaState {
     // ----- Bee cluster ---------------------------------------------------
 
-    // void Sprite_79_Bee(int k) {  // 9edc5b
-    //   switch (sprite_ai_state[k]) {
-    //   case 0:
-    //     Bee_DormantHive(k);
-    //     break;
-    //   case 1:
-    //     Bee_Main(k);
-    //     break;
-    //   case 2:
-    //     Bee_PutInBottle(k);
-    //     break;
-    //   }
-    // }
     pub(super) fn sprite_79_bee(&mut self, k: usize) {
-
-
         {   }
 
         match self.sprite_slot_view(k).ai_state() {
@@ -82,39 +67,19 @@ impl ZeldaState {
         }
     }
 
-    // void Bee_DormantHive(int k) {  // 9edc68
-    //   if (sprite_E[k])
-    //     return;
-    //   sprite_state[k] = 0;
-    //   for (int i = 11; i >= 0; i--)
-    //     SpawnBeeFromHive(k);
-    // }
     pub(super) fn bee_dormant_hive(&mut self, k: usize) {
-
-
         if self.sprite_slot_view(k).e() != 0 {
-
             return;
         }
 
         self.sprite_slot_view_mut(k).clear();
         for _i in (0..=11).rev() {
-
             self.spawn_bee_from_hive(k);
-
 
         }
 
     }
 
-    // void SpawnBeeFromHive(int k) {  // 9edc8f
-    //   SpriteSpawnInfo info;
-    //   int j = Sprite_SpawnDynamically(k, 0x79, &info);
-    //   if (j >= 0) {
-    //     Sprite_SetSpawnedCoordinates(j, &info);
-    //     InitializeSpawnedBee(j);
-    //   }
-    // }
     pub(super) fn spawn_bee_from_hive(&mut self, k: usize) {
         let mut info = SpriteSpawnInfo::default();
         let j = self.sprite_spawn_dynamically(k, 0x79, &mut info);
@@ -125,13 +90,6 @@ impl ZeldaState {
         }
     }
 
-    // void InitializeSpawnedBee(int k) {  // 9edc9b
-    //   sprite_ai_state[k] = 1;
-    //   sprite_A[k] = sprite_delay_main[k] = kSpawnBee_InitDelay[k & 3];
-    //   sprite_delay_aux4[k] = 96;
-    //   sprite_x_vel[k] = kSpawnBee_InitVel[GetRandomNumber() & 7];
-    //   sprite_y_vel[k] = kSpawnBee_InitVel[GetRandomNumber() & 7];
-    // }
     pub(super) fn initialize_spawned_bee(&mut self, k: usize) {
         let delay = BEE_SPAWN_INITIAL_DELAYS[k & 3];
         let x_velocity =
@@ -147,25 +105,6 @@ impl ZeldaState {
         sprite.set_y_velocity(y_velocity);
     }
 
-    // int ReleaseBeeFromBottle(int x_value) {  // 9edccf
-    //   static const int8 kSpawnBee_XY[8] = {8, 2, -2, -8, 10, 5, -5, -10};
-    //
-    //   SpriteSpawnInfo info;
-    //   int j = Sprite_SpawnDynamically(x_value, 0xb2, &info);
-    //   if (j >= 0) {
-    //     sprite_floor[j] = link_is_on_lower_level;
-    //     Sprite_SetX(j, link_x_coord + 8);
-    //     Sprite_SetY(j, link_y_coord + 16);
-    //     if (link_bottle_info[link_item_bottle_index - 1] == 8)
-    //       sprite_head_dir[j] = 1;
-    //     InitializeSpawnedBee(j);
-    //     sprite_x_vel[j] = kSpawnBee_XY[GetRandomNumber() & 7];
-    //     sprite_y_vel[j] = kSpawnBee_XY[GetRandomNumber() & 7];
-    //     sprite_delay_main[j] = 64;
-    //     sprite_A[j] = 64;
-    //   }
-    //   return j;
-    // }
     pub(super) fn release_bee_from_bottle(&mut self, x_value: usize) -> i32 {
         let mut info = SpriteSpawnInfo::default();
         let j = self.sprite_spawn_dynamically(x_value, 0xb2, &mut info);
@@ -201,41 +140,6 @@ impl ZeldaState {
         j
     }
 
-    // void Bee_Main(int k) {  // 9edd45
-    //   Bee_HandleZ(k);
-    //   SpriteDraw_SingleSmall(k);
-    //   Bee_HandleInteractions(k);
-    //   if (Sprite_ReturnIfInactive(k))
-    //     return;
-    //   if (Sprite_ReturnIfRecoiling(k))
-    //     return;
-    //   if (sprite_head_dir[k])
-    //     Sprite_SpawnSparkleGarnish(k);
-    //   Bee_Bzzt(k);
-    //   Sprite_MoveXY(k);
-    //   sprite_graphics[k] = (k ^ frame_counter) >> 1 & 1;
-    //   if (!sprite_delay_aux4[k]) {
-    //     Sprite_CheckDamageToLink(k);
-    //     if (Sprite_CheckDamageFromLink(k) & kCheckDamageFromPlayer_Ne) {
-    //       Sprite_ShowMessageUnconditional(0xc8);
-    //       sprite_ai_state[k] = 2; // put in bottle
-    //       return;
-    //     }
-    //   }
-    //
-    //   if (!frame_counter && sprite_A[k] != 16)
-    //     sprite_A[k] -= 8;
-    //
-    //   if (sprite_delay_main[k] == 0) {
-    //     uint16 x = link_x_coord + (GetRandomNumber() & 3) * 5;
-    //     uint16 y = link_y_coord + (GetRandomNumber() & 3) * 5;
-    //     ProjectSpeedRet pt = Sprite_ProjectSpeedTowardsLocation(k, x, y, 20);
-    //     sprite_y_vel[k] = pt.y;
-    //     sprite_x_vel[k] = pt.x;
-    //     sprite_oam_flags[k] = sprite_oam_flags[k] & ~0x40 | (sign8(pt.x) ? 0 : 0x40);
-    //     sprite_delay_main[k] = k + sprite_A[k];
-    //   }
-    // }
     pub(super) fn bee_main(&mut self, k: usize) {
         self.bee_handle_z(k);
         // ROM $1E:DD48
@@ -256,7 +160,6 @@ impl ZeldaState {
         let graphics = (((k as u8) ^ self.game_state.frame.frame_counter) >> 1) & 1;
         self.sprite_slot_view_mut(k).set_graphics(graphics);
         if self.sprite_slot_view(k).delay_aux4() == 0 {
-            // $1E:DD72 JSR $1E:C26B: complete body, caller opcode unchanged.
             self.sprite_check_damage_to_link(k);
             // ROM $1E:DD75 JSL $06:F2AA
             if (self.sprite_check_damage_from_link(k) & DAMAGE_FROM_PLAYER_NONZERO_MASK)
@@ -298,12 +201,6 @@ impl ZeldaState {
         }
     }
 
-    // void Bee_HandleZ(int k) {  // sprite_main.c:24139
-    //   sprite_z[k] = 16;
-    //   if (sprite_head_dir[k])
-    //     sprite_oam_flags[k] = (sprite_oam_flags[k] & 0xf1) |
-    //                           (((frame_counter >> 4 & 3) + 1) << 1);
-    // }
     pub(super) fn bee_handle_z(&mut self, k: usize) {
         self.sprite_slot_view_mut(k).set_z(16);
         if self.sprite_slot_view(k).head_direction() != 0 {
@@ -314,24 +211,6 @@ impl ZeldaState {
         }
     }
 
-    // void PlayerBee_HoneInOnTarget(int j, int k) {  // sprite_main.c:13269
-    //   if (sprite_type[j] != 0x88 && (sprite_flags[j] & 2))
-    //     return;
-    //   uint16 x = Sprite_GetX(j);
-    //   uint16 y = Sprite_GetY(j);
-    //   if ((uint16)(cur_sprite_x - x + 16) >= 24 ||
-    //       (uint16)(cur_sprite_y - y - 8) >= 24)
-    //     return;
-    //   if (sprite_type[j] == 0x75) {
-    //     sprite_E[j] = k + 1;
-    //     return;
-    //   }
-    //   Ancilla_CheckDamageToSprite_preset(j, 1);
-    //   sprite_F[j] = 15;
-    //   sprite_x_recoil[j] = sprite_x_vel[k] << 1;
-    //   sprite_y_recoil[j] = sprite_y_vel[k] << 1;
-    //   sprite_B[k]++;
-    // }
     pub(super) fn player_bee_hone_in_on_target(&mut self, j: usize, k: usize) {
         let target = self.sprite_slot_view(j);
         if target.sprite_type() != 0x88 && (target.flags() & 2) != 0 {
@@ -364,28 +243,6 @@ impl ZeldaState {
         self.sprite_slot_view_mut(k).increment_b();
     }
 
-    // bool PlayerBee_FindTarget(int k, Point16U *pt) {  // sprite_main.c:24145
-    //   int n = 16;
-    //   int j = k * 4 & 0xf;
-    //   do {
-    //     if (j == k || sprite_state[j] < 9 || sprite_pause[j])
-    //       continue;
-    //     if (!(sprite_flags2[j] & 0x80)) {
-    //       if (sprite_floor[k] != sprite_floor[j] ||
-    //           sprite_flags4[j] & 0x40 ||
-    //           sprite_ignore_projectile[j])
-    //         continue;
-    //     } else {
-    //       if (!sprite_head_dir[k] || !(sprite_bump_damage[j] & 0x40))
-    //         continue;
-    //     }
-    //     PlayerBee_HoneInOnTarget(j, k);
-    //     pt->x = Sprite_GetX(j) + (GetRandomNumber() & 3) * 5;
-    //     pt->y = Sprite_GetY(j) + (GetRandomNumber() & 3) * 5;
-    //     return true;
-    //   } while (j = (j - 1) & 0xf, --n);
-    //   return false;
-    // }
     pub(super) fn player_bee_find_target(&mut self, k: usize, pt: &mut Point16U) -> bool {
         let mut n: i32 = 16;
         let mut j: usize = (k * 4) & 0xf;
@@ -423,10 +280,6 @@ impl ZeldaState {
         false
     }
 
-    // void Bee_HandleInteractions(int k) {  // 9ede44
-    //   if (submodule_index == 2 && (dialogue_message_index == 0xc8 || dialogue_message_index == 0xca))
-    //     sprite_delay_aux4[k] = 40;
-    // }
     pub(super) fn bee_handle_interactions(&mut self, k: usize) {
         let dmi = self.game_state.messaging.dialogue_message_index.value();
         if self.game_state.frame.submodule == 2 && (dmi == 0xc8 || dmi == 0xca) {
@@ -434,61 +287,6 @@ impl ZeldaState {
         }
     }
 
-    // void Sprite_B2_PlayerBee(int k) {  // 9ede63
-    //   static const uint8 kGoodBee_Tab0[2] = {0xa, 0x14};
-    //
-    //   switch (sprite_ai_state[k]) {
-    //   case 0:  // wait
-    //     if (!sprite_E[k]) {
-    //       sprite_state[k] = 0;
-    //       uint8 or_bottle = link_bottle_info[0] | link_bottle_info[1] | link_bottle_info[2] | link_bottle_info[3];
-    //       if (!(or_bottle & 8))
-    //         GoldBee_SpawnSelf(k);
-    //     }
-    //     break;
-    //   case 1: {// activated
-    //     sprite_ignore_projectile[k] = 1;
-    //     Bee_HandleZ(k);
-    //     SpriteDraw_SingleSmall(k);
-    //     Bee_HandleInteractions(k);
-    //     if (Sprite_ReturnIfInactive(k))
-    //       return;
-    //     Bee_Bzzt(k);
-    //     Sprite_MoveXY(k);
-    //     sprite_graphics[k] = (k ^ frame_counter) >> 1 & 1;
-    //     if (sprite_head_dir[k])
-    //       Sprite_SpawnSparkleGarnish(k);
-    //     if (sprite_B[k] >= kGoodBee_Tab0[sprite_head_dir[k]]) {
-    //       sprite_defl_bits[k] = 64;
-    //       return;
-    //     }
-    //     if (sprite_delay_aux4[k])
-    //       return;
-    //     if (Sprite_CheckDamageFromLink(k) & kCheckDamageFromPlayer_Ne) {
-    //       Sprite_ShowMessageUnconditional(0xc8);
-    //       sprite_ai_state[k]++;
-    //       return;
-    //     }
-    //     if ((k ^ frame_counter) & 3)
-    //       return;
-    //     Point16U pt2;
-    //     if (!PlayerBee_FindTarget(k, &pt2)) {
-    //       pt2.x = link_x_coord + (GetRandomNumber() & 3) * 5;
-    //       pt2.y = link_y_coord + (GetRandomNumber() & 3) * 5;
-    //     }
-    //     if ((k ^ frame_counter) & 7)
-    //       return;
-    //     ProjectSpeedRet pt = Sprite_ProjectSpeedTowardsLocation(k, pt2.x, pt2.y, 32);
-    //     sprite_x_vel[k] = pt.x;
-    //     sprite_y_vel[k] = pt.y;
-    //     sprite_oam_flags[k] = sprite_oam_flags[k] & ~0x40 | (sign8(pt.x) ? 0 : 0x40);
-    //     break;
-    //   }
-    //   case 2:  // bottle
-    //     Bee_PutInBottle(k);
-    //     break;
-    //   }
-    // }
     pub(super) fn sprite_b2_player_bee(&mut self, k: usize) {
         match self.sprite_slot_view(k).ai_state() {
             0 => {
@@ -568,20 +366,6 @@ impl ZeldaState {
         }
     }
 
-    // void GoldBee_SpawnSelf(int k) {  // 9ede90
-    //   SpriteSpawnInfo info;
-    //   int j = Sprite_SpawnDynamically(k, 0x79, &info);
-    //   if (j >= 0) {
-    //     Sprite_SetSpawnedCoordinates(j, &info);
-    //     sprite_ai_state[j] = 1;
-    //     sprite_delay_main[j] = 64;
-    //     sprite_A[j] = 64;
-    //     sprite_delay_aux4[j] = 96;
-    //     sprite_head_dir[j] = 1;
-    //     sprite_x_vel[j] = kSpawnBee_InitVel[GetRandomNumber() & 7];
-    //     sprite_y_vel[j] = kSpawnBee_InitVel[GetRandomNumber() & 7];
-    //   }
-    // }
     pub(super) fn gold_bee_spawn_self(&mut self, k: usize) {
         let mut info = SpriteSpawnInfo::default();
         let j = self.sprite_spawn_dynamically(k, 0x79, &mut info);
@@ -603,33 +387,12 @@ impl ZeldaState {
         }
     }
 
-    // void Bee_Bzzt(int k) {  // 9ee02e
-    //   if (!((k ^ frame_counter) & 31))
-    //     SpriteSfx_QueueSfx3WithPan(k, 0x2c);
-    // }
     pub(super) fn bee_bzzt(&mut self, k: usize) {
         if (((k as u8) ^ self.game_state.frame.frame_counter) & 31) == 0 {
             self.sprite_sfx_queue_sfx3_with_pan(k, 0x2c);
         }
     }
 
-    // void Bee_PutInBottle(int k) {  // sprite_main.c:1426
-    //   Bee_HandleInteractions(k);
-    //   if (Sprite_ReturnIfInactive(k))
-    //     return;
-    //   if (!choice_in_multiselect_box) {
-    //     int j = Sprite_Find_EmptyBottle();
-    //     if (j >= 0) {
-    //       link_bottle_info[j] = 7 + sprite_head_dir[k];
-    //       Hud_RefreshIcon();
-    //       sprite_state[k] = 0;
-    //       return;
-    //     }
-    //     Sprite_ShowMessageUnconditional(0xca);
-    //   }
-    //   sprite_delay_aux4[k] = 64;
-    //   sprite_ai_state[k] = 1;
-    // }
     pub(super) fn bee_put_in_bottle(&mut self, k: usize) {
         self.bee_handle_interactions(k);
         if self.sprite_return_if_inactive(k) {
@@ -651,12 +414,6 @@ impl ZeldaState {
         sprite.set_ai_state(1);
     }
 
-    // int Sprite_Find_EmptyBottle() {  // sprite_main.c:24056
-    //   for (int i = 0; i != 4; i++)
-    //     if (link_bottle_info[i] == 2)
-    //       return i;
-    //   return -1;
-    // }
     pub(super) fn sprite_find_empty_bottle(&self) -> i32 {
         for i in 0..4 {
             if self.game_state.inventory.items.bottle(i) == 2 {
@@ -666,68 +423,6 @@ impl ZeldaState {
         -1
     }
 
-    // void Sprite_BottleVendor(int k) {  // 85ea79
-    //   int j;
-    //
-    //   sprite_A[k] = BottleVendor_Draw(k);
-    //   if (Sprite_ReturnIfInactive(k))
-    //     return;
-    //   BottleMerchant_DetectFish(k);
-    //   Sprite_BehaveAsBarrier(k);
-    //   if (Sprite_CheckIfLinkIsBusy())
-    //     return;
-    //   if (GetRandomNumber() == 0) {
-    //     sprite_delay_main[k] = 20;
-    //     sprite_graphics[k] = 1;
-    //   } else if (!sprite_delay_main[k]) {
-    //     sprite_graphics[k] = 0;
-    //   }
-    //   switch (sprite_ai_state[k]) {
-    //   case 0:  // base
-    //     if (!sprite_A[k] && sprite_E[k])
-    //       sprite_ai_state[k] = 3;
-    //     else if (sram_progress_indicator_3 & 2)
-    //       Sprite_ShowSolicitedMessage(k, 0xd4);
-    //     else if (Sprite_ShowSolicitedMessage(k, 0xd1) & 0x100)
-    //       sprite_ai_state[k] = 1;
-    //     break;
-    //   case 1:  // selling
-    //     if (choice_in_multiselect_box == 0 && link_rupees_goal >= 100) {
-    //       Sprite_ShowMessageUnconditional(0xd2);
-    //       sprite_ai_state[k] = 2;
-    //     } else {
-    //       Sprite_ShowMessageUnconditional(0xd3);
-    //       sprite_ai_state[k] = 0;
-    //     }
-    //     break;
-    //   case 2:  // giving
-    //     item_receipt_method = 0;
-    //     Link_ReceiveItem(0x16, 0);
-    //     sram_progress_indicator_3 |= 2;
-    //     link_rupees_goal -= 100;
-    //     sprite_ai_state[k] = 0;
-    //     break;
-    //   case 3:  // buying
-    //     if (!sign8(sprite_E[k]))
-    //       Sprite_ShowMessageUnconditional(0xd5);
-    //     else
-    //       Sprite_ShowMessageUnconditional(0xd6);
-    //     sprite_ai_state[k] = 4;
-    //     break;
-    //   case 4:  // reward
-    //     j = sprite_E[k];
-    //     if (!sign8(j)) {
-    //       sprite_state[j - 1] = 0;
-    //       BottleMerchant_BuyBee(k);
-    //     } else {
-    //       sprite_state[j & 0xf] = 0;
-    //       BottleMerchant_BuyFish(k);
-    //     }
-    //     sprite_E[k] = 0;
-    //     sprite_ai_state[k] = 0;
-    //     break;
-    //   }
-    // }
     pub(super) fn sprite_bottle_vendor(&mut self, k: usize) {
         let draw_state = self.bottle_vendor_draw(k);
         self.sprite_slot_view_mut(k).set_a(draw_state);
@@ -820,18 +515,6 @@ impl ZeldaState {
         self.sprite_slot_view_mut(k).set_ai_state(0);
     }
 
-    // uint8 BottleVendor_Draw(int k) {  // 85eba7
-    //   PrepOamCoordsRet info;
-    //   static const DrawMultipleData kBottleVendor_Dmd[4] = {
-    //     {0, -7, 0x00ac, 2},
-    //     {0,  0, 0x0088, 2},
-    //     {0, -6, 0x00ac, 2},
-    //     {0,  0, 0x00a2, 2},
-    //   };
-    //   Sprite_DrawMultiplePlayerDeferred(k, &kBottleVendor_Dmd[sprite_graphics[k] * 2], 2, &info);
-    //   SpriteDraw_Shadow(k, &info);
-    //   return (info.x | info.y) >> 8;
-    // }
     pub(super) fn bottle_vendor_draw(&mut self, k: usize) -> u8 {
         let base = (self.sprite_slot_view(k).graphics() as usize) * 2;
         let mut info = self.sprite_draw_multiple_player_deferred(
@@ -843,23 +526,6 @@ impl ZeldaState {
         ((info.x | info.y) >> 8) as u8
     }
 
-    // void BottleMerchant_DetectFish(int k) {  // 868000
-    //   for (int i = 15; i >= 0; i--) {
-    //     if (sprite_state[i] && sprite_type[i] == 0xd2) {
-    //       SpriteHitBox hb;
-    //       hb.r0_xlo = sprite_x_lo[k];
-    //       hb.r8_xhi = sprite_x_hi[k];
-    //       hb.r2 = 16;
-    //       hb.r1_ylo = sprite_y_lo[k];
-    //       hb.r9_yhi = sprite_y_hi[k];
-    //       hb.r3 = 16;
-    //       Sprite_SetupHitBox(i, &hb);
-    //       if (CheckIfHitBoxesOverlap(&hb))
-    //         sprite_E[k] = 0x80 | i;
-    //       return;
-    //     }
-    //   }
-    // }
     pub(super) fn bottle_merchant_detect_fish(&mut self, k: usize) {
         for i in (0..=15usize).rev() {
             let sprite = self.sprite_slot_view(i);
@@ -888,26 +554,6 @@ impl ZeldaState {
         }
     }
 
-    // void BottleMerchant_BuyFish(int k) {  // 868054
-    //   static const uint8 kBottleVendor_FishRewardType[5] = {0xdb, 0xe0, 0xde, 0xe2, 0xd9};
-    //   static const int8 kBottleVendor_FishRewardXv[5] = {-6, -3, 0, 4, 7};
-    //   static const int8 kBottleVendor_FishRewardYv[5] = {11, 14, 16, 14, 11};
-    //   SpriteSpawnInfo info;
-    //   SpriteSfx_QueueSfx3WithPan(k, 0x13);
-    //   tmp_counter = 4;
-    //   do {
-    //     int j = Sprite_SpawnDynamically(k, kBottleVendor_FishRewardType[tmp_counter], &info);
-    //     if (j < 0)
-    //       return;
-    //     Sprite_SetSpawnedCoordinates(j, &info);
-    //     sprite_x_lo[j] = info.r0_x + 4;
-    //     sprite_stunned[j] = 0xff;
-    //     sprite_x_vel[j] = kBottleVendor_FishRewardXv[tmp_counter];
-    //     sprite_y_vel[j] = kBottleVendor_FishRewardYv[tmp_counter];
-    //     sprite_z_vel[j] = 32;
-    //     sprite_delay_aux4[j] = 32;
-    //   } while (!sign8(--tmp_counter));
-    // }
     pub(super) fn bottle_merchant_buy_fish(&mut self, k: usize) {
         self.sprite_sfx_queue_sfx3_with_pan(k, 0x13);
         self.game_state.scratch_counter.set(4);
@@ -932,25 +578,6 @@ impl ZeldaState {
         }
     }
 
-    // void BottleMerchant_BuyBee(int k) {  // 9afe88
-    //   static const int8 kBottleVendor_GoodBeeX[5] = {-6, -3, 0, 4, 7};
-    //   static const int8 kBottleVendor_GoodBeeY[5] = {11, 14, 16, 14, 11};
-    //   SpriteSpawnInfo info;
-    //   SpriteSfx_QueueSfx3WithPan(k, 0x13);
-    //   tmp_counter = 4;
-    //   do {
-    //     int j = Sprite_SpawnDynamically(k, 0xdb, &info);
-    //     if (j >= 0) {
-    //       Sprite_SetSpawnedCoordinates(j, &info);
-    //       sprite_x_lo[j] = info.r0_x + 4;
-    //       sprite_stunned[j] = 0xff;
-    //       sprite_x_vel[j] = kBottleVendor_GoodBeeX[tmp_counter];
-    //       sprite_y_vel[j] = kBottleVendor_GoodBeeY[tmp_counter];
-    //       sprite_z_vel[j] = 32;
-    //       sprite_delay_aux4[j] = 32;
-    //     }
-    //   } while (!sign8(--tmp_counter));
-    // }
     pub(super) fn bottle_merchant_buy_bee(&mut self, k: usize) {
         self.sprite_sfx_queue_sfx3_with_pan(k, 0x13);
         self.game_state.scratch_counter.set(4);
@@ -992,21 +619,12 @@ impl ZeldaState {
 
     // ----- Cucco cluster -------------------------------------------------
 
-    // void Cucco_DrawPANIC(int k) {  // sprite_main.c:9408
-    //   PrepOamCoordsRet info;
-    //   if (Sprite_PrepOamCoordOrDoubleRet(k, &info))
-    //     return;
-    //   Sprite_DrawDistress_custom(info.x, info.y, frame_counter);
-    // }
     pub(super) fn cucco_draw_panic(&mut self, k: usize) {
-
-
         let Some(info) = self.sprite_prep_oam_coord_or_double_ret(k) else {
             return;
         };
 
         let time = self.game_state.frame.frame_counter;
-        // $06:A60C JSR $A727 falls through into the complete $A733 writer.
         self.sprite_draw_distress_custom(info.0, info.1, time);
 
     }

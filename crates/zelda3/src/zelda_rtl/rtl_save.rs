@@ -42,10 +42,6 @@ impl ZeldaState {
         for address in (0xf000..0xf500).step_by(2) { self.write_live_save_word(address, 0); }
     }
 
-    pub(crate) fn clear_live_save_word(&mut self, address: usize) {
-        self.write_live_save_word(address, 0);
-    }
-
     /// Retire precisely this source word, including words split across owners.
     pub(crate) fn write_live_save_word(&mut self, address: usize, value: u16) {
         assert!((0xf000..0xf500).contains(&address) && address & 1 == 0);

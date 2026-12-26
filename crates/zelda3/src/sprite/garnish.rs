@@ -3,34 +3,15 @@
 use super::*;
 
 impl ZeldaState {
-
-    // uint16 Garnish_GetX(int k) {
-    //   return garnish_x_lo[k] | garnish_x_hi[k] << 8;
-    // }
     pub(in crate::zelda_rtl) fn garnish_get_x(&self, k: usize) -> u16 {
         self.garnish_slot_view(k).x()
     }
 
-    // uint16 Garnish_GetY(int k) {
-    //   return garnish_y_lo[k] | garnish_y_hi[k] << 8;
-    // }
     pub(in crate::zelda_rtl) fn garnish_get_y(&self, k: usize) -> u16 {
         self.garnish_slot_view(k).y()
     }
 
-    // bool Garnish_ReturnIfPrepFails(int k, Point16U *pt) {  // 86e75e
-    //   uint16 x = Garnish_GetX(k) - BG2HOFS_copy2;
-    //   uint16 y = Garnish_GetY(k) - BG2VOFS_copy2;
-    //   if (x >= 256 || y >= 256) {
-    //     garnish_type[k] = 0;
-    //     return true;
-    //   }
-    //   pt->x = x;
-    //   pt->y = y - 16;
-    //   return false;
-    // }
     pub(in crate::zelda_rtl) fn garnish_return_if_prep_fails(&mut self, k: usize, pt: &mut Point16U) -> bool {
-
         let x = self
             .garnish_get_x(k)
             .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_h_copy2());
@@ -62,17 +43,6 @@ impl ZeldaState {
         self.oam_state_mut().set_extended_byte(ext_index, value);
     }
 
-    // void Garnish_SparkleCommon(int k, uint8 shift) {  // 86dfb1
-    //   static const uint8 kGarnishSparkle_Char[4] = {0x83, 0xc7, 0x80, 0xb7};
-    //   uint8 t = garnish_countdown[k] >> shift;
-    //   Point16U pt;
-    //   if (Garnish_ReturnIfPrepFails(k, &pt))
-    //     return;
-    //   OamEnt *oam = GetOamCurPtr();
-    //   int j = garnish_sprite[k];
-    //   SetOamPlain(oam, pt.x, pt.y, kGarnishSparkle_Char[t],
-    //                (sprite_oam_flags[j] | sprite_obj_prio[j]) & 0xf0 | 4, 0);
-    // }
     pub(in crate::zelda_rtl) fn garnish_sparkle_common(&mut self, k: usize, shift: u8) {
         let t = usize::from(self.garnish_slot_view(k).countdown() >> shift);
         let mut pt = Point16U { x: 0, y: 0 };
@@ -95,15 +65,6 @@ impl ZeldaState {
         );
     }
 
-    // void Garnish_DustCommon(int k, uint8 shift) {  // 86dfdc
-    //   static const uint8 kRunningManDust_Char[3] = {0xdf, 0xcf, 0xa9};
-    //   tmp_counter = garnish_countdown[k] >> shift;
-    //   Point16U pt;
-    //   if (Garnish_ReturnIfPrepFails(k, &pt))
-    //     return;
-    //   OamEnt *oam = GetOamCurPtr();
-    //   SetOamPlain(oam, pt.x, pt.y, kRunningManDust_Char[tmp_counter], 0x24, 0);
-    // }
     pub(in crate::zelda_rtl) fn garnish_dust_common(&mut self, k: usize, shift: u8) {
         let counter = self.garnish_slot_view(k).countdown() >> shift;
         self.game_state.scratch_counter.set(counter);
@@ -123,41 +84,27 @@ impl ZeldaState {
         );
     }
 
-    // void Garnish12_Sparkle(int k) { Garnish_SparkleCommon(k, 2); }
     pub(in crate::zelda_rtl) fn garnish12_sparkle(&mut self, k: usize) {
         self.garnish_sparkle_common(k, 2);
     }
 
-    // void Garnish_SimpleSparkle(int k) { Garnish_SparkleCommon(k, 3); }
     pub(in crate::zelda_rtl) fn garnish_simple_sparkle(&mut self, k: usize) {
         self.garnish_sparkle_common(k, 3);
     }
 
-    // void Garnish14_KakKidDashDust(int k) { Garnish_DustCommon(k, 2); }
     pub(in crate::zelda_rtl) fn garnish14_kak_kid_dash_dust(&mut self, k: usize) {
         self.garnish_dust_common(k, 2);
     }
 
-    // void Garnish_WaterTrail(int k) { Garnish_DustCommon(k, 3); }
     pub(in crate::zelda_rtl) fn garnish_water_trail(&mut self, k: usize) {
         self.garnish_dust_common(k, 3);
     }
 
-    // void Garnish04_LaserTrail(int k) {  // 86e000
-    //   static const uint8 kLaserBeamTrail_Char[2] = {0xd2, 0xf3};
-    //   Point16U pt;
-    //   if (Garnish_ReturnIfPrepFails(k, &pt))
-    //     return;
-    //   SetOamPlain(GetOamCurPtr(), pt.x, pt.y, kLaserBeamTrail_Char[garnish_oam_flags[k]], 0x25, 0);
-    // }
     pub(in crate::zelda_rtl) fn garnish04_laser_trail(&mut self, k: usize) {
-        // $09:B5BB JSR prep; the helper owns its body and reject unwind.
-
         let mut pt = Point16U { x: 0, y: 0 };
         if self.garnish_return_if_prep_fails(k, &mut pt) {
             return;
         }
-        // $09:B5BE..B5DD: successful draw + RTS; $B5B9,Y has two entries.
 
         let oam = self.game_state.oam.current_pointer_usize();
         self.set_oam_plain_at(
@@ -171,22 +118,11 @@ impl ZeldaState {
         );
     }
 
-    // void Garnish06_ZoroTrail(int k) {  // 86e025
-    //   Point16U pt;
-    //   if (Garnish_ReturnIfPrepFails(k, &pt))
-    //     return;
-    //   int j = garnish_sprite[k];
-    //   SetOamPlain(GetOamCurPtr(), pt.x, pt.y, 0x75, sprite_oam_flags[j] | sprite_obj_prio[j], 0);
-    // }
     pub(in crate::zelda_rtl) fn garnish06_zoro_trail(&mut self, k: usize) {
-        // $09:B4FB JSR prep, excluding the separately priced child body.
-
         let mut pt = Point16U { x: 0, y: 0 };
         if self.garnish_return_if_prep_fails(k, &mut pt) {
             return;
         }
-        // $09:B4FE..B51B -> B5D6..B5DD: successful draw + RTS (580).
-        // The sixteen sprite flag/priority indices do not cross a page.
 
         let oam = self.game_state.oam.current_pointer_usize();
         let j = usize::from(self.garnish_slot_view(k).sprite());
@@ -200,22 +136,11 @@ impl ZeldaState {
         );
     }
 
-    // void Garnish01_FireSnakeTail(int k) {  // 86e03e
-    //   Point16U pt;
-    //   if (Garnish_ReturnIfPrepFails(k, &pt))
-    //     return;
-    //   int j = garnish_sprite[k];
-    //   SetOamPlain(GetOamCurPtr(), pt.x, pt.y, 0x28, sprite_oam_flags[j] | sprite_obj_prio[j], 2);
-    // }
     pub(in crate::zelda_rtl) fn garnish01_fire_snake_tail(&mut self, k: usize) {
-        // $09:B6C0 JSR prep, excluding the separately priced child body.
-
         let mut pt = Point16U { x: 0, y: 0 };
         if self.garnish_return_if_prep_fails(k, &mut pt) {
             return;
         }
-        // $09:B6C3..B6E0 -> B70C..B713: successful big draw + RTS (580).
-        // The sixteen sprite flag/priority indices do not cross a page.
 
         let oam = self.game_state.oam.current_pointer_usize();
         let j = usize::from(self.garnish_slot_view(k).sprite());
@@ -229,15 +154,7 @@ impl ZeldaState {
         );
     }
 
-    // void Garnish02_MothulaBeamTrail(int k) {  // 86e057
-    //   int j = garnish_sprite[k];
-    //   SetOamPlain(GetOamCurPtr(), garnish_x_lo[k] - BG2HOFS_copy2, garnish_y_lo[k] - BG2VOFS_copy2, 0xaa,
-    //                sprite_oam_flags[j] | sprite_obj_prio[j], 2);
-    // }
     pub(in crate::zelda_rtl) fn garnish02_mothula_beam_trail(&mut self, k: usize) {
-        // $09:B110 RTS-dispatches $09:B6E1; shared B70C executes once.
-
-
         let oam = self.game_state.oam.current_pointer_usize();
         let j = usize::from(self.garnish_slot_view(k).sprite());
         self.set_oam_plain_at(
@@ -254,19 +171,6 @@ impl ZeldaState {
         );
     }
 
-    // void Garnish_CheckPlayerCollision(int k, int x, int y) {  // 89b459
-    //   if ((k ^ frame_counter) & 7 | countdown_for_blink | link_disable_sprite_damage)
-    //     return;
-    //
-    //   if ((uint8)(link_x_coord - BG2HOFS_copy2 - x + 12) < 24 &&
-    //       (uint8)(link_y_coord - BG2VOFS_copy2 - y + 22) < 28) {
-    //     link_auxiliary_state = 1;
-    //     link_incapacitated_timer = 16;
-    //     link_give_damage = 16;
-    //     link_actual_vel_x ^= 255;
-    //     link_actual_vel_y ^= 255;
-    //   }
-    // }
     /// `Garnish_CheckPlayerCollision` ($09:B459). The ROM chains 8-bit
     /// `SBC`/`ADC` without resetting the carry: the x test starts from the
     /// caller's carry (`carry_in`), each `SBC` borrows into the next, the
@@ -283,7 +187,6 @@ impl ZeldaState {
         carry_in: bool,
     ) {
         // $09:B459 is the shared executed tail of B429 and B306.
-
 
         let skipped = (((k as u8) ^ self.game_state.frame.frame_counter) & 7)
             | self.game_state.player.follower_link.blink_countdown()
@@ -313,16 +216,13 @@ impl ZeldaState {
         let (dx, carry) = sbc8(dx, x as u8, carry);
         let (dx, _) = adc8(dx, 0x0c, carry);
 
-
         if dx >= 0x18 {  return; }
         // `CMP #$18` with dx < 0x18 clears the carry for the y chain.
         let (dy, carry) = sbc8(link_y, bg_y, false);
         let (dy, carry) = sbc8(dy, y as u8, carry);
         let (dy, _) = adc8(dy, 0x16, carry);
 
-
         if dy >= 0x1c {  return; }
-
 
         self.follower_link_state_mut().set_auxiliary_state(1);
         self.follower_link_state_mut().set_incapacitated_timer(16);
@@ -330,9 +230,6 @@ impl ZeldaState {
         self.follower_link_state_mut().xor_actual_velocity_xy(255);
     }
 
-    // void Garnish15_ArrghusSplash(int k) {  // 89b178
-    //   ...see sprite.c...
-    // }
     pub(in crate::zelda_rtl) fn garnish15_arrghus_splash(&mut self, k: usize) {
         let mut pt = Point16U { x: 0, y: 0 };
         if self.garnish_return_if_prep_fails(k, &mut pt) {
@@ -354,9 +251,6 @@ impl ZeldaState {
         }
     }
 
-    // void Garnish13_PyramidDebris(int k) {  // 89b216
-    //   ...see sprite.c...
-    // }
     pub(in crate::zelda_rtl) fn garnish13_pyramid_debris(&mut self, k: usize) {
         let oam = self.game_state.oam.current_pointer_usize();
 
@@ -408,9 +302,6 @@ impl ZeldaState {
         self.oam_state_mut().set_extended_byte(ext_index, value);
     }
 
-    // void Garnish11_WitheringGanonBatFlame(int k) {  // 89b2b2
-    //   ...see sprite.c...
-    // }
     pub(in crate::zelda_rtl) fn garnish11_withering_ganon_bat_flame(&mut self, k: usize) {
         if (self.game_state.frame.submodule | self.game_state.frame.modal_pause_flag) == 0 {
             let y = self.garnish_get_y(k).wrapping_sub(1);
@@ -432,16 +323,11 @@ impl ZeldaState {
         );
     }
 
-    // void Garnish10_GanonBatFlame(int k) {  // 89b306
-    //   ...see sprite.c...
-    // }
     pub(in crate::zelda_rtl) fn garnish10_ganon_bat_flame(&mut self, k: usize) {
         // $09:B110 dispatch -> B306; B33C jumps to the shared B459 tail.
 
-
         if self.garnish_slot_view(k).countdown() != 8 {  }
         if self.garnish_slot_view(k).countdown() == 8 {
-
             let value = 0x11;
             self.garnish_slot_view_mut(k).set_garnish_type(value);
         }
@@ -450,7 +336,6 @@ impl ZeldaState {
         if self.garnish_return_if_prep_fails(k, &mut pt) {
             return;
         }
-
 
         let j = usize::from(
             GARNISH10_GANON_BAT_FLAME_GANON_BAT_FLAME_IDX
@@ -470,18 +355,11 @@ impl ZeldaState {
         self.garnish_check_player_collision(k, i32::from(pt.x), i32::from(pt.y), carry_in);
     }
 
-    // void Garnish0A_CannonSmoke(int k) {  // 89b3ee
-    //   ...see sprite.c...
-    // }
     pub(in crate::zelda_rtl) fn garnish0_a_cannon_smoke(&mut self, k: usize) {
-        // $09:B110 RTS-dispatches this complete $09:B3EE body.
-
-
         let mut pt = Point16U { x: 0, y: 0 };
         if self.garnish_return_if_prep_fails(k, &mut pt) {
             return;
         }
-
 
         let j = usize::from(self.garnish_slot_view(k).sprite());
         self.set_oam_plain_at(
@@ -495,7 +373,6 @@ impl ZeldaState {
         );
     }
 
-    // void Garnish0C_TrinexxIceBreath(int k) {  // 89b34f
     pub(in crate::zelda_rtl) fn garnish0_c_trinexx_ice_breath(&mut self, k: usize) {
         if self.garnish_slot_view(k).countdown() == 0x50
             && (self.game_state.frame.submodule | self.game_state.frame.modal_pause_flag) == 0
@@ -523,13 +400,7 @@ impl ZeldaState {
         );
     }
 
-    // void Garnish09_LightningTrail(int k) {  // 89b429
-    //   ...see sprite.c...
-    // }
     pub(in crate::zelda_rtl) fn garnish09_lightning_trail(&mut self, k: usize) {
-        // $09:B110 RTS-dispatches this complete $09:B429 body.
-
-
         let mut pt = Point16U { x: 0, y: 0 };
         if self.garnish_return_if_prep_fails(k, &mut pt) {
             return;
@@ -542,9 +413,6 @@ impl ZeldaState {
             0
         };
         let _shifted = room_offset == 0;
-
-
-        // $09:B456 JSR B70C: this call owns the finalize body once.
 
         self.set_oam_plain_at(
             self.game_state.oam.current_pointer_usize(),
@@ -561,7 +429,6 @@ impl ZeldaState {
         self.garnish_check_player_collision(k, i32::from(pt.x), i32::from(pt.y), carry_in);
     }
 
-    // void Garnish03_FallingTile(int k) {  // 89b627
     pub(in crate::zelda_rtl) fn garnish03_falling_tile(&mut self, k: usize) {
         let mut j = self.garnish_slot_view(k).countdown();
         if j == 0x1e {
@@ -595,16 +462,11 @@ impl ZeldaState {
         }
     }
 
-    // void Garnish07_BabasuFlash(int k) {  // 89b49e
     pub(in crate::zelda_rtl) fn garnish07_babasu_flash(&mut self, k: usize) {
-        // $09:B110 RTS-dispatches $09:B49E; shared B70C executes once.
-
-
         let mut pt = Point16U { x: 0, y: 0 };
         if self.garnish_return_if_prep_fails(k, &mut pt) {
             return;
         }
-
 
         let j = usize::from(self.garnish_slot_view(k).countdown() >> 3);
         self.set_oam_plain_at(
@@ -617,16 +479,11 @@ impl ZeldaState {
         );
     }
 
-    // void Garnish08_KholdstareTrail(int k) {  // 89b4c6
     pub(in crate::zelda_rtl) fn garnish08_kholdstare_trail(&mut self, k: usize) {
-        // $09:B110 RTS-dispatches this complete $09:B4C6 body.
-
-
         let mut pt = Point16U { x: 0, y: 0 };
         if self.garnish_return_if_prep_fails(k, &mut pt) {
             return;
         }
-
 
         let i = usize::from(self.garnish_slot_view(k).countdown() >> 2);
         let j = usize::from(self.garnish_slot_view(k).sprite());
@@ -641,7 +498,6 @@ impl ZeldaState {
         );
     }
 
-    // void Garnish0E_TrinexxFireBreath(int k) {  // 89b55d
     pub(in crate::zelda_rtl) fn garnish0_e_trinexx_fire_breath(&mut self, k: usize) {
         let mut pt = Point16U { x: 0, y: 0 };
         if self.garnish_return_if_prep_fails(k, &mut pt) {
@@ -661,17 +517,14 @@ impl ZeldaState {
         );
     }
 
-    // void Garnish0F_BlindLaserTrail(int k) {  // 89b591
     pub(in crate::zelda_rtl) fn garnish0_f_blind_laser_trail(&mut self, k: usize) {
         // $09:B591..B5B8 and the shared B5D6..B5DD writer return.
         // Prep owns its own failure/double-return path.
-
 
         let mut pt = Point16U { x: 0, y: 0 };
         if self.garnish_return_if_prep_fails(k, &mut pt) {
             return;
         }
-
 
         let j = usize::from(self.garnish_slot_view(k).sprite());
         self.set_oam_plain_at(
@@ -685,36 +538,15 @@ impl ZeldaState {
         );
     }
 
-    // void Garnish_ExecuteUpperSlots() {  // 89b08c
-    //   HandleScreenFlash();
-    //
-    //   if (garnish_active) {
-    //     for (int i = 29; i >= 15; i--)
-    //       Garnish_ExecuteSingle(i);
-    //   }
-    // }
     pub(in crate::zelda_rtl) fn garnish_execute_upper_slots(&mut self) {
-        // Cycle ledger: this is Garnish_ExecuteUpperSlots_ $09:B06E (m8 x8,
-        // the JSL target Sprite_Main calls): JSL HandleScreenFlash, LDA $0fb4,
-        // BEQ (110); an active garnish table runs $09:B077-B07D PHB PHK PLB
-        // JSR Garnish_ExecuteUpperSlots PLB (146) around the JSR target
-        // $09:B08C (LDX #$1d 16, fifteen passes of JSR Garnish_ExecuteSingle
-        // DEX CPX #$0e BNE 92 with the BNE taken fourteen times, RTS 42:
-        // 1,522), else the BEQ is taken (+6); then $09:B07E RTL (44).
-
-
         self.handle_screen_flash();
         self.garnish_execute_upper_after_flash();
     }
 
     fn garnish_execute_upper_after_flash(&mut self) {
-
          // LDA active : BEQ after the actual flash return.
         if self.game_state.sprites.garnish_runtime.active_type() != 0 {
-
-
             for i in (15..=29).rev() {
-
                 self.garnish_execute_single(i);
             }
 
@@ -723,19 +555,8 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn garnish_execute_lower_slots(&mut self) {
-        // Cycle ledger: Garnish_ExecuteLowerSlots_ $09:B07F (m8 x8, the JSL
-        // target): LDA $0fb4 : BEQ (48); an active table runs $09:B084-B08A
-        // PHB PHK PLB JSR Garnish_ExecuteLowerSlots PLB (146) around the JSR
-        // target $09:B097 (LDX #$0e 16, fifteen passes of JSR
-        // Garnish_ExecuteSingle DEX BPL 76 with the BPL taken fourteen times,
-        // RTS 42: 1,282), else the BEQ is taken (+6); then $09:B08B RTL (44).
-
-
         if self.game_state.sprites.garnish_runtime.active_type() != 0 {
-
-
             for i in (0..=14).rev() {
-
                 self.garnish_execute_single(i);
             }
 
@@ -743,19 +564,10 @@ impl ZeldaState {
 
     }
 
-    // void Garnish_ExecuteSingle(int k) {  // 89b0b6
-    //   ...see sprite.c...
-    // }
     pub(in crate::zelda_rtl) fn garnish_execute_single(&mut self, k: usize) {
-        // Cycle ledger: Garnish_ExecuteSingle $09:B0B6 (m8 x8, JSR target;
-        // its RTS dispatch runs the handler inside this scope).
-
         self.sprite_system_mut().set_cur_object_index(k as u8);
         let type_ = self.garnish_slot_view(k).garnish_type();
-        // $09:B0B6-B0BD STX $0fa0 LDA long $7ff800,x BEQ (88): an empty slot
-        // takes the BEQ (+6) to $09:B123 RTS (42).
         if type_ == 0 {
-
             return;
         }
 
@@ -764,18 +576,10 @@ impl ZeldaState {
 
     fn garnish_execute_single_after_type(&mut self, k: usize, type_: u8) {
         assert_ne!(type_, 0);
-        // $09:B0BF-B0C1 CMP #$05 : BEQ (32): type 5 takes it (+6) to the
-        // countdown test; else $09:B0C3-B0C8 LDA $11 ORA $0fc1 BNE (72),
-        // taken (+6) past the countdown when a submodule or pause is active.
         let counts_down = type_ == 5
             || (self.game_state.frame.submodule | self.game_state.frame.modal_pause_flag) == 0;
 
         if counts_down {
-            // $09:B0CA-B0CE LDA long $7ff90e,x : BEQ (56), taken (+6) for a
-            // zero countdown; else $09:B0D0-B0D5 DEC STA long BNE (70),
-            // taken (+6) while nonzero, else $09:B0D7-B0DB STA long : BRA
-            // (62) into the RTS (42).
-
         }
         if counts_down && self.garnish_slot_view(k).countdown() != 0 {
             let value = self.garnish_slot_view(k).countdown().wrapping_sub(1);
@@ -788,21 +592,13 @@ impl ZeldaState {
         }
 
         let sprsize = GARNISH_EXECUTE_SINGLE_GARNISH_OAM_MEM_SIZE[usize::from(type_)];
-        // $09:B0DD-B0E0 LDY $0fb3 : BEQ (48): sorting off takes it (+6) into
-        // $09:B104-B10C LDA TAY LDA $b09f,y JSL RegionA (148); sorting on
-        // runs $09:B0E2-B0E6 LDA long floor : BEQ (56) then $09:B0E8 (170,
-        // RegionF + BRA) or the taken BEQ (+6) into $09:B0F6 (170, RegionD +
-        // BRA). Then the dispatch $09:B110-B121 (240) and its RTS (42).
         if self.game_state.oam.has_sprite_sorting() {
             if self.garnish_slot_view(k).floor() != 0 {
-
                 self.oam_allocate_from_region_f(sprsize);
             } else {
-
                 self.oam_allocate_from_region_d(sprsize);
             }
         } else {
-
             self.oam_allocate_from_region_a(sprsize);
         }
 
@@ -837,20 +633,6 @@ impl ZeldaState {
         }
     }
 
-    // int Sprite_SpawnSimpleSparkleGarnishEx(int k, uint16 x, uint16 y, int limit) {
-    //   int j = GarnishAllocLimit(limit);
-    //   if (j >= 0) {
-    //     garnish_type[j] = 5;
-    //     garnish_active = 5;
-    //     Garnish_SetX(j, Sprite_GetX(k) + x);
-    //     Garnish_SetY(j, Sprite_GetY(k) + y - sprite_z[k] + 16);
-    //     garnish_countdown[j] = 31;
-    //     garnish_sprite[j] = k;
-    //     garnish_floor[j] = sprite_floor[k];
-    //   }
-    //   g_ram[15] = j;
-    //   return j;
-    // }
     pub(in crate::zelda_rtl) fn sprite_spawn_simple_sparkle_garnish_ex(
         &mut self,
         k: usize,
@@ -885,16 +667,10 @@ impl ZeldaState {
         j
     }
 
-    // void Sprite_GarnishSpawn_Sparkle_limited(int k, uint16 x, uint16 y) {  // 9ea001
-    //   Sprite_SpawnSimpleSparkleGarnishEx(k, x, y, 14);
-    // }
     pub(in crate::zelda_rtl) fn sprite_garnish_spawn_sparkle_limited(&mut self, k: usize, x: u16, y: u16) {
         self.sprite_spawn_simple_sparkle_garnish_ex(k, x, y, 14);
     }
 
-    // int Sprite_GarnishSpawn_Sparkle(int k, uint16 x, uint16 y) {  // 9ea007
-    //   return Sprite_SpawnSimpleSparkleGarnishEx(k, x, y, 29);
-    // }
     pub(in crate::zelda_rtl) fn sprite_garnish_spawn_sparkle(&mut self, k: usize, x: u16, y: u16) -> i32 {
         self.sprite_spawn_simple_sparkle_garnish_ex(k, x, y, 29)
     }

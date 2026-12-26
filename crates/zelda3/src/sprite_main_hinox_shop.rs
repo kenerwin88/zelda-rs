@@ -314,21 +314,9 @@ impl ZeldaState {
     // Hinox cluster
     // -----------------------------------------------------------------------
 
-    // void Hinox_ThrowBomb(int k) {  // 869f4a
-    //
-    // }
-    //
-    // Empty body in the C source; preserve it here for parity.
     pub(super) fn hinox_throw_bomb(&mut self, _k: usize) {}
 
-    // void Hinox_FaceLink(int k) {  // 869fe1
-    //   Hinox_SetDirection(k, Sprite_DirectionToFaceLink(k, NULL));
-    //   sprite_x_vel[k] <<= 1;
-    //   sprite_y_vel[k] <<= 1;
-    // }
     pub(super) fn hinox_face_link(&mut self, k: usize) {
-
-
         let dir = self.sprite_direction_to_face_link(k);
 
         self.hinox_set_direction(k, dir);
@@ -338,18 +326,7 @@ impl ZeldaState {
         sprite.shift_y_velocity_left(1);
     }
 
-    // void Hinox_SetDirection(int k, uint8 dir) {  // 86a004
-    //   static const int8 kHinox_Xvel[4] = {8, -8, 0, 0};
-    //   static const int8 kHinox_Yvel[4] = {0, 0, 8, -8};
-    //   sprite_D[k] = dir;
-    //   sprite_delay_main[k] = (GetRandomNumber() & 63) + 96;
-    //   sprite_ai_state[k]++;
-    //   sprite_x_vel[k] = kHinox_Xvel[dir];
-    //   sprite_y_vel[k] = kHinox_Yvel[dir];
-    // }
     pub(super) fn hinox_set_direction(&mut self, k: usize, dir: u8) {
-
-
         // ROM Hinox_SetDirection $06:A007: `JSL GetRandomNumber : AND #$3F :
         // ADC #$60` consumes the RNG carry-out (the C port drops it; route
         // boundaries 15/17: delay $70 vs the carry-less $6F).
@@ -364,18 +341,7 @@ impl ZeldaState {
         sprite.set_y_velocity(HINOX_Y_VELOCITIES[idx] as u8);
     }
 
-    // void Hinox_Draw(int k) {  // 86a1f9
-    //   static const DrawMultipleData kHinox_Dmd[46] = { ... };
-    //   PrepOamCoordsRet info;
-    //   static const uint8 kHinoxNum[12]  = { 4, 4, 4, 4, 3, 3, 3, 3, 5, 5, 4, 4 };
-    //   static const uint8 kHinoxOffs[12] = { 0, 4, 8, 12, 16, 19, 22, 25, 28, 33, 38, 42 };
-    //   int j = sprite_graphics[k];
-    //   Sprite_DrawMultiple(k, &kHinox_Dmd[kHinoxOffs[j]], kHinoxNum[j], &info);
-    //   SpriteDraw_Shadow(k, &info);
-    // }
     pub(super) fn hinox_draw(&mut self, k: usize) {
-
-
         let j = self.sprite_slot_view(k).graphics() as usize;
         let start = HINOX_DRAW_FRAME_STARTS[j] as usize;
         let count = HINOX_DRAW_FRAME_COUNTS[j] as usize;
@@ -388,27 +354,7 @@ impl ZeldaState {
     // ShopItem cluster
     // -----------------------------------------------------------------------
 
-    // void ShopItem_RedPotion150(int k) {  // 9ef16e
-    //   SpriteDraw_ShopItem(k);
-    //   if (Sprite_ReturnIfInactive(k))
-    //     return;
-    //   Sprite_BehaveAsBarrier(k);
-    //   if (ShopItem_CheckForAPress(k)) {
-    //     if (Sprite_Find_EmptyBottle() < 0) {
-    //       Sprite_ShowMessageUnconditional(0x16d);
-    //       ShopItem_PlayBeep(k);
-    //     } else if (ShopItem_HandleCost(150)) {
-    //       sprite_state[k] = 0;
-    //       ShopItem_HandleReceipt(k, 0x2e);
-    //     } else {
-    //       Sprite_ShowMessageUnconditional(0x17c);
-    //       ShopItem_PlayBeep(k);
-    //     }
-    //   }
-    // }
     pub(super) fn shop_item_red_potion150(&mut self, k: usize) {
-
-
         self.sprite_draw_shop_item(k);
 
         if self.sprite_return_if_inactive(k) {
@@ -429,31 +375,7 @@ impl ZeldaState {
         }
     }
 
-    // void ShopItem_FighterShield(int k) {  // 9ef1f2
-    //   SpriteDraw_ShopItem(k);
-    //   if (Sprite_ReturnIfInactive(k))
-    //     return;
-    //   Sprite_BehaveAsBarrier(k);
-    //   ShopItem_MakeShieldsDeflect(k);
-    //   if (ShopItem_CheckForAPress(k)) {
-    //     if (link_shield_type) {
-    //       Sprite_ShowMessageUnconditional(0x166);
-    //       ShopItem_PlayBeep(k);
-    //       return;
-    //     }
-    //     if (!ShopItem_HandleCost(50)) {
-    //       Sprite_ShowMessageUnconditional(0x17c);
-    //       ShopItem_PlayBeep(k);
-    //       return;
-    //     }
-    //     sprite_state[k] = 0;
-    //     ShopItem_HandleReceipt(k, 4);
-    //   }
-    //   sprite_flags4[k] = 0x1c;
-    // }
     pub(super) fn shop_item_fighter_shield(&mut self, k: usize) {
-
-
         self.sprite_draw_shop_item(k);
 
         if self.sprite_return_if_inactive(k) {
@@ -478,31 +400,7 @@ impl ZeldaState {
         self.sprite_slot_view_mut(k).set_flags4(0x1c);
     }
 
-    // void ShopItem_FireShield(int k) {  // 9ef230
-    //   SpriteDraw_ShopItem(k);
-    //   if (Sprite_ReturnIfInactive(k))
-    //     return;
-    //   Sprite_BehaveAsBarrier(k);
-    //   ShopItem_MakeShieldsDeflect(k);
-    //   if (ShopItem_CheckForAPress(k)) {
-    //     if (link_shield_type >= 2) {
-    //       Sprite_ShowMessageUnconditional(0x166);
-    //       ShopItem_PlayBeep(k);
-    //       return;
-    //     }
-    //     if (!ShopItem_HandleCost(500)) {
-    //       Sprite_ShowMessageUnconditional(0x17c);
-    //       ShopItem_PlayBeep(k);
-    //       return;
-    //     }
-    //     sprite_state[k] = 0;
-    //     ShopItem_HandleReceipt(k, 5);
-    //   }
-    //   sprite_flags4[k] = 0x1c;
-    // }
     pub(super) fn shop_item_fire_shield(&mut self, k: usize) {
-
-
         self.sprite_draw_shop_item(k);
 
         if self.sprite_return_if_inactive(k) {
@@ -527,14 +425,6 @@ impl ZeldaState {
         self.sprite_slot_view_mut(k).set_flags4(0x1c);
     }
 
-    // void ShopItem_MakeShieldsDeflect(int k) {  // 9ef261
-    //   sprite_ignore_projectile[k] = 0;
-    //   sprite_flags[k] = 8;
-    //   sprite_defl_bits[k] = 4;
-    //   sprite_flags4[k] = 0x1c;
-    //   Sprite_CheckDamageFromLink(k);
-    //   sprite_flags4[k] = 0xa;
-    // }
     pub(super) fn shop_item_make_shields_deflect(&mut self, k: usize) {
         {
             let mut sprite = self.sprite_slot_view_mut(k);
@@ -548,26 +438,7 @@ impl ZeldaState {
         self.sprite_slot_view_mut(k).set_flags4(0xa);
     }
 
-    // void ShopItem_Heart(int k) {  // 9ef27d
-    //   SpriteDraw_ShopItem(k);
-    //   if (Sprite_ReturnIfInactive(k))
-    //     return;
-    //   Sprite_BehaveAsBarrier(k);
-    //   if (ShopItem_CheckForAPress(k)) {
-    //     if (link_health_current == link_health_capacity) {
-    //       ShopItem_PlayBeep(k);
-    //     } else if (ShopItem_HandleCost(10)) {
-    //       sprite_state[k] = 0;
-    //       ShopItem_HandleReceipt(k, 0x42);
-    //     } else {
-    //       Sprite_ShowMessageUnconditional(0x17c);
-    //       ShopItem_PlayBeep(k);
-    //     }
-    //   }
-    // }
     pub(super) fn shop_item_heart(&mut self, k: usize) {
-
-
         self.sprite_draw_shop_item(k);
 
         if self.sprite_return_if_inactive(k) {
@@ -589,27 +460,7 @@ impl ZeldaState {
         }
     }
 
-    // void ShopItem_Arrows(int k) {  // 9ef2af
-    //   SpriteDraw_ShopItem(k);
-    //   if (Sprite_ReturnIfInactive(k))
-    //     return;
-    //   Sprite_BehaveAsBarrier(k);
-    //   if (ShopItem_CheckForAPress(k)) {
-    //     if (link_num_arrows == kMaxArrowsForLevel[link_arrow_upgrades]) {
-    //       Sprite_ShowSolicitedMessage(k, 0x16e);
-    //       ShopItem_PlayBeep(k);
-    //     } else if (ShopItem_HandleCost(30)) {
-    //       sprite_state[k] = 0;
-    //       ShopItem_HandleReceipt(k, 0x44);
-    //     } else {
-    //       Sprite_ShowMessageUnconditional(0x17c);
-    //       ShopItem_PlayBeep(k);
-    //     }
-    //   }
-    // }
     pub(super) fn shop_item_arrows(&mut self, k: usize) {
-
-
         self.sprite_draw_shop_item(k);
 
         if self.sprite_return_if_inactive(k) {
@@ -637,27 +488,7 @@ impl ZeldaState {
         }
     }
 
-    // void ShopItem_Bombs(int k) {  // 9ef2f0
-    //   SpriteDraw_ShopItem(k);
-    //   if (Sprite_ReturnIfInactive(k))
-    //     return;
-    //   Sprite_BehaveAsBarrier(k);
-    //   if (ShopItem_CheckForAPress(k)) {
-    //     if (link_item_bombs == kMaxBombsForLevel[link_bomb_upgrades]) {
-    //       Sprite_ShowSolicitedMessage(k, 0x16e);
-    //       ShopItem_PlayBeep(k);
-    //     } else if (ShopItem_HandleCost(50)) {
-    //       sprite_state[k] = 0;
-    //       ShopItem_HandleReceipt(k, 0x31);
-    //     } else {
-    //       Sprite_ShowMessageUnconditional(0x17c);
-    //       ShopItem_PlayBeep(k);
-    //     }
-    //   }
-    // }
     pub(super) fn shop_item_bombs(&mut self, k: usize) {
-
-
         self.sprite_draw_shop_item(k);
 
         if self.sprite_return_if_inactive(k) {
@@ -684,27 +515,7 @@ impl ZeldaState {
         }
     }
 
-    // void ShopItem_Bee(int k) {  // 9ef322
-    //   SpriteDraw_ShopItem(k);
-    //   if (Sprite_ReturnIfInactive(k))
-    //     return;
-    //   Sprite_BehaveAsBarrier(k);
-    //   if (ShopItem_CheckForAPress(k)) {
-    //     if (Sprite_Find_EmptyBottle() < 0) {
-    //       Sprite_ShowSolicitedMessage(k, 0x16d);
-    //       ShopItem_PlayBeep(k);
-    //     } else if (ShopItem_HandleCost(10)) {
-    //       sprite_state[k] = 0;
-    //       ShopItem_HandleReceipt(k, 0xe);
-    //     } else {
-    //       Sprite_ShowMessageUnconditional(0x17c);
-    //       ShopItem_PlayBeep(k);
-    //     }
-    //   }
-    // }
     pub(super) fn shop_item_bee(&mut self, k: usize) {
-
-
         self.sprite_draw_shop_item(k);
 
         if self.sprite_return_if_inactive(k) {
@@ -725,16 +536,6 @@ impl ZeldaState {
         }
     }
 
-    // void ShopItem_HandleReceipt(int k, uint8 item) {  // 9ef366
-    //   static const uint16 kShopKeeper_GiveItemMsgs[7] = {0x168, 0x167, 0x167, 0x16c, 0x169, 0x16a, 0x16b};
-    //   item_receipt_method = 0;
-    //   Link_ReceiveItem(item, 0);
-    //   int j = sprite_subtype2[k];
-    //   if (j >= 7) {
-    //     Sprite_ShowMessageUnconditional(kShopKeeper_GiveItemMsgs[j - 7]);
-    //     ShopKeeper_RapidTerminateReceiveItem();
-    //   }
-    // }
     pub(super) fn shop_item_handle_receipt(&mut self, k: usize, item: u8) {
         self.shop_item_handle_receipt_with_tail(k, item, false);
     }
@@ -763,22 +564,10 @@ impl ZeldaState {
         }
     }
 
-    // void ShopItem_PlayBeep(int k) {  // 9ef38a
-    //   SpriteSfx_QueueSfx2WithPan(k, 0x3c);
-    // }
-    //
-    // Task spec lists this as already-ported (`shop_item_play_beep`), but no
-    // implementation was found anywhere under crates/zelda3/src. The canonical
-    // 1:1 port is placed here.
     pub(super) fn shop_item_play_beep(&mut self, k: usize) {
         self.sprite_sfx_queue_sfx2_with_pan(k, 0x3c);
     }
 
-    // bool ShopItem_CheckForAPress(int k) {  // 9ef391
-    //   if (!(filtered_joypad_L & 0x80))
-    //     return false;
-    //   return Sprite_CheckDamageToLink_same_layer(k);
-    // }
     pub(super) fn shop_item_check_for_a_press(&mut self, k: usize) -> bool {
         if (self.game_state.player.follower_link.filtered_joypad_l() & 0x80) == 0 {
             return false;
@@ -787,16 +576,6 @@ impl ZeldaState {
         self.sprite_check_damage_same_layer_long_marked(k)
     }
 
-    // bool ShopItem_HandleCost(int amt) {  // 9ef39e
-    //   if (amt > link_rupees_goal)
-    //     return false;
-    //   link_rupees_goal -= amt;
-    //   return true;
-    // }
-    //
-    // Note: link_rupees_goal is a 16-bit RAM word. The C source treats it as
-    // a 16-bit unsigned compared against `int amt`; mirror that with u16
-    // arithmetic so signedness matches.
     pub(super) fn shop_item_handle_cost(&mut self, amt: i32) -> bool {
         let goal = self.game_state.inventory.player_resources.rupees_goal() as i32;
         if amt > goal {

@@ -19,10 +19,8 @@ impl ZeldaState {
     pub(super) fn player_tile_detect_nearby_marked(&mut self) {
         // $07:CF12..CF7D; reset and the four tile-execution bodies are children.
 
-
         self.player_tile_detect_nearby();
     }
-
 
     /// Encoded export for the replay summary; gameplay reads the definition.
     pub fn overworld_tile_attribute_at_location(&self, x: u16, y: u16) -> u8 {
@@ -43,10 +41,6 @@ impl ZeldaState {
     /// The guard's forward probe reads the whole-map16 attribute table
     /// (`Overworld_ReadTileAttribute`) instead of the map8 catalog.
     pub(super) fn overworld_map16_tile_definition_at_location(&self, x: u16, y: u16) -> NativeTile {
-        // $0D:C2BA JSL $05:FAA2: complete map16 attribute lookup.
-        // The probe's caller marker includes only the JSL opcode.
-
-
         let map16 = self.overworld_map16_at_location(x, y);
         NativeTile::from_cartridge(self.asset_u8(164, usize::from(map16)))
     }
@@ -89,19 +83,11 @@ impl ZeldaState {
     }
 
     pub(super) fn probe_entity_tile_long(&mut self, floor: u8, x: u16, y: u16) -> (NativeTile, u16) {
-
-
         // $06:E87B..E882 is the far wrapper; $06:E883's existing
         // scalar-priced sprite entry continues to use the unmarked helper.
 
         let result = {
-
-            // $06:E886..E8D5, M8/X8: actual floor/indoor branches,
-            // including the outdoor JSL opcode, excluding its $00:882E body.
-
-
             if self.game_state.world.location.is_indoors() {
-
             }
             let result = self.probe_entity_tile(floor, x, y);
             if !self.game_state.world.location.is_indoors() {  }
@@ -171,12 +157,10 @@ impl ZeldaState {
         // $07:D576..D606 owns the wrapper and both call sites, excluding
         // TileDetect_ResetState and each single-layer collision child.
 
-
         let k = k as usize;
         let bak0 = self.game_state.world.location.dungeon_room_index();
         let bak1 = self.game_state.player.follower_link.lower_level_state();
         if self.ancilla_slot_view(k).work_byte_1() != 0 {
-
             if self
                 .game_state
                 .dungeon
@@ -184,14 +168,12 @@ impl ZeldaState {
                 .kind_of_in_room_staircase()
                 == 0
             {
-
                 self.increment_dungeon_room_index_by(0x10);
             }
 
             self.follower_link_state_mut()
                 .set_lower_level_state(bak1 ^ 1);
         }
-
 
         let x = self.ancilla_x(k);
         let y = self.ancilla_y(k);
@@ -200,7 +182,6 @@ impl ZeldaState {
         self.tile_detect_reset_state();
 
         if self.game_state.dungeon.room_load.header_collision() == 2 {
-
             self.follower_link_state_mut().set_lower_level_state(1);
             self.hookshot_check_single_layer_tile_collision(
                 x.wrapping_add(self.game_state.display.ppu_scroll_copy.bg1_h_copy2())
@@ -221,7 +202,6 @@ impl ZeldaState {
 
     pub(super) fn hookshot_check_single_layer_tile_collision(&mut self, x: u16, y: u16, dir: i32) {
         // $07:D607..D656: coordinate setup and the two actual child calls.
-
 
         let base = dir as usize * 2;
         let mask = self.game_state.player.tile_detection.location_calc_mask();
@@ -354,39 +334,6 @@ impl ZeldaState {
             self.overworld_tile_definition_at_location(x, y)
         };
         self.tile_detect_execute_definition(tile, offset as u16, bits, is_indoors);
-    }
-
-    pub(super) fn tile_effect_self_master(&self, tile: NativeTile, indoors: bool) -> Option<u64> {
-        use TileBehavior as B;
-        use TileResult as R;
-        let tile = if self.game_state.player.follower_link.cheat_walk_through_walls() != 0 {
-            NativeTile::GROUND
-        } else { tile };
-        Some(match tile.behavior(indoors) {
-            B::Ignore => 42, // $07:DC54 RTS.
-            B::Solid => 128, // $07:DC50..DC54 LDA/TSB/RTS.
-            // $07:DC98/DC9E/DCA4/DCB6/DCBC/DCC2/DD1B/DE5B/DE61/DEFF:
-            // LDA, optional four ASLs, absolute TSB and RTS. DC86 uses DP.
-            B::Surface { result, shift } =>
-                if result == R::Stair { 128 } else { 136 + 14 * u64::from(shift) },
-            // $07:DC5D..DC71 / DC61..DC71, including the X16 indexed read.
-            B::Slope { diagonal, .. } => if diagonal { 376 } else { 290 },
-            // $07:DC72/DC7D and DD9D/DDA1: single-layer entries also BRA.
-            B::InRoomStaircase { shift } => if shift == 0 {
-                if tile.cartridge_attribute() == 0x1d { 308 } else { 286 }
-            } else if tile.cartridge_attribute() == 0x3d { 332 } else { 310 },
-            // $07:DC8B..DC97: platform test, optional LDA/TSB, RTS.
-            B::Pit => if self.game_state.player.follower_link.has_somaria_platform_state() {
-                128
-            } else { 208 },
-            // $07:DCAE, DDE1 and DDEB. Torch entries reuse A for their
-            // second TSB; hookshottable entries reload it, doors shift it.
-            B::SolidInteractable { misc_shift, cactus: false } => if misc_shift == 4 {
-                246
-            } else if tile.cartridge_attribute() == 0x27 { 222 } else { 190 },
-            B::Aftermath => 198, // $07:DE67..DE6F, LDA/two absolute TSBs/RTS.
-            _ => return None,
-        })
     }
 
     #[cfg(test)]

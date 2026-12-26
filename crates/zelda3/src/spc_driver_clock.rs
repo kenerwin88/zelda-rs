@@ -6,7 +6,7 @@
 //! remains the sole renderer in production.
 
 use crate::game_output::{DspWriteEvent, EngineAudioCommandBatch};
-use snes::apu::{ApuHostPortProbe, ApuHostPortTiming, ApuState};
+use snes::apu::{ApuHostPortTiming, ApuState};
 use snes::snes9x_apu_clock::Snes9xApuClockCheckpoint;
 
 const SPC_DRIVER_START: usize = 0x0800;
@@ -42,15 +42,6 @@ pub(crate) struct LaglessSampleClock {
 }
 
 impl LaglessSampleClock {
-    pub(crate) fn after_bootstrap(master: u64) -> Self {
-        let denominator = SNES9X_APU_RATIO_DENOMINATOR * APU_CYCLES_PER_DSP_SAMPLE;
-        Self {
-            remainder: (u128::from(master) * u128::from(SNES9X_APU_RATIO_NUMERATOR)
-                % u128::from(denominator)) as u64,
-            frame: snes_frame_for_master_clock(master),
-        }
-    }
-
     pub(crate) fn last_window(&self) -> (u64, u64, u64) {
         let denominator = SNES9X_APU_RATIO_DENOMINATOR * APU_CYCLES_PER_DSP_SAMPLE;
         let duration = (snes_frame_start_master_clock(self.frame)
@@ -795,15 +786,6 @@ impl AbsoluteDspEventClock {
         upload_song_bank_to_ram(&mut self.startup_template.ram, bank)
     }
 
-    pub(crate) fn advance(
-        &mut self,
-        commands: EngineAudioCommandBatch,
-        samples_per_channel: u32,
-        vwf_glyph_tone_boundary_policy: u8,
-    ) -> DspClockWindow {
-        self.advance_window(commands, samples_per_channel, vwf_glyph_tone_boundary_policy, false)
-    }
-
     pub(crate) fn advance_lagless(
         &mut self,
         commands: EngineAudioCommandBatch,
@@ -1148,46 +1130,8 @@ impl AbsoluteDspEventClock {
     }
 
 
-    pub(crate) fn absolute_dsp_cycle(&self) -> u64 {
-        self.absolute_apu_cycle / APU_CYCLES_PER_DSP_SAMPLE
-    }
-
     pub(crate) fn host_acknowledgements(&self) -> [u8; 4] {
         self.cpu_ports.as_ref().map_or(self.apu.out_ports, |owner| owner.machine().out_ports)
-    }
-
-    pub(crate) fn cpu_port_access_pending(&self) -> bool { self.cpu_ports.is_some() }
-
-    #[cfg(test)]
-
-    /// Access a port owned by this native NMI using retained clock provenance.
-    /// Even a read-only branch retires that port's nominal NMI transport.
-    /// Coarse output execution ahead of this read is rejected rather than
-    /// sampling a future latch or rewinding a second APU copy.
-    pub(crate) fn cpu_port_at(&mut self, master: u64, port: u8, write: Option<u8>) -> Result<u8, String> {
-        let value = self.cpu_main_port_at(master, port, write)?;
-        if let Some(value) = write {
-            self.cpu_port_actions[usize::from(port)] = Some(Some(value));
-        } else {
-            self.cpu_port_actions[usize::from(port)].get_or_insert(None);
-        }
-        Ok(value)
-    }
-
-    /// Main-thread upload accesses do not retire a nominal NMI transport branch.
-    pub(crate) fn cpu_main_port_at(&mut self, master: u64, port: u8, write: Option<u8>) -> Result<u8, String> {
-        if port >= 4 { return Err("invalid native APUI port".to_owned()); }
-        self.retain_cpu_port_owner(master)?;
-        let owner = self.cpu_ports.as_mut().unwrap();
-        if let Some(value) = write {
-            owner.write_cpu_port_at(master, port, value).map_err(|e| e.to_string())?;
-            let at = self.apu_cycle_origin + u64::from(owner.machine().cycles);
-            self.debug_host_port_write(at, port, value, "cpu-bus");
-            Ok(value)
-        } else {
-            let value = owner.read_cpu_port_at(master, port).map_err(|e| e.to_string())?;
-            Ok(value)
-        }
     }
 
     // Observation only: cycles name the SPC delivery boundary, not the nominal
@@ -1197,85 +1141,6 @@ impl AbsoluteDspEventClock {
             eprintln!("spc_port_write host={} cycle={cycle} port={port} value={value} delivery={delivery}",
                 self.host_frame_index);
         }
-    }
-
-    pub(crate) fn cpu_end_scanline_at(&mut self, master: u64) -> Result<(), String> {
-        self.retain_cpu_port_owner(master)?;
-        self.cpu_ports.as_mut().unwrap().end_scanline_at(master).map_err(|e| e.to_string())
-    }
-
-    fn retain_cpu_port_owner(&mut self, master: u64) -> Result<(), String> {
-        let (c, at_cycle) = self.cpu_ports.as_ref().map_or_else(
-            || self.cpu_port_clock.ok_or("APU lacks a native CPU clock handoff"),
-            |owner| Ok((owner.clock().checkpoint(), self.apu_cycle_origin + u64::from(owner.machine().cycles))),
-        )?;
-        let elapsed = master.checked_sub(c.cpu_reference_master_cycles())
-            .ok_or("native CPU port access moved backwards")?;
-        let due = (u128::from(elapsed) * u128::from(SNES9X_APU_RATIO_NUMERATOR)
-            + u128::from(c.remainder())) / u128::from(SNES9X_APU_RATIO_DENOMINATOR);
-        let due = i128::try_from(due).unwrap();
-        let target = i128::from(at_cycle) + due - i128::from(c.smp_clock());
-        if self.song_bank_transfer.is_some()
-            || self.pending_timed_main_cpu_port_writes.iter().any(|&(at, _, _)| i128::from(at) <= target)
-        {
-            return Err("native APUI access overlaps an undelivered host transfer".to_owned());
-        }
-        if self.cpu_ports.is_none() {
-            let now = self.apu_cycle_origin + u64::from(self.apu.cycles);
-            let executed = now.checked_sub(at_cycle).ok_or("native APU clock moved backwards")?;
-            let credit = c.smp_clock().checked_add(i64::try_from(executed).map_err(|e| e.to_string())?)
-                .ok_or("native SMP credit overflow")?;
-            // Finishing the earlier native SPC instruction already charged
-            // its positive credit. Keep that carried credit at import; only
-            // new bulk work beyond the elapsed CPU allowance is a violation.
-            let carried_credit = i128::from(c.smp_clock().max(0));
-            if executed != 0 && i128::from(credit) - carried_credit > due {
-                return Err(format!("audio window already executed beyond the CPU port deadline: host={} master={master} reference={} executed={executed} credit={credit} due={due} apu_now={now} apu_reference={at_cycle}",
-                    self.host_frame_index, c.cpu_reference_master_cycles()));
-            }
-            let checkpoint = Snes9xApuClockCheckpoint::new(c.cpu_reference_master_cycles(),
-                c.remainder(), credit).map_err(|e| e.to_string())?;
-            let probe = ApuHostPortProbe::new(std::mem::take(&mut self.apu))
-                .expect("event clock must hand off a completed native SPC instruction");
-            self.cpu_ports = Some(ApuHostPortTiming::new(probe, checkpoint).map_err(|e| e.to_string())?);
-        }
-        Ok(())
-    }
-
-    /// While a native CPU continuation owns time, output consumes its DSP
-    /// writes without running a second, sample-count-driven SMP scheduler.
-    /// Keep a suspended SPC pseudo-step intact for the next CPU port access.
-    pub(crate) fn advance_at_cpu_boundary(&mut self, commands: EngineAudioCommandBatch,
-        samples: u32, policy: u8, master: u64) -> Result<DspClockWindow, String> {
-        self.retain_cpu_port_owner(master)?;
-        let owner = self.cpu_ports.as_mut().unwrap();
-        owner.sync_to(master).map_err(|e| e.to_string())?;
-        let start = self.absolute_apu_cycle;
-        let end = start + u64::from(samples) * APU_CYCLES_PER_DSP_SAMPLE;
-        if self.apu_cycle_origin + u64::from(owner.machine().cycles) + DSP_CLOCKS_AFTER_OUTPUT < end {
-            return Err(format!("audio output exceeds the native CPU's executed SMP work: host={} master={master} output_end={end} executed={}",
-                self.host_frame_index, self.apu_cycle_origin + u64::from(owner.machine().cycles)));
-        }
-        self.host_transport.frame_writes(commands, owner.machine().out_ports,
-            owner.machine().in_ports[3], policy);
-        self.cpu_port_actions = [None; 4];
-        self.pending_writes.extend(owner.take_dsp_register_writes().into_iter()
-            .map(|(at,address,value)| (self.apu_cycle_origin + u64::from(at),address,value)));
-        let mut writes = Vec::new();
-        for (at,address,value) in std::mem::take(&mut self.pending_writes) {
-            if at >= end { self.pending_writes.push((at,address,value)); }
-            else if at.saturating_add(DSP_CLOCKS_AFTER_OUTPUT) >= start {
-                // A register write after the last DAC pair can arrive at the
-                // next CPU synchronization. Retain its raw signed phase; it
-                // must not disappear merely because the host took samples.
-                let offset = (i128::from(at) - i128::from(start))
-                    .div_euclid(i128::from(APU_CYCLES_PER_DSP_SAMPLE));
-                writes.push(DspWriteEvent::new(address,value,offset as i32,(at%32) as u8));
-            }
-        }
-        self.absolute_apu_cycle = end;
-        self.host_frame_index = self.host_frame_index.wrapping_add(1);
-        Ok(DspClockWindow { writes, polls: Vec::new() })
     }
 
     fn resume_cpu_ports_for_audio_window(&mut self, target: u64) {
@@ -1309,36 +1174,6 @@ impl AbsoluteDspEventClock {
         self.song_bank_transfer = Some(transfer);
         self.completed_song_bank_port_clear_master_clock = None;
         self.queue_main_cpu_port_write(0, 0xff);
-    }
-
-    pub(crate) fn song_bank_transfer_pending(&self) -> bool {
-        self.song_bank_transfer.is_some()
-    }
-
-    pub(crate) fn begin_lagless_song_bank_transfer(&mut self, bank: u8, stream: &[u8], phase: u64) {
-        assert!(self.song_bank_transfer.is_none());
-        let mut transfer = SongBankHostTransfer::new(bank, stream);
-        transfer.timed_command = true;
-        transfer.interleave_host_cpu = true;
-        // Place the command on the continuous output clock. The callback
-        // index alone does not describe the continuous output clock.
-        let master = apu_cycle_to_snes_master_clock(self.absolute_apu_cycle) + phase;
-        transfer.mark_command_scheduled_at_master_clock(master);
-        self.completed_song_bank_port_clear_master_clock = None;
-        self.song_bank_transfer = Some(transfer);
-        self.pending_timed_main_cpu_port_writes.push((
-            snes_master_clock_to_apu_cycle(master), 0, 0xff));
-    }
-
-    pub(crate) fn preview_lagless_song_upload_return(&self, samples: u32) -> Option<u64> {
-        let end = self.absolute_apu_cycle + u64::from(samples) * APU_CYCLES_PER_DSP_SAMPLE;
-        let mut preview = self.clone();
-        preview.observation_silent = true;
-        preview.advance_lagless(Default::default(), samples, 0);
-        let clear = preview.completed_song_bank_port_clear_master_clock?;
-        // $00:88FF PLP/RTS, $8923 CLI/RTL and caller LDA/STA $4200.
-        let restored = advance_snes_cpu_master_clock(clear, 174);
-        (snes_master_clock_to_apu_cycle(restored) < end).then_some(restored)
     }
 
     pub(crate) fn take_completed_song_bank_id(&mut self) -> Option<u8> {

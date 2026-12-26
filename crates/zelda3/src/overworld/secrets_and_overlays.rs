@@ -81,8 +81,6 @@ impl ZeldaState {
 
     /// ROM: `Overworld_Memorize_Map16_Change`
     pub(in crate::zelda_rtl) fn overworld_memorize_map16_change(&mut self, pos: u16, value: u16) {
-
-
         if value == 0x0dc5 {   return; }
 
         if value == 0x0dc9 {   return; }
@@ -107,18 +105,14 @@ impl ZeldaState {
     // semantic replacement tile. A missing record and a low-kind record both
     // return no replacement but leave different carry values in the ROM.
     pub(super) fn overworld_reveal_secret_result(&mut self, pos: u16) -> (u16, bool) {
-
-
         self.game_state.dungeon_secret.clear_pending_kind();
 
         let screen = u16::from(self.game_state.world.location.overworld_screen_index()) as usize;
         if screen >= 0x80 {
-
             self.adjust_secret_for_powder();
 
             return (0, false);
         }
-
 
         let secret_offsets = self
             .asset_raw(157)
@@ -132,10 +126,8 @@ impl ZeldaState {
             | (u16::from(secret_offsets[screen * 2 + 1]) << 8);
         let mut ptr = ptr as usize;
         loop {
-
             let x = u16::from(secrets[ptr]) | (u16::from(secrets[ptr + 1]) << 8);
             if x == 0xffff {
-
                 self.adjust_secret_for_powder();
 
                 return (0, false);
@@ -150,29 +142,23 @@ impl ZeldaState {
 
         let data = secrets[ptr + 2];
 
-
         if data != 0 && data < 0x80 {
             self.game_state.dungeon_secret.or_pending_kind(data);
         }
 
         if data < 0x80 {
-
             self.adjust_secret_for_powder();
 
             return (0, true);
         }
 
-
         self.game_state.dungeon_secret.set_pending_kind(0xff);
         if data == 0x84 {  }
         else {
-
             if self.game_state.world.overworld.event_info.event_info(screen) & 2 != 0 {  }
             else {
-
                 if screen != 0x5b {  }
                 else {
-
                     if self.game_state.sprites.follower_runtime.indicator() != 13 {  }
                 }
             }
@@ -188,7 +174,6 @@ impl ZeldaState {
                 == 0
         {
             if screen == 0x5b && self.game_state.sprites.follower_runtime.indicator() != 13 {
-
                 self.adjust_secret_for_powder();
 
                 return (0, false);
@@ -199,17 +184,13 @@ impl ZeldaState {
             self.set_sound_effect_2(0x1b);
         }
 
-
         self.adjust_secret_for_powder();
 
         (OVERWORLD_SECRET_TILE_BY_TYPE[((data & 0x0f) >> 1) as usize], false)
     }
 
     pub(super) fn adjust_secret_for_powder(&mut self) {
-
-
         if self.game_state.player.follower_link.item_in_hand_has(0x40) {
-
             self.game_state.dungeon_secret.set_powder_pending_kind();
         }
 
@@ -282,18 +263,12 @@ impl ZeldaState {
 
     /// ROM: `Overworld_DwDeathMountainPaletteAnimation`
     pub(in crate::zelda_rtl) fn overworld_dw_death_mountain_palette_animation(&mut self) {
-        // $0E:F582..F651, with the shared early RTL at $F581.
-
-
         if self.special_entrance_trigger() != 0 {
-
             return;
         }
         let sc = self.game_state.world.location.overworld_screen_index();
 
-
         if !matches!(sc, 0x43 | 0x45 | 0x47) {
-
             return;
         }
 
@@ -301,14 +276,9 @@ impl ZeldaState {
 
         if fc == 3 {  }
         else {
-
-
         }
         if matches!(fc, 5 | 44 | 90) {
-
             for i in 1..8 {
-
-
                 for base in [0x30, 0x38, 0x48, 0x70, 0x78] {
                     self.copy_color(
                         (zelda3_palette::Bank::Aux, base + i),
@@ -319,14 +289,11 @@ impl ZeldaState {
 
         } else if matches!(fc, 3 | 36 | 88) {
             if fc == 36 {
-
                 self.set_sound_effect_1(54);
             }
 
             for i in 1..8 {
-
                 // The indexed effective address crosses the page for Y=8..12.
-
 
                 self.set_main_color_asset(0x30 + i, DARK_WORLD_PALETTE_ANIMATION_PHASE1[i - 1]);
                 self.set_main_color_asset(0x38 + i, DARK_WORLD_PALETTE_ANIMATION_PHASE1[i - 1 + 7]);
@@ -345,22 +312,16 @@ impl ZeldaState {
             }
         }
 
-
         self.increment_cgram_update_flag();
         let mut yy = 32usize;
         if sc == 0x43 || sc == 0x45 {
-
-
             if self.game_state.world.overworld.event_info.event_info(0x43) & 0x20 != 0 {
-
                 return;
             }
 
             yy = ((self.game_state.frame.frame_counter & 0x0c) as usize) * 2;
         }
         for i in 0..8 {
-
-
             self.set_main_color_asset(0x68 + i, DARK_WORLD_PALETTE_ANIMATION_PHASE2[yy + i]);
         }
 
@@ -371,28 +332,20 @@ impl ZeldaState {
         // Module09 table words $02:A439/$A45F select $B0D2. The local
         // dispatcher pulls its return; price the caller prefix before palettes.
 
-
         if self.game_state.display.palette_filter.countdown() & 1 != 0 {
-
         }
 
         // $C2F6 is a real child of this caller; the same native stores are
         // inline in Overworld_ResetMosaicDown, so give that child its scope.
         {
-
-
         }
         self.overworld_reset_mosaic_down();
 
         {
-
-
         }
-
 
         match self.game_state.frame.subsubmodule {
             0 => {
-
                 let sc = self.game_state.world.location.overworld_screen_index() as usize;
                 let bg = self.get_overworld_bg_palette(sc as u8);
                 let spr = self.overworld_config_table().sprite_palette(sc);
@@ -401,14 +354,12 @@ impl ZeldaState {
                 self.overworld_mosaic_transition_load_sprite_graphics_and_set_mosaic();
             }
             1 => {
-
                 self.graphics_incremental_vram_upload();
 
                 self.apply_palette_filter_bounce();
 
             }
             _ => {
-
                 self.save_current_music_as_last();
                 let _screen = self.game_state.world.location.overworld_screen_index();
 
@@ -419,10 +370,8 @@ impl ZeldaState {
                         .overworld_config_table()
                         .music(self.game_state.world.location.overworld_screen_index() as usize);
 
-
                     self.set_ambient_sound_effect(if m >> 4 != 0 { m >> 4 } else { 5 });
                     if !self.zelda_is_playing_music_track(m & 0x0f) {
-
                         self.set_music_control(m & 0x0f);
                     }
                 }
@@ -430,7 +379,6 @@ impl ZeldaState {
                 self.set_submodule(8);
                 self.set_subsubmodule(0);
                 if self.game_state.frame.main_module == 11 {
-
                     self.set_main_module(9);
                     self.set_submodule(31);
                     self.set_overworld_transition_countdown(12);
@@ -442,40 +390,27 @@ impl ZeldaState {
 
     /// ROM: `Overworld_Func1C`
     pub(in crate::zelda_rtl) fn overworld_func1c(&mut self) {
-
-
         if self.game_state.display.palette_filter.countdown() & 1 != 0 {
-
         }
         {
-
-
         }
         self.overworld_reset_mosaic_down();
 
-
         {
-
-
         }
         // JumpTableLocal's pulled-return tail belongs to this dispatch owner.
-
 
         match self.game_state.frame.subsubmodule {
             0 => self.overworld_mosaic_transition_load_sprite_graphics_and_set_mosaic(),
             1 => {
-
                 self.graphics_incremental_vram_upload();
 
                 self.apply_palette_filter_bounce();
 
             }
             _ => {
-
                 if self.game_state.world.location.overworld_screen_index() < 0x80 {
-
                     if self.game_state.world.location.overworld_screen_index() & 0x3f != 0 {
-
                     }
                     let music_control =
                         if self.game_state.world.location.overworld_screen_index() & 0x3f != 0 {
@@ -497,25 +432,18 @@ impl ZeldaState {
         // Module09/$0D table word $02:A427 selects $AE5E. The local jump
         // helper pulls its return; only its first STY/PLY is a child frame.
 
-
         self.conditional_mosaic_control();
 
         {
-
-
         }
-
 
         match self.game_state.frame.subsubmodule {
             0 => {
-
                 if self.game_state.world.location.overworld_screen_index() != 0x80 {
-
                     let music = self
                         .overworld_config_table()
                         .music(self.game_state.world.location.overworld_screen_index() as usize);
                     if !self.zelda_is_playing_music_track(music & 0x0f) {
-
                         self.set_music_control(0xf1);
                     }
                 }
@@ -525,7 +453,6 @@ impl ZeldaState {
                 self.reset_transition_props_and_advance_reset_interface();
             }
             1 => {
-
                 self.apply_palette_filter_bounce();
 
             }
@@ -638,10 +565,7 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn scroll_and_check_for_sow_exit(&mut self) {
-
-
         if self.has_screen_transition_direction_bits() {
-
             self.overworld_handle_map_scroll();
         }
 
@@ -650,17 +574,13 @@ impl ZeldaState {
     }
 
     pub(super) fn overworld_check_special_overworld_exit(&mut self) {
-
-
         let map8 = self.overworld_get_map16_of_link_mult8();
 
         let a = map8[0] & 0x01ff;
         for i in (0..3).rev() {
-
             if SPECIAL_SWITCH_AREA_B_TILE_IDS[i] != a {  continue; }
 
             if SPECIAL_SWITCH_AREA_B_SCREENS[i] == u16::from(self.game_state.world.location.overworld_screen_index()) {
-
                 let direction = SPECIAL_SWITCH_AREA_B_DIRECTIONS[i];
                 self.follower_link_state_mut().set_direction(direction);
                 // The ROM inlines the same direction scan twice, for 0418
@@ -668,7 +588,6 @@ impl ZeldaState {
                 for (_head,_branch) in [(0x0edf12,0x0edf14),(0x0edf1e,0x0edf20)] {
                     let mut shift = direction;
                     loop {
-
                         if shift & 1 != 0 { break; }
                          shift >>= 1;
                     }
@@ -690,7 +609,6 @@ impl ZeldaState {
 
     /// ROM: `Overworld_GetMap16OfLink_Mult8`
     pub(in crate::zelda_rtl) fn overworld_get_map16_of_link_mult8(&self) -> [u16; 4] {
-
         // $0E:DE9A..DECD enters M16/X16 from both callers. The
         // asset lookup below represents the caller's map8-table reads.
 
@@ -907,8 +825,6 @@ impl ZeldaState {
     }
 
     pub(super) fn overworld_do_map_update32x32(&mut self) {
-
-
         // Includes the four JSLs, excludes DrawMap16 and its VRAM-address child.
 
         let i = self.game_state.memorized_tiles.count() as usize;
@@ -925,7 +841,6 @@ impl ZeldaState {
             (base.wrapping_add(0x82), OVERWORLD_DOOR_ANIM_TILES[j + 3]),
         ];
         for (n, (pos, tile)) in entries.into_iter().enumerate() {
-
             self.memorized_tile_mut().set_entry_addr(i + n * 2, pos);
             self.memorized_tile_mut().set_entry_value(i + n * 2, tile);
             self.dungeon_room_tilemaps_mut().set_bg2_tile_by_byte_pos(pos, tile);
@@ -947,7 +862,6 @@ impl ZeldaState {
             });
         self.game_state.dungeon.doors.set_door_animation_step(step);
         if self.game_state.dungeon.doors.door_open_counter() == 32 {
-
         }
 
         self.set_bg_vram_load_mode(1);
@@ -961,15 +875,12 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn overworld_draw_map16(&mut self, pos: u16, value: u16) {
-
         // LDY #0 falls through into the shared M16/X16 body.
 
         self.overworld_draw_map16_anywhere(pos, value);
     }
 
     pub(super) fn overworld_draw_map16_anywhere(&mut self, pos: u16, value: u16) {
-
-
         let vram_pos = self.overworld_find_map16_vram_address(pos);
 
         let dst = self.game_state.display.current_vram_upload_data_address();
@@ -986,8 +897,6 @@ impl ZeldaState {
     }
 
     pub(super) fn overworld_find_map16_vram_address(&self, addr: u16) -> u16 {
-
-
         (if addr & 0x3f >= 0x20 { 0x0400 } else { 0 })
             + (if addr & 0x0fff >= 0x0800 { 0x0800 } else { 0 })
             + (addr & 0x001f)

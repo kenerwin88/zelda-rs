@@ -4,14 +4,9 @@ use super::*;
 use crate::tile_definition::{DungeonRole, NativeTile, TilePair};
 
 impl ZeldaState {
-
     /// ROM: `RoomData_DrawObject_Door`
     pub(super) fn room_data_draw_object_door(&mut self, raw: u16) {
-        // $01:890D JSR $8916, M16/X16: decode and JMP ($0E) only.
-        // The dispatched door body owns its instructions separately.
         {
-
-
         }
         let door_type = (raw >> 8) as u8;
         let position = ((raw >> 4) & 0x0f) as usize;
@@ -166,11 +161,7 @@ impl ZeldaState {
         dsto: u16,
         position: usize,
     ) {
-        // $01:A85F JMP $A90F, M16/X16; JSR children price themselves.
-
-
         if position >= 6 {
-
             if let Some(&down_dsto_bytes) = DOOR_POSITION_DOWN.get(position - 6) {
                 let saved = self.game_state.dungeon.doors.current_door_index();
                 self.game_state.dungeon.doors
@@ -186,17 +177,11 @@ impl ZeldaState {
 
     /// ROM: `RoomDraw_OneSidedShutters_North`
     pub(super) fn room_draw_one_sided_shutters_north(&mut self, door_type: u8, dsto: u16) {
-        // $01:A914 BCC $A932 (shared shutter tail), M16/X16; JSR children price themselves.
-
-
         let mut final_type = self.room_draw_flag_doors_and_get_final_type(0, door_type, dsto);
 
         if final_type & 0x100 != 0 {
-
-
             return;
         }
-
 
         if final_type as u8 == DOOR_TYPE_36 || final_type as u8 == DOOR_TYPE_38 {
             final_type = if final_type as u8 == DOOR_TYPE_36 {
@@ -344,23 +329,15 @@ impl ZeldaState {
 
     /// ROM: `RoomDraw_CheckIfLowerLayerDoors_Y`
     pub(super) fn room_draw_check_if_lower_layer_doors_y(&mut self, door_type: u8, dsto: u16) {
-        // $01:A926 JSR $AA66, M16/X16; JSR children price themselves.
-
-
         if door_type == DOOR_TYPE_REGULAR2 {
-
             self.room_draw_make_door_parts_high_priority_y(dsto + xy(0, 4) as u16);
 
             self.door_draw_helper4(door_type, dsto);
         } else if door_type == DOOR_TYPE_WATERFALL_TUNNEL {
-
-
             self.door_draw_helper4(door_type, dsto);
 
             self.door_prioritize_cur_door();
         } else {
-
-
             self.door_draw_helper4(door_type, dsto);
         }
     }
@@ -372,11 +349,7 @@ impl ZeldaState {
         dsto: u16,
         position: usize,
     ) {
-        // $01:AB0A BRA / $AB11 JSR $AB1F, M16/X16; JSR children price themselves.
-
-
         if position >= 6 {
-
             if let Some(&right_dsto_bytes) = DOOR_POSITION_RIGHT.get(position - 6) {
                 let saved = self.game_state.dungeon.doors.current_door_index();
                 self.game_state.dungeon.doors
@@ -387,15 +360,11 @@ impl ZeldaState {
             }
         }
 
-
         let mut t = self.room_draw_flag_doors_and_get_final_type(2, door_type, dsto);
 
         if t & 0x100 != 0 {
-
-
             return;
         }
-
 
         if t as u8 == DOOR_TYPE_36 || t as u8 == DOOR_TYPE_38 {
             let new_type = if t as u8 == DOOR_TYPE_36 {
@@ -415,39 +384,27 @@ impl ZeldaState {
 
     /// ROM: `RoomDraw_NormalRangedDoors_East`
     pub(super) fn room_draw_normal_ranged_doors_east(&mut self, door_type: u8, dsto: u16) {
-        // $01:AB36 JSR $ABC8, M16/X16; JSR children price themselves.
-
-
         if door_type == DOOR_TYPE_REGULAR2 {
-
             self.room_draw_make_door_parts_high_priority_x(dsto + xy(4, 0) as u16);
 
         }
 
         if door_type == DOOR_TYPE_WATERFALL_TUNNEL {
-
             self.room_draw_one_sided_shutters_east(door_type, dsto);
 
             self.door_prioritize_cur_door();
         } else {
-
             self.room_draw_one_sided_shutters_east(door_type, dsto);
         }
     }
 
     /// ROM: `RoomDraw_OneSidedShutters_East`
     pub(super) fn room_draw_one_sided_shutters_east(&mut self, door_type: u8, dsto: u16) {
-        // $01:ABDA BNE / $ABDC JSR $ABE2, M16/X16; JSR children price themselves.
-
-
         let mut t = self.room_draw_flag_doors_and_get_final_type(3, door_type, dsto);
 
         if t & 0x100 != 0 {
-
-
             return;
         }
-
 
         if t as u8 == DOOR_TYPE_36 || t as u8 == DOOR_TYPE_38 {
             let new_type = if t as u8 == DOOR_TYPE_36 {
@@ -486,10 +443,6 @@ impl ZeldaState {
         door_type: u8,
         dsto: u16,
     ) -> u16 {
-        // $01:A8CB and the other directional drawers JSR $B0DA,
-        // M16/X16. Branches use the original type and live door flags.
-
-
         let slot = self.game_state.dungeon.doors.current_door_index() as usize >> 1;
         if slot < 16 {
             self.game_state.dungeon.doors
@@ -501,26 +454,17 @@ impl ZeldaState {
         }
         let opened = self.game_state.dungeon.doors.opened_doors_including_adjacent();
         if (slot & 7) >= 4 {
-
         } else {
-
             if opened & upper_bitmask(slot & 7) == 0 {
-
             } else {
-
                 let shutter = if door_type == DOOR_TYPE_SHUTTERS_TWO_WAY {
-
                     true
                 } else {
-
-
                     door_type == DOOR_TYPE_SHUTTER
                 };
                 let blocked = shutter && self.game_state.dungeon.environment.trapdoors_down() != 0;
 
                 if !blocked {
-
-
                 }
             }
         }
@@ -553,16 +497,11 @@ impl ZeldaState {
         self.game_state.dungeon.doors
             .set_current_door_index((slot as u16).wrapping_mul(2).wrapping_add(2));
 
-
         if remapped == DOOR_TYPE_SLASHABLE {
-
-
             return 0x100 | remapped as u16;
         }
 
         if remapped == DOOR_TYPE_WATERFALL_TUNNEL {
-
-
             return 0x100 | remapped as u16;
         }
 
@@ -599,8 +538,6 @@ impl ZeldaState {
         // ROM $01:A968 inline tile-copy tail, including its return.
 
         for x in 0..4 {
-
-
             for y in 0..3 {
                 let tile = self.tile_word(src, (x * 3 + y) as usize);
                 self.room_write_current(dsto + x + y * 64, tile);
@@ -614,8 +551,6 @@ impl ZeldaState {
         // ROM $01:AB78 inline tile-copy tail, including its return.
 
         for x in 0..3 {
-
-
             for y in 0..4 {
                 self.room_write_current(
                     dsto + x + y * 64,
@@ -631,8 +566,6 @@ impl ZeldaState {
         // ROM $01:AC1A inline tile-copy tail, including its return.
 
         for x in 0..3 {
-
-
             for y in 0..4 {
                 self.room_write_current(
                     dsto + 1 + x + y * 64,
@@ -645,15 +578,12 @@ impl ZeldaState {
 
     /// ROM: `Door_PrioritizeCurDoor`
     pub(super) fn door_prioritize_cur_door(&mut self) {
-        // $01:AA7D / $ABDF JMP $A8FA, M16/X16; JSR children price themselves.
-        // JMP keeps this return in the actual caller's profiling frame.
         self.door_prioritize_cur_door_at(0x01a8fa);
     }
 
     /// The high-range drawers inline these same five instructions. Their
     /// source entry remains in the caller's frame rather than calling A8FA.
     pub(super) fn door_prioritize_cur_door_at(&mut self, _source_entry: u32) {
-
         let index = (self
             .game_state
             .dungeon
@@ -720,7 +650,6 @@ impl ZeldaState {
         if door_type != DOOR_TYPE_WARP_ROOM_DOOR {
             self.room_draw_make_door_high_priority_north(dsto);
         }
-        // $01:ADC7..$01ADD3: inline priority stores and RTS.
         self.door_prioritize_cur_door_at(0x01adc7);
     }
 
@@ -747,7 +676,6 @@ impl ZeldaState {
             self.room_write_bg2(d + 192, self.tile_word(src, x as usize * 3 + 2));
         }
         self.room_draw_make_door_high_priority_south(dsto + xy(0, 4) as u16);
-        // $01:AE33..$01AE3F: inline priority stores and RTS.
         self.door_prioritize_cur_door_at(0x01ae33);
     }
 
@@ -794,7 +722,6 @@ impl ZeldaState {
             }
         }
         self.room_draw_make_door_high_priority_west(dsto);
-        // $01:AEE3..$01AEEF: inline priority stores and RTS.
         self.door_prioritize_cur_door_at(0x01aee3);
     }
 
@@ -831,7 +758,6 @@ impl ZeldaState {
             );
         }
         self.room_draw_make_door_high_priority_east(dsto + xy(4, 0) as u16);
-        // $01:AF72..$01AF7E: inline priority stores and RTS.
         self.door_prioritize_cur_door_at(0x01af72);
     }
 
@@ -839,17 +765,14 @@ impl ZeldaState {
     pub(super) fn room_draw_make_door_high_priority_north(&mut self, dsto_org: u16) {
         // $01:AF8B..AFC7: complete leaf, M16/X16; no children.
 
-
         let mut dsto = dsto_org & (0xf07f >> 1);
         loop {
-
             for x in 0..4 {
                 let tile = self.room_read_bg2(dsto + x) | 0x2000;
                 self.room_write_bg2(dsto + x, tile);
             }
             dsto += 64;
             if dsto == dsto_org {
-
                 break;
             }
 
@@ -860,16 +783,13 @@ impl ZeldaState {
     pub(super) fn room_draw_make_door_high_priority_south(&mut self, mut dsto: u16) {
         // $01:AFD4..B00C: complete leaf, M16/X16; no children.
 
-
         loop {
-
             for x in 0..4 {
                 let tile = self.room_read_bg2(dsto + x) | 0x2000;
                 self.room_write_bg2(dsto + x, tile);
             }
             dsto += 64;
             if dsto & 0x07c0 == 0 {
-
                 break;
             }
 
@@ -880,10 +800,8 @@ impl ZeldaState {
     pub(super) fn room_draw_make_door_high_priority_west(&mut self, dsto_org: u16) {
         // $01:B017..B04F: complete leaf, M16/X16; no children.
 
-
         let mut dsto = dsto_org & 0xffe0;
         loop {
-
             for y in 0..4 {
                 let pos = dsto + y * 64;
                 let tile = self.room_read_bg2(pos) | 0x2000;
@@ -891,7 +809,6 @@ impl ZeldaState {
             }
             dsto += 1;
             if dsto == dsto_org {
-
                 break;
             }
 
@@ -902,9 +819,7 @@ impl ZeldaState {
     pub(super) fn room_draw_make_door_high_priority_east(&mut self, mut dsto: u16) {
         // $01:B05C..B091: complete leaf, M16/X16; no children.
 
-
         loop {
-
             for y in 0..4 {
                 let pos = dsto + y * 64;
                 let tile = self.room_read_bg2(pos) | 0x2000;
@@ -912,7 +827,6 @@ impl ZeldaState {
             }
             dsto += 1;
             if dsto & 0x1f == 0 {
-
                 break;
             }
 
@@ -921,12 +835,7 @@ impl ZeldaState {
 
     /// ROM: `RoomDraw_MakeDoorPartsHighPriority_Y`
     pub(super) fn room_draw_make_door_parts_high_priority_y(&mut self, dsto: u16) {
-        // $01:AA70 JSR $B1A4, M16/X16; JSR children price themselves.
-
-
         for y in 0..7 {
-
-
             for x in 0..4 {
                 let pos = dsto + x + y * 64;
                 let tile = self.room_read_bg2(pos) | 0x2000;
@@ -938,12 +847,7 @@ impl ZeldaState {
 
     /// ROM: `RoomDraw_MakeDoorPartsHighPriority_X`
     pub(super) fn room_draw_make_door_parts_high_priority_x(&mut self, dsto: u16) {
-        // $01:ABD2 JSR $B1E7, M16/X16; JSR children price themselves.
-
-
         for x in 0..5 {
-
-
             for y in 0..4 {
                 let pos = dsto + x + y * 64;
                 let tile = self.room_read_bg2(pos) | 0x2000;
@@ -1018,17 +922,11 @@ impl ZeldaState {
 
     /// ROM: `Door_Draw_Helper4`
     pub(super) fn door_draw_helper4(&mut self, door_type: u8, dsto: u16) {
-        // $01:AA78 BNE / $AA7A JSR $AA80, M16/X16; JSR children price themselves.
-
-
         let mut t = self.room_draw_flag_doors_and_get_final_type(1, door_type, dsto);
 
         if t & 0x100 != 0 {
-
-
             return;
         }
-
 
         if t == DOOR_TYPE_1E as u16 || t == DOOR_TYPE_36 as u16 || t == DOOR_TYPE_38 as u16 {
             let new_type = if t == DOOR_TYPE_38 as u16 {
@@ -1041,11 +939,8 @@ impl ZeldaState {
             t = new_type as u16;
         }
 
-
         if let Some(&src) = DOOR_TYPE_SRC_DOWN.get(t as usize >> 1) {
             for i in 0..4 {
-
-
                 let d = dsto + i as u16;
                 self.room_write_current(d + 64, self.tile_word(src as usize, i * 3));
                 self.room_write_current(d + 128, self.tile_word(src as usize, i * 3 + 1));
@@ -1769,7 +1664,6 @@ impl ZeldaState {
         // LDA $1A : AND #3 : BNE.
 
         if self.game_state.frame.frame_counter & 3 != 0 {
-
             return;
         }
         // LDA $0112 : BNE.
@@ -1781,7 +1675,6 @@ impl ZeldaState {
             .flag_custom_spell_anim_active()
             != 0
         {
-
             return;
         }
          // LDX #0.
@@ -1793,13 +1686,11 @@ impl ZeldaState {
             let timer = self.game_state.dungeon.torch.timer(i);
              // LDA $04F0,X : BEQ.
             if timer == 0 {
-
             } else {
                 let next = timer.wrapping_sub(1);
                  // DEC $04F0,X : BNE.
                 self.dungeon_torch_mut().set_timer(i, next);
                 if next != 0 {
-
                 } else {
                     // PHX : TXA : ORA #$C0 : STA $0333 : JSL.
 
@@ -1814,15 +1705,12 @@ impl ZeldaState {
     }
 
     pub(super) fn dungeon_process_torches_and_doors(&mut self) {
-
         self.dungeon_process_torch_timers();
         self.dungeon_process_doors_after_timers();
     }
 
     fn dungeon_process_doors_after_timers(&mut self) {
-
         if !self.game_state.player.follower_link.is_immobilized() {
-
             let dir = self.game_state.player.follower_link.facing_index();
             let link_y = self.game_state.player.follower_link.y() as i32;
             let link_x = self.game_state.player.follower_link.x() as i32;
@@ -1838,7 +1726,6 @@ impl ZeldaState {
                         .lower_level_tilemap_offset(),
                 );
 
-
             let closed_door = |state: &Self, pos: usize| match state
                 .game_state
                 .dungeon
@@ -1851,11 +1738,9 @@ impl ZeldaState {
             };
             let mut openable = closed_door(self, pos);
             if openable.is_none() {
-
                 pos += DUNGEON_PROCESS_TORCHES_AND_DOORS_LINK_POSITION_OFFSETS[dir];
                 openable = closed_door(self, pos);
                 if openable.is_none() {
-
                 }
             }
 
@@ -1864,7 +1749,6 @@ impl ZeldaState {
                     return;
                 }
             } else {
-
                 self.set_big_key_door_message_triggered(0);
             }
         }
@@ -1878,10 +1762,8 @@ impl ZeldaState {
         self.game_state.dungeon.room_load.set_selected_key_door(k);
 
         if (self.game_state.dungeon.doors.door_direction(k) & 3) == dir as u8 {
-
             let door_type = self.game_state.dungeon.doors.door_type_and_slot(k) & 0xfe;
             if door_type == DOOR_TYPE_BREAKABLE_WALL {
-
                 let running = self.game_state.player.follower_link.is_running();
 
                 // The source compares the full word at $02F1: its high
@@ -1889,16 +1771,13 @@ impl ZeldaState {
                 let dash_word = u16::from(self.game_state.player.follower_link.dash_counter())
                     | (u16::from(self.game_state.sprites.follower_runtime.event_flags()) << 8);
                 if running && dash_word < 63 {
-
                     self.game_state.dungeon.doors.set_current_door_pos(pos as u16);
 
                     let db = {
-
                         self.ancilla_add_door_debris()
                     };
 
                     if db >= 0 {
-
                         let db = db as usize;
                         let direction = self.game_state.dungeon.doors.door_direction(k) & 3;
                         self.door_debris_mut().set_direction(db, direction);
@@ -1922,7 +1801,6 @@ impl ZeldaState {
                     self.set_sound_effect_2(27);
                     self.set_submodule(9);
                     {
-
                         self.sprite_repel_dash();
                     }
 
@@ -1930,7 +1808,6 @@ impl ZeldaState {
                 }
 
             } else if door_type == DOOR_TYPE_1E {
-
                 self.game_state.dungeon.doors.clear_door_animation_step();
                 self.game_state.dungeon.doors.set_current_door_pos(pos as u16);
                 let palace = (self
@@ -1945,7 +1822,6 @@ impl ZeldaState {
                     .player_resources
                     .has_big_key_mask(upper_bitmask(palace))
                 {
-
                     self.dungeon_publish_key_door_open(k, pos);
                     return true;
                 }
@@ -1957,7 +1833,6 @@ impl ZeldaState {
                     .big_key_door_message_triggered()
                     == 0
                 {
-
                     self.set_big_key_door_message_triggered(1);
                     self.game_state.messaging.dialogue_message_index.set_value(0x007a);
                     self.main_show_text_message();
@@ -1968,17 +1843,14 @@ impl ZeldaState {
                 return true;
             }
         } else {
-
             self.set_big_key_door_message_triggered(0);
         }
         false
     }
 
     fn dungeon_process_eye_and_slash_doors(&mut self) {
-
         let invisible = self.game_state.dungeon.door_setup.invisible_door_marker();
         if invisible & 0x80 != 0 {
-
             self.dungeon_process_slash_doors();
         } else {
             self.dungeon_process_eye_door_after_marker(invisible);
@@ -1987,14 +1859,10 @@ impl ZeldaState {
 
     fn dungeon_process_eye_door_after_marker(&mut self, invisible: u16) {
         let eye_door = {
-
             if self.game_state.player.follower_link.doorway_state() != 0 {
-
                 false
             } else {
-
                 if self.game_state.player.follower_link.x() >> 8 != 0x000c {
-
                     false
                 } else {
                     true
@@ -2002,7 +1870,6 @@ impl ZeldaState {
             }
         };
         if eye_door {
-
             let dir = invisible as u8;
             let j = ((invisible >> 8) >> 1) as usize;
             let mut opened = self
@@ -2011,15 +1878,11 @@ impl ZeldaState {
                 .doors
                 .opened_doors_including_adjacent();
             if dir == self.game_state.player.follower_link.facing() {
-
                 opened &= !upper_bitmask(j);
             } else {
-
                 if (dir ^ 2) == self.game_state.player.follower_link.facing() {
-
                     opened |= upper_bitmask(j);
                 } else {
-
                     opened &= !upper_bitmask(j);
                 }
             }
@@ -2031,22 +1894,18 @@ impl ZeldaState {
                     .doors
                     .opened_doors_including_adjacent()
             {
-
                 self.game_state.dungeon.doors
                     .set_opened_doors_including_adjacent(opened);
                 {
-
                     self.draw_eye_watch_door(j);
                 }
                 let addr = self.game_state.dungeon.doors.door_tilemap_address(j);
 
                 {
-
                     self.dungeon_prep_overlay_dma_next_prep(0, addr);
                 }
 
                 {
-
                     self.dungeon_load_toggle_door_attr_other_entry(j as i32);
                 }
 
@@ -2060,21 +1919,16 @@ impl ZeldaState {
     }
 
     fn dungeon_process_slash_doors(&mut self) {
-
         if self.game_state.player.follower_link.button_mask_b_y() & 0x80 == 0 {
-
             return;
         }
         self.dungeon_process_slash_doors_after_button_mask();
     }
 
     fn dungeon_process_slash_doors_after_button_mask(&mut self) {
-
         if self.game_state.player.follower_link.button_b_frames() != 4 {
-
             return;
         }
-
 
         let link_y =
             self.game_state.player.follower_link.y().wrapping_add(
@@ -2095,15 +1949,12 @@ impl ZeldaState {
             .dungeon_role()
         {
             DungeonRole::Curtain { .. } => {
-
                 Some(None)
             }
             DungeonRole::ClosedDoor { slot } => {
-
                 Some(Some(slot))
             }
             _ => {
-
                 None
             }
         };
@@ -2121,17 +1972,14 @@ impl ZeldaState {
         let mut y = 0x41u8;
         let mut hit = slashable(self, pos);
         if hit.is_none() {
-
             pos += 1;
             y = 0x40;
             hit = slashable(self, pos);
             if hit.is_none() {
-
                 pos += 63;
                 y = 1;
                 hit = slashable(self, pos);
                 if hit.is_none() {
-
                     pos += 1;
                     y = 0;
                     hit = slashable(self, pos);
@@ -2139,28 +1987,21 @@ impl ZeldaState {
             }
         }
         let Some(hit) = hit else {
-
             return;
         };
 
-
         let addr;
         if hit.is_none() {
-
             if y & 0x40 != 0 {
-
                 pos -= 64;
                 if !is_curtain(self, pos) {
-
                     pos += 64;
                 }
             }
 
             if y & 1 != 0 {
-
                 pos -= 1;
                 if !is_curtain(self, pos) {
-
                     pos += 1;
                 }
             }
@@ -2184,11 +2025,9 @@ impl ZeldaState {
             );
              // Inline four-column draw and BRA.
         } else {
-
             self.game_state.dungeon.doors.set_current_door_pos(pos as u16);
             let k = hit.unwrap_or_default();
             if self.game_state.dungeon.doors.door_type_and_slot(k) & 0xfe != DOOR_TYPE_SLASHABLE {
-
                 return;
             }
 
@@ -2209,19 +2048,15 @@ impl ZeldaState {
             self.room_draw_object_nx4_bg2(4, DOOR_TYPE_SRC_UP[0x56 / 2] as usize, addr >> 1);
 
             {
-
                 self.dungeon_load_toggle_door_attr_other_entry(k as i32);
             }
         }
 
-
         {
-
             self.dungeon_prep_overlay_dma_next_prep(0, addr);
         }
 
         let sound_effect_1 = 30 | {
-
             self.calculate_sfx_pan_arbitrary(((addr & 0x007f) * 2) as u8)
         };
 
@@ -2231,27 +2066,21 @@ impl ZeldaState {
     fn dungeon_try_small_key_door(&mut self, door: usize, pos: usize, door_type: u8) -> bool {
          // The direct $1C branch precedes the $1E big-key gate.
         if door_type == DOOR_TYPE_SMALL_KEY_DOOR {
-
         } else {
-
             if door_type < DOOR_TYPE_SMALL_KEY_DOOR {
-
                 return false;
             }
 
             if door_type >= 0x2c {
-
                 return false;
             }
 
             if door_type == 0x2a {
-
                 return false;
             }
         }
 
         if self.game_state.inventory.player_resources.keys() == 0 {
-
             return false;
         }
 

@@ -7,9 +7,6 @@ use crate::types::SpriteHitBox;
 
 impl ZeldaState {
     pub(in crate::zelda_rtl) fn beamos_laser_draw_marked(&mut self, k: usize) {
-        // $05:925B..92C5. The coordinate helper owns its own JSL body.
-
-
         for i in (0..32).rev() {
             let j = usize::from(self.sprite_slot_view(k).graphics()) * 32 + i;
             let y = self.game_state.effects.sprite_histories.beamos_laser_history(j).y()
@@ -17,26 +14,16 @@ impl ZeldaState {
 
             if y.wrapping_add(16) < 256 {  }
 
-
         }
 
         self.beamos_laser_draw(k);
     }
 
-
-    // -----------------------------------------------------------------------
-    // void SpriteDraw_Beamos_Eyeball(int k, PrepOamCoordsRet *info) {  // 859151
-    //   sprite_main.c:2509 — 32-entry eyeball cycle drawn over a base offset.
     // -----------------------------------------------------------------------
     pub(super) fn sprite_draw_beamos_eyeball(&mut self, k: usize, info: &PrepOamCoordsRet) {
-        // $05:90CD JSR $9151: complete eye writer; FEB4 correction is a child.
-
-
         if self.sprite_slot_view(k).direction() >= 0x20 {  }
 
-        // $05:9173 LDA $90F1,X, with X=direction/2 (M8/X8).
         if u16::from(self.sprite_slot_view(k).direction() >> 1) + 0xf1 > 0xff {
-
         }
         let n: usize = if self.sprite_slot_view(k).direction() < 0x20 {
             0
@@ -73,8 +60,6 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void SpriteDraw_Antfairy(int k) {  // 9df395 — sprite_main.c:18841
-    // -----------------------------------------------------------------------
     pub(super) fn sprite_draw_antfairy(&mut self, k: usize) {
         self.sprite_slot_view_mut(k).add_subtype2(1);
         if (self.sprite_slot_view(k).subtype2() & 1)
@@ -93,7 +78,6 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void Sprite_61_Beamos(int k) {  // 858f54
     pub(super) fn sprite_61_beamos(&mut self, k: usize) {
         if self.sprite_slot_view(k).c() == 1 {
             self.sprite_beamos_laser(k);
@@ -109,7 +93,6 @@ impl ZeldaState {
         }
         // ROM $05:921E -> $05:B88D, $05:8F69 -> $05:B88D -> $06:E496
         let _ = self.sprite_check_tile_collision(k);
-        // $05:8F6C JSL $06:F121: complete body, caller opcode unchanged.
         self.sprite_check_damage_to_link(k);
         match self.sprite_slot_view(k).ai_state() {
             0 => {
@@ -144,17 +127,13 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void Sprite_SpawnProbeAlways(int k, uint8 r15) {  // 85c612
     pub(in crate::zelda_rtl) fn sprite_spawn_probe_always(&mut self, k: usize, r15: u8) {
         // $05:C612..C66D; allocator work remains in its existing child scope.
-
 
         let mut info = SpriteSpawnInfo::default();
         let j = self.sprite_spawn_dynamically_ex(k, 0x41, &mut info, 10);
 
         if j < 0 {
-
-
             return;
         }
 
@@ -191,25 +170,17 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void Beamos_Draw(int k) {  // 859068
-    //   Draw the two 16x16 body tiles, then overlay the rotating eyeball.
-    // }
     pub(super) fn beamos_draw(&mut self, k: usize) {
-        // $05:8F63 JSR $9068: whole two-tile body, excluding prep/allocation/eye.
-
-
         let Some((x, y, flags)) = self.sprite_prep_oam_coord_or_double_ret(k) else {
             return;
         };
 
         let info = PrepOamCoordsRet { x, y, r4: 0, flags };
         let spr_offs = if self.sprite_slot_view(k).direction() < 0x20 {
-
             self.oam_allocate_from_region_b(12);
 
             1
         } else {
-
             self.oam_allocate_from_region_c(12);
 
             0
@@ -217,10 +188,8 @@ impl ZeldaState {
 
         let mut oam = self.game_state.oam.current_pointer_usize() + spr_offs * 4;
         for i in (0..2).rev() {
-
             if info.y.wrapping_add(BEAMOS_DRAW_Y_OFFSETS[i] as i16 as u16)
                 .wrapping_add(16) < 256 {  }
-
 
             self.set_oam_helper0_at(
                 oam,
@@ -238,9 +207,6 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void BeamosLaser_Draw(int k) {  // 85925b
-    //   Replay the 32-sample beamos history buffer as small laser tiles.
-    // }
     pub(super) fn beamos_laser_draw(&mut self, k: usize) {
         let info = self.sprite_prep_oam_coord(k);
         let mut oam = self.game_state.oam.current_pointer_usize();
@@ -264,7 +230,6 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void Sprite_Beamos_Laser(int k) {  // 8591b5
     pub(super) fn sprite_beamos_laser(&mut self, k: usize) {
         if self.sprite_slot_view(k).delay_aux1() != 0 {
             return;
@@ -327,14 +292,11 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void Sprite_Beamos_LaserHit(int k) {  // 8592da
     pub(super) fn sprite_beamos_laser_hit(&mut self, k: usize) {
         // $05:92DA..9332: complete four-entry writer; the coordinate
         // child owns its double return and receives no completed suffix.
 
-
         if self.sprite_slot_view(k).delay_main() == 0 {
-
             let value = 0;
             self.sprite_slot_view_mut(k).set_state(value);
         }
@@ -345,7 +307,6 @@ impl ZeldaState {
 
         let mut oam = self.game_state.oam.current_pointer_usize();
         for i in (0..4).rev() {
-
             let y = info_y.wrapping_add(SPRITE_BEAMOS_LASER_HIT_Y_OFFSETS[i] as i16 as u16);
             if y.wrapping_add(16) < 256 {  }
 
@@ -364,9 +325,6 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void Landmine_Draw(int k) {  // 9d810c
-    //   Two 8x8 tiles unless the sprite engine is in the high-slot phase.
-    // }
     pub(super) fn landmine_draw(&mut self, k: usize) {
         self.oam_allocate_from_region_b(8);
         if self.game_state.sprites.system.chr_halfslot_state() >= 3 {
@@ -376,18 +334,10 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void Pengator_Draw(int k) {  // 9ea415
-    //   Two body tiles, optional foot tiles, then common shadow.
-    // }
     pub(in crate::zelda_rtl) fn pengator_draw(&mut self, k: usize) {
-        // $1E:A1A3 JSR $A415: complete local caller through $A461;
-        // drawing/shadow children own their bodies.
-
-
         let gfx = self.sprite_slot_view(k).graphics() as usize;
         let base = (gfx * 2).min(PENGATOR_DRAW_FRAMES0.len() - 2);
         let mut info = self.sprite_draw_multiple(k, &PENGATOR_DRAW_FRAMES0[base..base + 2]);
-
 
         let extra = if gfx == 14 {
             Some(0usize)
@@ -397,7 +347,6 @@ impl ZeldaState {
             None
         };
         if let Some(extra_base) = extra {
-
             let cur = self.game_state.oam.current_pointer();
             self.oam_state_mut()
                 .set_current_pointer(cur.wrapping_add(8));
@@ -416,9 +365,6 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void SpikeRoller_Draw(int k) {  // 858ee3
-    //   Four or eight repeated roller tiles selected by sprite_graphics.
-    // }
     pub(super) fn spike_roller_draw(&mut self, k: usize) {
         let Some((x, y, flags)) = self.sprite_prep_oam_coord_or_double_ret(k) else {
             return;
@@ -452,13 +398,7 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void Sprite_93_Bumper(int k) {  // 9ea982
     pub(super) fn sprite_93_bumper(&mut self, k: usize) {
-
-
-        // $1E:A982..AA4B: complete Bumper caller/16-slot scan. Child bodies
-        // keep their existing prices. AA45 SEP has the same cost at M8/M16.
-
         self.bumper_draw(k);
 
         if self.sprite_return_if_inactive(k) {
@@ -470,15 +410,12 @@ impl ZeldaState {
 
         if self.game_state.player.follower_link.is_cape_active() {  }
         let hit = if !self.game_state.player.follower_link.is_cape_active() {
-
             let hit = self.sprite_check_damage_same_layer_long_marked(k);
-
 
             hit
         } else { false };
         if hit
         {
-
             self.link_cancel_dash();
 
             let value = 32;
@@ -504,25 +441,18 @@ impl ZeldaState {
         }
 
         for j in (0..16).rev() {
-
             if ((((j as u8) ^ self.game_state.frame.frame_counter) & 3)
                 | self.sprite_slot_view(j).z())
                 != 0
             {
-
-
                 continue;
             }
 
             if self.sprite_slot_view(j).state() < 9 {
-
-
                 continue;
             }
 
             if ((self.sprite_slot_view(j).flags3() | self.sprite_slot_view(j).flags4()) & 0x40) != 0 {
-
-
                 continue;
             }
 
@@ -544,7 +474,6 @@ impl ZeldaState {
                 .wrapping_add(16);
 
             if dx < 32 && dy < 32 {
-
                 let value = 15;
                 self.sprite_slot_view_mut(j).set_f(value);
                 // ROM $1E:AA2B
@@ -559,22 +488,17 @@ impl ZeldaState {
                 self.sprite_sfx_queue_sfx3_with_pan(k, 0x32);
             }
 
-
         }
 
     }
 
     // -----------------------------------------------------------------------
-    // void Bumper_Draw(int k) {  // 9eaa8b
-    //   Four large tiles toggled by delay timer.
-    // }
     pub(super) fn bumper_draw(&mut self, k: usize) {
         let base = (((self.sprite_slot_view(k).delay_main() >> 1) & 1) as usize) * 4;
         self.sprite_draw_multiple(k, &BUMPER_DRAW_FRAMES[base..base + 4]);
     }
 
     // -----------------------------------------------------------------------
-    // void Sprite_D4_Landmine(int k) {  // 9d8099
     pub(super) fn sprite_d4_landmine(&mut self, k: usize) {
         self.landmine_draw(k);
         if self.sprite_return_if_inactive(k) {
@@ -584,7 +508,6 @@ impl ZeldaState {
             if self.sprite_slot_view(k).delay_main() == 0 {
                 let value = 4;
                 self.sprite_slot_view_mut(k).set_oam_flags(value);
-                // $1D:80AF JSL $06:F121: complete body, caller opcode unchanged.
                 if self.sprite_check_damage_to_link(k) {
                     let value = 8;
                     self.sprite_slot_view_mut(k).set_delay_main(value);
@@ -620,7 +543,6 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // bool Landmine_CheckDetonationFromHammer(int k) {  // 84ea81
     pub(super) fn landmine_check_detonation_from_hammer(&mut self, k: usize) -> bool {
         if !self.game_state.player.follower_link.item_in_hand_has(10)
             || self
@@ -651,7 +573,6 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void Sprite_D1_BunnyBeam(int k) {  // 9d858b
     pub(super) fn sprite_d1_bunny_beam(&mut self, k: usize) {
         if self.game_state.world.location.is_indoors() {
             self.sprite_bunny_beam(k);
@@ -661,14 +582,11 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void Sprite_BunnyBeam(int k) {  // 9d85e0
     pub(super) fn sprite_bunny_beam(&mut self, k: usize) {
         // $1D:85E0..85F9: selector and complete dormant state; active body
         // and its resumed drawing return already own $8600 onward.
 
-
         if self.sprite_slot_view(k).ai_state() == 0 {
-
             self.sprite_prep_oam_coord(k);
 
             if self.sprite_return_if_inactive(k) {
@@ -679,7 +597,6 @@ impl ZeldaState {
             let collision = self.sprite_check_tile_collision(k);
 
             if collision == 0 {
-
                 self.sprite_slot_view_mut(k).add_ai_state(1);
                 let value = 128;
                 self.sprite_slot_view_mut(k).set_delay_main(value);
@@ -693,15 +610,10 @@ impl ZeldaState {
     }
 
     fn sprite_bunny_beam_after_antfairy_draw(&mut self, k: usize) {
-
-
         if self.sprite_slot_view(k).pause() == 0 {
-
             let oam = self.game_state.oam.current_pointer_usize();
             let charnum = RABBIT_BEAM_GFX[self.sprite_slot_view(k).graphics() as usize];
             for i in 0..5 {
-
-
                 let pos = oam + i * 4;
                 self.oam_state_mut().set_entry_char(pos, charnum);
                 self.oam_state_mut().merge_entry_flags(pos, 0xf0, 2);
@@ -713,14 +625,11 @@ impl ZeldaState {
         }
 
         if self.sprite_slot_view(k).delay_main() == 0 {
-
             let value = 0x30;
             self.sprite_slot_view_mut(k).set_bump_damage(value);
-            // $1D:8634 JSL $06:F121: complete body, caller opcode unchanged.
             let hit = self.sprite_check_damage_to_link(k);
 
             if hit {
-
                 let value = 0;
                 self.sprite_slot_view_mut(k).set_state(value);
                 self.follower_link_state_mut().set_temp_bunny_timer(256);
@@ -729,7 +638,6 @@ impl ZeldaState {
             if self.game_state.player.follower_link.lower_level_state()
                 == self.sprite_slot_view(k).floor()
             {
-
                 self.sprite_apply_speed_towards_link(k, 16);
             }
 
@@ -738,7 +646,6 @@ impl ZeldaState {
             let collision = self.sprite_check_tile_collision(k);
 
             if collision != 0 {
-
                 let value = 0;
                 self.sprite_slot_view_mut(k).set_state(value);
                 self.sprite_spawn_poof_garnish(k);
@@ -750,9 +657,6 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void FireBat_Draw(int k) {  // 9d8ca9
-    //   Two large tiles sharing one animation char with per-frame flips.
-    // }
     pub(in crate::zelda_rtl) fn fire_bat_draw(&mut self, k: usize) {
         let Some((x, y, flags)) = self.sprite_prep_oam_coord_or_double_ret(k) else {
             return;
@@ -773,13 +677,8 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void FirePhlegm_Draw(int k) {  // 9e9443
-    //   Sprite_DrawMultiple(k, &kFirePhlegm_Dmd[sprite_D[k] * 4 +
-    //                       sprite_graphics[k] * 2], 2, NULL);
-    // }
     pub(in crate::zelda_rtl) fn fire_phlegm_draw(&mut self, k: usize) {
         // $1E:9443..945F JMPs to the separately owned $87F0 wrapper.
-
 
         let base = usize::from(self.sprite_slot_view(k).direction()) * 4
             + usize::from(self.sprite_slot_view(k).graphics()) * 2;
@@ -787,9 +686,6 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void FlyingTile_Draw(int k) {  // 9ebcca
-    //   Four-tile tile plus normal sprite shadow.
-    // }
     pub(in crate::zelda_rtl) fn flying_tile_draw(&mut self, k: usize) {
         let base = usize::from(self.sprite_slot_view(k).graphics()) * 4;
         let mut info = self.sprite_draw_multiple(k, &FLYING_TILE_DRAW_FRAMES[base..base + 4]);
@@ -798,18 +694,13 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void Sprite_15_Antifairy(int k) {  // 86a50c
     pub(in crate::zelda_rtl) fn sprite_15_antifairy(&mut self, k: usize) {
-
-
         self.sprite_draw_antfairy(k);
         self.sprite_15_antifairy_after_draw(k);
     }
 
     fn sprite_15_antifairy_after_draw(&mut self, k: usize) {
-
         if self.antifairy_after_draw_before_bounce(k) {
-
             self.sprite_bounce_from_tile_collision(k);
 
         }
@@ -821,8 +712,6 @@ impl ZeldaState {
     }
 
     fn antifairy_after_draw_before_bounce(&mut self, k: usize) -> bool {
-
-
         if self.sprite_return_if_inactive(k) {
             return false;
         }
@@ -832,28 +721,23 @@ impl ZeldaState {
         if !hit {  }
         else {  if self.sprite_slot_view(k).delay_main() != 0 {  } }
         if hit && self.sprite_slot_view(k).delay_main() == 0 {
-
             let value = 16;
             self.sprite_slot_view_mut(k).set_delay_main(value);
             let t = i16::from(self.game_state.inventory.player_resources.magic.amount()) - 8;
             if t < 0 {
-
                 self.game_state.inventory.player_resources.magic.set_magic_power(0);
             } else {
-
                 self.set_sound_effect_2(0x1d);
                 self.game_state.inventory.player_resources.magic.set_magic_power(t as u8);
             }
 
         }
-        // $06:A538 JSR $06:E92C: complete body, caller opcode unchanged.
 
         self.sprite_move_xy(k);
         true
     }
 
     // -----------------------------------------------------------------------
-    // void Sprite_82_AntifairyCircle(int k) {  // 9ecb97
     pub(super) fn sprite_82_antifairy_circle(&mut self, k: usize) {
         self.sprite_draw_antfairy(k);
         self.sprite_82_antifairy_circle_after_draw(k);
@@ -898,15 +782,11 @@ impl ZeldaState {
             };
             self.sprite_slot_view_mut(k).set_y_velocity(value);
         }
-        // $1E:CBFE JSR $1E:C26B: complete body, caller opcode unchanged.
         self.sprite_check_damage_to_link(k);
     }
 
     // -----------------------------------------------------------------------
-    // void Sprite_7E_Firebar_Clockwise(int k) {  // 9ed01a
     pub(super) fn sprite_7_e_firebar_clockwise(&mut self, k: usize) {
-
-
         self.firebar_main(k);
 
         if self.sprite_return_if_inactive(k) {
@@ -921,7 +801,6 @@ impl ZeldaState {
                 0
             };
         if self.game_state.inventory.save_progress.palace_index_x2() == 18 {
-
         }
 
         let t = ((u16::from(self.sprite_slot_view(k).a())
@@ -935,12 +814,10 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void Firebar_Main(int k) {  // 9ed049
     pub(super) fn firebar_main(&mut self, k: usize) {
         // $1E:D049..D1C9: complete inline math, four OAM entries and hit scan.
         // Coordinate, correction and damage children own their bodies. The
         // real hardware-multiply NOP8 calls are charged separately, once each.
-
 
         let Some((x, y, info_flags)) = self.sprite_prep_oam_coord_or_double_ret(k) else {
             return;
@@ -959,15 +836,12 @@ impl ZeldaState {
         let cosine = SHARED_SINE_LOOKUP_TABLE[(angle.wrapping_add(0x80) & 0xff) as usize];
         if sine >= 256 {  }
         else {
-
             {   }
 
         }
 
-
         if cosine >= 256 {  }
         else {
-
             {   }
 
         }
@@ -977,12 +851,9 @@ impl ZeldaState {
         let flags = ((self.sprite_slot_view(k).subtype2() << 4) & 0xc0) | info_flags;
         for i in (0..4usize).rev() {
             if i != 3 {
-
                 {   }
 
-
                 {   }
-
 
             }
             let m = (i + 1) as i16;
@@ -1001,28 +872,21 @@ impl ZeldaState {
 
         self.sprite_correct_oam_entries_long(k, 3, 0xff);
 
-
         if ((((k as u8) ^ self.game_state.frame.frame_counter) & 3)
             | self.game_state.frame.submodule
             | self.game_state.frame.modal_pause_flag)
             != 0
         {
-
             return;
         }
 
-
         let mut oam = self.game_state.oam.current_pointer_usize();
         for i in 0..4 {
-
             if (self.game_state.oam.current_extended_pointer_usize() & 0xff) + i > 0xff {
-
             }
             let ext_index = (oam - OAM_BUF) / 4;
             if self.game_state.oam.extended_byte(ext_index) & 1 == 0 {
-
                 if (self.game_state.oam.current_pointer_usize() & 0xff) + i * 4 > 0xff {
-
                 }
                 let ox = self.game_state.oam.entry_x(oam);
                 let oy = self.game_state.oam.entry_y(oam);
@@ -1033,16 +897,12 @@ impl ZeldaState {
                     .wrapping_sub(link_x).wrapping_add(12) < 24;
                 if !near_x {  }
                 else {
-
                     if (self.game_state.oam.current_pointer_usize() & 0xff) + i * 4 + 1 > 0xff {
-
                     }
                     if oy >= 0xf0 {  }
                     else {
-
                         if oy.wrapping_add(self.game_state.display.ppu_scroll_copy.bg2_v_copy2() as u8)
                             .wrapping_sub(link_y).wrapping_add(4) < 16 {
-
                             self.sprite_attempt_damage_to_link_plus_recoil(k);
 
                         }
@@ -1050,14 +910,12 @@ impl ZeldaState {
                 }
             }
 
-
             oam += 4;
         }
 
     }
 
     // -----------------------------------------------------------------------
-    // void Sprite_5D_Roller_VerticalDownFirst(int k) {  // 858dde
     pub(super) fn sprite_5_d_roller_vertical_down_first(&mut self, k: usize) {
         let value = ((self.sprite_slot_view(k).subtype2() >> 1) & 1)
             | (self.sprite_slot_view(k).direction() & 2);
@@ -1067,7 +925,6 @@ impl ZeldaState {
         if self.sprite_return_if_inactive(k) {
             return;
         }
-        // $05:8DF6 JSR $05:AB93: both complete damage calls.
         self.sprite_check_damage_to_and_from_link(k);
         if self.sprite_slot_view(k).delay_main() == 0 {
             let value = 112;
@@ -1085,11 +942,9 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void Sprite_66_WallCannonVerticalLeft(int k) {  // 858090
     pub(super) fn sprite_66_wall_cannon_vertical_left(&mut self, k: usize) {
         // Table selection and the two-call entry. Movement/spawn suffix
         // stays unpriced; its existing children keep their own charges.
-
 
         let mut j = usize::from(self.sprite_slot_view(k).direction());
         let value = SPRITE_66_WALL_CANNON_VERTICAL_LEFT_LOCAL_GRAPHICS[j]
@@ -1158,11 +1013,7 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void Sprite_5B_Spark_Clockwise(int k) {  // 85933f
     pub(super) fn sprite_5_b_spark_clockwise(&mut self, k: usize) {
-        // $05:933F..940D: complete RTS-dispatched self body. Child calls stay separate.
-
-
         // ROM $05:933F JSL $06:DBF0
         self.sprite_draw_single_large(k);
 
@@ -1171,12 +1022,10 @@ impl ZeldaState {
         }
 
         if (self.game_state.frame.frame_counter & 1) == 0 {
-
             self.sprite_slot_view_mut(k).xor_oam_flags(6);
         }
 
         if self.sprite_slot_view(k).ai_state() == 0 {
-
             let value = 1;
             self.sprite_slot_view_mut(k).set_ai_state(value);
             let value = 1;
@@ -1194,19 +1043,14 @@ impl ZeldaState {
             coll |= self.sprite_check_tile_collision(k);
 
             let j = if coll < 4 {
-
                 if (coll & 1) != 0 {
-
                     0
                 } else {
-
                     1
                 }
             } else if (coll & 4) != 0 {
-
                 2
             } else {
-
                 3
             };
 
@@ -1225,7 +1069,6 @@ impl ZeldaState {
         // ROM $05:93AE
         self.sprite_move_xy(k);
 
-        // $05:93B1 JSL $06:F121: complete body, caller opcode unchanged.
         self.sprite_check_damage_to_link(k);
 
         let mut j = usize::from(self.sprite_slot_view(k).direction());
@@ -1236,22 +1079,17 @@ impl ZeldaState {
         // ROM $05:9364 -> $05:B88D, $05:9370 -> $05:B88D, $05:93C4 -> $05:B88D -> $06:E496
         let _ = self.sprite_check_tile_collision(k);
 
-
         j = usize::from(self.sprite_slot_view(k).direction());
         if self.sprite_slot_view(k).delay_aux2() != 0 {
-
             if self.sprite_slot_view(k).delay_aux2() == 6 {
-
                 j = usize::from(SOLDIER_B_NEXT_DIRECTIONS[j]);
             }
         } else if (self.sprite_slot_view(k).wall_collision() & SOLDIER_B_COLLISION_MASKS[j]) == 0 {
-
             let value = 10;
             self.sprite_slot_view_mut(k).set_delay_aux2(value);
         }
 
         if (self.sprite_slot_view(k).wall_collision() & SOLDIER_B_FAST_COLLISION_MASKS[j]) != 0 {
-
             j = usize::from(SOLDIER_B_FAST_NEXT_DIRECTIONS[j]);
         }
 
@@ -1264,10 +1102,8 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void Sprite_80_Firesnake(int k) {  // 9ed1d1
     pub(super) fn sprite_80_firesnake(&mut self, k: usize) {
         // $1E:D1D1..D238: complete caller and Winder tail, excluding children.
-
 
         // ROM $1E:D1D1 JSL $06:DBF0
         self.sprite_draw_single_large(k);
@@ -1285,11 +1121,9 @@ impl ZeldaState {
                 [usize::from((self.game_state.frame.frame_counter >> 2) & 3)];
         self.sprite_slot_view_mut(k).set_oam_flags(value);
         if self.sprite_slot_view(k).a() != 0 {
-
             let value = self.sprite_slot_view(k).delay_main();
             self.sprite_slot_view_mut(k).set_ignore_projectile(value);
             if self.sprite_slot_view(k).delay_main() == 0 {
-
                 let value = 0;
                 self.sprite_slot_view_mut(k).set_state(value);
             }
@@ -1297,13 +1131,11 @@ impl ZeldaState {
             return;
         }
 
-        // $1E:D206 JSR $1E:C267: both complete damage calls.
         self.sprite_check_damage_to_and_from_link(k);
 
         self.firesnake_spawn_fireball(k);
 
         if self.sprite_slot_view(k).wall_collision() == 0 {
-
             // ROM $1E:D211
             self.sprite_move_xy(k);
         }
@@ -1312,7 +1144,6 @@ impl ZeldaState {
         let collision = self.sprite_check_tile_collision(k);
 
         if collision != 0 {
-
             let random = self.get_random_number();
 
             let j = usize::from(
@@ -1331,7 +1162,6 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    // void Sprite_87_KodongoFire(int k) {  // 9ec274
     pub(super) fn sprite_87_kodongo_fire(&mut self, k: usize) {
         if self.sprite_slot_view(k).delay_main() == 0 {
             // ROM $1E:C279 JSL $06:DBF0
