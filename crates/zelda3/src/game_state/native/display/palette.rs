@@ -1173,8 +1173,7 @@ impl<'a> NativePaletteBufferBridgeMut<'a> {
                     if offset + 1 >= src.len() {
                         break;
                     }
-                    let value = u16::from(src[offset]) | (u16::from(src[offset + 1]) << 8);
-                    self.mirror().set_asset_word(bank, start_word + word, value);
+                    self.mirror().set_asset_word(bank, start_word + word, u16::from(src[offset]) | (u16::from(src[offset + 1]) << 8));
                 }
             }
             PaletteSliceSource::MirrorBank(from_bank) => {

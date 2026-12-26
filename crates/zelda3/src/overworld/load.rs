@@ -526,17 +526,14 @@ impl ZeldaState {
         } else if matches!(si, 0x03 | 0x05 | 0x07) {
             xv = 0x95;
         } else if matches!(si, 0x43 | 0x45 | 0x47) {
-            for _pc in [0x02afc3, 0x02afcd, 0x02afd2, 0x02afd7] {  }
 
             xv = 0x9c;
         } else if si == 0x70 {
-            for _pc in [0x02afc3, 0x02afcd, 0x02afd2, 0x02afd7, 0x02afdf, 0x02afe4, 0x02afe9, 0x02afee] {  }
             xv = 0x9c;
             if self.game_state.world.overworld.event_info.event_info(0x70) & 0x20 == 0 {
                 xv = 0x9f;
             }
         } else {
-            for _pc in [0x02afc3, 0x02afcd, 0x02afd2, 0x02afd7, 0x02afdf, 0x02afe4, 0x02afe9] {  }
 
             xv = if self.game_state.inventory.save_progress.progress_indicator() < 2 {
                 0x9f
@@ -566,12 +563,9 @@ impl ZeldaState {
         if matches!(xv, 0x97 | 0x94 | 0x93 | 0x9d | 0x9e | 0x9f) {
             let _branch = match xv { 0x97 => 0x02b054, 0x94 => 0x02b058, 0x93 => 0x02b05c,
                 0x9d => 0x02b060, 0x9e => 0x02b064, _ => 0x02b068 };
-            for _pc in [0x02b056, 0x02b05a, 0x02b05e, 0x02b062, 0x02b066] {
-            }
 
             self.set_color_math_control(0x72);
         } else {
-            for _pc in [0x02b056, 0x02b05a, 0x02b05e, 0x02b062, 0x02b066, 0x02b06a] {  }
             if xv == 0x95 {  }
             else {  if xv == 0x9c {  }
                 else {

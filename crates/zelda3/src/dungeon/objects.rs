@@ -765,8 +765,6 @@ impl ZeldaState {
 
                 self.object_table_helper_observed(src + 16, dsto + height * 64, width, 0x0193f7);
 
-                for _i in 0..width {
-                }
 
                 self.object_table_helper(src + 24, dsto + (height + 1) * 64, width);
             }
@@ -894,8 +892,6 @@ impl ZeldaState {
             0x1c => {
                 // $01:A31C..A369: list append and four inline dual-plane columns.
 
-                for _column in 0..4 {
-                }
 
                 self.game_state.dungeon.stair_lists
                     .append_stair_table_position(DungeonStairList::Stairs2, dsto);

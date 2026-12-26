@@ -461,8 +461,7 @@ impl ZeldaState {
         let oam = self.game_state.oam.current_pointer_usize();
         self.oam_state_mut().set_entry_x(oam, x as u8);
         let ext_index = (oam - OAM_BUF) / 4;
-        let value = u8::from(x >= 256);
-        self.oam_state_mut().set_extended_byte(ext_index, value);
+        self.oam_state_mut().set_extended_byte(ext_index, u8::from(x >= 256));
         if y.wrapping_add(0x10) < 0x100 {
             let chr = self.sprite_single_draw_char(k);
             let mut oam_state = self.oam_state_mut();
@@ -584,8 +583,7 @@ impl ZeldaState {
         // $09:F198..F1F7: the three inline OAM entries; no child call.
 
         if self.garnish_slot_view(k).countdown() == 16 {
-            let value = 0;
-            self.garnish_slot_view_mut(k).set_garnish_type(value);
+            self.garnish_slot_view_mut(k).set_garnish_type(0);
         }
 
         let mut oam = self.game_state.oam.current_pointer_usize();

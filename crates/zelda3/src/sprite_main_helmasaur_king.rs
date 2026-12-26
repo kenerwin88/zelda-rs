@@ -193,7 +193,6 @@ impl ZeldaState {
             return;
         }
 
-        {   }
 
         match self.sprite_slot_view(k).ai_state() {
             0 => {

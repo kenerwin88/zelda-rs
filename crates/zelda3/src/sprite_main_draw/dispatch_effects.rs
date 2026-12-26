@@ -332,8 +332,7 @@ impl ZeldaState {
 
     // -----------------------------------------------------------------------
     pub(super) fn dust_cloud_draw(&mut self, k: usize) {
-        let value = 0x14;
-        self.sprite_slot_view_mut(k).set_oam_flags(value);
+        self.sprite_slot_view_mut(k).set_oam_flags(0x14);
         let base = (self.sprite_slot_view(k).graphics() as usize) * 4;
         self.sprite_draw_multiple(k, &DUST_CLOUD_DRAW_FRAMES[base..base + 4]);
     }
@@ -351,12 +350,10 @@ impl ZeldaState {
         self.sprite_slot_view_mut(k).set_delay_main(value);
         let a = self.sprite_slot_view(k).a() as usize;
         if !sign8(DUST_CLOUD_GRAPHICS[a]) {
-            let value = DUST_CLOUD_GRAPHICS[a];
-            self.sprite_slot_view_mut(k).set_graphics(value);
+            self.sprite_slot_view_mut(k).set_graphics(DUST_CLOUD_GRAPHICS[a]);
             self.sprite_slot_view_mut(k).add_a(1);
         } else {
-            let value = 0;
-            self.sprite_slot_view_mut(k).set_state(value);
+            self.sprite_slot_view_mut(k).set_state(0);
         }
     }
 
@@ -418,8 +415,7 @@ impl ZeldaState {
         self.sprite_slot_view_mut(k).and_object_priority(!0x0f);
         let base = usize::from(g.wrapping_sub(1)) * 5;
         self.sprite_draw_multiple(k, &TRIDENT_DRAW_FRAMES[base..base + 5]);
-        let value = bak;
-        self.sprite_slot_view_mut(k).set_object_priority(value);
+        self.sprite_slot_view_mut(k).set_object_priority(bak);
         self.sprite_get16_bit_coords(k);
     }
 }

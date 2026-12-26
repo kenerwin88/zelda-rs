@@ -19,8 +19,7 @@ impl ZeldaState {
             .garnish_get_y(k)
             .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_v_copy2());
         if x >= 256 || y >= 256 {
-            let value = 0;
-            self.garnish_slot_view_mut(k).set_garnish_type(value);
+            self.garnish_slot_view_mut(k).set_garnish_type(0);
             return true;
         }
         pt.x = x;
@@ -39,8 +38,7 @@ impl ZeldaState {
     ) {
         self.oam_state_mut().write_entry(oam, x, y, charnum, flags);
         let ext_index = (oam - OAM_BUF) / 4;
-        let value = big;
-        self.oam_state_mut().set_extended_byte(ext_index, value);
+        self.oam_state_mut().set_extended_byte(ext_index, big);
     }
 
     pub(in crate::zelda_rtl) fn garnish_sparkle_common(&mut self, k: usize, shift: u8) {
@@ -258,19 +256,15 @@ impl ZeldaState {
         let y = (i32::from(garnish.y_low()) << 8)
             + i32::from(garnish.y_subpixel())
             + ((garnish.y_velocity() as i8 as i32) << 4);
-        let value = y as u8;
-        self.garnish_slot_view_mut(k).set_y_subpixel(value);
-        let value = (y >> 8) as u8;
-        self.garnish_slot_view_mut(k).set_y_low(value);
+        self.garnish_slot_view_mut(k).set_y_subpixel(y as u8);
+        self.garnish_slot_view_mut(k).set_y_low((y >> 8) as u8);
 
         let garnish = self.garnish_slot_view(k);
         let x = (i32::from(garnish.x_low()) << 8)
             + i32::from(garnish.x_subpixel())
             + ((garnish.x_velocity() as i8 as i32) << 4);
-        let value = x as u8;
-        self.garnish_slot_view_mut(k).set_x_subpixel(value);
-        let value = (x >> 8) as u8;
-        self.garnish_slot_view_mut(k).set_x_low(value);
+        self.garnish_slot_view_mut(k).set_x_subpixel(x as u8);
+        self.garnish_slot_view_mut(k).set_x_low((x >> 8) as u8);
 
         let value = self.garnish_slot_view(k).y_velocity().wrapping_add(3);
         self.garnish_slot_view_mut(k).set_y_velocity(value);
@@ -279,8 +273,7 @@ impl ZeldaState {
             .x_low()
             .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_h_copy2_low());
         if t >= 248 {
-            let value = 0;
-            self.garnish_slot_view_mut(k).set_garnish_type(value);
+            self.garnish_slot_view_mut(k).set_garnish_type(0);
             return;
         }
         self.oam_state_mut().set_entry_x(oam, t);
@@ -289,8 +282,7 @@ impl ZeldaState {
             .y_low()
             .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_v_copy2_low());
         if t >= 240 {
-            let value = 0;
-            self.garnish_slot_view_mut(k).set_garnish_type(value);
+            self.garnish_slot_view_mut(k).set_garnish_type(0);
             return;
         }
         self.oam_state_mut().set_entry_y(oam, t);
@@ -298,8 +290,7 @@ impl ZeldaState {
         let flags = (self.game_state.frame.frame_counter << 3) & 0xc0 | 0x34;
         self.oam_state_mut().set_entry_flags(oam, flags);
         let ext_index = (oam - OAM_BUF) / 4;
-        let value = 0;
-        self.oam_state_mut().set_extended_byte(ext_index, value);
+        self.oam_state_mut().set_extended_byte(ext_index, 0);
     }
 
     pub(in crate::zelda_rtl) fn garnish11_withering_ganon_bat_flame(&mut self, k: usize) {
@@ -327,8 +318,7 @@ impl ZeldaState {
         // $09:B110 dispatch -> B306; B33C jumps to the shared B459 tail.
 
         if self.garnish_slot_view(k).countdown() == 8 {
-            let value = 0x11;
-            self.garnish_slot_view_mut(k).set_garnish_type(value);
+            self.garnish_slot_view_mut(k).set_garnish_type(0x11);
         }
 
         let mut pt = Point16U { x: 0, y: 0 };
@@ -582,8 +572,7 @@ impl ZeldaState {
             let value = self.garnish_slot_view(k).countdown().wrapping_sub(1);
             self.garnish_slot_view_mut(k).set_countdown(value);
             if self.garnish_slot_view(k).countdown() == 0 {
-                let value = 0;
-                self.garnish_slot_view_mut(k).set_garnish_type(value);
+                self.garnish_slot_view_mut(k).set_garnish_type(0);
                 return;
             }
         }
@@ -640,8 +629,7 @@ impl ZeldaState {
         let j = self.garnish_alloc_limit(limit as usize);
         if j >= 0 {
             let j = j as usize;
-            let value = 5;
-            self.garnish_slot_view_mut(j).set_garnish_type(value);
+            self.garnish_slot_view_mut(j).set_garnish_type(5);
             self.game_state.sprites.garnish_runtime.set_active_type(5);
             self.garnish_set_x(j, self.sprite_get_x(k).wrapping_add(x));
             self.garnish_set_y(
@@ -651,10 +639,8 @@ impl ZeldaState {
                     .wrapping_sub(self.sprite_slot_view(k).z() as u16)
                     .wrapping_add(16),
             );
-            let value = 31;
-            self.garnish_slot_view_mut(j).set_countdown(value);
-            let value = k as u8;
-            self.garnish_slot_view_mut(j).set_sprite(value);
+            self.garnish_slot_view_mut(j).set_countdown(31);
+            self.garnish_slot_view_mut(j).set_sprite(k as u8);
             let value = self.sprite_slot_view(k).floor();
             self.garnish_slot_view_mut(j).set_floor(value);
         }

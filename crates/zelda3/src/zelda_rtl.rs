@@ -23,6 +23,44 @@ use crate::game_state::constants::{
     OVERWORLD_SCROLL_Y_END, RESERVED_HDMA_TABLE,
     VWF_ARR,
 };
+use crate::game_state::constants::{
+    AUX_BG_SUBSET_0, BYTEWISE_EXTENDED_OAM, CHEAT_WALK_THROUGH_WALLS, HUD_FLOOR_CHANGED_TIMER,
+    HUD_TILE_INDICES_BUFFER, LINK_ARROW_REFILL_COUNTER, LINK_BOMB_FILLER, LINK_DMA_GRAPHICS_INDEX,
+    LINK_HEARTS_FILLER, LINK_ITEM_BOMBS, LINK_ITEM_BOW, LINK_MAGIC_FILLER, LINK_NUM_KEYS,
+    LINK_RUPEES_GOAL, MAIN_PALETTE_BUFFER, OAM_BUF, OVERWORLD_SPRITE_WAS_LOADED, POLYHEDRAL_BUFFER,
+    RAM_BUGS_FIXED, SAVE_DUNG_INFO,
+};
+#[cfg(test)]
+use crate::game_state::constants::{
+    ABOUT_TO_JUMP_OFF_LEDGE, ANCILLA_AUX_TIMER, ANCILLA_X_HI, ANCILLA_Y_HI, ANCILLA_Y_LO,
+    AUX_PALETTE_BUFFER, BG1_X_OFFSET, BG1_Y_OFFSET, BLIND_HEAD_ANIM_COUNTER,
+    CAMERA_Y_COORD_SCROLL_LOW_CACHED, COUNTDOWN_FOR_BLINK, CUR_OBJECT_INDEX, DRAG_PLAYER_X,
+    DRAG_PLAYER_Y, DUNG_CUR_FLOOR_CACHED, DUNG_HDR_COLLISION_2, DUNG_LOAD_PTR_OFFS,
+    DUNG_QUADRANTS_VISITED, EQ_SELECTED_ROD, FLAG_UPDATE_CGRAM_IN_NMI, FLUTE_COUNTDOWN,
+    FOLLOWER_INDICATOR, IS_STANDING_IN_DOORWAY, IS_STANDING_IN_DOORWAY_CACHED,
+    ITEM_PICKUP_IN_PROGRESS_FLAG, ITEM_RECEIPT_METHOD, LAST_LIGHT_VS_DARK_WORLD,
+    LEFT_RIGHT_SCROLL_TARGET_END_CACHED, LINK_BUNNY_TRANSFORM_TIMER, LINK_CANT_CHANGE_DIRECTION,
+    LINK_CAPE_MODE, LINK_COUNTDOWN_FOR_DASH, LINK_DEBUG_VALUE_2, LINK_DELAY_TIMER_SPIN_ATTACK,
+    LINK_DIRECTION, LINK_DISABLE_SPRITE_DAMAGE, LINK_ELECTROCUTE_ON_TOUCH, LINK_FLAG_MOVING,
+    LINK_FRAME_CHANGE_COUNTER, LINK_GIVE_DAMAGE, LINK_IS_BUNNY, LINK_IS_BUNNY_MIRROR,
+    LINK_IS_IN_DEEP_WATER, LINK_IS_NEAR_MOVEABLE_STATUE, LINK_IS_ON_LOWER_LEVEL_CACHED,
+    LINK_IS_ON_LOWER_LEVEL_MIRROR, LINK_ITEM_FLIPPERS, LINK_ITEM_HOLDING_TIMER,
+    LINK_ITEM_MOON_PEARL, LINK_LAST_DIRECTION_MOVED_TOWARDS, LINK_MAGIC_CONSUMPTION,
+    LINK_MAGIC_POWER, LINK_MAYBE_SWIM_FASTER, LINK_MOVING_AGAINST_DIAG_TILE,
+    LINK_NEED_FOR_POOF_FOR_TRANSFORM, LINK_NUM_ARROWS, LINK_ON_CONVEYOR_BELT, LINK_POSE_FOR_ITEM,
+    LINK_QUADRANT_X, LINK_QUADRANT_Y, LINK_QUADRANT_Y_CACHED, LINK_SPRITE_OAM_STATE_TIMER,
+    LINK_SWIM_HARD_STROKE, LINK_TIMER_JUMP_LEDGE, LINK_TIMER_TEMPBUNNY,
+    LINK_TRIGGERED_BY_WHIRLPOOL_SPRITE, LINK_X_COORD, LINK_X_COORD_CACHED, LINK_X_COORD_PREV,
+    LINK_X_COORD_SAFE_RETURN_HI, LINK_X_COORD_SAFE_RETURN_LO, LINK_Y_COORD, LINK_Y_COORD_CACHED,
+    LINK_Y_COORD_PREV, LINK_Y_COORD_SAFE_RETURN_HI, LINK_Y_COORD_SAFE_RETURN_LO, LINK_Z_COORD,
+    OVERLORD_GEN1, OVERLORD_GEN2, PIT_CORRECTION_ACTIVE_FLAG, PLAYER_DEFENSE_FLAGS,
+    PLAYER_HANDLER_TIMER, QUADRANT_FULLSIZE_X, QUADRANT_FULLSIZE_Y, RAW_SFX_PAN_VALUE,
+    REPULSESPARK_TIMER, RESTART_CHECK_FLAG, SPRITE_A, SPRITE_AI_STATE, SPRITE_DEFL_BITS,
+    SPRITE_DELAY_MAIN, SPRITE_E, SPRITE_FLAGS5, SPRITE_OAM_FLAGS, SPRITE_PAUSE, SPRITE_STATE,
+    SUPER_BOMB_INDICATOR_COUNTER, SUPER_BOMB_INDICATOR_TIMER, SWIMMING_COUNTDOWN,
+    SWIM_STROKE_ANIM_STEP, SWIM_STROKE_FRAME_COUNTER, TILEDETECT_NORMAL_TILES,
+    TILE_INTERACTION_SHARED_FLAG, UP_DOWN_SCROLL_TARGET_CACHED,
+};
 use crate::game_state::{
     lanmola_flat_trail_entry_from_ram, ArmosKnightHomePositionMut, BossHomePositionRead,
     CachedSpriteRead, DungeonStairList, FollowerLinkState, GameState, GarnishSlotMut,
@@ -263,11 +301,7 @@ const GRAB_WALL_ANIM_STEPS: [u8; 7] = [0, 1, 2, 3, 1, 2, 3];
 const GRAB_WALL_ANIM_TIMER: [u8; 7] = [0, 5, 5, 12, 5, 5, 12];
 const GRAB_WALL_ANIM_STEPS2: [u8; 10] = [0, 1, 2, 3, 4, 0, 1, 2, 3, 0x20];
 
-const LINK_Y_COORD: usize = 0x20;
-const LINK_X_COORD: usize = 0x22;
-const LINK_Z_COORD: usize = 0x24;
 const LINK_DIRECTION_LAST: usize = 0x26;
-const FLAG_UPDATE_CGRAM_IN_NMI: usize = 0x15;
 const HUD_TILEMAP_NMI_WORDS: usize = 165;
 const FULL_TILEMAP_NMI_WORDS: usize = 0x400;
 // Shared zero-page scratch; NES_Ver2 aliases include BMWORK/CRTNL/CRTNR, but these slots
@@ -275,35 +309,11 @@ const FULL_TILEMAP_NMI_WORDS: usize = 0x400;
 const LINK_SUBPIXEL_Y: usize = 0x2a;
 const LINK_SUBPIXEL_X: usize = 0x2b;
 // NES_Ver2: PYFLCH, player frame-change counter.
-const LINK_FRAME_CHANGE_COUNTER: usize = 0x2d;
 const LINK_Y_VEL: usize = 0x30;
 const LINK_X_VEL: usize = 0x31;
-const LINK_Y_COORD_SAFE_RETURN_LO: usize = 0x3e;
-const LINK_X_COORD_SAFE_RETURN_LO: usize = 0x3f;
-const LINK_Y_COORD_SAFE_RETURN_HI: usize = 0x40;
-const LINK_X_COORD_SAFE_RETURN_HI: usize = 0x41;
 // NES_Ver2: KENKYL, "y key flag".
-const LINK_DELAY_TIMER_SPIN_ATTACK: usize = 0x3d;
 // NES_Ver2: HANIFG1, "sword defense flag".
-const PLAYER_DEFENSE_FLAGS: usize = 0x48;
-const LINK_SPRITE_OAM_STATE_TIMER: usize = 0x5c;
-const LINK_CANT_CHANGE_DIRECTION: usize = 0x50;
-const LINK_CAPE_MODE: usize = 0x55;
-const LINK_IS_BUNNY: usize = 0x56;
 // NES_Ver2: BKONFG/DRMKFG, tile-detect block and door direction flags.
-const LINK_LAST_DIRECTION_MOVED_TOWARDS: usize = 0x66;
-const LINK_MOVING_AGAINST_DIAG_TILE: usize = 0x6b;
-const LINK_DIRECTION: usize = 0x67;
-const BG1_X_OFFSET: usize = 0x11a;
-const BG1_Y_OFFSET: usize = 0x11c;
-const LAST_LIGHT_VS_DARK_WORLD: usize = 0x7b;
-const DUNG_LOAD_PTR_OFFS: usize = 0xba;
-const QUADRANT_FULLSIZE_X: usize = 0xa6;
-const QUADRANT_FULLSIZE_Y: usize = 0xa7;
-const LINK_QUADRANT_X: usize = 0xa9;
-const LINK_QUADRANT_Y: usize = 0xaa;
-const IS_STANDING_IN_DOORWAY: usize = 0x6c;
-const DUNG_HDR_COLLISION_2: usize = 0xad;
 const KSRM_OFFS_GLOVES: usize = 0x354;
 const KSRM_OFFS_DIED_COUNTER: usize = 0x405;
 const KSRM_OFFS_HEALTH: usize = 0x36c;
@@ -311,140 +321,44 @@ const KSRM_OFFS_SWORD: usize = 0x359;
 const KSRM_OFFS_SHIELD: usize = 0x35a;
 const KSRM_OFFS_ARMOR: usize = 0x35b;
 const KSRM_OFFS_NAME: usize = 0x3d9;
-const LINK_DMA_GRAPHICS_INDEX: usize = 0x100;
 // NES_Ver2: KENCPT/TATCPT, sword and shield graphics DMA indices.
-const CHEAT_WALK_THROUGH_WALLS: usize = 0x37f;
 // NES_Ver2: GOVRCFG, game-over check flag.
 // NES_Ver2: BKMODE, "block mode flag".
-const SWIMMING_COUNTDOWN: usize = 0x2cb;
-const SWIM_STROKE_ANIM_STEP: usize = 0x2cc;
-const TILE_INTERACTION_SHARED_FLAG: usize = 0x223;
-const LINK_POSE_FOR_ITEM: usize = 0x2da;
-const LINK_TRIGGERED_BY_WHIRLPOOL_SPRITE: usize = 0x2db;
-const LINK_IS_BUNNY_MIRROR: usize = 0x2e0;
-const LINK_BUNNY_TRANSFORM_TIMER: usize = 0x2e2;
 // NES_Ver2: HLMKCT, pit/hole correction timer.
-const ITEM_RECEIPT_METHOD: usize = 0x2e9;
 const LINK_RECEIVEITEM_INDEX: usize = 0x2d8;
 // NES_Ver2: ATMTTM, item holding timer.
-const LINK_ITEM_HOLDING_TIMER: usize = 0x2d9;
-const ITEM_PICKUP_IN_PROGRESS_FLAG: usize = 0x2ed;
-const LINK_IS_NEAR_MOVEABLE_STATUE: usize = 0x2fa;
-const PLAYER_HANDLER_TIMER: usize = 0x300;
 // NES_Ver2: PKYNOT, player key-not flag; Rust call sites use it to gate pit correction.
-const PIT_CORRECTION_ACTIVE_FLAG: usize = 0x302;
-const EQ_SELECTED_ROD: usize = 0x307;
 const DUNG_FLOOR_X_VEL: usize = 0x312;
-const LINK_IS_ON_LOWER_LEVEL_MIRROR: usize = 0x476;
 // NES_Ver2: PYDMMD/PYDMFM, Y-button action mode and frame counter.
-const COUNTDOWN_FOR_BLINK: usize = 0x31f;
 // NES_Ver2 swim RAM block: frame counter, mode, active flag, max speed, direction, acceleration.
-const SWIM_STROKE_FRAME_COUNTER: usize = 0x326;
-const LINK_MAYBE_SWIM_FASTER: usize = 0x32a;
-const TILEDETECT_NORMAL_TILES: usize = 0x343;
-const LINK_IS_IN_DEEP_WATER: usize = 0x345;
-const LINK_FLAG_MOVING: usize = 0x34a;
-const LINK_SWIM_HARD_STROKE: usize = 0x34f;
-const LINK_DEBUG_VALUE_2: usize = 0x350;
-const LINK_ELECTROCUTE_ON_TOUCH: usize = 0x360;
 const LINK_ACTUAL_VEL_Z_COPY: usize = 0x2c7;
 const LINK_RECOILMODE_TIMER: usize = 0x2c6;
-const LINK_TIMER_JUMP_LEDGE: usize = 0x375;
-const LINK_COUNTDOWN_FOR_DASH: usize = 0x374;
 const LINK_DASH_CTR: usize = 0x2f1;
-const LINK_GIVE_DAMAGE: usize = 0x373;
 // NES_Ver2: HIKUFG, "pull set flag".
-const LINK_DISABLE_SPRITE_DAMAGE: usize = 0x37b;
-const FLUTE_COUNTDOWN: usize = 0x3f0;
 // NES_Ver2: BELFLG, moving-floor BG check flags.
 // NES_Ver2: BOGNTM, hookshot/bowgun BG check-off timer.
-const LINK_ON_CONVEYOR_BELT: usize = 0x3f3;
-const LINK_TIMER_TEMPBUNNY: usize = 0x3f5;
-const LINK_NEED_FOR_POOF_FOR_TRANSFORM: usize = 0x3f7;
-const DUNG_QUADRANTS_VISITED: usize = 0x408;
 // NES_Ver2: BG1MBF, "BG.1 move calc. buffer".
-const SUPER_BOMB_INDICATOR_TIMER: usize = 0x4b4;
-const SUPER_BOMB_INDICATOR_COUNTER: usize = 0x4b5;
 // NES_Ver2: CWLFLG, crush-wall check/progress flag.
-const ABOUT_TO_JUMP_OFF_LEDGE: usize = 0x47a;
 // NES_Ver2: RESTSFG, restart check flag.
-const RESTART_CHECK_FLAG: usize = 0x04aa;
-const HUD_FLOOR_CHANGED_TIMER: usize = 0x04a0;
 // NES_Ver2 WN* window/iris work RAM: X center, Y buffer, radius, and wipe state.
-const DRAG_PLAYER_X: usize = 0x0b7c;
-const DRAG_PLAYER_Y: usize = 0x0b7e;
 const ENHANCED_FEATURES0: usize = 0x064c;
-const RAM_BUGS_FIXED: usize = 0x064a;
 const BUGFIX_POLY_RENDERER: u8 = 1;
 const BUGFIX_LATEST: u8 = 1;
 const FEATURES0_SKIP_INTRO_ON_KEYPRESS: u32 = 128;
-const LINK_X_COORD_PREV: usize = 0x0fc2;
-const LINK_Y_COORD_PREV: usize = 0x0fc4;
-const CUR_OBJECT_INDEX: usize = 0x0fa0;
-const ANCILLA_AUX_TIMER: usize = 0x3b1;
-const ANCILLA_Y_LO: usize = 0x0bfa;
-const ANCILLA_Y_HI: usize = 0x0c0e;
-const ANCILLA_X_HI: usize = 0x0c18;
-const OVERWORLD_SPRITE_WAS_LOADED: usize = 0x1ef80;
-const LINK_ITEM_BOW: usize = 0x0f340;
-const LINK_ITEM_BOMBS: usize = 0x0f343;
 const LINK_ITEM_BOTTLE_INFO: usize = 0x0f35c;
-const LINK_ITEM_FLIPPERS: usize = 0x0f356;
-const LINK_ITEM_MOON_PEARL: usize = 0x0f357;
-const LINK_RUPEES_GOAL: usize = 0x0f360;
-const LINK_MAGIC_POWER: usize = 0x0f36e;
-const LINK_NUM_KEYS: usize = 0x0f36f;
-const LINK_HEARTS_FILLER: usize = 0x0f372;
-const LINK_MAGIC_FILLER: usize = 0x0f373;
-const LINK_BOMB_FILLER: usize = 0x0f375;
-const LINK_ARROW_REFILL_COUNTER: usize = 0x0f376;
-const LINK_NUM_ARROWS: usize = 0x0f377;
-const LINK_MAGIC_CONSUMPTION: usize = 0x0f37b;
 const NUMBER_OF_TIMES_HURT_BY_SPRITES: usize = 0x0cfc;
-const SAVE_DUNG_INFO: usize = 0x0f000;
 const PEG_TILE_GFX_BUFFER: usize = 0xb340;
 // Reuses NES_Ver2 SPYPS as the low byte of a prison soldier X sentinel.
 // NES_Ver2: OPTHPT/OPTBPT, option head/body DMA pointers.
-const RAW_SFX_PAN_VALUE: usize = 0x0cf8;
-const SPRITE_FLAGS5: usize = 0x0be0;
-const SPRITE_DEFL_BITS: usize = 0x0caa;
 const SPRITE_Y_VEL: usize = 0x0d40;
 const SPRITE_X_VEL: usize = 0x0d50;
-const SPRITE_AI_STATE: usize = 0x0d80;
-const SPRITE_A: usize = 0x0d90;
-const SPRITE_STATE: usize = 0x0dd0;
-const SPRITE_DELAY_MAIN: usize = 0x0df0;
-const SPRITE_E: usize = 0x0e90;
-const SPRITE_PAUSE: usize = 0x0f00;
-const SPRITE_OAM_FLAGS: usize = 0x0f50;
-const OVERLORD_GEN1: usize = 0x0b28;
-const OVERLORD_GEN2: usize = 0x0b30;
-const REPULSESPARK_TIMER: usize = 0x0fac;
-const BLIND_HEAD_ANIM_COUNTER: usize = 0x0b69;
 // NES_Ver2: MEMSTT, bird-travel status.
 const BEAMOS_X_HI: usize = 0x1fe00;
 const AGAHNIM_PAL_SETTING: usize = 0x0c019;
 const DEBUG_ROOM_BOUNDS_TOP: usize = 0x600;
-const LINK_Y_COORD_CACHED: usize = 0x0c184;
-const LINK_X_COORD_CACHED: usize = 0x0c186;
-const UP_DOWN_SCROLL_TARGET_CACHED: usize = 0x0c190;
-const LEFT_RIGHT_SCROLL_TARGET_END_CACHED: usize = 0x0c196;
-const CAMERA_Y_COORD_SCROLL_LOW_CACHED: usize = 0x0c198;
 const QUADRANT_FULLSIZE_Y_CACHED: usize = 0x0c19d;
-const LINK_QUADRANT_Y_CACHED: usize = 0x0c19f;
 const LINK_DIRECTION_FACING_CACHED: usize = 0x0c1a6;
-const LINK_IS_ON_LOWER_LEVEL_CACHED: usize = 0x0c1a7;
-const IS_STANDING_IN_DOORWAY_CACHED: usize = 0x0c1a9;
-const DUNG_CUR_FLOOR_CACHED: usize = 0x0c1aa;
-const AUX_BG_SUBSET_0: usize = 0x0c2f8;
-const AUX_PALETTE_BUFFER: usize = 0x0c300;
-const MAIN_PALETTE_BUFFER: usize = 0x0c500;
-const HUD_TILE_INDICES_BUFFER: usize = 0x0c700;
-const OAM_BUF: usize = 0x0800;
-const BYTEWISE_EXTENDED_OAM: usize = 0x0a20;
 const SELECTED_SAVE_SLOT_X2: usize = 0x1ffe;
-const FOLLOWER_INDICATOR: usize = 0x0f3cc;
-const POLYHEDRAL_BUFFER: usize = 0xe800;
 
 const GRAPHICS_HALF_SLOT_PACKS: [u8; 20] =
     [1, 1, 8, 8, 9, 9, 2, 2, 2, 2, 3, 3, 4, 4, 5, 5, 8, 8, 8, 8];

@@ -610,8 +610,7 @@ impl ZeldaState {
                 self.ancilla_sfx2_near(60);
                 return;
             }
-            let value = 2;
-            self.game_state.inventory.items.set_bottle(btidx, value);
+            self.game_state.inventory.items.set_bottle(btidx, 2);
             self.follower_link_state_mut().clear_item_in_hand();
             let main_module = self.game_state.frame.main_module;
             self.set_submodule(4);
@@ -624,8 +623,7 @@ impl ZeldaState {
                 self.ancilla_sfx2_near(60);
                 return;
             }
-            let value = 2;
-            self.game_state.inventory.items.set_bottle(btidx, value);
+            self.game_state.inventory.items.set_bottle(btidx, 2);
             self.follower_link_state_mut().clear_item_in_hand();
             let main_module = self.game_state.frame.main_module;
             self.set_submodule(8);
@@ -641,8 +639,7 @@ impl ZeldaState {
                 self.ancilla_sfx2_near(60);
                 return;
             }
-            let value = 2;
-            self.game_state.inventory.items.set_bottle(btidx, value);
+            self.game_state.inventory.items.set_bottle(btidx, 2);
             self.follower_link_state_mut().clear_item_in_hand();
             let main_module = self.game_state.frame.main_module;
             self.set_submodule(9);
@@ -656,16 +653,14 @@ impl ZeldaState {
                 self.ancilla_sfx2_near(60);
                 return;
             }
-            let value = 2;
-            self.game_state.inventory.items.set_bottle(btidx, value);
+            self.game_state.inventory.items.set_bottle(btidx, 2);
             self.hud_rebuild();
         } else if bottle == 7 || bottle == 8 {
             if self.release_bee_from_bottle(btidx) == 0 {
                 self.ancilla_sfx2_near(60);
                 return;
             }
-            let value = 2;
-            self.game_state.inventory.items.set_bottle(btidx, value);
+            self.game_state.inventory.items.set_bottle(btidx, 2);
             self.hud_rebuild();
         }
     }

@@ -24,17 +24,13 @@ impl ZeldaState {
     }
 
     pub(super) fn overlord_set_x(&mut self, k: usize, v: u16) {
-        let value = v as u8;
-        self.overlord_slot_view_mut(k).set_x_low(value);
-        let value = (v >> 8) as u8;
-        self.overlord_slot_view_mut(k).set_x_high(value);
+        self.overlord_slot_view_mut(k).set_x_low(v as u8);
+        self.overlord_slot_view_mut(k).set_x_high((v >> 8) as u8);
     }
 
     pub(super) fn overlord_set_y(&mut self, k: usize, v: u16) {
-        let value = v as u8;
-        self.overlord_slot_view_mut(k).set_y_low(value);
-        let value = (v >> 8) as u8;
-        self.overlord_slot_view_mut(k).set_y_high(value);
+        self.overlord_slot_view_mut(k).set_y_low(v as u8);
+        self.overlord_slot_view_mut(k).set_y_high((v >> 8) as u8);
     }
 
     pub(super) fn overlord_spawn_boulder(&mut self) {
@@ -143,15 +139,11 @@ impl ZeldaState {
         match self.overlord_slot_view(k).gen1() {
             0 => {
                 if self.sprite_slot_view(0).a() != 0 {
-                    let value = 120;
-                    self.overlord_slot_view_mut(k).set_x_low(value);
-                    let value = 255;
-                    self.overlord_slot_view_mut(k).set_floor(value);
-                    let value = 64;
-                    self.overlord_slot_view_mut(2).set_x_low(value);
+                    self.overlord_slot_view_mut(k).set_x_low(120);
+                    self.overlord_slot_view_mut(k).set_floor(255);
+                    self.overlord_slot_view_mut(2).set_x_low(64);
                     self.overlord_slot_view_mut(0).set_x_low(192);
-                    let value = 1;
-                    self.overlord_slot_view_mut(1).set_x_low(value);
+                    self.overlord_slot_view_mut(1).set_x_low(1);
 
                     self.armos_coordinator_rotate_knights(k);
                 }
@@ -160,8 +152,7 @@ impl ZeldaState {
                 if self.armos_coordinator_check_knights() {
                     let value = self.overlord_slot_view(k).gen1().wrapping_add(1);
                     self.overlord_slot_view_mut(k).set_gen1(value);
-                    let value = 0xff;
-                    self.overlord_slot_view_mut(k).set_gen2(value);
+                    self.overlord_slot_view_mut(k).set_gen2(0xff);
                 }
             }
             2 | 4 => self.armos_coordinator_rotate_knights(k),
@@ -171,8 +162,7 @@ impl ZeldaState {
                 if self.overlord_slot_view(2).x_low() == 32 {
                     let value = self.overlord_slot_view(k).gen1().wrapping_add(1);
                     self.overlord_slot_view_mut(k).set_gen1(value);
-                    let value = 64;
-                    self.overlord_slot_view_mut(k).set_gen2(value);
+                    self.overlord_slot_view_mut(k).set_gen2(64);
                 }
                 self.armos_coordinator_rotate(k);
             }
@@ -182,8 +172,7 @@ impl ZeldaState {
                 if self.overlord_slot_view(2).x_low() == 64 {
                     let value = self.overlord_slot_view(k).gen1().wrapping_add(1);
                     self.overlord_slot_view_mut(k).set_gen1(value);
-                    let value = 64;
-                    self.overlord_slot_view_mut(k).set_gen2(value);
+                    self.overlord_slot_view_mut(k).set_gen2(64);
                 }
                 self.armos_coordinator_rotate(k);
             }
@@ -193,15 +182,12 @@ impl ZeldaState {
                 }
                 self.armos_coordinator_disable_coercion(k);
                 for j in (0..=5).rev() {
-                    let value = ARMOS_COORDINATOR_BACK_WALL_X_OFFSETS[j];
-                    self.overlord_slot_view_mut(j).set_x_high(value);
-                    let value = 48;
-                    self.overlord_slot_view_mut(j).set_gen2(value);
+                    self.overlord_slot_view_mut(j).set_x_high(ARMOS_COORDINATOR_BACK_WALL_X_OFFSETS[j]);
+                    self.overlord_slot_view_mut(j).set_gen2(48);
                 }
                 let value = self.overlord_slot_view(k).gen1().wrapping_add(1);
                 self.overlord_slot_view_mut(k).set_gen1(value);
-                let value = 255;
-                self.overlord_slot_view_mut(k).set_gen2(value);
+                self.overlord_slot_view_mut(k).set_gen2(255);
             }
             7 => {
                 if self.overlord_slot_view(k).gen2() != 0 {
@@ -211,8 +197,7 @@ impl ZeldaState {
                     let value = self.overlord_slot_view(j).gen2().wrapping_add(1);
                     self.overlord_slot_view_mut(j).set_gen2(value);
                     if self.overlord_slot_view(j).gen2() == 192 {
-                        let value = 1;
-                        self.overlord_slot_view_mut(k).set_gen1(value);
+                        self.overlord_slot_view_mut(k).set_gen1(1);
                         let value = 0u8.wrapping_sub(self.overlord_slot_view(k).floor());
                         self.overlord_slot_view_mut(k).set_floor(value);
                         self.armos_coordinator_disable_coercion(k);
@@ -286,8 +271,7 @@ impl ZeldaState {
                 .wrapping_add(32)
                 < 64
         {
-            let value = 0;
-            self.overlord_slot_view_mut(k).set_overlord_type(value);
+            self.overlord_slot_view_mut(k).set_overlord_type(0);
             self.dungeon_room_effects_mut()
                 .increment_trap_trigger_latch();
         }
@@ -341,8 +325,7 @@ impl ZeldaState {
             }
             return;
         }
-        let value = 127;
-        self.overlord_slot_view_mut(k).set_gen2(value);
+        self.overlord_slot_view_mut(k).set_gen2(127);
         for i in (0..=3).rev() {
             if let Some((j, _info)) = self.try_spawn_sprite_with_info_up_to_slot(k, 0x9b, 12) {
                 self.sprite_set_x(
@@ -387,18 +370,15 @@ impl ZeldaState {
             return;
         }
         if self.tile_room_spawn_tile(k) < 0 {
-            let value = 0x81;
-            self.overlord_slot_view_mut(k).set_gen2(value);
+            self.overlord_slot_view_mut(k).set_gen2(0x81);
             return;
         }
         let value = self.overlord_slot_view(k).gen1().wrapping_add(1);
         self.overlord_slot_view_mut(k).set_gen1(value);
         if self.overlord_slot_view(k).gen1() != 22 {
-            let value = 0xe0;
-            self.overlord_slot_view_mut(k).set_gen2(value);
+            self.overlord_slot_view_mut(k).set_gen2(0xe0);
         } else {
-            let value = 0;
-            self.overlord_slot_view_mut(k).set_overlord_type(value);
+            self.overlord_slot_view_mut(k).set_overlord_type(0);
         }
     }
 
@@ -480,8 +460,7 @@ impl ZeldaState {
             }
             return;
         }
-        let value = 16;
-        self.overlord_slot_view_mut(k).set_gen2(value);
+        self.overlord_slot_view_mut(k).set_gen2(16);
         self.spawn_falling_tile(k);
         let j = self.overlord_slot_view(k).overlord_type().wrapping_sub(10) as usize;
         let i = self.overlord_slot_view(k).gen1() as usize;
@@ -490,8 +469,7 @@ impl ZeldaState {
         if i == (FALLING_SQUARE_CRUMBLE_PATH_OFFSETS[j + 1]
             - FALLING_SQUARE_CRUMBLE_PATH_OFFSETS[j]) as usize
         {
-            let value = 0;
-            self.overlord_slot_view_mut(k).set_overlord_type(value);
+            self.overlord_slot_view_mut(k).set_overlord_type(0);
         }
         let t = FALLING_SQUARE_CRUMBLE_PATH_DIRECTIONS
             [FALLING_SQUARE_CRUMBLE_PATH_OFFSETS[j] as usize + i];
@@ -541,8 +519,7 @@ impl ZeldaState {
             }
             return;
         }
-        let value = 127;
-        self.overlord_slot_view_mut(k).set_gen2(value);
+        self.overlord_slot_view_mut(k).set_gen2(127);
         let Some((j, _info)) = self.try_spawn_sprite_with_info_up_to_slot(k, 0x90, 12) else {
             return;
         };
@@ -560,8 +537,7 @@ impl ZeldaState {
             self.overlord_slot_view_mut(k).set_gen2(value);
             return;
         }
-        let value = 0xa0;
-        self.overlord_slot_view_mut(k).set_gen2(value);
+        self.overlord_slot_view_mut(k).set_gen2(0xa0);
         let mut n = 0;
         for i in 0..16 {
             let sprite = self.sprite_slot_view(i);
@@ -604,8 +580,7 @@ impl ZeldaState {
 
     pub(super) fn overlord07_moving_floor(&mut self, k: usize) {
         if self.sprite_slot_view(0).state() == 4 {
-            let value = 0;
-            self.overlord_slot_view_mut(k).set_overlord_type(value);
+            self.overlord_slot_view_mut(k).set_overlord_type(0);
             self.game_state.dungeon.moving_floor.set_floor_move_flags(1);
             return;
         }
@@ -614,8 +589,7 @@ impl ZeldaState {
             let value = self.overlord_slot_view(k).gen2().wrapping_add(1);
             self.overlord_slot_view_mut(k).set_gen2(value);
             if self.overlord_slot_view(k).gen2() == 32 {
-                let value = 0;
-                self.overlord_slot_view_mut(k).set_gen2(value);
+                self.overlord_slot_view_mut(k).set_gen2(0);
                 let mask = if self.overlord_slot_view(k).x_low() != 0 {
                     3
                 } else {
@@ -636,8 +610,7 @@ impl ZeldaState {
             let value = self.overlord_slot_view(k).gen2().wrapping_sub(1);
             self.overlord_slot_view_mut(k).set_gen2(value);
             if self.overlord_slot_view(k).gen2() == 0 {
-                let value = 0;
-                self.overlord_slot_view_mut(k).set_gen1(value);
+                self.overlord_slot_view_mut(k).set_gen1(0);
             }
         }
     }
@@ -667,8 +640,7 @@ impl ZeldaState {
         let value = self.overlord_slot_view(k).gen1().wrapping_add(1);
         self.overlord_slot_view_mut(k).set_gen1(value);
         if old == FALLING_STALFOS_TRAP_TRIGGER_TIMERS[k] {
-            let value = 0;
-            self.overlord_slot_view_mut(k).set_overlord_type(value);
+            self.overlord_slot_view_mut(k).set_overlord_type(0);
             let Some((j, info)) = self.try_spawn_sprite_with_info_up_to_slot(k, 0x85, 12) else {
                 return;
             };
@@ -695,13 +667,11 @@ impl ZeldaState {
                 .room_effects
                 .has_bomb_trap_activation()
             {
-                let value = 1;
-                self.overlord_slot_view_mut(k).set_gen1(value);
+                self.overlord_slot_view_mut(k).set_gen1(1);
             }
             return;
         }
-        let value = a.wrapping_add(1);
-        self.overlord_slot_view_mut(k).set_gen1(value);
+        self.overlord_slot_view_mut(k).set_gen1(a.wrapping_add(1));
         if a != SNAKE_TRAP_SPAWN_TIMERS_BY_SLOT[k] {
             return;
         }
@@ -720,8 +690,7 @@ impl ZeldaState {
         }
         self.sprite_sfx_queue_sfx2_with_pan(j, 0x20);
         let sprite_type = self.overlord_slot_view(k).overlord_type();
-        let value = 0;
-        self.overlord_slot_view_mut(k).set_overlord_type(value);
+        self.overlord_slot_view_mut(k).set_overlord_type(0);
         if sprite_type == 26 {
             self.sprite_slot_view_mut(j).set_sprite_type(74);
             self.sprite_transmute_to_bomb(j);
@@ -743,12 +712,10 @@ impl ZeldaState {
         let j = (self.get_random_number() & 15) as usize;
         self.game_state.scratch_counter
             .set(FULL_ROOM_CANNON_BALL_DIRECTIONS[j]);
-        let value = FULL_ROOM_CANNON_BALL_X_POSITIONS[j];
-        self.overlord_slot_view_mut(k).set_x_low(value);
+        self.overlord_slot_view_mut(k).set_x_low(FULL_ROOM_CANNON_BALL_X_POSITIONS[j]);
         let value = self.game_state.sprites.workspace.room_origin_x_high();
         self.overlord_slot_view_mut(k).set_x_high(value);
-        let value = FULL_ROOM_CANNON_BALL_Y_POSITIONS[j];
-        self.overlord_slot_view_mut(k).set_y_low(value);
+        self.overlord_slot_view_mut(k).set_y_low(FULL_ROOM_CANNON_BALL_Y_POSITIONS[j]);
         let value = self
             .game_state
             .sprites
@@ -764,8 +731,7 @@ impl ZeldaState {
             .overlord_get_x(k)
             .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_h_copy2());
         if x & 0xff00 != 0 {
-            let value = 255;
-            self.overlord_slot_view_mut(k).set_gen2(value);
+            self.overlord_slot_view_mut(k).set_gen2(255);
             return;
         }
         if self.game_state.frame.frame_counter & 1 == 0 && self.overlord_slot_view(k).gen2() != 0 {
@@ -782,8 +748,7 @@ impl ZeldaState {
         let value = 56;
         self.overlord_slot_view_mut(k).set_gen1(value);
         let xd = if self.overlord_slot_view(k).gen2() == 0 {
-            let value = 160;
-            self.overlord_slot_view_mut(k).set_gen2(value);
+            self.overlord_slot_view_mut(k).set_gen2(160);
             self.sprite_workspace_mut().set_shared_scratch_a(160);
             8
         } else {
@@ -843,8 +808,7 @@ impl ZeldaState {
             .wrapping_sub(self.overlord_get_y(k));
 
         if ((x >> 15) as usize) != j || ((y >> 15) as usize) != j {
-            let value = 0;
-            self.overlord_slot_view_mut(k).set_overlord_type(value);
+            self.overlord_slot_view_mut(k).set_overlord_type(0);
             let blk = self.overlord_slot_view(k).sprite_block_pos();
             if blk != 0xffff {
                 let loadedmask = 0x80 >> (blk & 7);
@@ -880,17 +844,13 @@ impl ZeldaState {
             let tx = self
                 .overlord_get_x(k)
                 .wrapping_add(armos_sin(t0, size) as i16 as u16);
-            let value = tx as u8;
-            self.overlord_slot_view_mut(i).set_x_high(value);
-            let value = (tx >> 8) as u8;
-            self.overlord_slot_view_mut(i).set_y_high(value);
+            self.overlord_slot_view_mut(i).set_x_high(tx as u8);
+            self.overlord_slot_view_mut(i).set_y_high((tx >> 8) as u8);
             let ty = self
                 .overlord_get_y(k)
                 .wrapping_add(armos_sin(t0.wrapping_add(0x80), size) as i16 as u16);
-            let value = ty as u8;
-            self.overlord_slot_view_mut(i).set_gen2(value);
-            let value = (ty >> 8) as u8;
-            self.overlord_slot_view_mut(i).set_floor(value);
+            self.overlord_slot_view_mut(i).set_gen2(ty as u8);
+            self.overlord_slot_view_mut(i).set_floor((ty >> 8) as u8);
         }
         self.game_state.scratch_counter.set(6);
     }

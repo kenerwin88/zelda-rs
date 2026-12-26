@@ -1265,8 +1265,6 @@ impl ZeldaState {
 
         }
 
-        for _step in 0..width - 1 {
-        }
 
         // Source $8E4B..8E64 traverses each complete vertical edge in turn.
         for side in 0..2u16 {

@@ -233,8 +233,7 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn shop_keeper_rapid_terminate_receive_item(&mut self) {
         for i in (0..=4).rev() {
             if self.ancilla_slot_view(i).ancilla_type() == 0x22 {
-                let value = 1;
-                self.ancilla_slot_view_mut(i).set_aux_timer(value);
+                self.ancilla_slot_view_mut(i).set_aux_timer(1);
             }
         }
     }
@@ -845,8 +844,7 @@ impl ZeldaState {
             self.lanmola_segment_motion_mut(k * 0x40 + i)
                 .set_z_offset(0xff);
         }
-        let value = 7;
-        self.garnish_slot_view_mut(k).set_y_low(value);
+        self.garnish_slot_view_mut(k).set_y_low(7);
     }
 
     pub(in crate::zelda_rtl) fn sprite_prep_bumper(&mut self, k: usize) {
@@ -1146,16 +1144,6 @@ impl ZeldaState {
             );
             let sin_val = super::sprite_main_draw::arrgi_sin(r0, sin_arg) as i32;
             let cos_val = super::sprite_main_draw::arrgi_sin(r0.wrapping_add(0x80), cos_arg) as i32;
-            if super::sprite_main_draw::SHARED_SINE_LOOKUP_TABLE[usize::from(r0 as u8)] >> 8 == 0 {
-                {   }
-
-            }
-
-            if super::sprite_main_draw::SHARED_SINE_LOOKUP_TABLE[usize::from((r0 as u8).wrapping_add(0x80))] >> 8 == 0 {
-                {   }
-
-            }
-
 
             let tx = (sprite_x + sin_val) as u16;
             let ty = (sprite_y + cos_val - 0x10) as u16;

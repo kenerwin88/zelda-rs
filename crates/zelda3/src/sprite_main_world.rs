@@ -917,7 +917,6 @@ impl ZeldaState {
         // ROM $05:8D2F JSL $06:DBF0
         self.sprite_draw_single_large(k);
 
-        {   }
 
         match self.sprite_slot_view(k).ai_state() {
             0 => {

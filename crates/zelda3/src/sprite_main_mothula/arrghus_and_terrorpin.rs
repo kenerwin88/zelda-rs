@@ -57,12 +57,10 @@ impl ZeldaState {
                     self.sprite_slot_view_mut(k).set_y_velocity(value);
                 }
             } else {
-                {   }
                 self.sprite_zero_velocity_xy(k);
             }
         }
 
-        {   }
 
         self.arrghus_state(k);
     }
@@ -113,8 +111,7 @@ impl ZeldaState {
                             let speed = (self.sprite_slot_view(k).delay_main() & 3).wrapping_add(8);
                             let pt = self.sprite_project_speed_towards_link_long_marked(k, speed);
 
-                            let value = pt.x;
-                            self.sprite_slot_view_mut(k).set_head_direction(value);
+                            self.sprite_slot_view_mut(k).set_head_direction(pt.x);
                             self.sprite_slot_view_mut(k).set_direction(pt.y);
                         }
                     } else {
@@ -254,9 +251,7 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn arrghus_draw(&mut self, k: usize) {
-        {   }
         self.sprite_draw_multiple(k, &ARRGHUS_DRAW_DATA);
-        {   }
 
         let oam = self.game_state.oam.current_pointer_usize();
         let chr = self.sprite_slot_view(k).graphics().wrapping_mul(2);
@@ -435,7 +430,6 @@ impl ZeldaState {
             return;
         }
 
-        {   }
 
         match self.sprite_slot_view(k).ai_state() {
             0 => {
@@ -498,8 +492,7 @@ impl ZeldaState {
                         self.sprite_slot_view_mut(k).set_z(0);
                         self.sprite_slot_view_mut(k).set_c(0);
                         self.sprite_slot_view_mut(k).set_delay_main(31);
-                        let value = 8;
-                        self.sprite_slot_view_mut(k).set_head_direction(value);
+                        self.sprite_slot_view_mut(k).set_head_direction(8);
                     }
 
                 } else if self.sprite_slot_view(k).delay_main() == 1 {
@@ -526,8 +519,7 @@ impl ZeldaState {
 
                     let value = self.get_random_number();
 
-                    let value = (value & 63) | 96;
-                    self.sprite_slot_view_mut(k).set_delay_aux1(value);
+                    self.sprite_slot_view_mut(k).set_delay_aux1((value & 63) | 96);
                     let value = (self.sprite_slot_view(k).oam_flags() & 0x3f)
                         | if sign8(self.sprite_slot_view(k).x_velocity()) {
                             0x40
@@ -555,8 +547,7 @@ impl ZeldaState {
                             self.sprite_slot_view_mut(k).set_delay_aux2(value);
                             let value = self.get_random_number() & 31;
 
-                            let value = value | 16;
-                            self.sprite_slot_view_mut(k).set_head_direction(value);
+                            self.sprite_slot_view_mut(k).set_head_direction(value | 16);
                         }
                     }
 
@@ -603,7 +594,6 @@ impl ZeldaState {
 
         self.sprite_move_xyz(k);
 
-        {   }
 
         match self.sprite_slot_view(k).b() {
             0 => {
@@ -754,8 +744,7 @@ impl ZeldaState {
             }
         }
 
-        let value = 0;
-        self.sprite_slot_view_mut(k).set_head_direction(value);
+        self.sprite_slot_view_mut(k).set_head_direction(0);
     }
 
     pub(in crate::zelda_rtl) fn terrorpin_set_up_hammer_hit_box(&self, k: usize, hb: &mut SpriteHitBox) {

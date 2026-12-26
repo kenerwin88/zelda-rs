@@ -831,20 +831,17 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn blind_laser_spawn_trail_garnish(&mut self, j: usize) {
         let k = self.garnish_alloc_overwrite_old_marked(0x1da0b8);
 
-        let value = 15;
-        self.garnish_slot_view_mut(k).set_garnish_type(value);
+        self.garnish_slot_view_mut(k).set_garnish_type(15);
         self.game_state.sprites.garnish_runtime.set_active_type(15);
         let value = self.sprite_slot_view(j).graphics();
         self.garnish_slot_view_mut(k).set_oam_flags(value);
-        let value = j as u8;
-        self.garnish_slot_view_mut(k).set_sprite(value);
+        self.garnish_slot_view_mut(k).set_sprite(j as u8);
         let value = self.sprite_slot_view(j).x_low();
         self.garnish_slot_view_mut(k).set_x_low(value);
         let value = self.sprite_slot_view(j).x_high();
         self.garnish_slot_view_mut(k).set_x_high(value);
         self.garnish_set_y(k, self.sprite_get_y(j).wrapping_add(16));
-        let value = 10;
-        self.garnish_slot_view_mut(k).set_countdown(value);
+        self.garnish_slot_view_mut(k).set_countdown(10);
 
     }
 
@@ -854,13 +851,11 @@ impl ZeldaState {
             return;
         }
         let j = self.garnish_alloc_force() as usize;
-        let value = 20;
-        self.garnish_slot_view_mut(j).set_garnish_type(value);
+        self.garnish_slot_view_mut(j).set_garnish_type(20);
         self.game_state.sprites.garnish_runtime.set_active_type(20);
         self.garnish_set_x(j, self.sprite_get_x(k).wrapping_add(4));
         self.garnish_set_y(j, self.sprite_get_y(k).wrapping_add(28));
-        let value = 10;
-        self.garnish_slot_view_mut(j).set_countdown(value);
+        self.garnish_slot_view_mut(j).set_countdown(10);
     }
 
     pub(in crate::zelda_rtl) fn sprite_cd_spawn_garnish(&mut self, k: usize) {
@@ -870,15 +865,12 @@ impl ZeldaState {
         }
         self.sprite_sfx_queue_sfx3_with_pan(k, 0x14);
         let j = self.garnish_alloc_overwrite_old() as usize;
-        let value = 0x0c;
-        self.garnish_slot_view_mut(j).set_garnish_type(value);
+        self.garnish_slot_view_mut(j).set_garnish_type(0x0c);
         self.game_state.sprites.garnish_runtime.set_active_type(0x0c);
-        let value = k as u8;
-        self.garnish_slot_view_mut(j).set_sprite(value);
+        self.garnish_slot_view_mut(j).set_sprite(k as u8);
         self.garnish_set_x(j, self.sprite_get_x(k));
         self.garnish_set_y(j, self.sprite_get_y(k).wrapping_add(16));
-        let value = 127;
-        self.garnish_slot_view_mut(j).set_countdown(value);
+        self.garnish_slot_view_mut(j).set_countdown(127);
     }
 
     pub(in crate::zelda_rtl) fn dark_world_hint_npc_restore_health(&mut self, k: usize) {

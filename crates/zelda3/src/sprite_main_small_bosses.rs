@@ -1834,8 +1834,7 @@ impl ZeldaState {
 
     pub(super) fn yellow_stalfos_animate(&mut self, k: usize) {
         let d = usize::from(self.sprite_slot_view(k).direction());
-        let value = YELLOW_STALFOS_IDLE_GRAPHICS_BY_DIRECTION[d];
-        self.sprite_slot_view_mut(k).set_graphics(value);
+        self.sprite_slot_view_mut(k).set_graphics(YELLOW_STALFOS_IDLE_GRAPHICS_BY_DIRECTION[d]);
         self.sprite_slot_view_mut(k).clear_flags3_bits(0x40);
     }
 

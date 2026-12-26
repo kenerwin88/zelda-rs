@@ -525,8 +525,7 @@ impl ZeldaState {
                     oam_pos,
                     (q & 0xc000) | oam_priority_value | link_palette_bits_of_oam | 4,
                 );
-                let value = 0;
-                self.oam_state_mut().set_extended_byte(oam_pos, value);
+                self.oam_state_mut().set_extended_byte(oam_pos, 0);
             }
 
             let bank2 = PLAYER_OAM_SPR2_BANK[j];
@@ -558,8 +557,7 @@ impl ZeldaState {
                     oam_pos,
                     (q & 0xc000) | oam_priority_value | link_palette_bits_of_oam | 0x14,
                 );
-                let value = 0;
-                self.oam_state_mut().set_extended_byte(oam_pos, value);
+                self.oam_state_mut().set_extended_byte(oam_pos, 0);
             }
         }
 
@@ -633,8 +631,7 @@ impl ZeldaState {
                     self.oam_state_mut()
                         .set_entry_xy(oam_addr(oam_pos), oam_x, oam_y);
                     let xt = (xcoord as i16 - oam_x as i16).unsigned_abs();
-                    let value = sr.r12 | u8::from(xt >= 0x80);
-                    self.oam_state_mut().set_extended_byte(oam_pos, value);
+                    self.oam_state_mut().set_extended_byte(oam_pos, sr.r12 | u8::from(xt >= 0x80));
                     // Sword tile loop $0D:A6E3-$0D:A755, a visible tile:
 
                 } 
@@ -763,10 +760,8 @@ impl ZeldaState {
                         self.set_oam_charnum(oam_pos + 1, (td & !0xc000) | 0x4000);
                         self.set_oam_word_xy(oam_pos, oam_x, oam_y as u8);
                         self.set_oam_word_xy(oam_pos + 1, oam_x.wrapping_add(8), oam_y as u8);
-                        let value = 0;
-                        self.oam_state_mut().set_extended_byte(oam_pos, value);
-                        let value = 0;
-                        self.oam_state_mut().set_extended_byte(oam_pos + 1, value);
+                        self.oam_state_mut().set_extended_byte(oam_pos, 0);
+                        self.oam_state_mut().set_extended_byte(oam_pos + 1, 0);
                     }
                 }
             }
@@ -796,8 +791,7 @@ impl ZeldaState {
                     (td & 0xf000) | oam_priority_value | link_palette_bits_of_oam,
                 );
                 self.set_oam_word_xy(oam_pos, oam_x, oam_y);
-                let value = 2 + u8::from(oam_x >= 0xf8);
-                self.oam_state_mut().set_extended_byte(oam_pos, value);
+                self.oam_state_mut().set_extended_byte(oam_pos, 2 + u8::from(oam_x >= 0xf8));
             }
             if ((td << 4) & 0xf000) != 0xf000 {
                 self.set_oam_charnum(
@@ -1021,8 +1015,7 @@ impl ZeldaState {
                     add_i8(oam_x, PLAYER_OAM_DRAW_OAM_THROWING_X[j]),
                     add_i8(oam_y, PLAYER_OAM_DRAW_OAM_THROWING_Y[j]),
                 );
-                let value = 0;
-                self.oam_state_mut().set_extended_byte(oam_pos, value);
+                self.oam_state_mut().set_extended_byte(oam_pos, 0);
                 oam_pos += 1;
             }
             j += 1;
@@ -1078,8 +1071,7 @@ impl ZeldaState {
                 );
                 self.set_oam_word_xy(oam_pos, xcoord, ycoord);
             }
-            let value = 0;
-            self.oam_state_mut().set_extended_byte(oam_pos, value);
+            self.oam_state_mut().set_extended_byte(oam_pos, 0);
             xcoord = xcoord.wrapping_add(8);
             oam_pos += 1;
             yv += 1;

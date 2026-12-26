@@ -15,12 +15,10 @@ impl ZeldaState {
                 if ty != 0xec && ty != 0xd2 {
                     self.follower_link_state_mut().clear_picking_throw_state();
                     self.follower_link_state_mut().clear_state_bits();
-                    let value = 0;
-                    self.sprite_slot_view_mut(k).set_state(value);
+                    self.sprite_slot_view_mut(k).set_state(0);
                 }
             } else if ty != 0x6c && self.sprite_slot_view(k).room() != area {
-                let value = 0;
-                self.sprite_slot_view_mut(k).set_state(value);
+                self.sprite_slot_view_mut(k).set_state(0);
             }
         }
         for k in (0..=7usize).rev() {
@@ -44,8 +42,7 @@ impl ZeldaState {
             if self.sprite_slot_view(k).state() != 0
                 && self.sprite_slot_view(k).sprite_type() == 0x6c
             {
-                let value = 0;
-                self.sprite_slot_view_mut(k).set_state(value);
+                self.sprite_slot_view_mut(k).set_state(0);
             }
         }
     }
@@ -61,10 +58,8 @@ impl ZeldaState {
         let y = bird.y.wrapping_add(8);
         self.sprite_set_x(ju, x);
         self.sprite_set_y(ju, y);
-        let value = 0;
-        self.sprite_slot_view_mut(ju).set_floor(value);
-        let value = 1;
-        self.sprite_slot_view_mut(ju).set_ignore_projectile(value);
+        self.sprite_slot_view_mut(ju).set_floor(0);
+        self.sprite_slot_view_mut(ju).set_ignore_projectile(1);
     }
 
     pub(in crate::zelda_rtl) fn sprite_reset_all(&mut self) {
@@ -91,14 +86,8 @@ impl ZeldaState {
 
         }
 
-        for _k in (0..10).rev() {
-        }
 
-        for _k in (0..8).rev() {
-        }
 
-        for _k in (0..30).rev() {
-        }
 
         self.apply_sprite_disable_actions_through(
             None,
@@ -170,8 +159,7 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn complete_sprite_disable_garnish_clear(&mut self, remaining: u8) {
         assert!(remaining <= 30);
         for k in (0..usize::from(remaining)).rev() {
-            let value = 0;
-            self.garnish_slot_view_mut(k).set_garnish_type(value);
+            self.garnish_slot_view_mut(k).set_garnish_type(0);
         }
     }
 
@@ -268,8 +256,7 @@ impl ZeldaState {
             let r6 = (sprites[src + 1] >> 4).wrapping_add(r2);
             let r5 = (sprites[src + 1] & 0x0f) | (sprites[src] << 4);
             let idx = usize::from(r5) | (usize::from(r6) << 8);
-            let value = sprites[src + 2].wrapping_add(1);
-            self.set_overworld_sprite_presence_marker(idx, value);
+            self.set_overworld_sprite_presence_marker(idx, sprites[src + 2].wrapping_add(1));
             src += 3;
         }
         sprite_records
@@ -498,14 +485,10 @@ impl ZeldaState {
             let k = k as usize;
             self.set_overworld_sprite_loaded_mask(blk, loadedmask);
             self.sprite_slot_view_mut(k).set_n_word(blk);
-            let value = sprite_to_spawn.wrapping_sub(1);
-            self.sprite_slot_view_mut(k).set_sprite_type(value);
-            let value = 8;
-            self.sprite_slot_view_mut(k).set_state(value);
-            let value = ((blk << 4) & 0x00f0) as u8;
-            self.sprite_slot_view_mut(k).set_x_low(value);
-            let value = (blk & 0x00f0) as u8;
-            self.sprite_slot_view_mut(k).set_y_low(value);
+            self.sprite_slot_view_mut(k).set_sprite_type(sprite_to_spawn.wrapping_sub(1));
+            self.sprite_slot_view_mut(k).set_state(8);
+            self.sprite_slot_view_mut(k).set_x_low(((blk << 4) & 0x00f0) as u8);
+            self.sprite_slot_view_mut(k).set_y_low((blk & 0x00f0) as u8);
             let value = (((blk >> 8) & 3) as u8).wrapping_add(
                 (self.game_state.sprites.garnish_runtime.sprcoll_x_word() >> 8) as u8,
             );
@@ -514,12 +497,9 @@ impl ZeldaState {
                 (self.game_state.sprites.garnish_runtime.sprcoll_y_word() >> 8) as u8,
             );
             self.sprite_slot_view_mut(k).set_y_high(value);
-            let value = 0;
-            self.sprite_slot_view_mut(k).set_floor(value);
-            let value = 0;
-            self.sprite_slot_view_mut(k).set_subtype(value);
-            let value = 0;
-            self.sprite_slot_view_mut(k).set_die_action(value);
+            self.sprite_slot_view_mut(k).set_floor(0);
+            self.sprite_slot_view_mut(k).set_subtype(0);
+            self.sprite_slot_view_mut(k).set_die_action(0);
         }
     }
 

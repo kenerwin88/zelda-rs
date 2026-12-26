@@ -79,17 +79,13 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn garnish_set_x(&mut self, k: usize, x: u16) {
-        let value = x as u8;
-        self.garnish_slot_view_mut(k).set_x_low(value);
-        let value = (x >> 8) as u8;
-        self.garnish_slot_view_mut(k).set_x_high(value);
+        self.garnish_slot_view_mut(k).set_x_low(x as u8);
+        self.garnish_slot_view_mut(k).set_x_high((x >> 8) as u8);
     }
 
     pub(in crate::zelda_rtl) fn garnish_set_y(&mut self, k: usize, y: u16) {
-        let value = y as u8;
-        self.garnish_slot_view_mut(k).set_y_low(value);
-        let value = (y >> 8) as u8;
-        self.garnish_slot_view_mut(k).set_y_high(value);
+        self.garnish_slot_view_mut(k).set_y_low(y as u8);
+        self.garnish_slot_view_mut(k).set_y_high((y >> 8) as u8);
     }
 
     pub(in crate::zelda_rtl) fn sprite_spawn_sparkle_garnish(&mut self, k: usize) {
@@ -97,8 +93,7 @@ impl ZeldaState {
             return;
         }
         let j = self.garnish_alloc_force() as usize;
-        let value = 0x12;
-        self.garnish_slot_view_mut(j).set_garnish_type(value);
+        self.garnish_slot_view_mut(j).set_garnish_type(0x12);
         self.game_state.sprites.garnish_runtime.set_active_type(0x12);
         let x = self.sprite_get_x(k).wrapping_add(
             SPRITE_SPAWN_SPARKLE_GARNISH_COORD_OFFSETS[usize::from(self.get_random_number() & 3)]
@@ -110,10 +105,8 @@ impl ZeldaState {
         );
         self.garnish_set_x(j, x);
         self.garnish_set_y(j, y);
-        let value = k as u8;
-        self.garnish_slot_view_mut(j).set_sprite(value);
-        let value = 15;
-        self.garnish_slot_view_mut(j).set_countdown(value);
+        self.garnish_slot_view_mut(j).set_sprite(k as u8);
+        self.garnish_slot_view_mut(j).set_countdown(15);
     }
 
     pub(in crate::zelda_rtl) fn sprite_spawn_dummy_death_animation(&mut self, k: usize) {
@@ -169,17 +162,12 @@ impl ZeldaState {
         self.set_sound_effect_2(3);
         self.set_sound_effect_1(31);
         self.set_ambient_sound_effect(5);
-        let value = 19;
-        self.garnish_slot_view_mut(k).set_garnish_type(value);
+        self.garnish_slot_view_mut(k).set_garnish_type(19);
         self.game_state.sprites.garnish_runtime.set_active_type(19);
-        let value = 232u8.wrapping_add_signed(x);
-        self.garnish_slot_view_mut(k).set_x_low(value);
-        let value = 96u8.wrapping_add_signed(y);
-        self.garnish_slot_view_mut(k).set_y_low(value);
-        let value = xvel as u8;
-        self.garnish_slot_view_mut(k).set_x_velocity(value);
-        let value = yvel as u8;
-        self.garnish_slot_view_mut(k).set_y_velocity(value);
+        self.garnish_slot_view_mut(k).set_x_low(232u8.wrapping_add_signed(x));
+        self.garnish_slot_view_mut(k).set_y_low(96u8.wrapping_add_signed(y));
+        self.garnish_slot_view_mut(k).set_x_velocity(xvel as u8);
+        self.garnish_slot_view_mut(k).set_y_velocity(yvel as u8);
         // ROM Garnish15_ArrghusSplash countdown $09:B201: `JSL GetRandomNumber : AND : ADC` consumes the RNG carry-out (the C port drops it).
         let value = self.get_random_number_with_carry().masked_adc(31, 48);
         self.garnish_slot_view_mut(k).set_countdown(value);
@@ -194,11 +182,9 @@ impl ZeldaState {
             return;
         }
         let j = j as usize;
-        let value = 7;
-        self.garnish_slot_view_mut(j).set_garnish_type(value);
+        self.garnish_slot_view_mut(j).set_garnish_type(7);
         self.game_state.sprites.garnish_runtime.set_active_type(7);
-        let value = 31;
-        self.garnish_slot_view_mut(j).set_countdown(value);
+        self.garnish_slot_view_mut(j).set_countdown(31);
         let x = self
             .game_state
             .sprites
@@ -221,8 +207,7 @@ impl ZeldaState {
             );
         self.garnish_set_x(j, x);
         self.garnish_set_y(j, y);
-        let value = 0;
-        self.garnish_slot_view_mut(j).set_floor(value);
+        self.garnish_slot_view_mut(j).set_floor(0);
     }
 
     pub(in crate::zelda_rtl) fn garnish_flame_trail(&mut self, k: usize, is_low: bool) -> i32 {
@@ -232,15 +217,12 @@ impl ZeldaState {
             self.garnish_alloc_overwrite_old()
         };
         let j_usize = j as usize;
-        let value = 0x10;
-        self.garnish_slot_view_mut(j_usize).set_garnish_type(value);
+        self.garnish_slot_view_mut(j_usize).set_garnish_type(0x10);
         self.game_state.sprites.garnish_runtime.set_active_type(0x10);
-        let value = k as u8;
-        self.garnish_slot_view_mut(j_usize).set_sprite(value);
+        self.garnish_slot_view_mut(j_usize).set_sprite(k as u8);
         self.garnish_set_x(j_usize, self.sprite_get_x(k));
         self.garnish_set_y(j_usize, self.sprite_get_y(k).wrapping_add(16));
-        let value = 127;
-        self.garnish_slot_view_mut(j_usize).set_countdown(value);
+        self.garnish_slot_view_mut(j_usize).set_countdown(127);
         j
     }
 
@@ -280,11 +262,9 @@ impl ZeldaState {
         }
 
         let j = j as usize;
-        let value = 8;
-        self.garnish_slot_view_mut(j).set_garnish_type(value);
+        self.garnish_slot_view_mut(j).set_garnish_type(8);
         self.game_state.sprites.garnish_runtime.set_active_type(8);
-        let value = 11;
-        self.garnish_slot_view_mut(j).set_countdown(value);
+        self.garnish_slot_view_mut(j).set_countdown(11);
         let x = self.game_state.sprites.workspace.current_sprite_x();
         let y = self
             .game_state
@@ -294,8 +274,7 @@ impl ZeldaState {
             .wrapping_add(16);
         self.garnish_set_x(j, x);
         self.garnish_set_y(j, y);
-        let value = k as u8;
-        self.garnish_slot_view_mut(j).set_sprite(value);
+        self.garnish_slot_view_mut(j).set_sprite(k as u8);
     }
 
     pub(in crate::zelda_rtl) fn firesnake_spawn_fireball(&mut self, j: usize) {
@@ -310,18 +289,15 @@ impl ZeldaState {
         }
 
         let k = k as usize;
-        let value = 1;
-        self.garnish_slot_view_mut(k).set_garnish_type(value);
+        self.garnish_slot_view_mut(k).set_garnish_type(1);
         self.game_state.sprites.garnish_runtime.set_active_type(1);
         let value = self.sprite_slot_view(j).x_low();
         self.garnish_slot_view_mut(k).set_x_low(value);
         let value = self.sprite_slot_view(j).x_high();
         self.garnish_slot_view_mut(k).set_x_high(value);
         self.garnish_set_y(k, self.sprite_get_y(j).wrapping_add(16));
-        let value = 32;
-        self.garnish_slot_view_mut(k).set_countdown(value);
-        let value = j as u8;
-        self.garnish_slot_view_mut(k).set_sprite(value);
+        self.garnish_slot_view_mut(k).set_countdown(32);
+        self.garnish_slot_view_mut(k).set_sprite(j as u8);
         let value = self.sprite_slot_view(j).floor();
         self.garnish_slot_view_mut(k).set_floor(value);
     }
@@ -545,23 +521,18 @@ impl ZeldaState {
 
     pub(in crate::zelda_rtl) fn sprite_spawn_poof_garnish(&mut self, j: usize) {
         let k = self.garnish_alloc_force() as usize;
-        let value = 10;
-        self.garnish_slot_view_mut(k).set_garnish_type(value);
+        self.garnish_slot_view_mut(k).set_garnish_type(10);
         self.game_state.sprites.garnish_runtime.set_active_type(10);
         let value = self.sprite_slot_view(j).x_low();
         self.garnish_slot_view_mut(k).set_x_low(value);
         let value = self.sprite_slot_view(j).x_high();
         self.garnish_slot_view_mut(k).set_x_high(value);
         let y = self.sprite_get_y(j).wrapping_add(16);
-        let value = y as u8;
-        self.garnish_slot_view_mut(k).set_y_low(value);
-        let value = (y >> 8) as u8;
-        self.garnish_slot_view_mut(k).set_y_high(value);
+        self.garnish_slot_view_mut(k).set_y_low(y as u8);
+        self.garnish_slot_view_mut(k).set_y_high((y >> 8) as u8);
         let native_floor = self.sprite_slot_view(j).floor();
-        let value = native_floor;
-        self.garnish_slot_view_mut(k).set_sprite(value);
-        let value = 15;
-        self.garnish_slot_view_mut(k).set_countdown(value);
+        self.garnish_slot_view_mut(k).set_sprite(native_floor);
+        self.garnish_slot_view_mut(k).set_countdown(15);
     }
 
     pub(in crate::zelda_rtl) fn octorok_fire_loogie(&mut self, k: usize) {
@@ -905,8 +876,7 @@ impl ZeldaState {
         let j = self.garnish_alloc_low();
         if j >= 0 {
             let j_usize = j as usize;
-            let value = 11;
-            self.garnish_slot_view_mut(j_usize).set_garnish_type(value);
+            self.garnish_slot_view_mut(j_usize).set_garnish_type(11);
             self.game_state.sprites.garnish_runtime.set_active_type(11);
             self.garnish_set_x(j_usize, self.sprite_get_x(k).wrapping_add(u16::from(x)));
             self.garnish_set_y(
@@ -915,16 +885,14 @@ impl ZeldaState {
                     .wrapping_add(u16::from(y))
                     .wrapping_add(16),
             );
-            let value = 15;
-            self.garnish_slot_view_mut(j_usize).set_countdown(value);
+            self.garnish_slot_view_mut(j_usize).set_countdown(15);
         }
     }
 
     pub(in crate::zelda_rtl) fn lightning_spawn_garnish(&mut self, k: usize) {
         let j = self.garnish_alloc_overwrite_old_marked(0x1de475);
 
-        let value = 9;
-        self.garnish_slot_view_mut(j).set_garnish_type(value);
+        self.garnish_slot_view_mut(j).set_garnish_type(9);
         self.game_state.sprites.garnish_runtime.set_active_type(9);
         let value = self.sprite_slot_view(k).a();
         self.garnish_slot_view_mut(j).set_sprite(value);
@@ -933,24 +901,20 @@ impl ZeldaState {
         let value = self.sprite_slot_view(k).x_high();
         self.garnish_slot_view_mut(j).set_x_high(value);
         self.garnish_set_y(j, self.sprite_get_y(k).wrapping_add(16));
-        let value = 32;
-        self.garnish_slot_view_mut(j).set_countdown(value);
+        self.garnish_slot_view_mut(j).set_countdown(32);
     }
 
     pub(in crate::zelda_rtl) fn laser_beam_build_up_garnish(&mut self, k: usize) {
         let j = self.garnish_alloc_overwrite_old_marked(0x1ea488);
 
-        let value = 4;
-        self.garnish_slot_view_mut(j).set_garnish_type(value);
+        self.garnish_slot_view_mut(j).set_garnish_type(4);
         self.game_state.sprites.garnish_runtime.set_active_type(4);
         self.garnish_set_x(j, self.sprite_get_x(k));
         self.garnish_set_y(j, self.sprite_get_y(k).wrapping_add(16));
-        let value = 16;
-        self.garnish_slot_view_mut(j).set_countdown(value);
+        self.garnish_slot_view_mut(j).set_countdown(16);
         let value = self.sprite_slot_view(k).graphics();
         self.garnish_slot_view_mut(j).set_oam_flags(value);
-        let value = k as u8;
-        self.garnish_slot_view_mut(j).set_sprite(value);
+        self.garnish_slot_view_mut(j).set_sprite(k as u8);
         let value = self.sprite_slot_view(k).floor();
         self.garnish_slot_view_mut(j).set_floor(value);
     }

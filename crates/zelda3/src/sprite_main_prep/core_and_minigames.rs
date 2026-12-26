@@ -650,8 +650,6 @@ impl ZeldaState {
         // $1D:F277..F2A4: complete entry only. CPU-boundary store-range
         // resumes keep their independent instruction ownership.
 
-        for _row in 0..32 {
-        }
 
         self.sprite_prep_mini_moldorm_bounce_prefix(k, 128);
     }

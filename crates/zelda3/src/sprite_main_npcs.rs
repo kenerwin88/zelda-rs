@@ -57,7 +57,6 @@ impl ZeldaState {
     // ----- Bee cluster ---------------------------------------------------
 
     pub(super) fn sprite_79_bee(&mut self, k: usize) {
-        {   }
 
         match self.sprite_slot_view(k).ai_state() {
             0 => self.bee_dormant_hive(k),

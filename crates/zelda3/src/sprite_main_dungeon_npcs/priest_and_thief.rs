@@ -378,8 +378,6 @@ impl ZeldaState {
         if (((k as u8) ^ self.game_state.frame.frame_counter) & 3) == 0 {
             let j = usize::from(j);
             // No booty returns Y=$FF; the caller still reads that raw index.
-            for (_pc, _low) in [(0x1dca07, 0x10), (0x1dca0c, 0x30), (0x1dca16, 0x20)] {
-            }
             let target_x = self.sprite_get_x(j);
             let target_y = self.sprite_get_y(j);
             let head_direction =

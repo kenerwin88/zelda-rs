@@ -166,8 +166,7 @@ impl ZeldaState {
 
             let face = self.sprite_direction_to_face_link(k);
 
-            let value = face;
-            self.sprite_slot_view_mut(k).set_head_direction(value);
+            self.sprite_slot_view_mut(k).set_head_direction(face);
         }
 
         if t == 1 {
@@ -271,8 +270,7 @@ impl ZeldaState {
                     self.sprite_slot_view_mut(k).set_c(0);
                     let face = self.sprite_direction_to_face_link(k);
 
-                    let value = face;
-                    self.sprite_slot_view_mut(k).set_head_direction(value);
+                    self.sprite_slot_view_mut(k).set_head_direction(face);
                     self.sprite_slot_view_mut(k).set_delay_main(24);
                 }
 
@@ -792,8 +790,7 @@ impl ZeldaState {
                     if spawned >= 0 {
                         j = spawned as usize;
                         self.sprite_set_spawned_coordinates(j, &info);
-                        let value = j as u8;
-                        self.sprite_slot_view_mut(k).set_head_direction(value);
+                        self.sprite_slot_view_mut(k).set_head_direction(j as u8);
                         self.sprite_slot_view_mut(j).set_flags2(1);
                         self.sprite_slot_view_mut(j).set_b(1);
                         self.sprite_slot_view_mut(j).set_flags3(16);

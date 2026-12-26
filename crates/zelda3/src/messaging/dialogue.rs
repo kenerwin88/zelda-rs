@@ -125,8 +125,7 @@ impl ZeldaState {
                         .set_text_msgbox_topleft(TEXT_POSITIONS[param as usize & 1]);
                 }
                 TEXT_CMD_COLOR => {
-                    let value = ((0x387f & 0xe300) | 0x180) | (((param as u16) << 10) & 0x3c00);
-                    self.messaging_state_mut().set_text_tilemap_cur(value);
+                    self.messaging_state_mut().set_text_tilemap_cur(((0x387f & 0xe300) | 0x180) | (((param as u16) << 10) & 0x3c00));
                 }
                 _ => {
                     decoded.push(c);
