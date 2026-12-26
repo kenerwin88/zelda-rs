@@ -1,9 +1,6 @@
 //! Townsfolk, quest NPCs, dialogue actors, and cutscene sprites.
 
-use crate::zelda_rtl::sprite::{
-    PrepOamCoordsRet, SpriteInactiveEntry, SpriteMoveEntry, SpriteMoveZEntry, SpriteShadowEntry,
-    SpriteSingleLargeEntry, SpriteSingleSmallEntry, SpriteTileCollisionEntry,
-};
+use crate::zelda_rtl::sprite::PrepOamCoordsRet;
 use super::*;
 use crate::types::sign8;
 
@@ -81,19 +78,7 @@ impl ZeldaState {
             }
             2 => {
                 self.follower_link_state_mut().set_item_receipt_method(0);
-                if self
-                    .link_receive_item_from(
-                        0x4b,
-                        0,
-                        ItemReceiptCaller::SpriteMainDirect {
-                            sprite_slot: k as u8,
-                            suffix: SpriteMainItemReceiptSuffix::SahasrahlaBoots,
-                        },
-                    )
-                    .is_suspended()
-                {
-                    return;
-                }
+                self.link_receive_item(0x4b, 0);
                 self.complete_sahasrahla_boots_item_receipt(k);
             }
             3 => {
@@ -121,7 +106,7 @@ impl ZeldaState {
     // }
     pub(super) fn sprite_16_elder_bounce(&mut self, k: usize) {
         self.elder_draw(k);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+        if self.sprite_return_if_inactive(k) {
             return;
         }
         self.sprite_behave_as_barrier(k);
@@ -136,27 +121,27 @@ impl ZeldaState {
     // void Waterfall(int k) {  // 9af5b8
     pub(super) fn waterfall(&mut self, k: usize) {
         // The local JMP dispatch retains the F5AD frame through this body.
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x1af5b8);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+
+
+        if self.sprite_return_if_inactive(k) {
             return;
         }
-        b.block(0x1af5bb);
+
         // ROM $1A:F5BB
         let contact = self.sprite_check_damage_same_layer_long_marked(k);
-        b.block(0x1af5bf);
+
         if contact {
-            b.block(0x1af5c1);
+
             if self.game_state.world.location.overworld_screen_index() == 0x43 {
-                b.taken(0x1af5c5); b.block(0x1af5ce);
+
                 self.ancilla_add_gt_cutscene();
-                b.block(0x1af5d3);
+
             } else {
-                b.block(0x1af5c7);
+
                 self.ancilla_add_waterfall_splash();
-                b.block(0x1af5cc); b.block(0x1af5cd);
+
             }
-        } else { b.taken(0x1af5bf); b.block(0x1af5cd); }
+        }
     }
 
     /// `Waterfall` on screen $43 up to `AncillaAdd_GTCutscene`'s graphics
@@ -165,7 +150,7 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn waterfall_before_gt_cutscene_graphics(&mut self, k: usize) {
         assert_eq!(self.sprite_slot_view(k).sprite_type(), 0x37);
         assert_eq!(self.sprite_slot_view(k).subtype2(), 0);
-        assert!(!self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC));
+        assert!(!self.sprite_return_if_inactive(k));
         assert!(
             self.sprite_check_damage_to_link_same_layer(k),
             "GT cutscene graphics entry requires Link touching the waterfall"
@@ -191,38 +176,21 @@ impl ZeldaState {
     // -----------------------------------------------------------------------
     // void Sprite_37_Waterfall(int k) {  // 86c03a
     pub(super) fn sprite_37_waterfall(&mut self, k: usize) {
-        let _wrapper = self.lag_free.then(|| crate::cycle_ledger::routine(0x1af5a5));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x1af5a5);
-        {
-        let _dispatch = self.lag_free.then(|| crate::cycle_ledger::routine(0x1af5ad));
-        b.block(0x1af5ad);
-        if self.lag_free {
-            // $00:8781 pulls this JSL's return. Its STY/PLY is its own
-            // frame; the remaining dispatch retires in the retained caller.
-            {
-                let _local = crate::cycle_ledger::routine(0x008781);
-                b.block(0x008781);
-            }
-            b.block(0x008784); b.block(0x008799);
-        }
         match self.sprite_slot_view(k).subtype2() {
             0 => self.waterfall(k),
             1 => self.sprite_bat_crash(k),
             _ => {}
         }
-        }
-        b.block(0x1af5ab);
     }
 
     // -----------------------------------------------------------------------
     // void Sprite_BatCrash(int k) {  // 9af5d9
     pub(super) fn sprite_bat_crash(&mut self, k: usize) {
         self.retreat_bat_draw(k);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+        if self.sprite_return_if_inactive(k) {
             return;
         }
-        self.sprite_move_xy(k, SpriteMoveEntry::Unpriced);
+        self.sprite_move_xy(k);
         self.bat_crash_draw_hardcoded_garbage(k);
         self.set_bg1_y_offset(0);
         if self.sprite_slot_view(k).delay_aux3() != 0 {
@@ -349,7 +317,7 @@ impl ZeldaState {
         let value = 1;
         self.sprite_slot_view_mut(k).set_direction(value);
         self.lady_draw(k);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+        if self.sprite_return_if_inactive(k) {
             return;
         }
         if self.sprite_slot_view(k).delay_main() == 1 {
@@ -374,7 +342,7 @@ impl ZeldaState {
             &BULLY_DRAW_FRAMES[base..base + 2],
         );
         // ROM $1E:EDBD
-        self.sprite_draw_shadow_custom(k, &mut info, 10, SpriteShadowEntry::Rom06DC54);
+        self.sprite_draw_shadow_custom(k, &mut info, 10);
     }
 
     // -----------------------------------------------------------------------
@@ -413,7 +381,7 @@ impl ZeldaState {
 
     pub(in crate::zelda_rtl) fn sprite_b7_blind_maiden_before_follower_graphics(&mut self, k: usize) -> bool {
         self.crystal_maiden_draw(k);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+        if self.sprite_return_if_inactive(k) {
             return false;
         }
         self.sprite_track_body_to_head(k);
@@ -448,17 +416,17 @@ impl ZeldaState {
     pub(super) fn sprite_pink_ball(&mut self, k: usize) {
         self.oam_allocate_defer_to_player(k);
         // ROM $1E:EB44 JSL $06:DBF0
-        self.sprite_draw_single_large(k, SpriteSingleLargeEntry::Rom06DBF0);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+        self.sprite_draw_single_large(k);
+        if self.sprite_return_if_inactive(k) {
             return;
         }
         self.pink_ball_handle_message(k);
         let value = (self.sprite_slot_view(k).oam_flags() & !0x80)
             | self.sprite_slot_view(k).head_direction();
         self.sprite_slot_view_mut(k).set_oam_flags(value);
-        self.sprite_move_xyz(k, SpriteMoveEntry::Rom1EFF34);
+        self.sprite_move_xyz(k);
         // ROM $1E:EB5C -> $1E:8B2E -> $06:E496
-        let t = self.sprite_check_tile_collision(k, SpriteTileCollisionEntry::Rom1E8B2E);
+        let t = self.sprite_check_tile_collision(k);
         if t != 0 {
             if (t & 3) == 0 {
                 let value = self.sprite_slot_view(k).y_velocity().wrapping_neg();
@@ -543,13 +511,13 @@ impl ZeldaState {
     // void Sprite_Bully(int k) {  // 9eec7c
     pub(super) fn sprite_bully(&mut self, k: usize) {
         self.bully_draw(k);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+        if self.sprite_return_if_inactive(k) {
             return;
         }
         self.bully_handle_message(k);
-        self.sprite_move_xyz(k, SpriteMoveEntry::Rom1EFF34);
+        self.sprite_move_xyz(k);
         // ROM $1E:EC88 -> $1E:8B2E -> $06:E496
-        let t = self.sprite_check_tile_collision(k, SpriteTileCollisionEntry::Rom1E8B2E);
+        let t = self.sprite_check_tile_collision(k);
         if t != 0 {
             if (t & 3) == 0 {
                 let value = self.sprite_slot_view(k).y_velocity().wrapping_neg();
@@ -640,7 +608,7 @@ impl ZeldaState {
             &LADY_DRAW_FRAMES[base..base + 2],
         );
         // ROM $1A:F94E
-        self.sprite_draw_shadow_custom(k, &mut info, 10, SpriteShadowEntry::Rom06DC54);
+        self.sprite_draw_shadow_custom(k, &mut info, 10);
     }
 
     // -----------------------------------------------------------------------
@@ -653,7 +621,7 @@ impl ZeldaState {
             &YOUNG_SNITCH_LADY_DRAW_FRAMES[base..base + 2],
         );
         // ROM $05:E39E
-        self.sprite_draw_shadow_custom(k, &mut info, 10, SpriteShadowEntry::Rom06DC54);
+        self.sprite_draw_shadow_custom(k, &mut info, 10);
     }
 
     // -----------------------------------------------------------------------
@@ -679,7 +647,7 @@ impl ZeldaState {
             }
         }
 
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+        if self.sprite_return_if_inactive(k) {
             return;
         }
         if self.sprite_slot_view(k).ai_state() < 3 {
@@ -700,7 +668,7 @@ impl ZeldaState {
                 self.sprite_slot_view_mut(k).set_delay_main(value);
             } else if self.sprite_track_body_to_head(k) {
                 // ROM $05:E6F4
-                self.sprite_move_xy(k, SpriteMoveEntry::Rom05FA00);
+                self.sprite_move_xy(k);
             } else {
                 let value = 1;
                 self.sprite_slot_view_mut(k).set_delay_main(value);
@@ -808,7 +776,7 @@ impl ZeldaState {
                     self.sprite_slot_view_mut(k).set_ai_state(value);
                 }
                 // ROM $05:E6F4
-                self.sprite_move_xy(k, SpriteMoveEntry::Rom05FA00);
+                self.sprite_move_xy(k);
             }
             3 => {
                 let value = 0;
@@ -842,7 +810,7 @@ impl ZeldaState {
     // void Sprite_Hobo_Bum(int k) {  // 86bdd0
     pub(super) fn sprite_hobo_bum(&mut self, k: usize) {
         self.hobo_draw(k);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+        if self.sprite_return_if_inactive(k) {
             return;
         }
         let value = 3;
@@ -898,19 +866,7 @@ impl ZeldaState {
                 let screen = usize::from(self.game_state.world.location.overworld_screen_index());
                 self.set_overworld_event_bits(screen, 0x20);
                 self.follower_link_state_mut().set_item_receipt_method(0);
-                if self
-                    .link_receive_item_from(
-                        0x16,
-                        0,
-                        ItemReceiptCaller::SpriteMainDirect {
-                            sprite_slot: k as u8,
-                            suffix: SpriteMainItemReceiptSuffix::HoboBottle,
-                        },
-                    )
-                    .is_suspended()
-                {
-                    return;
-                }
+                self.link_receive_item(0x16, 0);
                 self.complete_hobo_bottle_item_receipt(k);
             }
             3 => {
@@ -938,8 +894,8 @@ impl ZeldaState {
     pub(super) fn sprite_hobo_bubble(&mut self, k: usize) {
         self.oam_allocate_from_region_c(4);
         // ROM $06:BEBA
-        self.sprite_draw_single_small(k, SpriteSingleSmallEntry::Rom06DCEF);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+        self.sprite_draw_single_small(k);
+        if self.sprite_return_if_inactive(k) {
             return;
         }
         let value = ((self.game_state.frame.frame_counter >> 4) & 1) + 2;
@@ -947,7 +903,7 @@ impl ZeldaState {
         if self.sprite_slot_view(k).delay_aux1() == 0 {
             self.sprite_slot_view_mut(k).add_graphics(1);
             // ROM $06:BED5
-            self.sprite_move_z(k, SpriteMoveZEntry::Rom06E96C);
+            self.sprite_move_z(k);
             if self.sprite_slot_view(k).delay_main() == 0 {
                 let value = 0;
                 self.sprite_slot_view_mut(k).set_state(value);
@@ -963,8 +919,8 @@ impl ZeldaState {
     // void Sprite_Hobo_Fire(int k) {  // 86bf15
     pub(super) fn sprite_hobo_fire(&mut self, k: usize) {
         // ROM $06:BF15
-        self.sprite_draw_single_small(k, SpriteSingleSmallEntry::Rom06DCEF);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+        self.sprite_draw_single_small(k);
+        if self.sprite_return_if_inactive(k) {
             return;
         }
         let value = (self.game_state.frame.frame_counter >> 3) & 1;
@@ -984,14 +940,14 @@ impl ZeldaState {
 
         self.sprite_slot_view_mut(k).set_graphics(value);
         // ROM $06:BF86
-        self.sprite_draw_single_small(k, SpriteSingleSmallEntry::Rom06DCEF);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+        self.sprite_draw_single_small(k);
+        if self.sprite_return_if_inactive(k) {
             return;
         }
         // ROM $06:BF8C
-        self.sprite_move_xy(k, SpriteMoveEntry::Rom06E93E);
+        self.sprite_move_xy(k);
         // ROM $06:BF8F
-        self.sprite_move_z(k, SpriteMoveZEntry::Rom06E96C);
+        self.sprite_move_z(k);
         let flags = SPRITE_HOBO_SMOKE_OAM_FLAGS
             [usize::from((self.game_state.frame.frame_counter >> 4) & 3)];
         let value = (self.sprite_slot_view(k).oam_flags() & 0x3f) | flags;
@@ -1005,76 +961,72 @@ impl ZeldaState {
     // -----------------------------------------------------------------------
     // $05:E8A2..E8A9 is the long-call entry; E8B2 is its JSR child.
     pub(super) fn sprite_running_boy(&mut self, k: usize) {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x05e8a2));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x05e8a2);
+
+
         self.sprite_running_man(k);
-        b.block(0x05e8a8);
+
     }
 
     // void Sprite_RunningMan(int k) {  // 85e8b2
     pub(super) fn sprite_running_man(&mut self, k: usize) {
         // $05:E8B2..E8EC and the four RTS-table state tails. The table at
         // E8ED and velocity data at E8F5 are data, never instruction work.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x05e8b2));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x05e8b2);
+
+
         self.running_man_draw(k);
-        b.block(0x05e8b5);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+
+        if self.sprite_return_if_inactive(k) {
             return;
         }
-        b.block(0x05e8b8);
+
         self.sprite_track_body_to_head(k);
-        b.block(0x05e8bc);
+
         self.sprite_behave_as_barrier(k);
-        b.block(0x05e8c0);
+
         let value = 255;
         self.sprite_slot_view_mut(k).set_subtype(value);
         // ROM $05:E8C5 -> $05:B88D -> $06:E496
-        self.sprite_check_tile_collision(k, SpriteTileCollisionEntry::Rom05B88D);
-        b.block(0x05e8c8);
+        self.sprite_check_tile_collision(k);
+
         let bak0 = self.sprite_slot_view(k).flags4();
         let value = 7;
         self.sprite_slot_view_mut(k).set_flags4(value);
         // ROM $05:E8D1, $05:E904
         let hit = self.sprite_check_damage_same_layer_long_marked(k);
-        b.block(0x05e8d5);
+
         if hit {
-            b.block(0x05e8d7);
+
             let value = self.sprite_slot_view(k).ai_state();
             self.sprite_slot_view_mut(k).set_c(value);
             let value = 3;
             self.sprite_slot_view_mut(k).set_ai_state(value);
-        } else {
-            b.taken(0x05e8d5);
         }
-        b.block(0x05e8e2);
+
         let value = bak0;
         self.sprite_slot_view_mut(k).set_flags4(value);
 
         {
-            let _entry = self.lag_free.then(|| crate::cycle_ledger::routine(0x008781));
-            b.block(0x008781);
+
+
         }
-        b.block(0x008784); b.block(0x008799);
+
         match self.sprite_slot_view(k).ai_state() {
             0 => {
-                b.block(0x05e8f7);
+
                 self.sprite_track_body_to_head(k);
-                b.block(0x05e8fb);
+
                 let j = self.sprite_direction_and_offset_to_face_link_bank5(k).0;
-                b.block(0x05e8fe);
+
                 let value = j ^ 3;
                 self.sprite_slot_view_mut(k).set_head_direction(value);
                 // ROM $05:E8D1, $05:E904
                 let hit = self.sprite_check_damage_same_layer_long_marked(k);
-                b.block(0x05e908);
+
                 if hit {
-                    b.block(0x05e90a);
+
                     self.link_cancel_dash();
-                    b.block(0x05e90e);
-                    b.block(0x05e911);
+
+
                     let value = j ^ 3;
                     self.sprite_slot_view_mut(k).set_direction(value);
                     let value = j | 2;
@@ -1086,8 +1038,8 @@ impl ZeldaState {
                     let value = 32;
                     self.sprite_slot_view_mut(k).set_delay_main(value);
                 } else {
-                    b.taken(0x05e908);
-                    b.block(0x05e931);
+
+
                     let value = 0;
                     self.sprite_slot_view_mut(k).set_x_velocity(value);
                     let value = 0;
@@ -1095,65 +1047,65 @@ impl ZeldaState {
                 }
             }
             1 | 2 => {
-                let left = self.sprite_slot_view(k).ai_state() == 1;
-                b.block(if left { 0x05e946 } else { 0x05e973 });
+                let _left = self.sprite_slot_view(k).ai_state() == 1;
+
                 if self.sprite_slot_view(k).delay_main() != 0 {
-                    b.taken(if left { 0x05e949 } else { 0x05e976 });
-                    b.block(0x05e938);
+
+
                     let value = (self.game_state.frame.frame_counter >> 3) & 1;
                     self.sprite_slot_view_mut(k).set_graphics(value);
-                    self.sprite_move_xy(k, SpriteMoveEntry::Unpriced);
-                    b.block(0x05e945);
+                    self.sprite_move_xy(k);
+
                 } else {
-                    b.block(if left { 0x05e94b } else { 0x05e978 });
+
                     {
                         // $05:E9AC..E9B9 is a separate JSR child, not parent work.
-                        let _child = self.lag_free.then(|| crate::cycle_ledger::routine(0x05e9ac));
-                        b.block(0x05e9ac);
+
+
                         self.running_boy_spawn_dust_garnish(k);
-                        b.block(0x05e9b0);
+
                         let value = (self.game_state.frame.frame_counter >> 2) & 1;
                         self.sprite_slot_view_mut(k).set_graphics(value);
                     }
-                    b.block(if left { 0x05e94e } else { 0x05e97b });
+
                     {
                         // $05:E9BA..E9CC owns its velocity setup and move call.
-                        let _child = self.lag_free.then(|| crate::cycle_ledger::routine(0x05e9ba));
-                        b.block(0x05e9ba);
+
+
                         let j = usize::from(self.sprite_slot_view(k).head_direction());
                         let value = SPRITE_RUNNING_MAN_LOCAL_X_VELOCITIES[j] as u8;
                         self.sprite_slot_view_mut(k).set_x_velocity(value);
                         let value = SPRITE_RUNNING_MAN_LOCAL_Y_VELOCITIES[j] as u8;
                         self.sprite_slot_view_mut(k).set_y_velocity(value);
-                        self.sprite_move_xy(k, SpriteMoveEntry::Unpriced);
-                        b.block(0x05e9cc);
+                        self.sprite_move_xy(k);
+
                     }
-                    b.block(if left { 0x05e951 } else { 0x05e97e });
+
                     if self.sprite_slot_view(k).a() != 0 {
-                        b.taken(if left { 0x05e954 } else { 0x05e981 });
-                        b.block(0x05e961);
+
+
                         self.sprite_slot_view_mut(k).subtract_a(1);
                     } else if self.sprite_slot_view(k).ai_state() == 1 {
-                        b.block(0x05e956);
+
                         let value = 255;
                         self.sprite_slot_view_mut(k).set_a(value);
                         let value = 2;
                         self.sprite_slot_view_mut(k).set_head_direction(value);
                     } else {
-                        b.block(0x05e983);
+
                         let j = usize::from(self.sprite_slot_view(k).b());
                         self.sprite_slot_view_mut(k).add_b(1);
                         let value = SPRITE_RUNNING_MAN_A[j];
                         self.sprite_slot_view_mut(k).set_a(value);
                         if sign8(SPRITE_RUNNING_MAN_DIRECTIONS[j] as u8) {
-                            b.taken(0x05e992);
-                            b.block(0x05e965);
+
+
                             let value = 0;
                             self.sprite_slot_view_mut(k).set_ai_state(value);
                             let value = 0;
                             self.sprite_slot_view_mut(k).set_subtype2(value);
                         } else {
-                            b.block(0x05e994);
+
                             let value = SPRITE_RUNNING_MAN_DIRECTIONS[j] as u8;
                             self.sprite_slot_view_mut(k).set_head_direction(value);
                         }
@@ -1161,19 +1113,17 @@ impl ZeldaState {
                 }
             }
             3 => {
-                b.block(0x05e998);
+
                 self.sprite_show_message_unconditional(0x00a6);
-                b.block(0x05e9a0);
+
                 if self.game_state.player.follower_link.handler_state()
                     >= SPRITE_RUNNING_MAN_PLAYER_STATE_RECOIL_WALL_LOCAL
                 {
-                    b.block(0x05e9a2);
+
                     let value = self.game_state.player.follower_link.handler_state();
                     self.sprite_slot_view_mut(k).set_direction(value);
-                } else {
-                    b.taken(0x05e9a0);
                 }
-                b.block(0x05e9a5);
+
                 let value = self.sprite_slot_view(k).c();
                 self.sprite_slot_view_mut(k).set_ai_state(value);
             }
@@ -1186,9 +1136,8 @@ impl ZeldaState {
     pub(super) fn running_man_draw(&mut self, k: usize) {
         // $05:EA4D..EA70: pointer setup and calls; deferred drawing/shadow
         // bodies remain separate. Valid direction/graphics indices stay in-page.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x05ea4d));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x05ea4d);
+
+
         let base = (usize::from(self.sprite_slot_view(k).direction()) * 4
             + usize::from(self.sprite_slot_view(k).graphics()) * 2)
             & 0xf;
@@ -1197,9 +1146,9 @@ impl ZeldaState {
             &RUNNING_MAN_DRAW_FRAMES[base..base + 2],
         );
         // ROM $05:EA6C
-        b.block(0x05ea6c);
-        self.sprite_draw_shadow_custom(k, &mut info, 10, SpriteShadowEntry::Rom06DC54);
-        b.block(0x05ea70);
+
+        self.sprite_draw_shadow_custom(k, &mut info, 10);
+
     }
 
     // -----------------------------------------------------------------------
@@ -1211,39 +1160,39 @@ impl ZeldaState {
             &ELDER_DRAW_FRAMES[base..base + 2],
         );
         // ROM $05:F255
-        self.sprite_draw_shadow_custom(k, &mut info, 10, SpriteShadowEntry::Rom06DC54);
+        self.sprite_draw_shadow_custom(k, &mut info, 10);
     }
 
     // -----------------------------------------------------------------------
     // void Shopkeeper_Draw(int k) {  // 85f91b
     pub(super) fn shopkeeper_draw(&mut self, k: usize) {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x05f91b));
-        crate::cycle_ledger::blocks(self.lag_free).block(0x05f91b);
+
+
         let base = usize::from(self.sprite_slot_view(k).graphics()) * 2;
         let mut info = self.sprite_draw_multiple_player_deferred(
             k,
             &SHOPKEEPER_DRAW_FRAMES[base..base + 2],
         );
         // ROM $05:F939
-        crate::cycle_ledger::blocks(self.lag_free).block(0x05f939);
-        self.sprite_draw_shadow_custom(k, &mut info, 10, SpriteShadowEntry::Rom06DC54);
-        crate::cycle_ledger::blocks(self.lag_free).block(0x05f93d);
+
+        self.sprite_draw_shadow_custom(k, &mut info, 10);
+
     }
 
     // -----------------------------------------------------------------------
     // void FluteBoyFather_Draw(int k) {  // 8dc3e1
     pub(super) fn flute_boy_father_draw(&mut self, k: usize) {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x0dc3e1));
-        crate::cycle_ledger::blocks(self.lag_free).block(0x0dc3e1);
+
+
         let base = usize::from(self.sprite_slot_view(k).graphics()) * 2;
         let mut info = self.sprite_draw_multiple_player_deferred(
             k,
             &FLUTE_BOY_FATHER_DRAW_FRAMES[base..base + 2],
         );
         // ROM $0D:C3FC
-        crate::cycle_ledger::blocks(self.lag_free).block(0x0dc3fc);
-        self.sprite_draw_shadow_custom(k, &mut info, 10, SpriteShadowEntry::Rom06DC54);
-        crate::cycle_ledger::blocks(self.lag_free).block(0x0dc400);
+
+        self.sprite_draw_shadow_custom(k, &mut info, 10);
+
     }
 
     // -----------------------------------------------------------------------
@@ -1254,7 +1203,7 @@ impl ZeldaState {
             k,
             &FLUTE_BOY_OSTRICH_DRAW_FRAMES[base..base + 4],
         );
-        self.sprite_draw_shadow_custom(k, &mut info, 18, SpriteShadowEntry::Unpriced);
+        self.sprite_draw_shadow_custom(k, &mut info, 18);
     }
 
     // -----------------------------------------------------------------------
@@ -1277,20 +1226,20 @@ impl ZeldaState {
     // -----------------------------------------------------------------------
     // void InnKeeper_Draw(int k) {  // 85e3dc
     pub(super) fn inn_keeper_draw(&mut self, k: usize) {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x05e3dc));
-        crate::cycle_ledger::blocks(self.lag_free).block(0x05e3dc);
+
+
         let mut info = self.sprite_draw_multiple_player_deferred(k, &INN_KEEPER_DRAW_FRAMES);
         // ROM $05:E3EE
-        crate::cycle_ledger::blocks(self.lag_free).block(0x05e3ee);
-        self.sprite_draw_shadow_custom(k, &mut info, 10, SpriteShadowEntry::Rom06DC54);
-        crate::cycle_ledger::blocks(self.lag_free).block(0x05e3f2);
+
+        self.sprite_draw_shadow_custom(k, &mut info, 10);
+
     }
 
     // -----------------------------------------------------------------------
     // void Sprite_InnKeeper(int k) {  // 85e3af
     pub(super) fn sprite_inn_keeper(&mut self, k: usize) {
         self.inn_keeper_draw(k);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+        if self.sprite_return_if_inactive(k) {
             return;
         }
         self.sprite_behave_as_barrier(k);
@@ -1308,7 +1257,7 @@ impl ZeldaState {
     // void Sprite_Witch(int k) {  // 85e3fb
     pub(super) fn sprite_witch(&mut self, k: usize) {
         self.witch_draw(k);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+        if self.sprite_return_if_inactive(k) {
             return;
         }
         let bak0 = self.sprite_slot_view(k).flags4();
@@ -1383,15 +1332,14 @@ impl ZeldaState {
     // void Witch_Draw(int k) {  // 85e55d
     pub(super) fn witch_draw(&mut self, k: usize) {
         // $05:E55D..E62A; preparation, OAM allocation/correction are children.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x05e55d));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x05e55d);
-        let Some((_, _, flags)) = self.sprite_prep_oam_coord_or_double_ret_from(k, super::sprite::PrepOamCoordEntry::Bank5DoubleRet) else {
+
+
+        let Some((_, _, flags)) = self.sprite_prep_oam_coord_or_double_ret(k) else {
             return;
         };
-        b.block(0x05e560);
+
         self.oam_allocate_defer_to_player(k);
-        b.block(0x05e564);
+
         let oam = self.game_state.oam.current_pointer_usize();
         let g = usize::from(self.sprite_slot_view(k).graphics()) * 2;
         let scratch = &self.game_state.sprites.draw_hitbox_work;
@@ -1410,8 +1358,8 @@ impl ZeldaState {
             );
         }
         for (i, &(dx, dy, chr, fl)) in WITCH_DRAW_DATA_B.iter().enumerate() {
-            b.block(0x05e5b7);
-            if i != 2 { b.taken(0x05e5dd); }
+
+
             self.set_oam_plain_at(
                 oam + (i + 2) * 4,
                 x.wrapping_add(dx as u8),
@@ -1421,11 +1369,10 @@ impl ZeldaState {
                 2,
             );
         }
-        b.block(0x05e5df);
+
         let i = usize::from((g as u16).wrapping_sub(6) < 6);
-        if i != 0 { b.taken(0x05e5e8); b.block(0x05e5ef); }
-        else { b.block(0x05e5ea); }
-        b.block(0x05e5f2);
+
+
         let (dx, dy, chr, _fl) = WITCH_DRAW_DATA_C[i];
         self.set_oam_plain_at(
             oam + 5 * 4,
@@ -1436,7 +1383,7 @@ impl ZeldaState {
             2,
         );
         self.sprite_correct_oam_entries(k, 5, 0xff);
-        b.block(0x05e62a);
+
     }
 
     // -----------------------------------------------------------------------
@@ -1450,7 +1397,7 @@ impl ZeldaState {
     // void Sprite_78_MrsSahasrahla(int k) {  // 86c071
     pub(super) fn sprite_78_mrs_sahasrahla(&mut self, k: usize) {
         self.elder_wife_draw(k);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+        if self.sprite_return_if_inactive(k) {
             return;
         }
         self.sprite_behave_as_barrier(k);
@@ -1494,13 +1441,12 @@ impl ZeldaState {
     // void MiddleAgedMan_Draw(int k) {  // 86bdac
     pub(in crate::zelda_rtl) fn middle_aged_man_draw(&mut self, k: usize) {
         // $06:BDAC..BDC0, plus its DC64 selector, excluding child bodies.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x06bdac));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x06bdac);
+
+
         let mut info = self.sprite_draw_multiple_player_deferred(k, &MIDDLE_AGED_MAN_DRAW_FRAMES);
-        b.block(0x06bdbe);
-        b.block(0x06dc64);
-        self.sprite_draw_shadow_custom(k, &mut info, 10, SpriteShadowEntry::Unpriced);
+
+
+        self.sprite_draw_shadow_custom(k, &mut info, 10);
     }
 
     // -----------------------------------------------------------------------
@@ -1513,7 +1459,7 @@ impl ZeldaState {
             &BLIND_HIDEOUT_GUY_DRAW_FRAMES[base..base + 2],
         );
         // ROM $0D:C4A0
-        self.sprite_draw_shadow_custom(k, &mut info, 10, SpriteShadowEntry::Rom06DC54);
+        self.sprite_draw_shadow_custom(k, &mut info, 10);
     }
 
     // -----------------------------------------------------------------------
@@ -1531,7 +1477,7 @@ impl ZeldaState {
     // void Sprite_BlindsHutGuy(int k) {  // 8dc2e6
     pub(super) fn sprite_blinds_hut_guy(&mut self, k: usize) {
         self.blind_hideout_guy_draw(k);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+        if self.sprite_return_if_inactive(k) {
             return;
         }
         self.sprite_behave_as_barrier(k);
@@ -1562,7 +1508,7 @@ impl ZeldaState {
         self.sprite_slot_view_mut(k).set_oam_flags(value);
         self.oam_allocate_defer_to_player(k);
         self.thief_draw(k);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+        if self.sprite_return_if_inactive(k) {
             return;
         }
         self.sprite_behave_as_barrier(k);
@@ -1575,7 +1521,7 @@ impl ZeldaState {
     // void Sprite_FluteDad(int k) {  // 8dc343
     pub(super) fn sprite_flute_dad(&mut self, k: usize) {
         self.flute_boy_father_draw(k);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+        if self.sprite_return_if_inactive(k) {
             return;
         }
         self.sprite_behave_as_barrier(k);
@@ -1609,37 +1555,35 @@ impl ZeldaState {
     // void SweepingLady_Draw(int k) {  // 8dc4eb
     pub(super) fn sweeping_lady_draw(&mut self, k: usize) {
         // $0D:C4EB..C50A: two-child drawing caller, excluding both bodies.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x0dc4eb));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x0dc4eb);
+
+
         let base = usize::from(self.sprite_slot_view(k).graphics()) * 2;
         let mut info = self.sprite_draw_multiple_player_deferred(
             k,
             &SWEEPING_LADY_DRAW_FRAMES[base..base + 2],
         );
-        b.block(0x0dc506);
+
         // ROM $0D:C506
-        self.sprite_draw_shadow_custom(k, &mut info, 10, SpriteShadowEntry::Rom06DC54);
-        b.block(0x0dc50a);
+        self.sprite_draw_shadow_custom(k, &mut info, 10);
+
     }
 
     // -----------------------------------------------------------------------
     // void Sprite_SweepingLady(int k) {  // 8dc4ad
     pub(super) fn sprite_sweeping_lady(&mut self, k: usize) {
         // $0D:C4AD..C4CA: complete self caller; inactive child can double return.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x0dc4ad));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x0dc4ad);
+
+
         self.sweeping_lady_draw(k);
-        b.block(0x0dc4b0);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+
+        if self.sprite_return_if_inactive(k) {
             return;
         }
-        b.block(0x0dc4b3);
+
         self.sprite_show_solicited_message(k, 0x00a5);
-        b.block(0x0dc4bb);
+
         self.sprite_behave_as_barrier(k);
-        b.block(0x0dc4bf);
+
         let value = self.game_state.frame.frame_counter >> 4 & 1;
         self.sprite_slot_view_mut(k).set_graphics(value);
     }
@@ -1650,7 +1594,7 @@ impl ZeldaState {
         match self.sprite_slot_view(k).subtype2() {
             0 => {
                 self.fortune_teller_draw(k);
-                if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+                if self.sprite_return_if_inactive(k) {
                     return;
                 }
                 self.fortune_teller_light_or_dark_world(
@@ -1659,7 +1603,7 @@ impl ZeldaState {
                 );
             }
             1 => {
-                if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+                if self.sprite_return_if_inactive(k) {
                     return;
                 }
                 if self.sprite_check_damage_to_link_same_layer(k) {
@@ -1871,7 +1815,7 @@ impl ZeldaState {
     // void Sprite_MazeGameLady(int k) {  // 8dcb5c
     pub(super) fn sprite_maze_game_lady(&mut self, k: usize) {
         self.lady_draw(k);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+        if self.sprite_return_if_inactive(k) {
             return;
         }
         self.sprite_track_body_to_head(k);
@@ -1923,7 +1867,7 @@ impl ZeldaState {
     // void Sprite_MazeGameGuy(int k) {  // 8dcbf2
     pub(super) fn sprite_maze_game_guy(&mut self, k: usize) {
         self.maze_game_guy_draw(k);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+        if self.sprite_return_if_inactive(k) {
             return;
         }
         self.sprite_track_body_to_head(k);
@@ -2038,24 +1982,23 @@ impl ZeldaState {
             &MAZE_GAME_GUY_DRAW_FRAMES[base..base + 2],
         );
         // ROM $0D:CDC9
-        self.sprite_draw_shadow_custom(k, &mut info, 10, SpriteShadowEntry::Rom06DC54);
+        self.sprite_draw_shadow_custom(k, &mut info, 10);
     }
 
     // -----------------------------------------------------------------------
     // void DrinkingGuy_Draw(int k) {  // 9af88c
     pub(super) fn drinking_guy_draw(&mut self, k: usize) {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x1af88c));
-        crate::cycle_ledger::blocks(self.lag_free).block(0x1af88c);
-        crate::cycle_ledger::blocks(self.lag_free).block(0x1af94a);
+
+
         let base = usize::from(self.sprite_slot_view(k).graphics()) * 3;
         let mut info = self.sprite_draw_multiple_player_deferred(
             k,
             &DRINKING_GUY_DRAW_FRAMES[base..base + 3],
         );
         // ROM $1A:F94E
-        crate::cycle_ledger::blocks(self.lag_free).block(0x1af94e);
-        self.sprite_draw_shadow_custom(k, &mut info, 10, SpriteShadowEntry::Rom06DC54);
-        crate::cycle_ledger::blocks(self.lag_free).block(0x1af952);
+
+        self.sprite_draw_shadow_custom(k, &mut info, 10);
+
     }
 
     // -----------------------------------------------------------------------
@@ -2063,30 +2006,30 @@ impl ZeldaState {
     pub(super) fn sprite_25_talking_tree(&mut self, k: usize) {
         // $06:C0D5 bounce -> $1D:F943 bank wrapper -> F94B local dispatch.
         // Price only caller opcodes; selected mouth/eye bodies keep their owners.
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x06c0d5);
+
+
         {
-            let _wrapper = self.lag_free.then(|| crate::cycle_ledger::routine(0x1df943));
-            b.block(0x1df943);
+
+
             {
-                let _main = self.lag_free.then(|| crate::cycle_ledger::routine(0x1df94b));
-                b.block(0x1df94b);
+
+
                 {
-                    let _entry = self.lag_free.then(|| crate::cycle_ledger::routine(0x008781));
-                    b.block(0x008781);
+
+
                 }
                 // After PLY removes the JSL frame, the stack tail is caller work.
-                b.block(0x008784);
-                b.block(0x008799);
+
+
                 match self.sprite_slot_view(k).subtype2() {
                     0 => self.talking_tree_mouth(k),
                     1 => self.talking_tree_eye(k),
                     _ => {}
                 }
             }
-            b.block(0x1df949);
+
         }
-        b.block(0x06c0d9);
+
     }
 
     // -----------------------------------------------------------------------
@@ -2094,22 +2037,22 @@ impl ZeldaState {
     pub(super) fn talking_tree_mouth(&mut self, k: usize) {
         // $1D:F956..F965: caller only; drawing, inactive and state bodies
         // retain their own prices. JumpTableLocal pulls its frame at PLY.
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x1df956);
+
+
         self.talking_tree_draw(k);
-        b.block(0x1df959);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+
+        if self.sprite_return_if_inactive(k) {
             return;
         }
-        b.block(0x1df95c);
+
         let value = 0;
         self.sprite_slot_view_mut(k).set_flags4(value);
         {
-            let _entry = self.lag_free.then(|| crate::cycle_ledger::routine(0x008781));
-            b.block(0x008781);
+
+
         }
-        b.block(0x008784);
-        b.block(0x008799);
+
+
         match self.sprite_slot_view(k).ai_state() {
             0 => self.talking_tree_idle_with_bomb(k),
             1 => self.talking_tree_delay_bomb(k),
@@ -2156,53 +2099,50 @@ impl ZeldaState {
 
     pub(super) fn talking_tree_idle_with_bomb(&mut self, k: usize) {
         // $1D:F96E..F99B: complete state self, children excluded.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x1df96e));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x1df96e);
+
+
         let value = 0;
         self.sprite_slot_view_mut(k).set_graphics(value);
         // ROM $1D:F971
         let contact = self.sprite_check_damage_same_layer_long_marked(k);
-        b.block(0x1df975);
+
         if contact {
-            b.block(0x1df977);
+
             self.link_cancel_dash();
-            b.block(0x1df97b);
+
             let pt = self.sprite_project_speed_towards_link(k, 48);
-            b.block(0x1df985);
+
             self.follower_link_state_mut().set_incapacitated_timer(16);
             self.follower_link_state_mut()
                 .set_actual_velocity_xy(pt.x, pt.y);
             self.sprite_sfx_queue_sfx3_with_pan(k, 0x32);
-            b.block(0x1df993);
+
             self.sprite_slot_view_mut(k).add_ai_state(1);
             let value = 48;
             self.sprite_slot_view_mut(k).set_delay_main(value);
-        } else { b.taken(0x1df975); }
-        b.block(0x1df99b);
+        }
+
     }
 
     pub(super) fn talking_tree_delay_bomb(&mut self, k: usize) {
         // $1D:F99C..F9AF: complete state self, children excluded.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x1df99c));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x1df99c);
+
+
         if self.sprite_slot_view(k).delay_main() == 0 {
-            b.block(0x1df9a1);
+
             self.sprite_slot_view_mut(k).add_ai_state(1);
             let value = 8;
             self.sprite_slot_view_mut(k).set_delay_main(value);
-        } else { b.taken(0x1df99f); }
-        b.block(0x1df9a9);
+        }
+
         let value = (self.sprite_slot_view(k).delay_main() >> 1) & 3;
         self.sprite_slot_view_mut(k).set_graphics(value);
     }
 
     pub(super) fn talking_tree_spit_bomb(&mut self, k: usize) {
         // $1D:F9B4..F9D1: complete state self, children excluded.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x1df9b4));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x1df9b4);
+
+
         // The ROM indexes kTalkingTree_Gfx2 with the sprite slot, not
         // the shifted delay it just computed (see
         // TALKING_TREE_MOUTH_SECONDARY_GRAPHICS_BY_SLOT).
@@ -2210,15 +2150,15 @@ impl ZeldaState {
         let value = TALKING_TREE_MOUTH_SECONDARY_GRAPHICS_BY_SLOT[k];
         self.sprite_slot_view_mut(k).set_graphics(value);
         if self.sprite_slot_view(k).delay_main() == 7 {
-            b.block(0x1df9c6);
+
             self.talking_tree_spawn_bomb(k);
-        } else { b.taken(0x1df9c4); }
-        b.block(0x1df9c9);
+        }
+
         if self.sprite_slot_view(k).delay_main() == 0 {
-            b.block(0x1df9ce);
+
             self.sprite_slot_view_mut(k).add_ai_state(1);
-        } else { b.taken(0x1df9cc); }
-        b.block(0x1df9d1);
+        }
+
     }
 
     // -----------------------------------------------------------------------
@@ -2246,18 +2186,18 @@ impl ZeldaState {
     // -----------------------------------------------------------------------
     // void TalkingTree_Eye(int k) {  // 9dfb0a
     pub(super) fn talking_tree_eye(&mut self, k: usize) {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x1d_fb0a));
-        let blocks = crate::cycle_ledger::blocks(self.lag_free);
+
+
         // $1D:FB0A..FB85, M8/X8: complete eye body, excluding drawing,
         // inactivity and speed-projection children. F94B tail-dispatches here.
-        blocks.block(0x1dfb0a);
+
         // ROM $1D:FB0A
-        self.sprite_draw_single_small(k, SpriteSingleSmallEntry::Rom06DBF8);
-        blocks.block(0x1dfb0e);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+        self.sprite_draw_single_small(k);
+
+        if self.sprite_return_if_inactive(k) {
             return;
         }
-        blocks.block(0x1dfb11);
+
         let mut j = usize::from(self.sprite_slot_view(k).head_direction());
         let x = u16::from(self.sprite_slot_view(k).a())
             | (u16::from(self.sprite_slot_view(k).b()) << 8);
@@ -2269,16 +2209,16 @@ impl ZeldaState {
         );
         self.sprite_set_y(k, y);
         let pt = self.sprite_project_speed_towards_link(k, 2);
-        blocks.block(0x1dfb39);
+
         if !sign8(pt.y) {
-            blocks.block(0x1dfb3d);
+
             let value = pt.x.wrapping_add(2);
             self.sprite_slot_view_mut(k).set_direction(value);
         } else {
-            blocks.taken(0x1dfb3b);
-            blocks.block(0x1dfb47);
+
+
             if self.sprite_slot_view(k).direction() != 2 {
-                blocks.block(0x1dfb4e);
+
                 let value = self.sprite_slot_view(k).direction().wrapping_add(
                     if self.sprite_slot_view(k).direction() >= 2 {
                         0xff
@@ -2287,11 +2227,11 @@ impl ZeldaState {
                     },
                 );
                 self.sprite_slot_view_mut(k).set_direction(value);
-            } else { blocks.taken(0x1dfb4c); }
+            }
         }
-        blocks.block(0x1dfb5c);
+
         j = usize::from(self.sprite_slot_view(k).direction());
-        if 0xff + j > 0xff { blocks.crossing(0x1dfb63); }
+
         self.sprite_set_x(
             k,
             x.wrapping_add_signed(i16::from(TALKING_TREE_EYE_X_OFFSETS_1[j])),
@@ -2306,7 +2246,7 @@ impl ZeldaState {
     // void Sprite_28_DarkWorldHintNPC(int k) {  // 86ad6f
     pub(super) fn sprite_28_dark_world_hint_npc(&mut self, k: usize) {
         self.story_teller_1_draw(k);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+        if self.sprite_return_if_inactive(k) {
             return;
         }
         self.sprite_behave_as_barrier(k);
@@ -2334,7 +2274,7 @@ impl ZeldaState {
             4 => {
                 let value = (self.game_state.frame.frame_counter >> 1) & 1;
                 self.sprite_slot_view_mut(k).set_graphics(value);
-                self.sprite_move_z(k, SpriteMoveZEntry::Unpriced);
+                self.sprite_move_z(k);
                 if sign8(self.sprite_slot_view(k).z()) {
                     let value = 0;
                     self.sprite_slot_view_mut(k).set_z(value);
@@ -2383,14 +2323,14 @@ impl ZeldaState {
             k,
             &STORY_TELLER_1_DRAW_FRAMES[base..base + 1],
         );
-        self.sprite_draw_shadow_custom(k, &mut info, 10, SpriteShadowEntry::Unpriced);
+        self.sprite_draw_shadow_custom(k, &mut info, 10);
     }
 
     // -----------------------------------------------------------------------
     // void SmithyFrog_Draw(int k) {  // 86b339
     pub(in crate::zelda_rtl) fn smithy_frog_draw(&mut self, k: usize) {
         let mut info = self.sprite_draw_multiple_player_deferred(k, &SMITHY_FROG_DRAW_FRAMES);
-        self.sprite_draw_shadow_custom(k, &mut info, 10, SpriteShadowEntry::Unpriced);
+        self.sprite_draw_shadow_custom(k, &mut info, 10);
     }
 
     // -----------------------------------------------------------------------
@@ -2404,7 +2344,7 @@ impl ZeldaState {
     // -----------------------------------------------------------------------
     // void GerudoMan_Draw(int k) {  // 85ba24
     pub(super) fn gerudo_man_draw(&mut self, k: usize) {
-        let Some((info_x, info_y, info_flags)) = self.sprite_prep_oam_coord_or_double_ret_from(k, super::sprite::PrepOamCoordEntry::Bank5DoubleRet) else {
+        let Some((info_x, info_y, info_flags)) = self.sprite_prep_oam_coord_or_double_ret(k) else {
             return;
         };
         let mut oam = self.game_state.oam.current_pointer_usize();
@@ -2433,9 +2373,9 @@ impl ZeldaState {
         // $05:BDA8 stores $F0, 78), $05:BDAD-BDE4 the body entry (794; same
         // test on the body y, else $05:BDE6, 78), $05:BDEB-BE09 the
         // extension bytes, JSL Sprite_DrawShadow_, RTS (492).
-        let _scope = crate::cycle_ledger::routine(0x05_bd7e);
-        crate::cycle_ledger::charge(46);
-        let Some((info_x, info_y, info_flags)) = self.sprite_prep_oam_coord_or_double_ret_from(k, super::sprite::PrepOamCoordEntry::Bank5DoubleRet) else {
+
+
+        let Some((info_x, info_y, info_flags)) = self.sprite_prep_oam_coord_or_double_ret(k) else {
             return;
         };
         let mut info = PrepOamCoordsRet {
@@ -2447,7 +2387,7 @@ impl ZeldaState {
         let oam = self.game_state.oam.current_pointer_usize();
         let hd = usize::from(self.sprite_slot_view(k).head_direction() & 3);
         let head_y = info_y.wrapping_sub(11);
-        crate::cycle_ledger::charge(504 + if head_y.wrapping_add(0x10) < 0x100 { 6 } else { 78 });
+
         self.set_oam_helper0_at(
             oam,
             info_x,
@@ -2457,7 +2397,7 @@ impl ZeldaState {
             2,
         );
         let r6 = usize::from(self.sprite_slot_view(k).graphics());
-        crate::cycle_ledger::charge(794 + if info_y.wrapping_add(0x10) < 0x100 { 6 } else { 78 });
+
         self.set_oam_helper0_at(
             oam + 4,
             info_x.wrapping_add(RECRUIT_DRAW_X_OFFSETS[r6] as u16),
@@ -2466,9 +2406,9 @@ impl ZeldaState {
             RECRUIT_DRAW_FL[r6] | info_flags,
             2,
         );
-        crate::cycle_ledger::charge(492);
+
         // ROM $05:BE05
-        self.sprite_draw_shadow_custom(k, &mut info, 10, SpriteShadowEntry::Rom06DC54);
+        self.sprite_draw_shadow_custom(k, &mut info, 10);
     }
 
     // -----------------------------------------------------------------------
@@ -2481,7 +2421,7 @@ impl ZeldaState {
             &QUARREL_BROS_DRAW_FRAMES[base..base + 2],
         );
         // ROM $05:E19E
-        self.sprite_draw_shadow_custom(k, &mut info, 10, SpriteShadowEntry::Rom06DC54);
+        self.sprite_draw_shadow_custom(k, &mut info, 10);
     }
 
     // -----------------------------------------------------------------------
@@ -2495,7 +2435,7 @@ impl ZeldaState {
     // void Sprite_Lumberjacks(int k) {  // 8dc51b
     pub(super) fn sprite_lumberjacks(&mut self, k: usize) {
         self.lumberjacks_draw(k);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+        if self.sprite_return_if_inactive(k) {
             return;
         }
         if self.lumberjack_check_proximity(k, 0) {
@@ -2519,31 +2459,29 @@ impl ZeldaState {
     // -----------------------------------------------------------------------
     // $05:FF5E..FF65 is the long-call entry; FF66 is its JSR child.
     pub(super) fn sprite_kakariko_boy(&mut self, k: usize) {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x05ff5e));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x05ff5e);
+
+
         self.sprite_trough_boy(k);
-        b.block(0x05ff64);
+
     }
 
     // void Sprite_TroughBoy(int k) {  // 85ff66
     pub(super) fn sprite_trough_boy(&mut self, k: usize) {
         // $05:FF66..FF9E complete self body, excluding every child body.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x05ff66));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x05ff66);
+
+
         self.trough_boy_draw(k);
-        b.block(0x05ff69);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+
+        if self.sprite_return_if_inactive(k) {
             return;
         }
-        b.block(0x05ff6c);
+
         self.sprite_behave_as_barrier(k);
-        b.block(0x05ff70);
+
         self.sprite_track_body_to_head(k);
-        b.block(0x05ff74);
+
         let value = self.sprite_direction_and_offset_to_face_link_bank5(k).0 ^ 3;
-        b.block(0x05ff77);
+
         self.sprite_slot_view_mut(k).set_head_direction(value);
 
         if self
@@ -2553,21 +2491,19 @@ impl ZeldaState {
             .map_icons_indicator()
             < 3
         {
-            b.block(0x05ff85);
+
             let shown = self.sprite_show_solicited_message(k, 0x147) & 0x100 != 0;
-            b.block(0x05ff8d);
+
             if shown {
-                b.block(0x05ff8f);
+
                 self.save_progress_mut().set_map_icons_indicator(2);
-            } else {
-                b.taken(0x05ff8d);
             }
-            b.block(0x05ff95);
+
         } else {
-            b.taken(0x05ff83);
-            b.block(0x05ff96);
+
+
             self.sprite_show_solicited_message(k, 0x148);
-            b.block(0x05ff9e);
+
         }
     }
 
@@ -2575,18 +2511,17 @@ impl ZeldaState {
     // void TroughBoy_Draw(int k) {  // 85ffdf
     pub(super) fn trough_boy_draw(&mut self, k: usize) {
         // $05:FFDF..FFFE: pointer setup and calls only.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x05ffdf));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x05ffdf);
+
+
         let base = usize::from(self.sprite_slot_view(k).direction()) * 2;
         let mut info = self.sprite_draw_multiple_player_deferred(
             k,
             &TROUGH_BOY_DRAW_FRAMES[base..base + 2],
         );
         // ROM $05:FFFA
-        b.block(0x05fffa);
-        self.sprite_draw_shadow_custom(k, &mut info, 10, SpriteShadowEntry::Rom06DC54);
-        b.block(0x05fffe);
+
+        self.sprite_draw_shadow_custom(k, &mut info, 10);
+
     }
 
     // -----------------------------------------------------------------------
@@ -2640,7 +2575,7 @@ impl ZeldaState {
             k,
             &CHATTY_AGAHNIM_DRAW_FRAMES[base..base + 4],
         );
-        self.sprite_draw_shadow_custom(k, &mut shadow_info, 18, SpriteShadowEntry::Unpriced);
+        self.sprite_draw_shadow_custom(k, &mut shadow_info, 18);
         info.x = shadow_info.x;
         info.y = shadow_info.y;
         info.r4 = shadow_info.r4;
@@ -2681,8 +2616,8 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn crystal_maiden_draw(&mut self, k: usize) {
         // $0D:CE5F..CE90: bank/table/DMA setup, JSL deferred drawing,
         // and PLB/RTL. The called draw routine owns its own instructions.
-        let _scope = crate::cycle_ledger::routine(0x0d_ce5f);
-        crate::cycle_ledger::charge(656);
+
+
         let j = usize::from(self.sprite_slot_view(k).direction()) * 2
             + usize::from(self.sprite_slot_view(k).graphics());
         self.set_sprite_dma_head_pointer(CRYSTAL_MAIDEN_DRAW_DMA[j * 2]);
@@ -2711,7 +2646,7 @@ impl ZeldaState {
     // void Sprite_1F_SickKid(int k) {  // 86b94c
     pub(in crate::zelda_rtl) fn sprite_1_f_sick_kid(&mut self, k: usize) {
         self.bug_net_kid_draw(k);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+        if self.sprite_return_if_inactive(k) {
             return;
         }
         match self.sprite_slot_view(k).ai_state() {
@@ -2752,19 +2687,7 @@ impl ZeldaState {
             }
             2 => {
                 self.follower_link_state_mut().set_item_receipt_method(0);
-                if self
-                    .link_receive_item_from(
-                        0x21,
-                        0,
-                        ItemReceiptCaller::SpriteMain {
-                            sprite_slot: k as u8,
-                            suffix: SpriteMainItemReceiptSuffix::SickKid,
-                        },
-                    )
-                    .is_suspended()
-                {
-                    return;
-                }
+                self.link_receive_item(0x21, 0);
                 self.complete_sick_kid_item_receipt(k);
             }
             3 => {
@@ -2789,8 +2712,8 @@ impl ZeldaState {
     // -----------------------------------------------------------------------
     // void Sprite_1D_FluteQuest(int k) {  // 86c2e5
     pub(super) fn sprite_1_d_flute_quest(&mut self, k: usize) {
-        self.sprite_prep_oam_coord_from(k, super::sprite::PrepOamCoordEntry::Safe);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+        self.sprite_prep_oam_coord(k);
+        if self.sprite_return_if_inactive(k) {
             return;
         }
         if self.game_state.world.location.overworld_screen_index() == 0x18 {

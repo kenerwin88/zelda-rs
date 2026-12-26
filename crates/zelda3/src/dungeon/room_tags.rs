@@ -1196,9 +1196,8 @@ impl ZeldaState {
 
     /// ROM: `RoomTag_MovingWallTorchesCheck`
     pub(super) fn room_tag_moving_wall_torches_check(&mut self, k: usize) {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x01ca17));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x01ca17);
+
+
         if u16::from(
             self.game_state
                 .dungeon
@@ -1206,15 +1205,15 @@ impl ZeldaState {
                 .water_puzzle_state_changed(),
         ) == 0
         {
-            b.block(0x01ca21);
+
             let mut count = 0;
             for i in 0..16 {
-                b.block(0x01ca26);
+
                 if self.game_state.dungeon.object_tracking.object_tilemap_pos(i) & 0x8000 != 0 {
-                    b.block(0x01ca2c);
-                } else { b.taken(0x01ca2a); }
-                b.block(0x01ca2e);
-                if i != 15 { b.taken(0x01ca33); }
+
+                }
+
+
                 count += u8::from(
                     self.game_state
                         .dungeon
@@ -1224,13 +1223,13 @@ impl ZeldaState {
                         != 0,
                 );
             }
-            b.block(0x01ca35);
+
             if count < 4 {
-                b.taken(0x01ca3a); b.block(0x01ca60);
+
                 return;
             }
-        } else { b.taken(0x01ca1f); }
-        b.block(0x01ca3c);
+        }
+
         let flags = self
             .game_state
             .dungeon
@@ -1247,7 +1246,7 @@ impl ZeldaState {
         self.set_ambient_sound_effect(7);
         self.follower_link_state_mut().immobilize();
         self.set_modal_pause_flag(1);
-        b.block(0x01ca60);
+
     }
 
     /// ROM: `MovingWall_MoveALittle`
@@ -1272,23 +1271,23 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn dungeon_handle_room_tags(&mut self) {
-        let _scope = crate::cycle_ledger::routine(0x01_c2fd);
-        crate::cycle_ledger::charge(48); // LDA $04C7 : BNE.
+
+         // LDA $04C7 : BNE.
         if self.game_state.dungeon.room_runtime.should_run_room_tags() {
-            crate::cycle_ledger::charge(68); // SEP #$30 : JSR DetectStaircase.
+             // SEP #$30 : JSR DetectStaircase.
             self.dungeon_detect_staircase();
 
             self.dungeon_handle_room_tags_after_staircase();
             return;
         } else {
-            crate::cycle_ledger::charge(6); // Taken BNE skips both tag calls.
+             // Taken BNE skips both tag calls.
         }
-        crate::cycle_ledger::charge(76); // STZ $04C7 : RTL.
+         // STZ $04C7 : RTL.
         self.dungeon_room_runtime_mut().clear_room_tag_skip();
     }
 
     fn dungeon_handle_room_tags_after_staircase(&mut self) {
-        let _scope = crate::cycle_ledger::routine(0x01_c2fd);
+
         if self
             .game_state
             .enhanced_features
@@ -1301,47 +1300,16 @@ impl ZeldaState {
         // C writes the tag-routine index via `ram[R14] = k` as a BYTE (0x0e only); the
         // high byte 0x0f (R15) is left intact. Use the low-byte setter so we don't clobber
         // R15's stale leftover (collision_bits stays a u16 everywhere else).
-        crate::cycle_ledger::charge(138); // STZ $0E : LDA $AE : ASL : TAX : JSR (table,X).
+         // STZ $0E : LDA $AE : ASL : TAX : JSR (table,X).
         self.tile_detect_position_mut()
             .set_collision_bits_low_byte(0);
         self.dungeon_run_tag_routine(0);
-        crate::cycle_ledger::charge(154); // LDA #1 : STA $0E : LDA $AF : ASL : TAX : JSR.
+         // LDA #1 : STA $0E : LDA $AF : ASL : TAX : JSR.
         self.tile_detect_position_mut()
             .set_collision_bits_low_byte(1);
         self.dungeon_run_tag_routine(1);
-        crate::cycle_ledger::charge(76);
-        self.dungeon_room_runtime_mut().clear_room_tag_skip();
-    }
 
-    pub(super) fn finish_native_room_tags(
-        &mut self,
-        tail: crate::cycle_models::dungeon_room_tags::RoomTagTail,
-    ) {
-        use crate::cycle_models::dungeon_room_tags::RoomTagTail;
-        match tail {
-            RoomTagTail::Lamp => return,
-            RoomTagTail::Returned => {}
-            RoomTagTail::Staircase { head, landing, .. } => {
-                self.dungeon_detect_staircase_after_landing(
-                    NativeTile::from_cartridge(head),
-                    landing,
-                );
-                self.dungeon_handle_room_tags_after_staircase();
-            }
-            RoomTagTail::Tag { index, .. } => {
-                self.dungeon_run_tag_routine(usize::from(index));
-                if index == 0 {
-                    crate::cycle_ledger::charge(154);
-                    self.tile_detect_position_mut()
-                        .set_collision_bits_low_byte(1);
-                    self.dungeon_run_tag_routine(1);
-                }
-                crate::cycle_ledger::charge(76);
-                self.dungeon_room_runtime_mut().clear_room_tag_skip();
-            }
-        }
-        self.replay_trace_ram_watch("module07-after-room-tags");
-        self.complete_module07_room_maintenance_after_room_tags();
+        self.dungeon_room_runtime_mut().clear_room_tag_skip();
     }
 
     fn dungeon_run_tag_routine(&mut self, k: usize) {

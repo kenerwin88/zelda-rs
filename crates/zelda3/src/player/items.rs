@@ -4,8 +4,8 @@ use super::*;
 
 impl ZeldaState {
     pub(in crate::zelda_rtl) fn link_force_unequip_cape_quietly(&mut self) {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x07ae54));
-        crate::cycle_ledger::blocks(self.lag_free).block(0x07ae54);
+
+
         self.follower_link_state_mut().unequip_cape_quietly();
     }
 
@@ -16,40 +16,38 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn halt_link_when_using_items(&mut self) {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x07ae65));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x07ae65);
+
+
         if self.game_state.dungeon.room_load.header_collision_2() == 2 {
-            b.block(0x07ae6b);
+
             if self.has_player_layer_collision(
                 crate::game_state::constants::player::LAYER_COLLISION_BOTH,
             ) {
-                b.block(0x07ae74);
+
                 self.follower_link_state_mut()
                     .clear_movement_velocity_and_direction();
                 self.follower_link_state_mut().clear_movement_subpixels();
                 self.follower_link_state_mut()
                     .clear_moving_against_diag_tile();
-            } else { b.taken(0x07ae72); }
-        } else { b.taken(0x07ae69); }
-        b.block(0x07ae80);
+            }
+        }
+
         if self
             .game_state
             .player
             .follower_link
             .has_somaria_platform_state()
         {
-            b.block(0x07ae85);
+
             self.follower_link_state_mut().set_direction(0);
-        } else { b.taken(0x07ae83); }
-        b.block(0x07ae87);
+        }
+
     }
 
     pub(super) fn link_handle_cape_passive_lift_check(&mut self) {
         // $07:AE88..AE8D; AE8F is a shared fallthrough entry, not a call.
-        let _scope = crate::cycle_ledger::routine(0x07ae88);
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x07ae88);
+
+
         if self
             .game_state
             .player
@@ -66,30 +64,27 @@ impl ZeldaState {
                     .has_grabbing_wall_state())
         {
             self.player_check_handle_cape_stuff();
-        } else {
-            b.taken(0x07ae8d); b.block(0x07ae87);
         }
     }
 
     pub(super) fn player_check_handle_cape_stuff(&mut self) {
         // $07:AE8F..AEBF shared tail. $07:AE47 child is excluded.
-        let _scope = crate::cycle_ledger::routine(0x07ae8f);
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x07ae8f);
+
+
         if !self.game_state.player.follower_link.is_cape_active() {
-            b.taken(0x07ae91); b.block(0x07ae87);
+
             return;
         }
-        b.block(0x07ae93);
+
         if self.game_state.player.follower_link.current_item_active() != 19 {
-            b.taken(0x07ae98); b.block(0x07ae87);
+
             return;
         }
-        b.block(0x07ae9a);
+
         if self.game_state.player.follower_link.current_item_active()
             == self.game_state.player.follower_link.current_item_y()
         {
-            b.block(0x07ae9f);
+
             self.follower_link_state_mut()
                 .decrement_cape_decrement_counter();
             if self
@@ -99,51 +94,48 @@ impl ZeldaState {
                 .cape_decrement_counter()
                 != 0
             {
-                b.taken(0x07aea3); b.block(0x07aebf);
+
                 return;
             }
-            b.block(0x07aea5);
+
             let cape_timer = PLAYER_CHECK_HANDLE_CAPE_STUFF_CAPE_DEPLETION_TIMERS
                 [self.magic_consumption_level() as usize];
             self.follower_link_state_mut()
                 .set_cape_decrement_counter(cape_timer);
             if self.game_state.inventory.player_resources.magic.amount() == 0 {
-                b.taken(0x07aeb3); b.block(0x07aebf);
+
                 return;
             }
-            b.block(0x07aeb5);
+
             if self.player_magic_mut().decrement_magic_power() != 0 {
-                b.taken(0x07aeba); b.block(0x07aebf);
+
                 return;
             }
-        } else {
-            b.taken(0x07ae9d);
         }
-        b.block(0x07aebc);
+
         self.link_force_unequip_cape();
-        b.block(0x07aebf);
+
     }
 
     pub(super) fn check_y_button_press(&mut self) -> bool {
         // $07:B073..B086: complete leaf, including each short-circuit exit.
-        let _scope = crate::cycle_ledger::routine(0x07b073);
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x07b073);
+
+
         if self.game_state.player.follower_link.button_mask_b_y() & 0x40 != 0 {
-            b.taken(0x07b075); b.block(0x07b085);
+
             return false;
         }
-        b.block(0x07b077);
+
         if self.game_state.player.follower_link.incapacitated_timer() != 0 {
-            b.taken(0x07b079); b.block(0x07b085);
+
             return false;
         }
-        b.block(0x07b07b);
+
         if self.game_state.player.follower_link.filtered_joypad_h() & 0x40 == 0 {
-            b.taken(0x07b07f); b.block(0x07b085);
+
             return false;
         }
-        b.block(0x07b081);
+
         self.follower_link_state_mut()
             .add_button_mask_b_y_bits(0x40);
         true
@@ -364,53 +356,52 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn link_item_bow(&mut self) {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x07a006));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x07a006);
+
+
         if self.game_state.player.follower_link.button_mask_b_y() & 0x40 == 0 {
-            b.block(0x07a00a);
+
             if self.game_state.player.follower_link.doorway_state() != 0 {
-                b.taken(0x07a00c); b.block(0x07a002); return;
+                  return;
             }
-            b.block(0x07a00e);
+
             let pressed=self.check_y_button_press();
-            b.block(0x07a011);
+
             if !pressed {
-                b.taken(0x07a011); b.block(0x07a002);
+
                 return;
             }
-            b.block(0x07a013);
+
             self.follower_link_state_mut().set_direction_lock_bits(1);
             self.follower_link_state_mut()
                 .set_spin_attack_delay_timer(LINK_ITEM_BOW_BOW_DELAYS[0]);
             self.follower_link_state_mut().clear_animation_step();
             self.follower_link_state_mut().clear_action_handler_timer();
             self.follower_link_state_mut().set_item_in_hand(16);
-        } else { b.taken(0x07a008); }
-        b.block(0x07a02b);
+        }
+
         self.halt_link_when_using_items();
-        b.block(0x07a02e);
+
         self.follower_link_state_mut().clear_direction_flags(0x0f);
         if (self
             .follower_link_state_mut()
             .decrement_spin_attack_delay_timer() as i8)
             >= 0
         {
-            b.taken(0x07a036); b.block(0x07a002);
+
             return;
         }
-        b.block(0x07a038);
+
         self.follower_link_state_mut()
             .increment_action_handler_timer();
         let step = self.game_state.player.follower_link.action_handler_timer() as usize;
         if step < LINK_ITEM_BOW_BOW_DELAYS.len() {
             self.follower_link_state_mut()
                 .set_spin_attack_delay_timer(LINK_ITEM_BOW_BOW_DELAYS[step]);
-            b.taken(0x07a047); b.block(0x07a0ba);
+
             return;
         }
 
-        b.block(0x07a049);
+
         let k = self.ancilla_add_arrow(
             9,
             self.game_state.player.follower_link.facing(),
@@ -418,35 +409,35 @@ impl ZeldaState {
             self.game_state.player.follower_link.x(),
             self.game_state.player.follower_link.y(),
         );
-        b.block(0x07a063);
+
         if k >= 0 {
-            b.block(0x07a065);
+
             let k = k as usize;
             if self.game_state.archery_game.arrows_left() != 0 {
-                b.block(0x07a06a);
+
                 self.archery_game_mut().decrement_arrows_left();
                 self.player_resources_mut().increment_arrows_by(2);
-            } else { b.taken(0x07a068); }
-            b.block(0x07a077);
-            if self.game_state.archery_game.out_of_arrows()!=0 { b.taken(0x07a07a); }
-            else { b.block(0x07a07c); if self.game_state.inventory.player_resources.arrows()==0 { b.taken(0x07a080); } }
+            }
+
+            if self.game_state.archery_game.out_of_arrows()!=0 {  }
+            else {  if self.game_state.inventory.player_resources.arrows()==0 {  } }
             if self.game_state.archery_game.out_of_arrows() == 0
                 && self.game_state.inventory.player_resources.arrows() != 0
             {
-                b.block(0x07a082);
+
                 if self.player_resources_mut().decrement_arrows() == 0 {
-                    b.block(0x07a089);
+
                     self.hud_refresh_icon();
-                    b.block(0x07a08d);
-                } else { b.taken(0x07a087); }
+
+                }
             } else {
-                b.block(0x07a08f);
+
                 self.ancilla_slot_view_mut(k).set_ancilla_type(0);
                 self.ancilla_sfx2_near(60);
             }
-        } else { b.taken(0x07a063); }
+        }
 
-        b.block(0x07a097);
+
         self.follower_link_state_mut().clear_action_handler_timer();
         self.follower_link_state_mut()
             .set_spin_attack_delay_timer(0);
@@ -455,87 +446,87 @@ impl ZeldaState {
         self.follower_link_state_mut().clear_direction_lock_bits(1);
         self.follower_link_state_mut().clear_item_in_hand_bits(0x10);
         if self.game_state.player.follower_link.button_b_frames() >= 9 {
-            b.block(0x07a0b6);
+
             self.follower_link_state_mut().set_button_b_frames(9);
-        } else { b.taken(0x07a0b4); }
-        b.block(0x07a0ba);
+        }
+
     }
 
     pub(in crate::zelda_rtl) fn link_item_boomerang(&mut self) {
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x07a0bb);
+
+
         if self.game_state.player.follower_link.button_mask_b_y() & 0x40 == 0 {
-            b.block(0x07a0bf);
+
             if self.game_state.player.follower_link.doorway_state() != 0 {
-                b.taken(0x07a0c1); b.block(0x07a0ba);
+
                 return;
             }
-            b.block(0x07a0c3);
+
             let pressed = self.check_y_button_press();
-            b.block(0x07a0c6);
-            if !pressed { b.taken(0x07a0c6); b.block(0x07a137); return; }
-            b.block(0x07a0c8);
+
+            if !pressed {   return; }
+
             if self.game_state.minigame.flag_boomerang_in_place() != 0 {
-                b.taken(0x07a0cb); b.block(0x07a137); return;
+                  return;
             }
-            b.block(0x07a0cd);
+
             self.follower_link_state_mut().clear_animation_step();
             self.follower_link_state_mut().set_item_in_hand(0x80);
             self.follower_link_state_mut().clear_action_handler_timer();
             self.follower_link_state_mut()
                 .set_spin_attack_delay_timer(7);
             let s0 = self.ancilla_add_boomerang(5, 0);
-            b.block(0x07a0e8);
+
             if self.game_state.player.follower_link.button_b_frames() >= 9 {
-                b.taken(0x07a0ec);
+
                 self.link_reset_boomerang_y_stuff();
                 return;
             }
-            b.block(0x07a0ee);
+
             if s0 == 0 {
-                b.block(0x07a0f2);
+
                 let last_direction = self.game_state.player.follower_link.joypad1h_last() & 0x0f;
                 self.follower_link_state_mut()
                     .set_last_direction(last_direction);
             } else {
-                b.taken(0x07a0f0); b.block(0x07a0fa);
+
                 self.follower_link_state_mut().set_direction_lock_bits(1);
             }
         } else {
-            b.taken(0x07a0bd); b.block(0x07a0fa);
+
             self.follower_link_state_mut().set_direction_lock_bits(1);
         }
 
-        b.block(0x07a0fe);
+
         if self.game_state.player.follower_link.has_item_in_hand() {
-            b.block(0x07a103);
+
             self.halt_link_when_using_items();
-            b.block(0x07a106);
+
             self.follower_link_state_mut().clear_direction_flags(0x0f);
             if (self
                 .follower_link_state_mut()
                 .decrement_spin_attack_delay_timer() as i8)
                 >= 0
             {
-                b.taken(0x07a10e); b.block(0x07a137);
+
                 return;
             }
-            b.block(0x07a110);
+
             self.follower_link_state_mut()
                 .set_spin_attack_delay_timer(5);
             self.follower_link_state_mut()
                 .increment_action_handler_timer();
             if self.game_state.player.follower_link.action_handler_timer() != 2 {
-                b.taken(0x07a11d); b.block(0x07a137);
+
                 return;
             }
-        } else { b.taken(0x07a101); }
+        }
         self.link_reset_boomerang_y_stuff();
     }
 
     pub(super) fn link_reset_boomerang_y_stuff(&mut self) {
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x07a11f);
+
+
         self.follower_link_state_mut().clear_item_in_hand();
         self.follower_link_state_mut().clear_action_handler_timer();
         self.follower_link_state_mut()
@@ -543,10 +534,10 @@ impl ZeldaState {
         self.follower_link_state_mut()
             .clear_button_mask_b_y_bits(0x40);
         if self.game_state.player.follower_link.button_mask_b_y() & 0x80 == 0 {
-            b.block(0x07a131);
+
             self.follower_link_state_mut().clear_direction_lock_bits(1);
-        } else { b.taken(0x07a12f); }
-        b.block(0x07a137);
+        }
+
     }
 
     pub(in crate::zelda_rtl) fn link_item_bombs(&mut self) {
@@ -698,54 +689,54 @@ impl ZeldaState {
 
     pub(in crate::zelda_rtl) fn link_item_lamp(&mut self) {
         // JMP-dispatched items retain their selector's near return frame.
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x07a24d);
+
+
         if self.game_state.player.follower_link.doorway_state() != 0 {
-            b.taken(0x07a24f); b.block(0x07a288);
+
             return;
         }
-        b.block(0x07a251);
+
         let pressed = self.check_y_button_press();
-        b.block(0x07a254);
-        if !pressed { b.taken(0x07a254); b.block(0x07a288); return; }
-        b.block(0x07a256);
+
+        if !pressed {   return; }
+
         if self.game_state.inventory.items.torch() != 0 {
-            b.block(0x07a25c);
+
             let paid = self.link_check_magic_cost(6);
-            b.block(0x07a261);
+
             if paid {
-                b.block(0x07a263);
+
                 self.ancilla_add_magic_powder(0x1a, 0);
-                b.block(0x07a26b);
+
                 self.dungeon_light_torch();
-                b.block(0x07a26f);
+
                 self.ancilla_add_lamp_flame(0x2f, 2);
-            } else { b.taken(0x07a261); }
-        } else { b.taken(0x07a25a); }
+            }
+        }
         self.finish_lamp_item_marked();
     }
 
     fn finish_lamp_item_marked(&mut self) {
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x07a277);
+
+
         self.finish_lamp_item();
         // The ROM rereads the just-cleared B-frame byte, so BNE is taken.
-        b.taken(0x07a284); b.block(0x07a288);
+
     }
 
     pub(super) fn link_item_lamp_after_native_magic_entry(&mut self) {
         // The retained CPU owns through JSR A25E; only its return executes here.
-        let b = crate::cycle_ledger::blocks(self.lag_free);
+
         let paid = self.link_check_magic_cost(6);
-        b.block(0x07a261);
+
         if paid {
-            b.block(0x07a263);
+
             self.ancilla_add_magic_powder(0x1a, 0);
-            b.block(0x07a26b);
+
             self.dungeon_light_torch();
-            b.block(0x07a26f);
+
             self.ancilla_add_lamp_flame(0x2f, 2);
-        } else { b.taken(0x07a261); }
+        }
         self.finish_lamp_item_marked();
     }
 
@@ -931,72 +922,65 @@ impl ZeldaState {
     }
 
     pub(super) fn link_handle_y_item(&mut self) {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x079b0e));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
+
+
         let p = &self.game_state.player.follower_link;
-        b.block(0x079b0e);
-        if p.button_b_frames() == 0 { b.taken(0x079b10); }
+
+        if p.button_b_frames() == 0 {  }
         else {
-            b.block(0x079b12);
-            if p.button_b_frames() < 9 { b.taken(0x079b14); b.block(0x079ae5); return self.link_handle_y_item_body(); }
+
+            if p.button_b_frames() < 9 {   return self.link_handle_y_item_body(); }
         }
-        b.block(0x079b16);
-        if !p.is_bunny_mirror() { b.taken(0x079b19); }
+
+        if !p.is_bunny_mirror() {  }
         else {
-            b.block(0x079b1b);
-            if p.current_item_y() == 11 { b.taken(0x079b20); }
+
+            if p.current_item_y() == 11 {  }
             else {
-                b.block(0x079b22);
-                if p.current_item_y() == 20 { b.taken(0x079b24); }
-                else { b.block(0x079b26); return self.link_handle_y_item_body(); }
+
+                if p.current_item_y() == 20 {  }
+                else {  return self.link_handle_y_item_body(); }
             }
         }
-        b.block(0x079b27);
+
         let game = self.game_state.minigame.is_archer_or_shovel_game();
-        if game == 0 { b.taken(0x079b2a); }
+        if game == 0 {  }
         else {
-            b.block(0x079b2c);
-            if p.is_bunny_mirror() { b.taken(0x079b2f); }
+
+            if p.is_bunny_mirror() {  }
             else {
-                b.block(0x079b31);
-                if game == 2 { b.taken(0x079b33); b.block(0x079b38); }
-                else { b.block(0x079b35); }
+
+
                 return self.link_handle_y_item_body();
             }
         }
-        b.block(0x079b3b);
+
         let old = p.current_item_active();
-        if old == p.current_item_y() { b.taken(0x079b41); }
+        if old == p.current_item_y() {  }
         else {
-            b.block(0x079b43);
-            if old != 8 { b.taken(0x079b48); }
+
+            if old != 8 {  }
             else {
-                b.block(0x079b4a);
-                if self.game_state.inventory.items.flute() & 2 == 0 { b.taken(0x079b50); }
-                else { b.block(0x079b52); }
+
+                if self.game_state.inventory.items.flute() & 2 == 0 {  }
             }
-            b.block(0x079b58);
-            if old != 19 { b.taken(0x079b5d); }
+
+            if old != 19 {  }
             else {
-                b.block(0x079b5f);
-                if !p.is_cape_active() { b.taken(0x079b61); }
-                else { b.block(0x079b63); }
+
+                if !p.is_cape_active() {  }
             }
         }
-        b.block(0x079b66);
+
         let active = if !p.has_item_in_hand() && !p.has_position_mode() {
-            b.block(0x079b6e); p.current_item_y()
-        } else { b.taken(0x079b6c); old };
-        b.block(0x079b74);
-        if active == 0 && !p.has_item_in_hand() && !p.has_position_mode() { b.taken(0x079b74); b.block(0x079b91); }
+             p.current_item_y()
+        } else {  old };
+
+        if active == 0 && !p.has_item_in_hand() && !p.has_position_mode() {   }
         else {
-            b.block(0x079b76);
-            if active == 5 { b.taken(0x079b78); }
-            else { b.block(0x079b7a); if active != 6 { b.taken(0x079b7c); } }
-            if matches!(active, 5 | 6) { b.block(0x079b7e); }
-            b.block(0x079b88);
-            if active.wrapping_sub(1) & 0x80 != 0 { b.taken(0x079b89); b.block(0x079b91); }
-            else { b.block(0x079b8b); }
+
+
+            if active.wrapping_sub(1) & 0x80 != 0 {   }
         }
         self.link_handle_y_item_body();
     }
@@ -1574,22 +1558,21 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn link_item_hookshot(&mut self) {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x07ab25));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x07ab25);
-        if self.game_state.player.follower_link.button_mask_b_y()&0x40!=0 { b.taken(0x07ab29); b.block(0x07ab6b); return; }
-        b.block(0x07ab2b);
-        if self.game_state.player.follower_link.doorway_state()!=0 { b.taken(0x07ab2d); b.block(0x07ab6b); return; }
-        b.block(0x07ab2f);
-        if self.game_state.player.follower_link.defense_flags()&2!=0 { b.taken(0x07ab33); b.block(0x07ab6b); return; }
-        b.block(0x07ab35);
-        let pressed=self.check_y_button_press();
-        b.block(0x07ab38);
-        if !pressed { b.taken(0x07ab38); b.block(0x07ab6b); return; }
 
-        b.block(0x07ab3a);
+
+        if self.game_state.player.follower_link.button_mask_b_y()&0x40!=0 {   return; }
+
+        if self.game_state.player.follower_link.doorway_state()!=0 {   return; }
+
+        if self.game_state.player.follower_link.defense_flags()&2!=0 {   return; }
+
+        let pressed=self.check_y_button_press();
+
+        if !pressed {   return; }
+
+
         self.reset_all_acceleration();
-        b.block(0x07ab3d);
+
         self.follower_link_state_mut().clear_action_handler_timer();
         self.follower_link_state_mut().set_direction_lock_bits(1);
         self.follower_link_state_mut()
@@ -1601,7 +1584,7 @@ impl ZeldaState {
         self.follower_link_state_mut()
             .set_sprite_damage_disable_timer(1);
         self.ancilla_add_hookshot(0x1f, 3);
-        b.block(0x07ab6b);
+
     }
 
     pub(in crate::zelda_rtl) fn link_state_hookshotting(&mut self) {
@@ -2102,13 +2085,12 @@ impl ZeldaState {
     }
 
     fn ancilla_add_hookshot_inner(&mut self, a: u8, y: u8) -> Option<usize> {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x099b10));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x099b10);
+
+
         let allocated = self.ancilla_add_simple(a, y);
-        b.block(0x099b16);
-        let Some(k) = allocated else { b.taken(0x099b16); b.block(0x099b66); return None; };
-        b.block(0x099b18);
+
+        let Some(k) = allocated else {   return None; };
+
         self.follower_link_state_mut().clear_hookshot_interlock();
         self.messaging_state_mut().set_effect_index(k as u8);
         let dir = self.game_state.player.follower_link.facing() >> 1;
@@ -2139,7 +2121,7 @@ impl ZeldaState {
             .y()
             .wrapping_add(ANCILLA_ADD_HOOKSHOT_INNER_HOOKSHOT_Y_DELTA[dir as usize] as u16);
         self.ancilla_set_xy(k, x, y);
-        b.block(0x0980c3); b.block(0x0980c6);
+
         Some(k)
     }
 
@@ -2189,9 +2171,8 @@ impl ZeldaState {
     }
 
     pub(super) fn link_reset_sword_and_item_usage(&mut self) {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x079d84));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x079d84); b.block(0x079e62);
+
+
         self.follower_link_state_mut().cancel_sword_and_item_usage();
     }
 }

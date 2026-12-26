@@ -50,7 +50,7 @@ mod world;
 
 pub(crate) use display::{
     palette_provenance_check_mode, DisplayState, GraphicsDecompressionScratch, HudStateRead,
-    HudTilemapState, LinkDmaSourceSlot, LinkDmaSources, NativeAttractVramDestinationBridgeMut,
+    HudTilemapState, LinkDmaSourceSlot, NativeAttractVramDestinationBridgeMut,
     NativeDisplayStateBridgeMut, NativeHudInventoryOrderBridgeMut, NativeHudStateBridgeMut,
     NativeOverworldPaletteBackupBridgeMut, NativePaletteBufferBridgeMut,
     NativePaletteFilterBridgeMut, NativePpuScrollCopyBridgeMut, NativeSpotlightHdmaBridgeMut,
@@ -59,7 +59,6 @@ pub(crate) use display::{
     SpotlightHdmaState,
 };
 pub(crate) use dungeon::{
-    DUNGEON_DRAW_OBJECT_OFFSETS_BG1, DUNGEON_DRAW_OBJECT_OFFSETS_BG2,
     DungeonStairList, DungeonState, NativeDungeonBg2AttributeBridgeMut, NativeDungeonDoorBridgeMut,
     NativeDungeonEntranceBackupBridgeMut, NativeDungeonEnvironmentBridgeMut,
     NativeDungeonHeaderBridgeMut, NativeDungeonMovableBlockBridgeMut,
@@ -86,7 +85,7 @@ pub(crate) use effects::{
     NativeWeatherVaneDebrisBridgeMut,
 };
 pub(crate) use ending::{
-    AttractSceneState, EndingState, IntroActorRead, IntroActorState, NativeAttractSceneBridgeMut,
+    EndingState, IntroActorRead, IntroActorState, NativeAttractSceneBridgeMut,
     NativeEndingCreditBridgeMut, NativeIntroActorBridgeMut, NativeIntroSceneBridgeMut,
 };
 pub(crate) use frame::FrameState;
@@ -141,7 +140,7 @@ pub(crate) use sprites::{
     NativePrizeDropCycleBridgeMut, NativeSpriteDrawWorkPositionBridgeMut,
     NativeSpriteHitboxWorkOffsetBridgeMut, NativeSpriteSlotBridgeMut, NativeSpriteSlotView,
     NativeSpriteSystemBridgeMut, NativeSpriteWorkspaceBridgeMut, NativeTagalongSlotBridgeMut,
-    OverlordSlotMut, OverlordSlotView, SpriteSlotsState, SpriteState, TagalongSlotRead,
+    OverlordSlotMut, OverlordSlotView, SpriteState, TagalongSlotRead,
     ANCILLA_SLOT_COUNT, OVERWORLD_SPRITE_FLAG_COUNT,
 };
 pub(crate) use system::{

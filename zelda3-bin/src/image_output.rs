@@ -3,22 +3,6 @@ use std::fs;
 use std::io::BufWriter;
 use std::path::Path;
 
-#[cfg(feature = "rom-timing")]
-pub(crate) fn write_argb_frame_png(
-    path: &Path,
-    frame: &[u8],
-    width: u32,
-    height: u32,
-) -> Result<(), Box<dyn Error>> {
-    let mut rgba = Vec::with_capacity(frame.len());
-    for pixel in frame.chunks_exact(4) {
-        rgba.push(pixel[2]);
-        rgba.push(pixel[1]);
-        rgba.push(pixel[0]);
-        rgba.push(0xff);
-    }
-    write_rgba_frame_png(path, &rgba, width, height)
-}
 
 /// Encode palette-slot indices as a viewable indexed PNG grid.
 ///
@@ -113,8 +97,6 @@ pub(crate) fn decode_rgba_png(path: &Path) -> Option<(Vec<u8>, u32, u32)> {
 
 #[cfg(test)]
 mod tests {
-    #[cfg(feature = "rom-timing")]
-    use super::write_argb_frame_png;
     use super::{
         decode_rgba_png, write_assets_index_png, write_rgba_frame_png,
     };
@@ -145,18 +127,6 @@ mod tests {
         assert_eq!(decoded, (rgba, 2, 1));
     }
 
-    #[test]
-    #[cfg(feature = "rom-timing")]
-    fn writes_argb_frame_as_rgba_png() {
-        let path = temp_png("argb");
-        let argb = vec![10, 20, 30, 255, 40, 50, 60, 255];
-
-        write_argb_frame_png(&path, &argb, 2, 1).unwrap();
-        let decoded = decode_rgba_png(&path).unwrap();
-        let _ = fs::remove_file(&path);
-
-        assert_eq!(decoded, (vec![30, 20, 10, 255, 60, 50, 40, 255], 2, 1));
-    }
 
     #[test]
     fn writes_assets_index_png_grid_dimensions() {

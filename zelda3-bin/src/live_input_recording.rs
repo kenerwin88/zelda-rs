@@ -16,30 +16,16 @@ pub(crate) struct LiveInputRecording {
     output: RecordingOutput,
 }
 
-// Native movies stay available in the shipped build; cartridge scripts are tooling.
+// Native movies stay available in the shipped build.
 enum RecordingOutput {
     Lagless(crate::lagless_replay::MovieWriter),
-    #[cfg(feature = "rom-timing")]
-    Cartridge(crate::cartridge_input_recording::CartridgeInputRecording),
 }
 
 impl RecordingOutput {
     fn start(dir: &Path, game: &ZeldaState, samples: usize, channels: usize) -> Result<Self, String> {
-        if game.lag_free() {
-            return crate::lagless_replay::MovieWriter::create(&dir.join("input.z3lag"), game, samples, channels)
-                .map(Self::Lagless).map_err(|e| format!("create lagless recording: {e}"));
-        }
-        Self::cartridge()
-    }
-
-    #[cfg(feature = "rom-timing")]
-    fn cartridge() -> Result<Self, String> {
-        Ok(Self::Cartridge(crate::cartridge_input_recording::CartridgeInputRecording))
-    }
-
-    #[cfg(not(feature = "rom-timing"))]
-    fn cartridge() -> Result<Self, String> {
-        Err("cartridge input recording requires the rom-timing Cargo feature".into())
+        crate::lagless_replay::MovieWriter::create(&dir.join("input.z3lag"), game, samples, channels)
+            .map(Self::Lagless)
+            .map_err(|e| format!("create lagless recording: {e}"))
     }
 
     fn record(&mut self, frame: u32, input: u16, count: usize) -> Result<(), String> {
@@ -50,25 +36,17 @@ impl RecordingOutput {
                 }
                 movie.record(input).map_err(|e| format!("write lagless input: {e}"))
             }
-            #[cfg(feature = "rom-timing")]
-            Self::Cartridge(_) => Ok(()),
         }
     }
 
     fn artifact(&self) -> &'static str {
         match self {
             Self::Lagless(_) => "input.z3lag",
-            #[cfg(feature = "rom-timing")]
-            Self::Cartridge(_) => "input.txt",
         }
     }
 
     fn finish(&self, _dir: &Path, _history: &[(u32, u16)]) -> Result<(), String> {
-        match self {
-            Self::Lagless(_) => Ok(()),
-            #[cfg(feature = "rom-timing")]
-            Self::Cartridge(script) => script.finish(_dir, _history),
-        }
+        Ok(())
     }
 }
 
@@ -114,10 +92,10 @@ impl LiveInputRecording {
         let manifest = serde_json::json!({
             "schema": 1,
             "status": "recording",
-            "controller_polling": if game.lag_free() { "once-per-main-iteration" } else { "once-per-game-frame" },
-            "lag_free": game.lag_free(),
-            "native_movie": game.lag_free().then_some("input.z3lag"),
-            "transfer_boundary": if game.lag_free() { "embedded-sram-plus-clean-native-boot" } else { "initial-sram-plus-clean-rom-boot" },
+            "controller_polling": "once-per-main-iteration",
+            "lag_free": true,
+            "native_movie": Some("input.z3lag"),
+            "transfer_boundary": "embedded-sram-plus-clean-native-boot",
             "artifacts": [
                 "initial.srm",
                 "rust_initial.z3state",
@@ -197,17 +175,10 @@ impl LiveInputRecording {
 mod tests {
     use super::*;
 
-    #[cfg(not(feature = "rom-timing"))]
-    #[test]
-    fn cartridge_recording_requires_rom_timing() {
-        assert!(matches!(RecordingOutput::cartridge(), Err(error) if error.contains("rom-timing")));
-    }
-
     #[test]
     fn lagless_recording_writes_native_movie_from_shipped_boot() {
         let dir = std::env::temp_dir().join(format!("zelda3-native-record-{}", std::process::id()));
-        let mut game = crate::load_romless_play_state();
-        game.set_lag_free(true);
+        let game = crate::load_romless_play_state();
         let mut recording = LiveInputRecording::start(&dir, &game, 735, 2).unwrap();
         recording.record(0, 0x80).unwrap();
         assert!(recording.record(2, 0).is_err());
@@ -220,40 +191,5 @@ mod tests {
         assert!(manifest["artifacts"].as_array().unwrap().iter().any(|value| value == "input.z3lag"));
         assert!(!dir.join("input.txt").exists());
         fs::remove_dir_all(dir).unwrap();
-    }
-
-    #[cfg(feature = "rom-timing")]
-    #[test]
-    fn recording_writes_crash_resilient_events_and_deterministic_script() {
-        let dir = std::env::temp_dir().join(format!(
-            "zelda3-live-input-{}-{}",
-            std::process::id(),
-            std::thread::current().name().unwrap_or("test")
-        ));
-        let _ = fs::remove_dir_all(&dir);
-        let game = ZeldaState::new();
-        let mut recording = LiveInputRecording::start(&dir, &game, 735, 2).unwrap();
-        recording.record(0, 0).unwrap();
-        recording.record(1, 0x80).unwrap();
-        recording.record(2, 0x80).unwrap();
-        recording.finish().unwrap();
-
-        assert_eq!(
-            fs::read_to_string(dir.join("input.txt")).unwrap(),
-            "# Deterministic controller stream captured once per game frame.\n1..2 0x0080\n"
-        );
-        assert_eq!(
-            fs::read_to_string(dir.join("live_inputs.jsonl"))
-                .unwrap()
-                .lines()
-                .count(),
-            3
-        );
-        assert!(dir.join("initial.srm").exists());
-        let manifest: serde_json::Value =
-            serde_json::from_slice(&fs::read(dir.join("manifest.json")).unwrap()).unwrap();
-        assert_eq!(manifest["status"], "complete");
-        assert_eq!(manifest["frames"], 3);
-        let _ = fs::remove_dir_all(dir);
     }
 }

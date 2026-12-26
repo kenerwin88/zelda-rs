@@ -10,10 +10,6 @@
 //! local `_for_dn` adapters kept only where the split module needs a narrow
 //! signature bridge.
 
-use crate::zelda_rtl::sprite::{
-    SpriteDamageFromEntry, SpriteDamageToEntry, SpriteInactiveEntry, SpriteMoveEntry,
-    SpriteMoveZEntry, SpriteRecoilEntry, SpriteShadowEntry, SpriteTileCollisionEntry,
-};
 use super::sprite::{dmd, DrawMultipleData};
 use super::*;
 
@@ -45,7 +41,7 @@ const CHICKEN_AVENGER: [u8; 2] = [0, 0xff];
 /// consume that carry. Its 16-bit carry-out then feeds the other coordinate,
 /// exactly as the low-byte/high-byte ADC pairs do in the ROM.
 fn cucco_avenger_spawn_coordinates(
-    random: crate::rom_random::RomRandomResult,
+    random: super::misc::RandomResult,
     bg2_h: u16,
     bg2_v: u16,
 ) -> (u16, u16) {
@@ -642,13 +638,13 @@ impl ZeldaState {
                 && sprite.e() == 0
                 && sprite.subtype2() != 0
                 && sprite.ai_state() == 1
-                && !self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC)
+                && !self.sprite_return_if_inactive(k)
         })
     }
 
     pub(super) fn sprite_ab_crystal_maiden(&mut self, k: usize) {
         // $1E:CE03..CE20: runs inside SpriteActive3_Main's scope.
-        crate::cycle_ledger::charge(376);
+
         let x = self
             .game_state
             .sprites
@@ -666,14 +662,14 @@ impl ZeldaState {
 
         if self.sprite_slot_view(k).ai_state() >= 3 {
             // $1E:CE22 JSL CrystalMaiden_Draw.
-            crate::cycle_ledger::charge(62);
+
             self.crystal_maiden_draw(k);
         } else {
             // BCC $CE26 taken.
-            crate::cycle_ledger::charge(6);
+
         }
         // $1E:CE26..CE2E
-        crate::cycle_ledger::charge(96);
+
         self.activate_nmi_thread();
         if crate::debug_env::var_os!("ZELDA3_DEBUG_POLY").is_some() {
             eprintln!(
@@ -688,95 +684,86 @@ impl ZeldaState {
         }
         if self.game_state.ending.attract_scene.intro_did_run_step() == 0 {
             // $1E:CE30..CE35 (JSR, LDA/STA $1F00) and the RTS.
-            crate::cycle_ledger::charge(94 + 42);
+
             self.crystal_maiden_run_cutscene(k);
             self.mark_poly_thread_go();
         } else {
             // BNE $CE38 taken, RTS.
-            crate::cycle_ledger::charge(6 + 42);
+
         }
     }
 
     pub(super) fn crystal_maiden_run_cutscene(&mut self, k: usize) {
-        let _scope = crate::cycle_ledger::routine(0x1e_ce39);
+
         // $1E:CE39..CE47
-        crate::cycle_ledger::charge(186);
+
         self.sprite_slot_view_mut(k).increment_e();
         self.poly_runtime_mut().add_angle_b(6);
         if self.game_state.frame.submodule != 0 {
             // $1E:CE49 RTS.
-            crate::cycle_ledger::charge(42);
+
             return;
         }
 
         // BEQ $CE4A taken, LDA $0D80,x, JSL JumpTableLocal; its PLY frame
         // owns 52 cycles. Every handler below ends in the RTS that leaves
         // this routine.
-        crate::cycle_ledger::charge(6 + 32 + 62);
-        crate::cycle_ledger::charge_routine(0x00_8781, 52);
-        crate::cycle_ledger::charge(414 - 52);
+
+
         match self.sprite_slot_view(k).ai_state() {
             0 => {
                 // $1E:CE63 CrystalMaiden_DisableSubscreen.
-                crate::cycle_ledger::charge(118);
+
                 self.set_sub_screen_layers(0);
                 self.sprite_slot_view_mut(k).increment_ai_state();
             }
             1 => {
                 // $1E:CE69 CrystalMaiden_EnableSubscreen.
-                crate::cycle_ledger::charge(134);
+
                 self.set_sub_screen_layers(1);
                 self.sprite_slot_view_mut(k).increment_ai_state();
             }
             2 => {
                 // $1E:CE71 CrystalMaiden_WaitForCrystalGrowth.
-                crate::cycle_ledger::charge(64);
+
                 if self.game_state.poly.runtime.config1() < 6 {
                     // $1E:CE78..CE7E
-                    crate::cycle_ledger::charge(126);
+
                     self.poly_runtime_mut().clear_config1();
                     self.sprite_slot_view_mut(k).increment_ai_state();
                 } else {
                     // BCS $CE7F taken, $1E:CE7F..CE86.
-                    crate::cycle_ledger::charge(6 + 80);
+
                     self.poly_runtime_mut().subtract_config1(3);
                     if self.game_state.poly.runtime.config1() >= 64 {
                         // $1E:CE88..CE91 (JSL Sprite_SpawnSparkleAncilla), RTS.
-                        crate::cycle_ledger::charge(158 + 42);
+
                         self.ancilla_add_sword_charge_sparkle_from_ancilla(
                             self.sprite_slot_view(k).a() as usize,
                         );
                     } else {
                         // BCC $CE92 taken, RTS.
-                        crate::cycle_ledger::charge(6 + 42);
+
                     }
                 }
             }
             3 => {
                 // $1E:CE93 CrystalMaiden_Emerge: INC $0D80,x, then falls
                 // into $CE96.
-                crate::cycle_ledger::charge(52);
+
                 self.sprite_slot_view_mut(k).increment_ai_state();
                 self.crystal_maiden_palette_filter_step(k);
             }
             4 => self.crystal_maiden_palette_filter_step(k),
             5 => {
                 // $1E:CECE CrystalMaiden_GiveSpeech: Y = $040C - $0A.
-                crate::cycle_ledger::charge(108);
+
                 let mut j =
                     i32::from(self.game_state.inventory.save_progress.palace_index_x2()) - 10;
                 if j == 2 {
                     // $1E:CED9..CEDF, then $CEE1 or BCS taken.
-                    crate::cycle_ledger::charge(72);
-                    crate::cycle_ledger::charge(
-                        if self.game_state.inventory.save_progress.map_icons_indicator() < 7 {
-                            56
-                        } else {
-                            6
-                        },
-                    );
-                } else {
-                    crate::cycle_ledger::charge(6);
+
+
                 }
                 if j == 2
                     && self
@@ -789,21 +776,11 @@ impl ZeldaState {
                     self.save_progress_mut().set_map_icons_indicator(7);
                 }
                 // $1E:CEE7..CEE9
-                crate::cycle_ledger::charge(32);
+
                 if j == 14 {
                     // $1E:CEEB..CEF3, then LDY #$10 or BEQ taken.
-                    crate::cycle_ledger::charge(88);
-                    crate::cycle_ledger::charge(
-                        if (self.game_state.inventory.player_resources.crystal_flags() & 0x7f)
-                            != 0x7f
-                        {
-                            16
-                        } else {
-                            6
-                        },
-                    );
-                } else {
-                    crate::cycle_ledger::charge(6);
+
+
                 }
                 if j == 14
                     && (self.game_state.inventory.player_resources.crystal_flags() & 0x7f) != 0x7f
@@ -811,41 +788,41 @@ impl ZeldaState {
                     j = 16;
                 }
                 // $1E:CEF7..CF0F (JSL Sprite_ShowMessageUnconditional).
-                crate::cycle_ledger::charge(320);
+
                 self.sprite_show_message_unconditional(CRYSTAL_MAIDEN_MSGS[(j >> 1) as usize]);
                 self.sprite_slot_view_mut(k).increment_ai_state();
                 if (self.game_state.inventory.player_resources.crystal_flags() & 0x7f) == 0x7f {
                     // $1E:CF11..CF13, RTS.
-                    crate::cycle_ledger::charge(56 + 42);
+
                     self.save_progress_mut().set_map_icons_indicator(8);
                 } else {
                     // BNE $CF17 taken, RTS.
-                    crate::cycle_ledger::charge(6 + 42);
+
                 }
             }
             6 => {
                 // $1E:CF18 CrystalMaiden_DoYouUnderstand.
-                crate::cycle_ledger::charge(188);
+
                 self.sprite_show_message_unconditional(0x13a);
                 self.sprite_slot_view_mut(k).increment_ai_state();
             }
             7 => {
                 // $1E:CF24 CrystalMaiden_GoodLuckKid.
-                crate::cycle_ledger::charge(48);
+
                 if self.multiselect_choice().value() != 0 {
                     // $1E:CF29..CF2E
-                    crate::cycle_ledger::charge(96);
+
                     self.sprite_slot_view_mut(k).set_ai_state(5);
                 } else {
                     // BEQ $CF2F taken, $1E:CF2F..CF3A.
-                    crate::cycle_ledger::charge(6 + 188);
+
                     self.sprite_show_message_unconditional(0x139);
                     self.sprite_slot_view_mut(k).increment_ai_state();
                 }
             }
             8 => {
                 // $1E:CF3B CrystalMaiden_KickOutOfDungeon.
-                crate::cycle_ledger::charge(216);
+
                 self.set_sub_screen_layers(0);
                 self.prepare_dungeon_exit_from_boss_fight();
                 self.sprite_slot_view_mut(k).set_state(0);
@@ -856,14 +833,14 @@ impl ZeldaState {
 
     fn crystal_maiden_palette_filter_step(&mut self, k: usize) {
         // $1E:CE96..CE9B
-        crate::cycle_ledger::charge(64);
+
         if self.sprite_slot_view(k).e() & 1 == 0 {
             // $1E:CE9D..CEA7 (JSL PaletteFilter_SP5F).
-            crate::cycle_ledger::charge(168);
+
             self.palette_filter_sp5f();
             if self.game_state.display.palette_filter.countdown() == 0 {
                 // $1E:CEA9..CEB9, RTS.
-                crate::cycle_ledger::charge(212 + 42);
+
                 self.sprite_slot_view_mut(k).increment_ai_state();
                 self.follower_link_state_mut().immobilize();
                 self.follower_link_state_mut().set_receive_item_index(0);
@@ -872,47 +849,45 @@ impl ZeldaState {
                 self.follower_link_state_mut().set_facing(0);
             } else {
                 // BNE $CEBB taken, RTS.
-                crate::cycle_ledger::charge(6 + 42);
+
             }
         } else {
             // BNE $CEBB taken, RTS.
-            crate::cycle_ledger::charge(6 + 42);
+
         }
     }
 
     pub(super) fn sprite_76_zelda(&mut self, k: usize) {
         // $06:C067 JSL Sprite_Zelda_ / RTS, then the bank wrapper at
         // $05:EC96 (PHB/PHK/PLB/JSR ... PLB/RTL).
-        crate::cycle_ledger::charge(62);
+
         {
-            let _scope = crate::cycle_ledger::routine(0x05_ec96);
-            crate::cycle_ledger::charge(118);
+
+
             self.sprite_76_zelda_main(k);
-            crate::cycle_ledger::charge(72);
+
         }
-        crate::cycle_ledger::charge(42);
+
     }
 
     fn sprite_76_zelda_main(&mut self, k: usize) {
-        let _scope = crate::cycle_ledger::routine(0x05_ec9e);
+
         // $05:EC9E JSL CrystalMaiden_Draw, JSR ReturnIfInactive_.
-        crate::cycle_ledger::charge(62);
+
         self.crystal_maiden_draw(k);
-        crate::cycle_ledger::charge(46);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom05F94E) {
+
+        if self.sprite_return_if_inactive(k) {
             return;
         }
-        crate::cycle_ledger::charge(62 + 62 + 16);
+
         self.sprite_behave_as_barrier(k);
         if self.sprite_track_body_to_head(k) {
-            crate::cycle_ledger::charge(46);
-            self.sprite_move_xy(k, SpriteMoveEntry::Unpriced);
-        } else {
-            crate::cycle_ledger::charge(6);
+
+            self.sprite_move_xy(k);
         }
         // LDA subtype2, JSL JumpTableLocal; its PLY frame owns52 cycles.
-        crate::cycle_ledger::charge_routine(0x00_8781, 52);
-        crate::cycle_ledger::charge(32 + 62 + 414 - 52);
+
+
         match self.sprite_slot_view(k).subtype2() {
             0 => self.zelda_in_cell(k),
             1 => self.zelda_entering_sanctuary(k),
@@ -1056,13 +1031,13 @@ impl ZeldaState {
         // bank-6 bounce Sprite_73_UncleAndPriest_bounce $06:BFE0 (JSL
         // $05:DB86, 62 ... RTS, 42), an RTS-dispatch target that charges into
         // the open Sprite_ExecuteSingle scope.
-        crate::cycle_ledger::charge(62);
+
         {
             // Sprite_73_UncleAndPriest $05:DB86 (JSL target, m8 x8):
             // $05:DB86-DB89 PHB, PHK, PLB, JSR Sprite_UncleAndSage (118) ...
             // $05:DB8C PLB : RTL (72).
-            let _long = crate::cycle_ledger::routine(0x05_db86);
-            crate::cycle_ledger::charge(118);
+
+
             {
                 // Sprite_UncleAndSage $05:DB8E (JSR target): LDA $E90,x (32),
                 // JSL JumpTableLocal (62 + 414) into the three-entry table at
@@ -1070,9 +1045,8 @@ impl ZeldaState {
                 // JumpTableLocal dispatch here follows the messaging.rs
                 // convention: $00:8781's 52 cycles up to its PLY are its own
                 // frame (charge_routine), the remaining 362 are the caller's.
-                let _scope = crate::cycle_ledger::routine(0x05_db8e);
-                crate::cycle_ledger::charge_routine(0x00_8781, 52);
-                crate::cycle_ledger::charge(32 + 62 + 414 - 52);
+
+
                 match self.sprite_slot_view(k).e() {
                     0 => self.sprite_uncle(k),
                     1 => self.sprite_priest(k),
@@ -1080,9 +1054,9 @@ impl ZeldaState {
                     _ => {}
                 }
             }
-            crate::cycle_ledger::charge(72);
+
         }
-        crate::cycle_ledger::charge(42);
+
     }
 
     // void Sprite_Uncle(int k) {  // 85de2c
@@ -1090,16 +1064,16 @@ impl ZeldaState {
         // Cycle ledger (a jump target of Sprite_UncleAndSage): $05:DE2C JSL
         // Uncle_Draw (62), $05:DE30 JSR Sprite_ReturnIfInactive_ (46; an
         // inactive sprite double-returns through it).
-        crate::cycle_ledger::charge(62);
+
         self.uncle_draw(k);
-        crate::cycle_ledger::charge(46);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom05F94E) {
+
+        if self.sprite_return_if_inactive(k) {
             return;
         }
         // $05:DE33 LDA $E80,x (32), JSL JumpTableLocal (62 + 414) into the
         // two-entry table at $05:DE3A.
-        crate::cycle_ledger::charge_routine(0x00_8781, 52);
-        crate::cycle_ledger::charge(32 + 62 + 414 - 52);
+
+
         if self.sprite_slot_view(k).subtype2() == 0 {
             self.uncle_at_house(k);
         } else {
@@ -1112,16 +1086,16 @@ impl ZeldaState {
         // Cycle ledger (a jump target): $05:DE3E JSR Sprite_Move_ (46),
         // $05:DE41 LDA $D80,x (32), JSL JumpTableLocal (62 + 414) into the
         // five-entry table at $05:DE48.
-        crate::cycle_ledger::charge(46);
+
         // ROM $05:DE3E
-        self.sprite_move_xy(k, SpriteMoveEntry::Rom05FA00);
-        crate::cycle_ledger::charge_routine(0x00_8781, 52);
-        crate::cycle_ledger::charge(32 + 62 + 414 - 52);
+        self.sprite_move_xy(k);
+
+
         match self.sprite_slot_view(k).ai_state() {
             0 => {
                 // Uncle_TriggerTelepathy $05:DE52-DE71 (380; the JSL
                 // Sprite_ShowMessageUnconditional callee charges itself).
-                crate::cycle_ledger::charge(380);
+
                 self.follower_link_state_mut()
                     .set_previous_position(0x0940, 0x215a);
                 self.sprite_show_message_unconditional(0x1f);
@@ -1131,19 +1105,19 @@ impl ZeldaState {
                 // Uncle_AwakenLink $05:DE72-DE76 LDA $1A : AND #$03 : BNE
                 // (56; taken +6 into the $05:DE82 RTS, 42).
                 if (self.game_state.frame.frame_counter & 3) != 0 {
-                    crate::cycle_ledger::charge(56 + 6 + 42);
+
                     return;
                 }
                 // $05:DE78-DE7C LDA $9C : CMP #$20 : BEQ (56); not equal
                 // runs $05:DE7E DEC $9C : DEC $9D (76) and the RTS (42).
                 if self.game_state.display.palette_filter.fixed_color_red() != 32 {
-                    crate::cycle_ledger::charge(56 + 56 + 76 + 42);
+
                     self.subtract_fixed_color_red(1);
                     self.subtract_fixed_color_green(1);
                     return;
                 }
                 // BEQ taken (+6) into $05:DE83-DE99 (314, RTS included).
-                crate::cycle_ledger::charge(56 + 56 + 6 + 314);
+
                 self.follower_link_state_mut().increment_opening_pose();
                 self.follower_link_state_mut()
                     .increment_sleep_in_bed_state();
@@ -1153,7 +1127,7 @@ impl ZeldaState {
             }
             2 => {
                 // Uncle_DeclareCurfew $05:DE9A-DEAF (290).
-                crate::cycle_ledger::charge(290);
+
                 self.sprite_show_message_unconditional(0x0d);
                 self.set_music_control(3);
                 self.sprite_slot_view_mut(k).set_graphics(1);
@@ -1167,9 +1141,7 @@ impl ZeldaState {
                 // (162, RTS included) closes every path. The ROM stores the
                 // graphics index last; the translation stores it first.
                 if self.sprite_slot_view(k).delay_main() == 0 {
-                    crate::cycle_ledger::charge(48);
-                } else {
-                    crate::cycle_ledger::charge(48 + 6);
+
                 }
                 self.sprite_slot_view_mut(k).set_graphics(graphics);
                 if self.sprite_slot_view(k).delay_main() == 0 {
@@ -1190,9 +1162,7 @@ impl ZeldaState {
                     // nonzero), then $05:DEC7-DEE8 (410; the closing BNE is
                     // taken +6 unless the incremented index reached 3, which
                     // runs $05:DEEA INC $D80,x, 52).
-                    crate::cycle_ledger::charge(
-                        48 + if j == 0 { 100 } else { 6 } + 410 + if j == 2 { 52 } else { 6 },
-                    );
+
                     self.sprite_slot_view_mut(k).increment_a();
                     if j == 0 {
                         let y_low = self.sprite_slot_view(k).y_low().wrapping_sub(2);
@@ -1219,11 +1189,11 @@ impl ZeldaState {
                     }
                 }
                 // $05:DEED-DEF7 (162): the graphics store and the RTS.
-                crate::cycle_ledger::charge(162);
+
             }
             4 => {
                 // Uncle_ApplyTelepathyFollower $05:DEF8-DF18 (360).
-                crate::cycle_ledger::charge(360);
+
                 self.follower_state_mut().set_indicator(5);
                 self.start_shared_message_timer(0x0df3);
                 self.save_progress_mut().or_progress_flags(0x10);
@@ -1238,50 +1208,30 @@ impl ZeldaState {
     pub(super) fn uncle_in_passage(&mut self, k: usize) {
         // Cycle ledger (a jump target): $05:DF19 LDA $D80,x (32), JSL
         // JumpTableLocal (62 + 414) into the two-entry table at $05:DF20.
-        crate::cycle_ledger::charge_routine(0x00_8781, 52);
-        crate::cycle_ledger::charge(32 + 62 + 414 - 52);
+
+
         match self.sprite_slot_view(k).ai_state() {
             0 => {
                 // $05:DF26 JSL Sprite_CheckDamageToPlayerSameLayer_ : BCC
                 // (78); a touch runs $05:DF2C JSL Player_HaltDashAttack_
                 // (62), else the BCC is taken (+6).
                 if self.sprite_check_damage_to_link_same_layer(k) {
-                    crate::cycle_ledger::charge(78 + 62);
+
                     self.link_cancel_dash();
-                } else {
-                    crate::cycle_ledger::charge(78 + 6);
                 }
                 // $05:DF30-DF38 LDA #$0E, LDY #0, JSL Sprite_ShowMessageOnContact,
                 // BCC (110); a shown message runs $05:DF3A-DF42 (108), else the
                 // BCC is taken (+6); $05:DF43 RTS (42).
-                crate::cycle_ledger::charge(110);
+
                 if (self.sprite_show_message_on_contact(k, 0x0e) & 0x100) != 0 {
-                    crate::cycle_ledger::charge(108 + 42);
+
                     self.follower_state_mut().set_indicator(0);
                     self.sprite_slot_view_mut(k).increment_ai_state();
-                } else {
-                    crate::cycle_ledger::charge(6 + 42);
                 }
             }
             1 => {
-                // Uncle_GrantEquipment $05:DF44-DF49 LDY #0, STZ $02E9, JSL
-                // Link_ReceiveItem (110); the remainder is charged by
-                // `complete_uncle_passage_item_receipt`, which also runs
-                // when the receipt resumes after a suspension.
-                crate::cycle_ledger::charge(110);
                 self.follower_link_state_mut().set_item_receipt_method(0);
-                if self
-                    .link_receive_item_from(
-                        0,
-                        0,
-                        ItemReceiptCaller::UnclePassage {
-                            sprite_slot: k as u8,
-                        },
-                    )
-                    .is_suspended()
-                {
-                    return;
-                }
+                self.link_receive_item(0, 0);
                 self.complete_uncle_passage_item_receipt(k);
             }
             _ => {}
@@ -1290,7 +1240,7 @@ impl ZeldaState {
 
     pub(super) fn complete_uncle_passage_item_receipt(&mut self, k: usize) {
         // $05:DF4D-DF6B (356, RTS included): the Uncle_GrantEquipment tail.
-        crate::cycle_ledger::charge(356);
+
         self.sprite_slot_view_mut(k).increment_ai_state();
         self.sprite_slot_view_mut(k).set_graphics(1);
         self.save_progress_mut().set_which_starting_point(3);
@@ -1307,8 +1257,8 @@ impl ZeldaState {
         // charge themselves). Direction 0 takes the BEQ (+6) to $0D:D3E9;
         // else $0D:D3E1 CMP #$03 : BEQ (32), taken (+6) for direction 3,
         // else $0D:D3E5 JSL Sprite_DrawShadow_ (62). $0D:D3E9 PLB : RTL (72).
-        let _scope = crate::cycle_ledger::routine(0x0d_d391);
-        crate::cycle_ledger::charge(1008);
+
+
         self.oam_allocate_from_region_b(0x18);
         let direction = self.sprite_slot_view(k).direction();
         let graphics = self.sprite_slot_view(k).graphics();
@@ -1321,10 +1271,9 @@ impl ZeldaState {
         self.follower_link_state_mut()
             .set_shield_dma_graphics_index(plan.equipment.shield);
         let mut info = match plan.source {
-            UncleDrawSource::PortedTable { start } => self.sprite_draw_multiple_from(
+            UncleDrawSource::PortedTable { start } => self.sprite_draw_multiple(
                 k,
-                &UNCLE_DRAW_FRAMES[start..start + 6],
-                super::sprite::DrawMultipleEntry::R6,
+                &UNCLE_DRAW_FRAMES[start..start + 6]
             ),
             UncleDrawSource::WrappedWram { address } => {
                 // The final departure step gives the ROM direction 0xbd. Its
@@ -1332,19 +1281,16 @@ impl ZeldaState {
                 // $18e3, so the generic routine consumes six live WRAM records.
                 self.sprite_draw_multiple_from_wram_records::<6>(
                     k,
-                    address,
-                    super::sprite::DrawMultipleEntry::R6,
+                    address
                 )
             }
         };
         if direction != 0 && direction != 3 {
-            crate::cycle_ledger::charge(32 + 62 + 72);
+
             // ROM $0D:D3E5
-            self.sprite_draw_shadow_custom(k, &mut info, 10, SpriteShadowEntry::Rom06DC54);
+            self.sprite_draw_shadow_custom(k, &mut info, 10);
         } else if direction == 0 {
-            crate::cycle_ledger::charge(6 + 72);
-        } else {
-            crate::cycle_ledger::charge(32 + 6 + 72);
+
         }
     }
 
@@ -1352,10 +1298,10 @@ impl ZeldaState {
     pub(super) fn sprite_sanctuary_mantle(&mut self, k: usize) {
         // Cycle ledger (a jump target of Sprite_UncleAndSage): $05:DB9B JSR
         // SageMantle_Draw (46), $05:DB9E JSR Sprite_ReturnIfInactive_ (46).
-        crate::cycle_ledger::charge(46);
+
         self.sage_mantle_draw(k);
-        crate::cycle_ledger::charge(46);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom05F94E) {
+
+        if self.sprite_return_if_inactive(k) {
             return;
         }
 
@@ -1365,8 +1311,8 @@ impl ZeldaState {
             // SageMantle_SlidingRight $05:DBE3-DBEE LDA #$40, STA $D90,x, LDA
             // $D80,x, JSL JumpTableLocal (148 + 414) into the state table at
             // $05:DBEF.
-            crate::cycle_ledger::charge_routine(0x00_8781, 52);
-            crate::cycle_ledger::charge(48 + 6 + 148 + 414 - 52);
+
+
             self.sprite_slot_view_mut(k).set_a(0x40);
             collision = true;
         // ROM $05:DBA6
@@ -1376,8 +1322,8 @@ impl ZeldaState {
             // delay store), then the shared $05:DBBB-DBCC block (212: STZ
             // $E80,x, the $48/$5E stores, LDA $D80,x, JSL JumpTableLocal)
             // and JumpTableLocal (414) into the state table at $05:DBCD.
-            crate::cycle_ledger::charge_routine(0x00_8781, 52);
-            crate::cycle_ledger::charge(48 + 78 + 202 + 212 + 414 - 52);
+
+
             self.sprite_nullify_hookshot_drag();
             self.follower_link_state_mut().set_speed_setting(0);
             self.sprite_repel_dash();
@@ -1387,8 +1333,8 @@ impl ZeldaState {
             // BCC taken (+6) into SageMantle_NoPlayerCollision $05:DBD3 LDA
             // $E00,x : BNE (48, taken +6) back into the shared $05:DBBB
             // block (212) and JumpTableLocal (414).
-            crate::cycle_ledger::charge_routine(0x00_8781, 52);
-            crate::cycle_ledger::charge(48 + 78 + 6 + 48 + 6 + 212 + 414 - 52);
+
+
             self.sprite_slot_view_mut(k).set_subtype2(0);
             self.follower_link_state_mut().set_defense_flags(0x81);
             self.follower_link_state_mut().set_speed_setting(8);
@@ -1397,8 +1343,8 @@ impl ZeldaState {
             // No collision and no delay: $05:DBD8 LDA $E80,x, JSL
             // JumpTableLocal (94 + 414) into the two-entry table at
             // $05:DBDF.
-            crate::cycle_ledger::charge_routine(0x00_8781, 52);
-            crate::cycle_ledger::charge(48 + 78 + 6 + 48 + 94 + 414 - 52);
+
+
         }
 
         if collision {
@@ -1416,32 +1362,26 @@ impl ZeldaState {
                     // 1). Facing runs $05:DC26-DC2E (116; a count of 64 runs
                     // $05:DC30-DC37, 100, else the BCC is taken +6).
                     // $05:DC38 RTS (42).
-                    crate::cycle_ledger::charge(440);
+
                     let x = self.sprite_get_x(k);
                     self.sprite_set_x(k, x.wrapping_add(19));
                     let dir = self.sprite_direction_to_face_link(k);
                     self.sprite_set_x(k, x);
-                    crate::cycle_ledger::charge(match dir {
-                        3 => 6,
-                        1 => 32,
-                        _ => 32 + 6,
-                    });
+
                     if dir == 1 || dir == 3 {
                         self.sprite_slot_view_mut(k).increment_a();
                         if self.sprite_slot_view(k).a() >= 64 {
-                            crate::cycle_ledger::charge(116 + 100);
+
                             self.sprite_slot_view_mut(k).increment_ai_state();
                             self.follower_link_state_mut().immobilize();
-                        } else {
-                            crate::cycle_ledger::charge(116 + 6);
                         }
                     }
-                    crate::cycle_ledger::charge(42);
+
                 }
                 1 => {
                     // Sprite_SanctuaryMantle_InitializeSlide $05:DC39-DC51
                     // (334).
-                    crate::cycle_ledger::charge(334);
+
                     self.sprite_sfx_queue_sfx3_with_pan(k, 24);
                     self.sprite_slot_view_mut(k).increment_ai_state();
                     self.sprite_slot_view_mut(k).set_delay_main(168);
@@ -1453,15 +1393,15 @@ impl ZeldaState {
                     // JSR Sprite_Move_, LDA $DF0,x, BNE (94); an expired
                     // delay runs $05:DC5A-DC63 (150), else the BNE is taken
                     // (+6) into $05:DC64-DC69 (96).
-                    crate::cycle_ledger::charge(94);
-                    self.sprite_move_xy(k, SpriteMoveEntry::Unpriced);
+
+                    self.sprite_move_xy(k);
                     if self.sprite_slot_view(k).delay_main() == 0 {
-                        crate::cycle_ledger::charge(150);
+
                         self.follower_link_state_mut().clear_immobilized();
                         self.sprite_slot_view_mut(k).set_x_velocity(0);
                         self.sprite_slot_view_mut(k).set_c(0);
                     } else {
-                        crate::cycle_ledger::charge(6 + 96);
+
                         self.sprite_slot_view_mut(k).set_delay_aux1(2);
                     }
                 }
@@ -1471,7 +1411,7 @@ impl ZeldaState {
             match self.sprite_slot_view(k).subtype2() {
                 0 => {
                     // $05:DBF5-DBFF (180, RTS included).
-                    crate::cycle_ledger::charge(180);
+
                     self.sprite_slot_view_mut(k).set_a(0);
                     self.follower_link_state_mut().clear_defense_flags();
                     self.follower_link_state_mut().set_speed_setting(0);
@@ -1479,7 +1419,7 @@ impl ZeldaState {
                 }
                 1 => {
                     // $05:DBFF RTS (42).
-                    crate::cycle_ledger::charge(42);
+
                 }
                 _ => {}
             }
@@ -1492,14 +1432,12 @@ impl ZeldaState {
         // $D90,x : BNE (48); a zero runs $05:DCEB JSL Priest_Draw (62), else
         // the BNE is taken (+6).
         if self.sprite_slot_view(k).a() == 0 {
-            crate::cycle_ledger::charge(48 + 62);
+
             self.priest_draw(k);
-        } else {
-            crate::cycle_ledger::charge(48 + 6);
         }
         // $05:DCEF JSR Sprite_ReturnIfInactive_ (46).
-        crate::cycle_ledger::charge(46);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom05F94E) {
+
+        if self.sprite_return_if_inactive(k) {
             return;
         }
         // $05:DCF2 JSL Sprite_BehaveAsBarrier (62), $05:DCF6 JSL
@@ -1507,15 +1445,15 @@ impl ZeldaState {
         // always calls it — the translation's guard is the C port's),
         // $05:DCFD LDA $E80,x (32), JSL JumpTableLocal (62 + 414) into the
         // three-entry table at $05:DD04.
-        crate::cycle_ledger::charge(62);
+
         self.sprite_behave_as_barrier(k);
-        crate::cycle_ledger::charge(62 + 46);
+
         if self.sprite_track_body_to_head(k) {
             // ROM $05:DCFA
-            self.sprite_move_xy(k, SpriteMoveEntry::Rom05FA00);
+            self.sprite_move_xy(k);
         }
-        crate::cycle_ledger::charge_routine(0x00_8781, 52);
-        crate::cycle_ledger::charge(32 + 62 + 414 - 52);
+
+
         match self.sprite_slot_view(k).subtype2() {
             0 => self.priest_dying(k),
             1 => self.priest_run_rescue_cutscene(k),
@@ -1589,8 +1527,8 @@ impl ZeldaState {
         // Cycle ledger (a jump target of Sprite_Priest): $05:DD0A-DD0F LDA
         // #$04, STA $EB0,x, STA $DE0,x (92), $05:DD12 LDA $D80,x, JSL
         // JumpTableLocal (94 + 414) into the three-entry table at $05:DD19.
-        crate::cycle_ledger::charge_routine(0x00_8781, 52);
-        crate::cycle_ledger::charge(92 + 94 + 414 - 52);
+
+
         self.sprite_slot_view_mut(k).set_head_direction(4);
         self.sprite_slot_view_mut(k).set_direction(4);
         match self.sprite_slot_view(k).ai_state() {
@@ -1599,15 +1537,13 @@ impl ZeldaState {
                 // Sprite_ShowSolicitedMessage, BCC (110); a shown message
                 // runs $05:DD29-DD3D (254), else the BCC is taken (+6);
                 // $05:DD3E RTS (42).
-                crate::cycle_ledger::charge(110);
+
                 if (self.sprite_show_solicited_message(k, 0x1b) & 0x100) != 0 {
-                    crate::cycle_ledger::charge(254 + 42);
+
                     self.sprite_slot_view_mut(k).increment_ai_state();
                     self.sprite_slot_view_mut(k).increment_graphics();
                     self.save_progress_mut().or_progress_flags(0x2);
                     self.sprite_slot_view_mut(k).set_delay_aux2(128);
-                } else {
-                    crate::cycle_ledger::charge(6 + 42);
                 }
             }
             1 => {
@@ -1619,23 +1555,19 @@ impl ZeldaState {
                 // $05:DD5E RTS (42).
                 self.sprite_slot_view_mut(k).set_graphics(0);
                 if self.sprite_slot_view(k).delay_aux2() == 0 {
-                    crate::cycle_ledger::charge(86 + 52);
+
                     self.sprite_slot_view_mut(k).increment_ai_state();
-                } else {
-                    crate::cycle_ledger::charge(86 + 6);
                 }
                 let a = self.game_state.frame.frame_counter & 2;
                 self.sprite_slot_view_mut(k).set_a(a);
                 if (self.sprite_slot_view(k).delay_aux2() & 7) == 0 {
-                    crate::cycle_ledger::charge(142 + 78 + 42);
+
                     self.sprite_sfx_queue_sfx2_with_pan(k, 0x33);
-                } else {
-                    crate::cycle_ledger::charge(142 + 6 + 42);
                 }
             }
             2 => {
                 // Priest_Die $05:DD5F-DD62 STZ $DD0,x : RTS (80).
-                crate::cycle_ledger::charge(80);
+
                 self.sprite_slot_view_mut(k).set_state(0);
             }
             _ => {}
@@ -1683,8 +1615,8 @@ impl ZeldaState {
         // Cycle ledger (a jump target of Sprite_Priest): $05:DD63 LDA $D80,x,
         // JSL JumpTableLocal (94 + 414) into the four-entry table at
         // $05:DD6A.
-        crate::cycle_ledger::charge_routine(0x00_8781, 52);
-        crate::cycle_ledger::charge(94 + 414 - 52);
+
+
         match self.sprite_slot_view(k).ai_state() {
             0 => {
                 // $05:DD72-DD7D LDA #0, STA $EB0,x, STA $DE0,x, LDA $DF0,x,
@@ -1694,15 +1626,13 @@ impl ZeldaState {
                 self.sprite_slot_view_mut(k).set_head_direction(0);
                 self.sprite_slot_view_mut(k).set_direction(0);
                 if self.sprite_slot_view(k).delay_main() == 0 {
-                    crate::cycle_ledger::charge(140 + 352 + 42);
+
                     self.sprite_show_message_unconditional(0x17);
                     self.sprite_slot_view_mut(k).increment_ai_state();
                     self.follower_state_mut().set_zelda_rescue_cutscene_state(1);
                     self.priest_spawn_rescued_princess();
                     self.follower_link_state_mut().immobilize();
                     self.save_progress_mut().set_map_icons_indicator(1);
-                } else {
-                    crate::cycle_ledger::charge(140 + 6 + 42);
                 }
             }
             1 => {
@@ -1716,11 +1646,9 @@ impl ZeldaState {
                     .zelda_rescue_cutscene_state()
                     == 2
                 {
-                    crate::cycle_ledger::charge(72 + 146 + 42);
+
                     self.sprite_show_message_unconditional(0x18);
                     self.sprite_slot_view_mut(k).increment_ai_state();
-                } else {
-                    crate::cycle_ledger::charge(72 + 6 + 42);
                 }
             }
             2 => {
@@ -1728,11 +1656,11 @@ impl ZeldaState {
                 // (126, RTS included), else the BNE is taken (+6) into
                 // $05:DDBF-DDC4 (96, RTS included).
                 if self.multiselect_choice().value_word() == 0 {
-                    crate::cycle_ledger::charge(48 + 126);
+
                     self.sprite_slot_view_mut(k).increment_ai_state();
                     self.follower_link_state_mut().clear_immobilized();
                 } else {
-                    crate::cycle_ledger::charge(48 + 6 + 96);
+
                     self.sprite_slot_view_mut(k).set_ai_state(1);
                 }
             }
@@ -1742,18 +1670,16 @@ impl ZeldaState {
                 // Sprite_ShowSolicitedMessage, BCC (224); a shown message
                 // runs $05:DDD8-DDDD (76), else the BCC is taken (+6);
                 // $05:DDDE RTS (42).
-                crate::cycle_ledger::charge(224);
+
                 let head_direction = self.sprite_direction_to_face_link(k) ^ 3;
                 self.sprite_slot_view_mut(k)
                     .set_head_direction(head_direction);
                 let j = self.sprite_show_solicited_message(k, 0x16);
                 if (j & 0x100) != 0 {
-                    crate::cycle_ledger::charge(76 + 42);
+
                     let v = j as u8;
                     self.sprite_slot_view_mut(k).set_direction(v);
                     self.sprite_slot_view_mut(k).set_head_direction(v);
-                } else {
-                    crate::cycle_ledger::charge(6 + 42);
                 }
             }
             _ => {}
@@ -1780,12 +1706,12 @@ impl ZeldaState {
         // (196) loads the message and JSLs Sprite_ShowSolicitedMessage; a
         // shown message runs $05:DE17-DE22 (132), else the BCC is taken (+6);
         // $05:DE23 RTS (42).
-        crate::cycle_ledger::charge(218);
+
         let head_direction = self.sprite_direction_to_face_link(k) ^ 3;
         self.sprite_slot_view_mut(k)
             .set_head_direction(head_direction);
         let m: u16 = if (self.game_state.inventory.player_resources.pendant_flags() & 7) == 7 {
-            crate::cycle_ledger::charge(38);
+
             0x1a
         } else if self
             .game_state
@@ -1794,29 +1720,27 @@ impl ZeldaState {
             .map_icons_indicator()
             >= 3
         {
-            crate::cycle_ledger::charge(6 + 72 + 16);
+
             0x19
         } else {
-            crate::cycle_ledger::charge(6 + 72 + 6);
+
             0x16
         };
-        crate::cycle_ledger::charge(196);
+
         let j = self.sprite_show_solicited_message(k, m);
         if (j & 0x100) != 0 {
-            crate::cycle_ledger::charge(132 + 42);
+
             let v = j as u8;
             self.sprite_slot_view_mut(k).set_direction(v);
             self.sprite_slot_view_mut(k).set_head_direction(v);
             self.player_resources_mut().set_heart_filler(0xa0);
-        } else {
-            crate::cycle_ledger::charge(6 + 42);
         }
     }
 
     // void Sprite_QuarrelBros(int k) {  // 85e013
     pub(super) fn sprite_quarrel_bros(&mut self, k: usize) {
         self.quarrel_bros_draw(k);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+        if self.sprite_return_if_inactive(k) {
             return;
         }
         self.sprite_track_body_to_head(k);
@@ -2012,8 +1936,8 @@ impl ZeldaState {
         // PLB, the table-address setup, JSL Sprite_DrawMultiplePlayerDeferred,
         // JSL Sprite_DrawShadow_, PLB, RTL (562; the callees charge
         // themselves).
-        let _scope = crate::cycle_ledger::routine(0x0d_cf31);
-        crate::cycle_ledger::charge(562);
+
+
         let j = (self.sprite_slot_view(k).direction() as usize) * 2
             + self.sprite_slot_view(k).graphics() as usize;
         let base = j * 2;
@@ -2021,7 +1945,7 @@ impl ZeldaState {
             k,
             &PRIEST_DRAW_FRAMES[base..base + 2],
         );
-        self.sprite_draw_shadow_custom(k, &mut info, 10, SpriteShadowEntry::Rom06DC54Default);
+        self.sprite_draw_shadow_custom(k, &mut info, 10);
     }
 
     // ----- Thief cluster ------------------------------------------------
@@ -2029,14 +1953,14 @@ impl ZeldaState {
     // void Sprite_C4_Thief(int k) {  // 9dc8d8
     pub(super) fn sprite_c4_thief(&mut self, k: usize) {
         self.thief_draw(k);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+        if self.sprite_return_if_inactive(k) {
             return;
         }
-        if self.sprite_return_if_recoiling(k, SpriteRecoilEntry::Rom1DE8C5) {
+        if self.sprite_return_if_recoiling(k) {
             return;
         }
         // ROM $1D:C8E2 JSL $06:F2AA
-        self.sprite_check_damage_from_link(k, SpriteDamageFromEntry::Rom06F2AA);
+        self.sprite_check_damage_from_link(k);
         if self.sprite_slot_view(k).ai_state() != 3 {
             let j = self.sprite_direction_to_face_link(k);
             self.sprite_slot_view_mut(k).set_head_direction(j);
@@ -2077,9 +2001,9 @@ impl ZeldaState {
             2 => {
                 self.sprite_apply_speed_towards_link(k, 18);
                 if self.sprite_slot_view(k).wall_collision() == 0 {
-                    self.sprite_move_xy(k, SpriteMoveEntry::Rom1DE95D);
+                    self.sprite_move_xy(k);
                 }
-                self.sprite_check_tile_collision(k, SpriteTileCollisionEntry::Unpriced);
+                self.sprite_check_tile_collision(k);
                 if self.sprite_slot_view(k).delay_main() == 0 {
                     let link_x = self.game_state.player.follower_link.x();
                     let link_y = self.game_state.player.follower_link.y();
@@ -2092,7 +2016,7 @@ impl ZeldaState {
                         self.sprite_slot_view_mut(k).set_delay_main(128);
                     }
                 }
-                if self.sprite_check_damage_to_link(k, SpriteDamageToEntry::Unpriced) {
+                if self.sprite_check_damage_to_link(k) {
                     self.sprite_slot_view_mut(k).increment_ai_state();
                     self.sprite_slot_view_mut(k).set_delay_main(32);
                     self.thief_spill_items(k);
@@ -2108,15 +2032,14 @@ impl ZeldaState {
     pub(super) fn thief_stealing(&mut self, k: usize) {
         // $1D:C9DF..CA23: complete state-three self; animation, scan,
         // collision, movement and direction children stay separate.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x1dc9df));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x1dc9df);
+
+
         self.thief_check_collision_with_link(k);
-        b.block(0x1dc9e2);
+
         let j = self.thief_scan_for_booty(k);
-        b.block(0x1dc9e5);
+
         if self.sprite_slot_view(k).delay_main() == 0 {
-            b.block(0x1dc9eb);
+
             self.sprite_slot_view_mut(k).increment_subtype2();
             let i = 4 + self
                 .sprite_slot_view(k)
@@ -2124,36 +2047,34 @@ impl ZeldaState {
                 .wrapping_add(self.sprite_slot_view(k).subtype2() & 4);
             self.sprite_slot_view_mut(k)
                 .set_graphics(THIEF_GFX[usize::from(i)]);
-            b.block(0x1dc9ee);
+
             if self.sprite_slot_view(k).wall_collision() == 0 {
-                b.block(0x1dc9f3);
-                self.sprite_move_xy(k, SpriteMoveEntry::Rom1DE95D);
+
+                self.sprite_move_xy(k);
             }
-            else { b.taken(0x1dc9f1); }
-            b.block(0x1dc9f6);
-            self.sprite_check_tile_collision(k, SpriteTileCollisionEntry::Unpriced);
-            b.block(0x1dc9f9);
+
+            self.sprite_check_tile_collision(k);
+
             let direction = self.sprite_slot_view(k).head_direction();
             self.sprite_slot_view_mut(k).set_direction(direction);
         }
-        else { b.taken(0x1dc9e9); }
-        b.block(0x1dc9ff);
+
         if (((k as u8) ^ self.game_state.frame.frame_counter) & 3) == 0 {
-            b.block(0x1dca07);
+
             let j = usize::from(j);
             // No booty returns Y=$FF; the caller still reads that raw index.
-            for (pc, low) in [(0x1dca07, 0x10), (0x1dca0c, 0x30), (0x1dca16, 0x20)] {
-                if j + low > 0xff { b.crossing(pc); }
+            for (_pc, _low) in [(0x1dca07, 0x10), (0x1dca0c, 0x30), (0x1dca16, 0x20)] {
+
             }
             let target_x = self.sprite_get_x(j);
             let target_y = self.sprite_get_y(j);
             let head_direction =
                 self.sprite_direction_to_face_location(k, target_x, target_y);
-            b.block(0x1dca1f);
+
             self.sprite_slot_view_mut(k)
                 .set_head_direction(head_direction);
-        } else { b.taken(0x1dca05); }
-        b.block(0x1dca23);
+        }
+
     }
 
     fn thief_common(&mut self, k: usize) {
@@ -2173,31 +2094,25 @@ impl ZeldaState {
     // uint8 Thief_ScanForBooty(int k) {  // 9dca24
     pub(super) fn thief_scan_for_booty(&mut self, k: usize) -> u8 {
         // $1D:C9E2 JSR $CA24: complete search, with TargetBooty separate.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x1dca24));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x1dca24);
+
+
         for j in (0..=15usize).rev() {
-            b.block(0x1dca26);
+
             if self.sprite_slot_view(j).state() != 0 {
-                b.block(0x1dca2b);
+
                 let t = self.sprite_slot_view(j).sprite_type();
-                if t == 0xdc { b.taken(0x1dca30); }
-                else {
-                    b.block(0x1dca32);
-                    if t == 0xe1 { b.taken(0x1dca34); }
-                    else { b.block(0x1dca36); if t != 0xd9 { b.taken(0x1dca38); } }
-                }
+
                 if t == 0xdc || t == 0xe1 || t == 0xd9 {
-                    b.block(0x1dca3a);
+
                     self.thief_target_booty(k, j);
-                    b.block(0x1dca3e);
+
                     return j as u8;
                 }
-            } else { b.taken(0x1dca29); }
-            b.block(0x1dca40);
-            if j != 0 { b.taken(0x1dca41); }
+            }
+
+
         }
-        b.block(0x1dca43);
+
         self.sprite_slot_view_mut(k).set_ai_state(0);
         self.sprite_slot_view_mut(k).set_delay_main(64);
         0xff
@@ -2218,44 +2133,35 @@ impl ZeldaState {
     // }
     pub(super) fn thief_target_booty(&mut self, k: usize, j_in: usize) {
         // $1D:CA3B JSR $CA4C: full 16-slot scan; projection/grab bodies separate.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x1dca4c));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x1dca4c);
+
+
         let fc = self.game_state.frame.frame_counter as usize;
         if (k ^ fc) & 3 == 0 {
-            b.block(0x1dca53);
+
             let tx = self.sprite_get_x(j_in);
             let ty = self.sprite_get_y(j_in);
             // ROM $1D:CA69
             let pt = self.sprite_project_speed_towards_location_long_marked(k, tx, ty, 19);
-            b.block(0x1dca6d);
+
             self.sprite_slot_view_mut(k).set_x_velocity(pt.x);
             self.sprite_slot_view_mut(k).set_y_velocity(pt.y);
-        } else { b.taken(0x1dca51); }
-        b.block(0x1dca77);
+        }
+
         for j in (0..=15usize).rev() {
-            b.block(0x1dca79);
+
             // Note: C uses `!((j ^ fc) & 3 | sprite_delay_aux4[j])` — `|` has
             // lower precedence than `&`, so the parens evaluate to
             // `((j^fc)&3) | aux4[j]`.
             let cond = (((j ^ fc) & 3) as u8) | self.sprite_slot_view(j).delay_aux4();
-            if cond != 0 { b.taken(0x1dca81); }
+            if cond != 0 {  }
             else {
-                b.block(0x1dca83);
-                if self.sprite_slot_view(j).state() == 0 { b.taken(0x1dca86); }
+
+                if self.sprite_slot_view(j).state() == 0 {  }
                 else {
-                    b.block(0x1dca88);
-                    let t = self.sprite_slot_view(j).sprite_type();
-                    if t == 0xdc { b.taken(0x1dca8d); }
-                    else {
-                        b.block(0x1dca8f);
-                        if t == 0xe1 { b.taken(0x1dca91); }
-                        else {
-                            b.block(0x1dca93);
-                            if t != 0xd9 { b.taken(0x1dca95); }
-                        }
-                    }
-                    if t == 0xdc || t == 0xe1 || t == 0xd9 { b.block(0x1dca97); }
+
+                    let _t = self.sprite_slot_view(j).sprite_type();
+
+
                 }
             }
             if cond == 0 && self.sprite_slot_view(j).state() != 0 {
@@ -2264,10 +2170,10 @@ impl ZeldaState {
                     self.thief_grab_booty(k, j);
                 }
             }
-            b.block(0x1dca9a);
-            if j != 0 { b.taken(0x1dca9b); }
+
+
         }
-        b.block(0x1dca9d);
+
     }
 
     // void Thief_GrabBooty(int k, int j) {  // sprite_main.c:17344
@@ -2281,27 +2187,25 @@ impl ZeldaState {
     // }
     pub(super) fn thief_grab_booty(&mut self, k: usize, j: usize) {
         // $1D:CA97 JSR $CA9E: whole overlap/removal body; sound remains a child.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x1dca9e));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x1dca9e);
+
+
         let cur_x = self.game_state.sprites.workspace.current_sprite_x();
         let cur_y = self.game_state.sprites.workspace.current_sprite_y();
         let dx = self.sprite_get_x(j).wrapping_sub(cur_x).wrapping_add(8);
         let dy = self.sprite_get_y(j).wrapping_sub(cur_y).wrapping_add(12);
-        if dx >= 16 { b.taken(0x1dcac1); }
-        else { b.block(0x1dcac3); if dy >= 24 { b.taken(0x1dcad0); } }
+
         if dx < 16 && dy < 24 {
-            b.block(0x1dcad2);
+
             self.sprite_slot_view_mut(j).set_state(0);
             let t = self.sprite_slot_view(j).sprite_type().wrapping_sub(0xd8) as usize;
             // Original passes `t` (item index) to QueueSfx3WithPan; the
             // helper uses it to index `sprite_x_lo` for panning — we keep
             // the same semantics by passing the slot index `t`.
             self.sprite_sfx_queue_sfx3_with_pan(t, ABSORPTION_SFX[t]);
-            b.block(0x1dcae9);
+
             self.sprite_slot_view_mut(k).set_delay_main(14);
         }
-        b.block(0x1dcaef);
+
     }
 
     // void Thief_CheckCollisionWithLink(int k) {  // sprite_main.c:17355
@@ -2359,62 +2263,60 @@ impl ZeldaState {
     //   } while (!sign8(--tmp_counter));
     // }
     pub(super) fn thief_spill_items(&mut self, k: usize) {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x1d_cb30));
-        let blocks = crate::cycle_ledger::blocks(self.lag_free);
+
+
         // $1D:CB30..CBD5, M8/X8; RNG and spawn calls charge only their opcodes here.
-        blocks.block(0x1dcb30);
+
         self.temp_counter_mut().set(5);
         loop {
-            blocks.block(0x1dcb35);
+
             let pick = self.get_random_number() & 3;
-            blocks.block(0x1dcb39);
+
             self.sprite_workspace_mut().set_shared_scratch_a(pick);
             let count: u16 = if pick == 1 {
-                blocks.taken(0x1dcb3f);
-                blocks.block(0x1dcb4e);
+
+
                 self.game_state.inventory.player_resources.arrows() as u16
             } else if pick == 2 {
-                blocks.block(0x1dcb41);
-                blocks.taken(0x1dcb42);
-                blocks.block(0x1dcb54);
+
+
                 self.game_state.inventory.player_resources.bombs() as u16
             } else {
-                blocks.block(0x1dcb41);
-                blocks.block(0x1dcb44);
+
+
                 self.game_state.inventory.player_resources.rupees_goal()
             };
-            blocks.block(0x1dcb58);
+
             if count == 0 {
-                blocks.taken(0x1dcb58);
-                blocks.block(0x1dcbd5);
+
+
                 return;
             }
-            blocks.block(0x1dcb5a);
+
             let spawned = self.spawn_sprite_dynamically_ex(k, THIEF_SPAWN_ITEMS[pick as usize], 7);
-            blocks.block(0x1dcb66);
+
             let Some((j, _)) = spawned else {
-                blocks.taken(0x1dcb66);
-                blocks.block(0x1dcbd5);
+
+
                 return;
             };
-            blocks.block(0x1dcb68);
+
             if pick == 1 {
-                blocks.taken(0x1dcb6c);
-                blocks.block(0x1dcb80);
+
+
                 self.player_resources_mut().decrement_arrows();
             } else if pick == 2 {
-                blocks.block(0x1dcb6e);
-                blocks.taken(0x1dcb6f);
-                blocks.block(0x1dcb8b);
+
+
                 self.player_resources_mut().decrement_bombs();
             } else {
-                blocks.block(0x1dcb6e);
-                blocks.block(0x1dcb71);
+
+
                 let cur = self.game_state.inventory.player_resources.rupees_goal();
                 self.player_resources_mut()
                     .set_rupees_goal(cur.wrapping_sub(1));
             }
-            blocks.block(0x1dcb94);
+
             let lx = self.game_state.player.follower_link.x();
             let ly = self.game_state.player.follower_link.y();
             self.sprite_set_x(j, lx);
@@ -2431,12 +2333,12 @@ impl ZeldaState {
             // `--tmp_counter` then `!sign8(...)` continues while non-negative.
             let new_tc = self.temp_counter_mut().decrement();
             if (new_tc as i8) < 0 {
-                blocks.taken(0x1dcbd0);
+
                 break;
             }
-            blocks.block(0x1dcbd2);
+
         }
-        blocks.block(0x1dcbd5);
+
     }
 
     // void Thief_Draw(int k) {  // sprite_main.c:17407
@@ -2455,20 +2357,19 @@ impl ZeldaState {
     // }
     pub(super) fn thief_draw(&mut self, k: usize) {
         // $1D:CC9E..CCDA; $8549 and shadow remain separately owned children.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x1dcc9e));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x1dcc9e);
+
+
         let gfx = self.sprite_slot_view(k).graphics() as usize;
         let mut info = self.sprite_draw_multiple_bank1d(k, &THIEF_DRAW_FRAMES[gfx * 2..gfx * 2 + 2]);
-        b.block(0x1dccb9);
+
         if self.sprite_slot_view(k).pause() == 0 {
-            b.block(0x1dccbe);
-            if (self.game_state.oam.current_pointer() & 255) + 3 > 255 { b.crossing(0x1dcccb); }
+
+            if (self.game_state.oam.current_pointer() & 255) + 3 > 255 {  }
             self.thief_draw_apply_head_overrides_for_dn(k);
             // ROM $1D:CCD5
-            self.sprite_draw_shadow_custom(k, &mut info, 10, SpriteShadowEntry::Rom06DC54);
-        } else { b.taken(0x1dccbc); }
-        b.block(0x1dccd9);
+            self.sprite_draw_shadow_custom(k, &mut info, 10);
+        }
+
     }
 
     // void NiceThief_Animate(int k) {  // sprite_main.c:25047
@@ -2514,7 +2415,7 @@ impl ZeldaState {
     // }
     pub(super) fn kiki_lying_inwait(&mut self, k: usize) {
         self.sprite_prep_oam_coord(k);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+        if self.sprite_return_if_inactive(k) {
             return;
         }
         let gate = u8::from(self.game_state.player.follower_link.is_bunny_mirror())
@@ -2567,7 +2468,7 @@ impl ZeldaState {
     // }
     pub(super) fn kiki_flee(&mut self, k: usize) {
         let mut flag = self.kiki_draw(k);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+        if self.sprite_return_if_inactive(k) {
             return;
         }
         let cx = self.game_state.sprites.workspace.current_sprite_x();
@@ -2582,7 +2483,7 @@ impl ZeldaState {
             self.sprite_slot_view_mut(k).set_state(0);
         }
         self.sprite_slot_view_mut(k).subtract_z_velocity(2);
-        self.sprite_move_xyz(k, SpriteMoveEntry::Rom1EFF34);
+        self.sprite_move_xyz(k);
         if (self.sprite_slot_view(k).z() as i8) < 0 {
             self.sprite_slot_view_mut(k).set_z(0);
             let z_velocity = (self.get_random_number() & 15) | 16;
@@ -2635,10 +2536,10 @@ impl ZeldaState {
         if (s.wrapping_sub(2) as i8) >= 0 {
             self.kiki_draw(k);
         }
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+        if self.sprite_return_if_inactive(k) {
             return;
         }
-        self.sprite_move_xyz(k, SpriteMoveEntry::Rom1EFF34);
+        self.sprite_move_xyz(k);
         self.sprite_slot_view_mut(k).decrement_z_velocity();
         if (self.sprite_slot_view(k).z() as i8) < 0 {
             self.sprite_slot_view_mut(k).set_z_velocity(0);
@@ -2693,10 +2594,10 @@ impl ZeldaState {
     // void Kiki_OfferEntranceService(int k) {  // sprite_main.c:24440
     pub(super) fn kiki_offer_entrance_service(&mut self, k: usize) {
         self.kiki_draw(k);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+        if self.sprite_return_if_inactive(k) {
             return;
         }
-        self.sprite_move_xyz(k, SpriteMoveEntry::Rom1EFF34);
+        self.sprite_move_xyz(k);
         self.sprite_slot_view_mut(k).decrement_z_velocity();
         if (self.sprite_slot_view(k).z() as i8) < 0 {
             self.sprite_slot_view_mut(k).set_z_velocity(0);
@@ -2828,7 +2729,7 @@ impl ZeldaState {
         };
         if self.sprite_slot_view(k).pause() == 0 {
             // ROM $1E:E88D, $1E:E8B1
-            self.sprite_draw_shadow_custom(k, &mut info, 10, SpriteShadowEntry::Rom06DC54);
+            self.sprite_draw_shadow_custom(k, &mut info, 10);
         }
         ((info.x | info.y) & 0xff00) != 0
     }
@@ -2847,12 +2748,12 @@ impl ZeldaState {
     //   Sprite_ReturnIfLifted(k);
     // }
     pub(super) fn cucco_calm(&mut self, k: usize) {
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x06a67f);
+
+
         if self.sprite_slot_view(k).delay_main() == 0 {
-            b.block(0x06a684);
+
             let j = (self.get_random_number() & 0xf) as usize;
-            b.block(0x06a688);
+
             self.sprite_slot_view_mut(k)
                 .set_x_velocity(CUCCO_CALM_CIRCLE_X_VELOCITIES[j] as u8);
             self.sprite_slot_view_mut(k)
@@ -2861,14 +2762,14 @@ impl ZeldaState {
             // ADC #$10 without clearing carry. AND preserves the carry left by
             // the RNG routine, so consume the full typed RNG result here.
             let delay = self.get_random_number_with_carry().masked_adc(0x1f, 0x10);
-            b.block(0x06a6a0);
+
             self.sprite_slot_view_mut(k).set_delay_main(delay);
             self.sprite_slot_view_mut(k).increment_ai_state();
-        } else { b.taken(0x06a682); }
-        b.block(0x06a6aa);
+        }
+
         self.sprite_slot_view_mut(k).set_graphics(0);
-        b.block(0x06a6ad);
-        if !self.sprite_return_if_lifted(k) { b.block(0x06a6b0); }
+
+        if !self.sprite_return_if_lifted(k) {  }
     }
 
     // void Chicken_Hopping(int k) {  // sprite_main.c:9379
@@ -2886,141 +2787,50 @@ impl ZeldaState {
     //   }
     //   Chicken_IncrSubtype2(k, 4);
     // }
-    pub(super) fn chicken_hopping(&mut self, k: usize, helper_ordinal: u8) {
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x06a6b1);
+    pub(super) fn chicken_hopping(&mut self, k: usize) {
         if ((k as u8) ^ self.game_state.frame.frame_counter) & 1 != 0 {
-            b.block(0x06a6b7);
             let collision = self.cucco_do_movement_xy(k);
-            b.block(0x06a6ba);
             if collision != 0 {
-                b.block(0x06a6bc);
                 self.sprite_slot_view_mut(k).set_ai_state(0);
-            } else { b.taken(0x06a6ba); }
-        } else { b.taken(0x06a6b5); }
-        // ROM $06:A6BF
-        b.block(0x06a6bf);
-        self.sprite_move_z(k, SpriteMoveZEntry::Rom06E96C);
-        b.block(0x06a6c2);
+            }
+        }
+        self.sprite_move_z(k);
         self.sprite_slot_view_mut(k).subtract_z_velocity(2);
         if (self.sprite_slot_view(k).z() as i8) < 0 {
-            b.block(0x06a6cd);
             self.sprite_slot_view_mut(k).set_z(0);
             if self.sprite_slot_view(k).delay_main() == 0 {
-                b.block(0x06a6d5);
                 self.sprite_slot_view_mut(k).set_delay_main(32);
                 self.sprite_slot_view_mut(k).set_ai_state(0);
-            } else { b.taken(0x06a6d3); }
-            b.block(0x06a6dd);
+            }
             self.sprite_slot_view_mut(k).set_z_velocity(10);
-        } else { b.taken(0x06a6cb); }
-        self.chicken_incr_subtype2_for_draw(
-            k,
-            4,
-            helper_ordinal,
-            CuccoSubtypeContinuation::Hopping,
-        );
+        }
+        self.chicken_incr_subtype2_for_draw(k, 4);
     }
 
     // void Cucco_Flee(int k) {  // sprite_main.c:9395
-    //   Sprite_ReturnIfLifted(k);
-    //   Cucco_DoMovement_XY(k);
-    //   sprite_z[k] = 0;
-    //   if (!((k ^ frame_counter) & 0x1f)) {
-    //     ProjectSpeedRet pt = Sprite_ProjectSpeedTowardsLink(k, 16);
-    //     sprite_x_vel[k] = -pt.x; sprite_y_vel[k] = -pt.y;
-    //   }
-    //   Chicken_IncrSubtype2(k, 5);
-    //   Cucco_DrawPANIC(k);
-    // }
-    pub(super) fn cucco_flee(&mut self, k: usize, helper_ordinal: u8) {
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x06a6fc); b.block(0x06a6ad);
-        if !self.sprite_return_if_lifted(k) { b.block(0x06a6b0); }
-        b.block(0x06a6ff);
+    pub(super) fn cucco_flee(&mut self, k: usize) {
+        let _ = self.sprite_return_if_lifted(k);
         self.cucco_do_movement_xy(k);
-        self.complete_cucco_flee_after_move_xy(k, helper_ordinal);
-    }
-
-    /// Complete `Cucco_Flee` after `Cucco_DoMovement_XY` has returned. This
-    /// owns the source statements between movement and the shared subtype
-    /// helper.
-    pub(super) fn complete_cucco_flee_after_move_xy(&mut self, k: usize, helper_ordinal: u8) {
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x06a702);
         self.sprite_slot_view_mut(k).set_z(0);
         let fc = self.game_state.frame.frame_counter as usize;
         if (k ^ fc) & 0x1f == 0 {
-            b.block(0x06a70c);
             let pt = self.sprite_project_speed_towards_link(k, 16);
-            b.block(0x06a711);
             self.sprite_slot_view_mut(k)
                 .set_x_velocity(pt.x.wrapping_neg());
             self.sprite_slot_view_mut(k)
                 .set_y_velocity(pt.y.wrapping_neg());
-        } else { b.taken(0x06a70a); }
-        if self.sprite_main_cpu_boundary
-            == Some(SpriteMainCpuBoundary::AfterCuccoFleeMovement {
-                slot: k as u8,
-                helper_ordinal,
-            })
-        {
-            return;
         }
-        self.complete_cucco_flee_after_movement(k, helper_ordinal);
-    }
-
-    /// Resume `Cucco_Flee` after its movement/Z/retarget prefix. This begins
-    /// at the pending shared helper call and therefore cannot replay motion.
-    pub(super) fn complete_cucco_flee_after_movement(&mut self, k: usize, helper_ordinal: u8) {
-        if self.chicken_incr_subtype2_for_draw(k, 5, helper_ordinal, CuccoSubtypeContinuation::Flee)
-        {
-            return;
-        }
+        self.chicken_incr_subtype2_for_draw(k, 5);
         self.cucco_draw_panic(k);
     }
 
-    pub(super) fn advance_cucco_helper_to_subtype_checkpoint(&mut self, k: usize, completed: u8) {
-        assert!((1..=5).contains(&completed));
-        for _ in 0..completed {
-            self.chicken_add_subtype2_for_draw(k, 1);
-        }
-    }
-
-    pub(super) fn advance_cucco_helper_to_graphics(&mut self, k: usize, increments: u8) {
-        self.advance_cucco_helper_to_subtype_checkpoint(k, increments);
-        self.chicken_publish_graphics_for_draw(k);
-    }
-
     // void Cucco_Carried(int k) {  // sprite_main.c:9415
-    //   Sprite_MoveZ(k);
-    //   if (Cucco_DoMovement_XY(k)) {
-    //     sprite_x_vel[k] = -sprite_x_vel[k];
-    //     sprite_y_vel[k] = -sprite_y_vel[k];
-    //     Sprite_MoveXY(k);
-    //     Sprite_HalveSpeed_XY(k);
-    //     Sprite_HalveSpeed_XY(k);
-    //     BawkBawk(k);
-    //   }
-    //   sprite_z_vel[k]--;
-    //   if (sign8(sprite_z[k])) {
-    //     sprite_z[k] = 0;
-    //     sprite_ai_state[k] = 2;
-    //     ProjectSpeedRet pt = Sprite_ProjectSpeedTowardsLink(k, 16);
-    //     sprite_x_vel[k] = -pt.x; sprite_y_vel[k] = -pt.y;
-    //     Chicken_IncrSubtype2(k, 5);
-    //     Cucco_DrawPANIC(k);
-    //   } else {
-    //     Chicken_IncrSubtype2(k, 4);
-    //   }
-    // }
-    pub(super) fn cucco_carried(&mut self, k: usize, helper_ordinal: u8) {
-        self.sprite_move_z(k, SpriteMoveZEntry::Unpriced);
+    pub(super) fn cucco_carried(&mut self, k: usize) {
+        self.sprite_move_z(k);
         if self.cucco_do_movement_xy(k) != 0 {
             self.sprite_slot_view_mut(k).negate_x_velocity();
             self.sprite_slot_view_mut(k).negate_y_velocity();
-            // $06:A796 JSR $E92C after the inversion.
-            self.sprite_move_xy(k, SpriteMoveEntry::Rom06E93E);
+            self.sprite_move_xy(k);
             self.sprite_halve_speed_xy(k);
             self.sprite_halve_speed_xy(k);
             self.bawk_bawk(k);
@@ -3029,30 +2839,15 @@ impl ZeldaState {
         if (self.sprite_slot_view(k).z() as i8) < 0 {
             self.sprite_slot_view_mut(k).set_z(0);
             self.sprite_slot_view_mut(k).set_ai_state(2);
-            // The landing tail jumps to the same A70C retarget body as Flee.
-            crate::cycle_ledger::blocks(self.lag_free).block(0x06a70c);
             let pt = self.sprite_project_speed_towards_link(k, 16);
-            crate::cycle_ledger::blocks(self.lag_free).block(0x06a711);
             self.sprite_slot_view_mut(k)
                 .set_x_velocity(pt.x.wrapping_neg());
             self.sprite_slot_view_mut(k)
                 .set_y_velocity(pt.y.wrapping_neg());
-            if self.chicken_incr_subtype2_for_draw(
-                k,
-                5,
-                helper_ordinal,
-                CuccoSubtypeContinuation::CarriedLanding,
-            ) {
-                return;
-            }
+            self.chicken_incr_subtype2_for_draw(k, 5);
             self.cucco_draw_panic(k);
         } else {
-            self.chicken_incr_subtype2_for_draw(
-                k,
-                4,
-                helper_ordinal,
-                CuccoSubtypeContinuation::CarriedAirborne,
-            );
+            self.chicken_incr_subtype2_for_draw(k, 4);
         }
     }
 
@@ -3108,15 +2903,14 @@ impl ZeldaState {
     // }
     pub(super) fn cucco_do_movement_xy(&mut self, k: usize) -> u8 {
         // $06:A6B7/$A6FF/$A7B8 fallthrough: complete three-instruction body.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x06a7bb));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x06a7bb);
+
+
         // $06:A7BB JSR $E92C: whole XY body, collision tail priced separately.
-        self.sprite_move_xy(k, SpriteMoveEntry::Rom06E93E);
+        self.sprite_move_xy(k);
         // ROM $06:A7BE JSL $06:E496
-        b.block(0x06a7be);
-        let collision = self.sprite_check_tile_collision(k, SpriteTileCollisionEntry::Rom06E496);
-        b.block(0x06a7c2);
+
+        let collision = self.sprite_check_tile_collision(k);
+
         collision
     }
 
@@ -3136,13 +2930,13 @@ impl ZeldaState {
     // void Smithy_Homecoming(int k) {  // sprite_main.c:9990
     pub(super) fn smithy_homecoming(&mut self, k: usize) {
         self.returning_smithy_draw(k);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+        if self.sprite_return_if_inactive(k) {
             return;
         }
         match self.sprite_slot_view(k).ai_state() {
             0 => {
                 // ROM $06:B21B
-                self.sprite_move_xy(k, SpriteMoveEntry::Rom06E93E);
+                self.sprite_move_xy(k);
                 let graphics = (self.game_state.frame.frame_counter >> 3) & 1;
                 self.sprite_slot_view_mut(k).set_graphics(graphics);
                 if self.sprite_slot_view(k).delay_main() != 0 {
@@ -3178,13 +2972,13 @@ impl ZeldaState {
     // void Smithy_Frog(int k) {  // sprite_main.c:10025
     pub(super) fn smithy_frog(&mut self, k: usize) {
         self.smithy_frog_draw(k);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+        if self.sprite_return_if_inactive(k) {
             return;
         }
         self.sprite_behave_as_barrier(k);
         self.sprite_slot_view_mut(k).subtract_z_velocity(2);
         // ROM $06:B284
-        self.sprite_move_z(k, SpriteMoveZEntry::Rom06E96C);
+        self.sprite_move_z(k);
         if (self.sprite_slot_view(k).z() as i8) < 0 {
             self.sprite_slot_view_mut(k).set_z(0);
             self.sprite_slot_view_mut(k).set_z_velocity(16);
@@ -3211,7 +3005,7 @@ impl ZeldaState {
             k,
             &RETURNING_SMITHY_DRAW_FRAMES[j..j + 1],
         );
-        self.sprite_draw_shadow_custom(k, &mut info, 10, SpriteShadowEntry::Unpriced);
+        self.sprite_draw_shadow_custom(k, &mut info, 10);
     }
 
     // void Smithy_Main(int k) {  // sprite_main.c:10076
@@ -3219,12 +3013,12 @@ impl ZeldaState {
         self.smithy_draw(k);
         self.sprite_slot_view_mut(k).subtract_z_velocity(2);
         // ROM $06:B357
-        self.sprite_move_z(k, SpriteMoveZEntry::Rom06E96C);
+        self.sprite_move_z(k);
         if (self.sprite_slot_view(k).z() as i8) < 0 {
             self.sprite_slot_view_mut(k).set_z(0);
             self.sprite_slot_view_mut(k).set_z_velocity(0);
         }
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+        if self.sprite_return_if_inactive(k) {
             return;
         }
         let e_idx = self.sprite_slot_view(k).e() as usize;
@@ -3347,19 +3141,7 @@ impl ZeldaState {
                 let e_idx = self.sprite_slot_view(k).e() as usize;
                 self.sprite_slot_view_mut(e_idx).set_ai_state(0);
                 self.follower_link_state_mut().set_item_receipt_method(0);
-                if self
-                    .link_receive_item_from(
-                        2,
-                        0,
-                        ItemReceiptCaller::SpriteMainDirect {
-                            sprite_slot: k as u8,
-                            suffix: SpriteMainItemReceiptSuffix::SmithyTemperedSword,
-                        },
-                    )
-                    .is_suspended()
-                {
-                    return;
-                }
+                self.link_receive_item(2, 0);
                 self.complete_smithy_tempered_sword_receipt();
             }
             7..=9 => {}
@@ -3434,13 +3216,13 @@ impl ZeldaState {
             k,
             &SMITHY_DRAW_FRAMES[idx..idx + 2],
         );
-        self.sprite_draw_shadow_custom(k, &mut info, 10, SpriteShadowEntry::Unpriced);
+        self.sprite_draw_shadow_custom(k, &mut info, 10);
     }
 
     // void Smithy_Spark(int k) {  // sprite_main.c:10258
     pub(super) fn smithy_spark(&mut self, k: usize) {
         self.smithy_spark_draw(k);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+        if self.sprite_return_if_inactive(k) {
             return;
         }
         if self.sprite_slot_view(k).delay_main() != 0 {

@@ -12,84 +12,36 @@ impl ZeldaState {
         match idx {
             0x00 | 0xb8 | 0xb9 => {
                 let count = size_1to15_or(width, height, 32);
-                if self.lag_free {
-                    // $01:8B89/8A92/8C37/8B79: wrapper setup and actual loop
-                    // passes; size helper $01:B0AC/B0BE/B0CC includes its RTS.
-                    // The drawing child retains its existing independent charge.
-                    let size_master = if width == 0 && height == 0 { 206 } else { 188 };
-                    crate::cycle_ledger::charge(46 + size_master + 116 * u64::from(count)
-                        + 6 * u64::from(count.saturating_sub(1)) + 42);
-                }
                 for i in 0..count {
                     self.room_draw_rightwards2x2(src, dsto + i * 2);
                 }
             }
             0x01 | 0x02 | 0xb6 | 0xb7 => {
                 let count = size_1to15_or(width, height, 26);
-                if self.lag_free {
-                    // $01:8B89/8A92/8C37/8B79: wrapper setup and actual loop
-                    // passes; size helper $01:B0AC/B0BE/B0CC includes its RTS.
-                    // The drawing child retains its existing independent charge.
-                    let size_master = if width == 0 && height == 0 { 206 } else { 188 };
-                    crate::cycle_ledger::charge(78 + size_master + 172 * u64::from(count)
-                        + 6 * u64::from(count.saturating_sub(1)) + 42);
-                }
                 for i in 0..count {
                     self.room_draw_object_nx4(2, src, dsto + i * 2);
                 }
             }
             0x03 | 0x04 => {
                 let count = size_1to16(width, height);
-                // $01:8B0D..8B73, M16/X16: caller, inline stores and RTS.
-                // $B0AC owns the size child; the native tile helper is unpriced.
-                let b = crate::cycle_ledger::blocks(self.lag_free);
-                b.block(0x018b0d);
-                self.price_room_draw_size_1to16();
                 for i in 0..count {
-                    b.block(0x018b13);
                     self.room_data_draw_object_nx4_both_bgs(src, dsto + i * 2, 2);
-                    if i + 1 != count { b.taken(0x018b71); }
                 }
-                b.block(0x018b73);
             }
             0x05 | 0x06 => {
                 let count = size_1to16(width, height);
-                if self.lag_free {
-                    // $01:8B89/8A92/8C37/8B79: wrapper setup and actual loop
-                    // passes; size helper $01:B0AC/B0BE/B0CC includes its RTS.
-                    // The drawing child retains its existing independent charge.
-                    self.price_room_draw_size_1to16();
-                    crate::cycle_ledger::charge(78 + 238 * u64::from(count)
-                        + 6 * u64::from(count.saturating_sub(1)) + 42);
-                }
                 for i in 0..count {
                     self.room_draw_object_nx4(2, src, dsto + i * 6);
                 }
             }
             0x07 | 0x08 | 0x53 => {
                 let count = size_1to16(width, height);
-                if self.lag_free {
-                    // $01:8B89/8A92/8C37/8B79: wrapper setup and actual loop
-                    // passes; size helper $01:B0AC/B0BE/B0CC includes its RTS.
-                    // The drawing child retains its existing independent charge.
-                    self.price_room_draw_size_1to16();
-                    crate::cycle_ledger::charge(68 + 116 * u64::from(count)
-                        + 6 * u64::from(count.saturating_sub(1)) + 42);
-                }
                 for i in 0..count {
                     self.room_draw_rightwards2x2(src, dsto + i * 2);
                 }
             }
             0x09 | 0x0c | 0x0d | 0x10 | 0x11 | 0x14 => {
                 let count = size_a_to_a_plus_15(width, height, 6);
-                if self.lag_free {
-                    // $01:8C58..8C60 -> B2AA; B2A1..B2AE. The initial
-                    // DEC/BNE enters the loop; $B279 owns its five stores.
-                    // $B0AF's size body is 262 (without $B0AC's LDA).
-                    self.price_room_draw_size_ato_aplus15();
-                    crate::cycle_ledger::charge(94 + 70 + 6
-                        + 182 * u64::from(count) + 6 * u64::from(count - 1) + 42);
-                }
                 let mut dst = dsto;
                 for _ in 0..count {
                     self.room_draw_draw_object2x2and1(src, dst);
@@ -98,13 +50,6 @@ impl ZeldaState {
             }
             0x0a | 0x0b | 0x0e | 0x0f | 0x12 | 0x13 => {
                 let count = size_a_to_a_plus_15(width, height, 6);
-                if self.lag_free {
-                    // $01:8C61..8C69 -> B29C; B293..B2A0, the opposite
-                    // diagonal's identical control work; $B279 prices stores.
-                    self.price_room_draw_size_ato_aplus15();
-                    crate::cycle_ledger::charge(94 + 70 + 6
-                        + 182 * u64::from(count) + 6 * u64::from(count - 1) + 42);
-                }
                 let mut dst = dsto;
                 for _ in 0..count {
                     self.room_draw_draw_object2x2and1(src, dst);
@@ -113,13 +58,6 @@ impl ZeldaState {
             }
             0x15 | 0x18 | 0x19 | 0x1c | 0x1d | 0x20 => {
                 let count = size_a_to_a_plus_15(width, height, 6);
-                if self.lag_free {
-                    // $01:8C6A..8CB8: setup/size, five pairs of direct
-                    // background stores and the actual diagonal steps.
-                    self.price_room_draw_size_ato_aplus15();
-                    crate::cycle_ledger::charge(168 + 854 * u64::from(count)
-                        + 6 * u64::from(count - 1) + 42);
-                }
                 let mut dst = dsto;
                 for _ in 0..count {
                     for y in 0..5 {
@@ -131,13 +69,6 @@ impl ZeldaState {
             }
             0x16 | 0x17 | 0x1a | 0x1b | 0x1e | 0x1f => {
                 let count = size_a_to_a_plus_15(width, height, 6);
-                if self.lag_free {
-                    // $01:8CB9..8CC6 -> 8C76..8CB8: opposite diagonal
-                    // setup (158 plus shared STA 32), size and direct stores.
-                    self.price_room_draw_size_ato_aplus15();
-                    crate::cycle_ledger::charge(190 + 854 * u64::from(count)
-                        + 6 * u64::from(count - 1) + 42);
-                }
                 let mut dst = dsto;
                 for _ in 0..count {
                     for y in 0..5 {
@@ -149,12 +80,6 @@ impl ZeldaState {
             }
             0x21 => {
                 let mut count = (((width as u16) << 2) | height as u16) * 2 + 1;
-                if self.lag_free {
-                    // $01:8D5D..8D7D: two cap calls and actual repeated middles;
-                    // final LDA falls into the separately priced 1x3 drawer.
-                    crate::cycle_ledger::charge(222 + 206 * u64::from(count)
-                        + 6 * u64::from(count.saturating_sub(1)) + 24);
-                }
                 let mut dst = dsto;
                 self.room_draw_1x3_rightwards(src, dst, 2);
                 dst += 2;
@@ -168,13 +93,6 @@ impl ZeldaState {
             0x22 => {
                 let count = size_a_to_a_plus_15(width, height, 2);
                 let preserve_corner = self.room_read_current(dsto) & 0x03ff == 0x00e2;
-                if self.lag_free {
-                    // $01:8EF0..8F0B: size/corner calls, actual corner
-                    // branch, line call and tail; child bodies excluded.
-                    crate::cycle_ledger::charge(156 + if preserve_corner { 6 } else { 102 } + 190);
-                    self.price_room_draw_size_ato_aplus15();
-                    self.price_room_draw_small_rail_corner(preserve_corner);
-                }
                 if !preserve_corner {
                     self.room_write_current(dsto, self.tile_word(src, 0));
                 }
@@ -182,37 +100,12 @@ impl ZeldaState {
                 self.room_write_current(dsto + count + 1, self.tile_word(src, 2));
             }
             0x23..=0x2e | 0x3f..=0x46 | 0xb3 | 0xb4 => {
-                // $01:893C JMP ($0E), subtype-1 table $8200: IDs $23..$2E
-                // select $8F62. The size, corner and row-fill JSRs are children.
-                let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x018f62));
-                let b = crate::cycle_ledger::blocks(self.lag_free);
-                b.block(0x018f62);
                 let count = size_1to16(width, height);
-                self.price_room_draw_size_1to16();
-                b.block(0x018f65);
                 let tile = self.room_read_current(dsto) & 0x03ff;
-                self.price_room_draw_small_rail_corner(tile == 0x01db);
-                b.block(0x018f6b);
-                if tile == 0x01db { b.taken(0x018f6b); }
-                else {
-                    b.block(0x018f6d);
-                    if tile == 0x01a6 { b.taken(0x018f70); }
-                    else {
-                        b.block(0x018f72);
-                        if tile == 0x01dd { b.taken(0x018f75); }
-                        else {
-                            b.block(0x018f77);
-                            if tile == 0x01fc { b.taken(0x018f7a); }
-                            else {
-                                b.block(0x018f7c);
-                                self.room_write_current(dsto, self.tile_word(src, 0));
-                            }
-                        }
-                    }
+                if !matches!(tile, 0x01db | 0x01a6 | 0x01dd | 0x01fc) {
+                    self.room_write_current(dsto, self.tile_word(src, 0));
                 }
-                b.block(0x018f81);
                 self.room_object_fill_row_advance(count, src + 2, dsto + 1);
-                b.block(0x018f84);
                 self.room_write_current(dsto + count + 1, self.tile_word(src, 2));
             }
             0x2f => {
@@ -259,36 +152,16 @@ impl ZeldaState {
             }
             0x33 | 0xb2 | 0xba => {
                 let count = size_1to16(width, height);
-                if self.lag_free {
-                    // $01:9111..911F: size/parameter setup, JSR $97ED,
-                    // DEC/BNE and RTS; the 4x4 child keeps its own price.
-                    self.price_room_draw_size_1to16();
-                    crate::cycle_ledger::charge(78 + 148 * u64::from(count)
-                        + 6 * u64::from(count - 1) + 42);
-                }
                 for i in 0..count {
                     self.room_draw_4x4(src, dsto + i * 4);
                 }
             }
             0x34 => {
                 let count = size_a_to_a_plus_15(width, height, 4);
-                // $01:9136..913E, M16/X16: size call and JMP $B2CE.
-                // Both real children already have their own marker partitions.
-                let b = crate::cycle_ledger::blocks(self.lag_free);
-                b.block(0x019136);
-                self.price_room_draw_size_ato_aplus15();
-                b.block(0x01913c);
                 self.room_object_fill_row_width(count, src, dsto);
             }
             0x36 | 0x37 => {
                 let count = size_1to16(width, height);
-                if self.lag_free {
-                    // $01:92FB..930D: size/parameter setup and four extra
-                    // INYs after each independently priced $97ED call.
-                    self.price_room_draw_size_1to16();
-                    crate::cycle_ledger::charge(78 + 204 * u64::from(count)
-                        + 6 * u64::from(count - 1) + 42);
-                }
                 for i in 0..count {
                     self.room_draw_4x4(src, dsto + i * 6);
                 }
@@ -296,52 +169,24 @@ impl ZeldaState {
             0x38 => {
                 let statue_src = 0x0e26;
                 let count = size_1to16(width, height);
-                if self.lag_free {
-                    // $01:9323..9337: size, statue source/width, JSR $8D80
-                    // and horizontal spacing; child stores stay separate.
-                    self.price_room_draw_size_1to16();
-                    crate::cycle_ledger::charge(46 + 220 * u64::from(count)
-                        + 6 * u64::from(count - 1) + 42);
-                }
                 for i in 0..count {
                     self.room_draw_1x3_rightwards(statue_src, dsto + i * 4, 2);
                 }
             }
             0x39 | 0x3d => {
                 let count = size_1to16(width, height);
-                if self.lag_free {
-                    // $01:936F..9386: size, saved source, width/call,
-                    // spacing and loop; $97F0 prices only the tile body.
-                    self.price_room_draw_size_1to16();
-                    crate::cycle_ledger::charge(78 + 238 * u64::from(count)
-                        + 6 * u64::from(count - 1) + 42);
-                }
                 for i in 0..count {
                     self.room_draw_object_nx4(2, src, dsto + i * 6);
                 }
             }
             0x3a | 0x3b => {
                 let count = size_1to16(width, height);
-                if self.lag_free {
-                    // $01:9387..939E: width-four $8D80 calls plus actual
-                    // spacing/loop control, excluding the priced child.
-                    self.price_room_draw_size_1to16();
-                    crate::cycle_ledger::charge(78 + 238 * u64::from(count)
-                        + 6 * u64::from(count - 1) + 42);
-                }
                 for i in 0..count {
                     self.room_draw_1x3_rightwards(src, dsto + i * 8, 4);
                 }
             }
             0x3c => {
                 let count = size_1to16(width, height);
-                if self.lag_free {
-                    // $01:93B7..93DB: size call, two JSR $B2AF calls,
-                    // pointer steps and actual loop branches; children excluded.
-                    crate::cycle_ledger::charge(46 + 420 * u64::from(count)
-                        + 6 * u64::from(count - 1) + 42);
-                    self.price_room_draw_size_1to16();
-                }
                 for i in 0..count {
                     let dst = dsto + i * 4;
                     self.room_draw_downwards2x2(src, dst);
@@ -350,13 +195,6 @@ impl ZeldaState {
             }
             0x3e | 0x4b => {
                 let count = size_1to16(width, height);
-                if self.lag_free {
-                    // $01:9456..9465: size call, JSR $B2AF, spacing,
-                    // actual DEC/BNE and RTS; child bodies excluded.
-                    crate::cycle_ledger::charge(46 + 168 * u64::from(count)
-                        + 6 * u64::from(count - 1) + 42);
-                    self.price_room_draw_size_1to16();
-                }
                 for i in 0..count {
                     self.room_draw_downwards2x2(src, dsto + i * 14);
                 }
@@ -385,50 +223,25 @@ impl ZeldaState {
             }
             0x49 | 0x4a => {
                 let count = size_1to16(width, height);
-                if self.lag_free {
-                    // $01:94B4: JSR $B0AC, spacing and JMP $B220.
-                    // The real size-helper child retains its own call frame.
-                    crate::cycle_ledger::charge(94);
-                    self.price_room_draw_size_1to16();
-                }
                 self.room_draw_downwards4x2_variable_spacing(4, src, dsto, count);
             }
             0x4c => {
-                // $01:94BD..94DE: size child, cap calls, repeated bars and tail JMP.
-                let b = crate::cycle_ledger::blocks(self.lag_free);
-                b.block(0x0194bd);
-                self.price_room_draw_size_1to16();
-                b.block(0x0194c0);
                 let count = size_1to16(width, height) * 2;
                 let mut dst = self.room_draw_rightward_bar_segment(src, dsto) + 1;
-                b.block(0x0194c5);
-                for i in 0..count {
-                    b.block(0x0194cd);
+                for _ in 0..count {
                     dst = self.room_draw_rightward_bar_segment(src + 6, dst) + 1;
-                    b.block(0x0194d0);
-                    if i + 1 < count { b.taken(0x0194d4); }
                 }
-                b.block(0x0194d6);
                 self.room_draw_rightward_bar_segment(src + 12, dst);
             }
             0x4d..=0x4f => {
-                // $01:94DF..9500; Nx4 and shelf-end bodies own their work.
-                let b = crate::cycle_ledger::blocks(self.lag_free);
-                b.block(0x0194df);
-                self.price_room_draw_size_1to16();
-                b.block(0x0194e2);
                 let count = size_1to16(width, height);
                 let mut dst = dsto;
                 self.room_draw_object_nx4(1, src, dst);
                 dst += 1;
-                for i in 0..count {
-                    b.block(0x0194e8);
+                for _ in 0..count {
                     self.room_draw_object_nx4(2, src + 8, dst);
-                    b.block(0x0194ee);
-                    if i + 1 < count { b.taken(0x0194f6); }
                     dst += 2;
                 }
-                b.block(0x0194f8);
                 self.room_draw_rightward_shelf_end(src + 24, dst);
             }
             0x50 => {
@@ -449,12 +262,6 @@ impl ZeldaState {
             }
             0x55 | 0x56 => {
                 let count = size_1to16(width, height);
-                if self.lag_free {
-                    // $01:96F9: JSR $B0AC, spacing and JMP $B220.
-                    // The real size-helper child retains its own call frame.
-                    crate::cycle_ledger::charge(94);
-                    self.price_room_draw_size_1to16();
-                }
                 self.room_draw_downwards4x2_variable_spacing(12, src, dsto, count);
             }
             0x5d => {
@@ -470,13 +277,6 @@ impl ZeldaState {
             }
             0x5e | 0xbb => {
                 let count = size_1to16(width, height);
-                if self.lag_free {
-                    // $01:9338..9346: size, JSR $9895, four INYs,
-                    // DEC/BNE and RTS; $9895 retains its four-store price.
-                    self.price_room_draw_size_1to16();
-                    crate::cycle_ledger::charge(46 + 172 * u64::from(count)
-                        + 6 * u64::from(count - 1) + 42);
-                }
                 for i in 0..count {
                     self.room_draw_rightwards2x2(src, dsto + i * 4);
                 }
@@ -484,13 +284,6 @@ impl ZeldaState {
             0x5f => {
                 let count = size_a_to_a_plus_15(width, height, 21);
                 let preserve_corner = self.room_read_current(dsto) & 0x03ff == 0x00e2;
-                if self.lag_free {
-                    // $01:8EEB -> 8EF3..8F0B: alternate size entry and
-                    // actual corner branch; children own their bodies.
-                    crate::cycle_ledger::charge(178 + if preserve_corner { 6 } else { 102 } + 190);
-                    self.price_room_draw_size_ato_aplus15();
-                    self.price_room_draw_small_rail_corner(preserve_corner);
-                }
                 if !preserve_corner {
                     self.room_write_current(dsto, self.tile_word(src, 0));
                 }
@@ -499,61 +292,26 @@ impl ZeldaState {
             }
             0x60 | 0x92 | 0x93 => {
                 let count = size_1to15_or(width, height, 32);
-                if self.lag_free {
-                    // $01:8B7E..8B88: size call, JSR $B2AF, actual
-                    // DEC/BNE and RTS; child bodies excluded.
-                    crate::cycle_ledger::charge(46 + 116 * u64::from(count)
-                        + 6 * u64::from(count - 1) + 42);
-                    crate::cycle_ledger::charge_routine(0x01_b0cc,
-                        if width == 0 && height == 0 { 206 } else { 188 });
-                }
                 for i in 0..count {
                     self.room_draw_downwards2x2(src, dsto + i * 64 * 2);
                 }
             }
             0x61 | 0x62 | 0x90 | 0x91 => {
                 let count = size_1to15_or(width, height, 26);
-                if self.lag_free {
-                    // $01:8A89..8A91: JSR size, spacing and JMP $B220.
-                    // $01:B0BE owns its actual size-helper branch and RTS.
-                    crate::cycle_ledger::charge(94);
-                    crate::cycle_ledger::charge_routine(0x01_b0be,
-                        if width == 0 && height == 0 { 206 } else { 188 });
-                }
                 self.room_draw_downwards4x2_variable_spacing(2 * 64, src, dsto, count);
             }
             0x63 | 0x64 => {
                 let count = size_1to16(width, height);
-                if self.lag_free {
-                    // $01:8AA4..8B0C: register setup, eight direct dual-BG
-                    // triples per block, vertical step, actual loop and RTS.
-                    crate::cycle_ledger::charge(88 + 1272 * u64::from(count)
-                        + 6 * u64::from(count - 1) + 42);
-                    self.price_room_draw_size_1to16();
-                }
                 for i in 0..count {
                     self.object_draw_4x2_both_bgs(src, dsto + i * 2 * 64);
                 }
             }
             0x65 | 0x66 => {
                 let count = size_1to16(width, height);
-                if self.lag_free {
-                    // $01:8C4F: JSR $B0AC, spacing and JMP $B220.
-                    // The real size-helper child retains its own call frame.
-                    crate::cycle_ledger::charge(94);
-                    self.price_room_draw_size_1to16();
-                }
                 self.room_draw_downwards4x2_variable_spacing(6 * 64, src, dsto, count);
             }
             0x67 | 0x68 | 0x7d => {
                 let count = size_1to16(width, height);
-                if self.lag_free {
-                    // $01:8B74..8B88: size call/BRA, JSR $B2AF,
-                    // actual DEC/BNE and RTS; child bodies excluded.
-                    crate::cycle_ledger::charge(68 + 116 * u64::from(count)
-                        + 6 * u64::from(count - 1) + 42);
-                    self.price_room_draw_size_1to16();
-                }
                 for i in 0..count {
                     self.room_draw_downwards2x2(src, dsto + i * 2 * 64);
                 }
@@ -567,26 +325,12 @@ impl ZeldaState {
             }
             0x7f | 0x80 => {
                 let count = size_1to16(width, height);
-                if self.lag_free {
-                    // $01:9702..9719: width-two $97F0 call and vertical
-                    // spacing, size child $B0AC, loop and RTS.
-                    self.price_room_draw_size_1to16();
-                    crate::cycle_ledger::charge(78 + 238 * u64::from(count)
-                        + 6 * u64::from(count - 1) + 42);
-                }
                 for i in 0..count {
                     self.room_draw_object_nx4(2, src, dsto + i * 12 * 64);
                 }
             }
             0x81..=0x84 => {
                 let count = size_1to16(width, height);
-                if self.lag_free {
-                    // $01:971B..9732: width-three $97F0 call and vertical
-                    // spacing; tile child independently prices its stores.
-                    self.price_room_draw_size_1to16();
-                    crate::cycle_ledger::charge(78 + 238 * u64::from(count)
-                        + 6 * u64::from(count - 1) + 42);
-                }
                 for i in 0..count {
                     self.room_draw_object_nx4(3, src, dsto + i * 6 * 64);
                 }
@@ -609,14 +353,6 @@ impl ZeldaState {
                 let count = size_a_to_a_plus_15(width, height, if idx == 0x69 { 2 } else { 4 });
                 if idx == 0x69 {
                     let preserve_corner = self.room_read_current(dsto) & 0x03ff == 0x00e3;
-                    if self.lag_free {
-                        // $01:8EC3..8EEA: size/corner calls, actual corner
-                        // branch, vertical stores/control and final tile/RTS.
-                        crate::cycle_ledger::charge(156 + if preserve_corner { 6 } else { 102 }
-                            + 238 * u64::from(count) + 6 * u64::from(count - 1) + 144);
-                        self.price_room_draw_size_ato_aplus15();
-                        self.price_room_draw_small_rail_corner(preserve_corner);
-                    }
                     if !preserve_corner {
                         self.room_write_current(dsto, self.tile_word(src, 0));
                     }
@@ -626,32 +362,18 @@ impl ZeldaState {
                     }
                     self.room_write_current(dsto + (count + 1) * 64, self.tile_word(src, 2));
                 } else {
-                    // $01:9120 JMP-selected vertical solid line; size is a child.
-                    let b = crate::cycle_ledger::blocks(self.lag_free);
-                    b.block(0x019120);
-                    self.price_room_draw_size_ato_aplus15();
                     let tile = self.tile_word(src, 0);
                     for i in 0..count {
-                        b.block(0x019126);
                         self.room_write_current(dsto + i * 64, tile);
-                        if i + 1 < count { b.taken(0x019133); }
                     }
-                    b.block(0x019135);
                 }
             }
             0x6a | 0x6b | 0x79 | 0x7a | 0x8d | 0x8e => {
-                // $01:8F8A..8F9C: size child followed by the direct-store loop.
-                let b = crate::cycle_ledger::blocks(self.lag_free);
-                b.block(0x018f8a);
-                self.price_room_draw_size_1to16();
                 let count = size_1to16(width, height);
                 let tile = self.tile_word(src, 0);
                 for i in 0..count {
-                    b.block(0x018f8d);
                     self.room_write_current(dsto + i * 64, tile);
-                    if i + 1 < count { b.taken(0x018f9a); }
                 }
-                b.block(0x018f9c);
             }
             0x6c => {
                 let count = size_a_to_a_plus_15(width, height, 10);
@@ -696,17 +418,10 @@ impl ZeldaState {
                 self.room_write_current(dst + 65, self.tile_word(src, 5));
             }
             0x70 | 0x94 => {
-                let b = crate::cycle_ledger::blocks(self.lag_free);
-                b.block(0x0190f9);
-                self.price_room_draw_size_1to16();
                 let count = size_1to16(width, height);
                 for i in 0..count {
-                    b.block(0x0190fe);
                     self.room_draw_4x4(src, dsto + i * 4 * 64);
-                    b.block(0x019103);
-                    if i + 1 < count { b.taken(0x01910e); }
                 }
-                b.block(0x019110);
             }
             0x73 | 0x74 => {
                 let count = size_1to16(width, height);
@@ -716,52 +431,24 @@ impl ZeldaState {
             }
             0x75 | 0x87 => {
                 let count = size_1to16(width, height);
-                if self.lag_free {
-                    // $01:9357..936E, the other IDs sharing this ROM tail.
-                    self.price_room_draw_size_1to16();
-                    crate::cycle_ledger::charge(78 + 238 * u64::from(count)
-                        + 6 * u64::from(count - 1) + 42);
-                }
                 for i in 0..count {
                     self.room_draw_object_nx4(2, src, dsto + i * 6 * 64);
                 }
             }
             0x76 | 0x77 => {
-                // $01:939F..93B6: spaced Nx4 calls; child bodies excluded.
-                let b = crate::cycle_ledger::blocks(self.lag_free);
-                b.block(0x01939f);
-                self.price_room_draw_size_1to16();
                 let count = size_1to16(width, height);
                 for i in 0..count {
-                    b.block(0x0193a4);
                     self.room_draw_object_nx4(3, src, dsto + i * 8 * 64);
-                    b.block(0x0193ac);
-                    if i + 1 < count { b.taken(0x0193b4); }
                 }
-                b.block(0x0193b6);
             }
             0x78 | 0x7b => {
                 let count = size_1to16(width, height);
-                if self.lag_free {
-                    // $01:9446..9455: size call, JSR $B2AF, spacing,
-                    // actual DEC/BNE and RTS; child bodies excluded.
-                    crate::cycle_ledger::charge(46 + 168 * u64::from(count)
-                        + 6 * u64::from(count - 1) + 42);
-                    self.price_room_draw_size_1to16();
-                }
                 for i in 0..count {
                     self.room_draw_downwards2x2(src, dsto + i * 14 * 64);
                 }
             }
             0x89 => {
                 let count = size_1to16(width, height);
-                if self.lag_free {
-                    // $01:9347..9356: size call, JSR $B2AF, spacing,
-                    // actual DEC/BNE and RTS; child bodies excluded.
-                    crate::cycle_ledger::charge(46 + 168 * u64::from(count)
-                        + 6 * u64::from(count - 1) + 42);
-                    self.price_room_draw_size_1to16();
-                }
                 for i in 0..count {
                     self.room_draw_downwards2x2(src, dsto + i * 4 * 64);
                 }
@@ -769,14 +456,6 @@ impl ZeldaState {
             0x8a => {
                 let count = size_a_to_a_plus_15(width, height, 21);
                 let preserve_corner = self.room_read_current(dsto) & 0x03ff == 0x00e3;
-                if self.lag_free {
-                    // $01:8EBE -> 8EC6..8EEA: alternate size entry,
-                    // actual corner branch, vertical stores/control and RTS.
-                    crate::cycle_ledger::charge(178 + if preserve_corner { 6 } else { 102 }
-                        + 238 * u64::from(count) + 6 * u64::from(count - 1) + 144);
-                    self.price_room_draw_size_ato_aplus15();
-                    self.price_room_draw_small_rail_corner(preserve_corner);
-                }
                 if !preserve_corner {
                     self.room_write_current(dsto, self.tile_word(src, 0));
                 }
@@ -788,13 +467,6 @@ impl ZeldaState {
             }
             0x88 => {
                 let mut count = size_1to16(width, height);
-                if self.lag_free {
-                    // $01:8F0C..8F2F: size and $B2AF calls, direct paired
-                    // stores and loop, tail JMP $8D80; child bodies excluded.
-                    crate::cycle_ledger::charge(158 + 340 * u64::from(count)
-                        + 6 * u64::from(count - 1) + 104);
-                    self.price_room_draw_size_1to16();
-                }
                 let mut dst = dsto;
                 self.room_draw_downwards2x2(src, dst);
                 dst = dst.wrapping_add(2 * 64);
@@ -815,23 +487,15 @@ impl ZeldaState {
                 }
             }
             0x8f => {
-                // $01:97B5..97DB: size child, top pair, repeated lower pairs.
-                let b = crate::cycle_ledger::blocks(self.lag_free);
-                b.block(0x0197b5);
-                self.price_room_draw_size_ato_aplus15();
-                b.block(0x0197bb);
                 let count = size_a_to_a_plus_15(width, height, 2) * 2;
                 let mut dst = dsto;
                 self.room_write_current(dst, self.tile_word(src, 0));
                 self.room_write_current(dst + 1, self.tile_word(src, 1));
-                for i in 0..count {
-                    b.block(0x0197c7);
+                for _ in 0..count {
                     self.room_write_current(dst + 64, self.tile_word(src, 2));
                     self.room_write_current(dst + 65, self.tile_word(src, 3));
                     dst = dst.wrapping_add(64);
-                    if i + 1 < count { b.taken(0x0197d9); }
                 }
-                b.block(0x0197db);
             }
             0x95 => {
                 let count = size_1to16(width, height);
@@ -850,70 +514,37 @@ impl ZeldaState {
                 }
             }
             0xa0 | 0xa5 | 0xa9 => {
-                // $01:8BE0..8BF3; the B0AF and B2CE bodies are children.
-                let b = crate::cycle_ledger::blocks(self.lag_free && idx == 0xa0);
-                b.block(0x018be0);
-                if idx == 0xa0 { self.price_room_draw_size_ato_aplus15(); }
                 let mut count = size_a_to_a_plus_15(width, height, 4);
                 let mut dst = dsto;
                 while count != 0 {
-                    b.block(0x018be6);
                     self.room_object_fill_row_width(count, src, dst);
-                    b.block(0x018be9);
                     dst = dst.wrapping_add(64);
                     count -= 1;
-                    if count != 0 { b.taken(0x018bf1); }
                 }
-                b.block(0x018bf3);
             }
             0xa1 | 0xa6 | 0xaa => {
-                // $01:8BF4..8C0D, with a growing B2D0 child on each row.
-                let b = crate::cycle_ledger::blocks(self.lag_free && idx == 0xa1);
-                b.block(0x018bf4);
-                if idx == 0xa1 { self.price_room_draw_size_ato_aplus15(); }
-                b.block(0x018bfa);
                 let count = size_a_to_a_plus_15(width, height, 4);
                 for y in 0..count {
-                    b.block(0x018bfc);
                     self.room_object_fill_row_a(y + 1, src, dsto + y * 64);
-                    b.block(0x018c01);
-                    if y + 1 < count { b.taken(0x018c0b); }
                 }
-                b.block(0x018c0d);
             }
             0xa2 | 0xa7 | 0xab => {
-                // $01:8C0E..8C21; size and row-store children excluded.
-                let b = crate::cycle_ledger::blocks(self.lag_free && idx == 0xa2);
-                b.block(0x018c0e);
-                if idx == 0xa2 { self.price_room_draw_size_ato_aplus15(); }
                 let mut count = size_a_to_a_plus_15(width, height, 4);
                 let mut dst = dsto;
                 while count != 0 {
-                    b.block(0x018c14);
                     self.room_object_fill_row_width(count, src, dst);
-                    b.block(0x018c17);
                     dst = dst.wrapping_add(65);
                     count -= 1;
-                    if count != 0 { b.taken(0x018c1f); }
                 }
-                b.block(0x018c21);
             }
             0xa3 | 0xa8 | 0xac => {
-                // $01:8C22..8C36; size and row-store children excluded.
-                let b = crate::cycle_ledger::blocks(self.lag_free && idx == 0xa3);
-                b.block(0x018c22);
-                if idx == 0xa3 { self.price_room_draw_size_ato_aplus15(); }
                 let mut count = size_a_to_a_plus_15(width, height, 4);
                 let mut dst = dsto;
                 while count != 0 {
-                    b.block(0x018c28);
                     self.room_object_fill_row_width(count, src, dst);
-                    b.block(0x018c2b);
                     dst = dst.wrapping_sub(63);
                     count -= 1;
-                    if count != 0 { b.taken(0x018c34); }
                 }
-                b.block(0x018c36);
             }
             0xa4 => self.object_hole(src, dsto, width, height),
             0xb0 | 0xb1 => {
@@ -945,33 +576,13 @@ impl ZeldaState {
             0xc5..=0xca | 0xd1 | 0xd2 | 0xd9 | 0xdf..=0xe8 => {
                 let count_x = width as u16 + 1;
                 let count_y = height as u16 + 1;
-                if self.lag_free {
-                    // $01:8FA5..8FBB: dimension increments, one real
-                    // JSR $8A44 per row, pointer/loop work and RTS.
-                    // The existing $8A44 child owns all block stores.
-                    crate::cycle_ledger::charge(108 + 264 * u64::from(count_y)
-                        + 6 * u64::from(count_y - 1) + 42);
-                }
                 for y in 0..count_y {
-                    // Object_Draw4x4_Size1to4 $018FA9: one JSR RoomDraw_A_Many32x32Blocks
-                    // per row with A = the block count (the chained n = 1 calls wrote
-                    // the same blocks in the same order).
                     self.room_draw_a_many32x32_blocks(count_x as i32, src, dsto + y * 4 * 64);
                 }
             }
             0xc3 | 0xd7 => {
                 let count_x = width as u16 + 1;
                 let count_y = height as u16 + 1;
-                if self.lag_free {
-                    // $01:8D9E..8DDB: dimensions, per-row setup, nine
-                    // direct stores per 3x3 block, actual branches and RTS.
-                    // room_fill_rect has no child charge.
-                    let columns = u64::from(count_x);
-                    let rows = u64::from(count_y);
-                    crate::cycle_ledger::charge(108
-                        + rows * (64 + 798 * columns + 6 * (columns - 1) + 186)
-                        + 6 * (rows - 1) + 42);
-                }
                 let tile = self.tile_word(src, 0);
                 for y in 0..count_y {
                     for x in 0..count_x {
@@ -1075,16 +686,6 @@ impl ZeldaState {
                 }
             }
             0xc0 | 0xc2 => {
-                if self.lag_free {
-                    // $01:8B94..8BDF: INC dimensions, sixteen direct stores
-                    // per 4x4 block, actual column/row branches and RTS.
-                    // room_fill_rect is unpriced; there is no child charge.
-                    let columns = u64::from(width) + 1;
-                    let rows = u64::from(height) + 1;
-                    crate::cycle_ledger::charge(108
-                        + rows * (64 + columns * 1190 + (columns - 1) * 6 + 186)
-                        + (rows - 1) * 6 + 42);
-                }
                 let tile = self.tile_word(src, 0);
                 for y in 0..=height as u16 {
                     for x in 0..=width as u16 {
@@ -1154,30 +755,28 @@ impl ZeldaState {
             | 0xbe
             | 0xbf => {}
             0xdd => {
-                #[cfg(feature = "rom-shadow-audit")]
-                let _scope = crate::rom_shadow_audit::local_scope(0x0193dc,None);
                 // $01:93DC..93F6, then the final $93F7 fallthrough (no JSR).
-                let b = crate::cycle_ledger::blocks(self.lag_free);
-                b.block(0x0193dc);
+
+
                 let width = width as u16 + 1;
                 let height = height as u16 * 2 + 2;
                 self.object_table_helper_observed(src, dsto, width, 0x0193ff);
-                b.block(0x0193e5);
+
                 for y in 1..height {
-                    b.block(0x0193ed);
+
                     self.object_table_helper_observed(src + 8, dsto + y * 64, width, 0x0193ff);
-                    b.block(0x0193f0);
-                    if y + 1 < height { b.taken(0x0193f2); }
+
+
                 }
-                b.block(0x0193f4);
+
                 self.object_table_helper_observed(src + 16, dsto + height * 64, width, 0x0193f7);
-                b.block(0x0193f7);
-                b.block(0x0193ff);
-                for i in 0..width {
-                    b.block(0x019408);
-                    if i + 1 < width { b.taken(0x019418); }
+
+
+                for _i in 0..width {
+
+
                 }
-                b.block(0x01941a);
+
                 self.object_table_helper(src + 24, dsto + (height + 1) * 64, width);
             }
             0xdc => {
@@ -1267,16 +866,15 @@ impl ZeldaState {
                 self.room_draw_rightwards2x2(src, dsto);
             }
             0x12 => {
-                let b = crate::cycle_ledger::blocks(self.lag_free);
-                b.block(0x019aa9);
+
+
                 if self.game_state.dungeon.savegame_state.savegame_state_bits() & 0x1000 == 0 {
-                    b.block(0x019ab1);
-                    if self.room_plane_offset() != 0 { b.block(0x019ac2); }
-                    else { b.taken(0x019ac0); }
+
+                    if self.room_plane_offset() != 0 {  }
                     let dst = dsto | self.room_plane_offset();
                     let src = 0x1dd6;
                     for i in 0..3 {
-                        b.block(0x019ac7);
+
                         let col = i * 2;
                         self.room_write_bg2(dst + col, self.tile_word(src, 0));
                         self.room_write_bg2(dst + col + 3 * 64, self.tile_word(src, 0));
@@ -1284,10 +882,10 @@ impl ZeldaState {
                         self.room_write_bg2(dst + col + 64, self.tile_word(src, 1));
                         self.room_write_bg2(dst + col + 4 * 64, self.tile_word(src, 1));
                         self.room_write_bg2(dst + col + 7 * 64, self.tile_word(src, 1));
-                        if i != 2 { b.taken(0x019aeb); }
+
                     }
-                } else { b.taken(0x019aaf); }
-                b.block(0x019aed);
+                }
+
             }
             0x14 | 0x4e | 0x67 | 0x68 | 0x6c | 0x6d | 0x79 => {
                 self.room_draw_1x3_rightwards(src, dsto, 4);
@@ -1309,13 +907,13 @@ impl ZeldaState {
             }
             0x1c => {
                 // $01:A31C..A369: list append and four inline dual-plane columns.
-                let b = crate::cycle_ledger::blocks(self.lag_free);
-                b.block(0x01a31c);
-                for column in 0..4 {
-                    b.block(0x01a331);
-                    if column < 3 { b.taken(0x01a367); }
+
+
+                for _column in 0..4 {
+
+
                 }
-                b.block(0x01a369);
+
                 self.dungeon_stair_lists_mut()
                     .append_stair_table_position(DungeonStairList::Stairs2, dsto);
                 self.object_draw_nx4_both_bgs(4, src, dsto);
@@ -1387,14 +985,14 @@ impl ZeldaState {
             0x28 => self.room_draw_lower_door_stairs_down(src, dsto, true),
             0x29 => self.room_draw_lower_door_stairs_down(src, dsto, false),
             0x2a => {
-                let b = crate::cycle_ledger::blocks(self.lag_free);
-                b.block(0x019de5);
+
+
                 self.room_draw_single_lamp_cone(0x0514, 0x16dc);
-                b.block(0x019dee);
+
                 self.room_draw_single_lamp_cone(0x0554, 0x17f6);
-                b.block(0x019df7);
+
                 self.room_draw_single_lamp_cone(0x1514, 0x1914);
-                b.block(0x019e00);
+
                 self.room_draw_single_lamp_cone(0x1554, 0x1a2a);
             }
             0x2b => {
@@ -1482,28 +1080,28 @@ impl ZeldaState {
             0x4c => self.room_draw_some_big_decors(6, 0x1f92, dsto),
             0x4d | 0x5d => {
                 // $01:9A0C..9A11: LDA #6 and tail JMP; drawer owns its body.
-                crate::cycle_ledger::blocks(self.lag_free).block(0x019a0c);
+
                 self.room_draw_1x3_rightwards(src, dsto, 6);
             }
             0x54 => self.room_draw_fortune_teller_room(dsto),
             0x55 | 0x5b => {
                 // $01:A194..A1D0: three direct rows between top and bottom.
-                let b = crate::cycle_ledger::blocks(self.lag_free);
-                b.block(0x01a194);
+
+
                 for x in 0..3 {
                     self.room_write_current(dsto + x, self.tile_word(src, x as usize));
                 }
                 for y in 1..=3 {
-                    b.block(0x01a1a8);
+
                     for x in 0..3 {
                         self.room_write_current(
                             dsto + y * 64 + x,
                             self.tile_word(src, (3 + x) as usize),
                         );
                     }
-                    if y < 3 { b.taken(0x01a1bf); }
+
                 }
-                b.block(0x01a1c1);
+
                 for x in 0..3 {
                     self.room_write_current(
                         dsto + x + 4 * 64,
@@ -1513,7 +1111,7 @@ impl ZeldaState {
             }
             0x5a => {
                 // $01:9D6C LDA #2; shared $9D6F body already owns its work.
-                crate::cycle_ledger::blocks(self.lag_free).block(0x019d6c);
+
                 self.room_draw_water_holding_object(2, src, dsto);
             }
             0x60 | 0x61 => {
@@ -1599,7 +1197,7 @@ impl ZeldaState {
             0x18..=0x1b | 0x27 | 0x2b | 0x34 => self.room_draw_rightwards2x2(src, dsto),
             0x1d | 0x21 | 0x26 => {
                 // $01:8F30..8F35: LDA #2 and tail JMP; drawer owns its body.
-                crate::cycle_ledger::blocks(self.lag_free).block(0x018f30);
+
                 self.room_draw_1x3_rightwards(src, dsto, 2);
             }
             0x1e => self.room_draw_rightwards2x2(src, dsto),
@@ -1662,26 +1260,12 @@ impl ZeldaState {
                 self.room_draw_4x4_by_jump(0x10a8, dsto);
             }
             0x08..=0x0f => {
-                if self.lag_free {
-                    // $01:9813..9853: register/count setup, four dual-BG
-                    // columns (732 each), three taken branches and RTS.
-                    // Direct dispatch/JMP stays in the $893C caller frame.
-                    crate::cycle_ledger::charge(98 + 4 * 732 + 3 * 6 + 42);
-                }
                 self.room_data_draw_object_nx4_both_bgs(src, dsto, 4);
             }
             0x31 => {
                 let next = self
                     .dungeon_stair_lists_mut()
                     .append_bg1_stair_table_position(DungeonStairList::InRoomSouthDown, dsto);
-                // $01:A26D..A2C0: list append and four inline dual-plane columns.
-                let b = crate::cycle_ledger::blocks(self.lag_free);
-                b.block(0x01a26d);
-                for column in 0..4 {
-                    b.block(0x01a288);
-                    if column < 3 { b.taken(0x01a2be); }
-                }
-                b.block(0x01a2c0);
                 self.dungeon_stair_lists_mut().sync_stair_list_counts(
                     &[
                         DungeonStairList::WaterLadders,
@@ -1794,10 +1378,8 @@ impl ZeldaState {
             0x38 => {
                 let plane = self.room_plane_offset();
                 // $01:A4B4..A4F4: actual plane branch and list stores.
-                let b = crate::cycle_ledger::blocks(self.lag_free);
-                b.block(0x01a4b4);
-                if plane != 0 { b.block(0x01a4c7); } else { b.taken(0x01a4c5); }
-                b.block(0x01a4d3);
+
+
                 let next = self.dungeon_stair_lists_mut().append_interroom_staircase(
                     DungeonStairList::WallUpNorthSpiral,
                     dsto.wrapping_sub(0x40) | plane,
@@ -1817,9 +1399,9 @@ impl ZeldaState {
                     next,
                 );
                 // $01:A563 JSR owns only the call; $A569 owns edge flags/RTS.
-                b.block(0x01a563);
+
                 self.room_draw_1x3_rightwards(0x1148, dsto, 4);
-                b.block(0x01a569);
+
                 let left = self.room_read_bg2(dsto.wrapping_sub(1)) | 0x2000;
                 self.room_write_bg2(dsto.wrapping_sub(1), left);
                 let right = self.room_read_bg2(dsto + 4) | 0x2000;
@@ -1874,10 +1456,8 @@ impl ZeldaState {
             0x3b => {
                 let plane = self.room_plane_offset();
                 // $01:A584..A5D1: plane branch, list stores, child, edge flags.
-                let b = crate::cycle_ledger::blocks(self.lag_free);
-                b.block(0x01a584);
-                if plane != 0 { b.block(0x01a597); } else { b.taken(0x01a595); }
-                b.block(0x01a5a3);
+
+
                 let next = self.dungeon_stair_lists_mut().append_interroom_staircase(
                     DungeonStairList::WallDownNorthSpiralBg1,
                     dsto.wrapping_sub(0x40) | plane,
@@ -1891,7 +1471,7 @@ impl ZeldaState {
                     next,
                 );
                 self.room_draw_1x3_rightwards(0x1190, dsto, 4);
-                b.block(0x01a5b7);
+
                 let left = self.room_read_bg1(dsto.wrapping_sub(1)) | 0x2000;
                 self.room_write_bg1(dsto.wrapping_sub(1), left);
                 let right = self.room_read_bg1(dsto + 4) | 0x2000;
@@ -1922,7 +1502,7 @@ impl ZeldaState {
             }
             0x3e => {
                 // $01:9A0C..9A11: six-column tail wrapper.
-                crate::cycle_ledger::blocks(self.lag_free).block(0x019a0c);
+
                 self.room_draw_1x3_rightwards(src, dsto, 6);
             }
             0x3f => {

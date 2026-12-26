@@ -37,8 +37,8 @@ impl MovieWriter {
         }
         let launch = Launch::current()?;
         let fresh = initial_game(&game.sram, &launch)?;
-        if !game.lag_free() || bincode::serialize(&fresh)? != bincode::serialize(game)? {
-            return Err("native recording requires a fresh lagless boot (no replay/warp state)".into());
+        if bincode::serialize(&fresh)? != bincode::serialize(game)? {
+            return Err("native recording requires a fresh boot (no replay/warp state)".into());
         }
         let mut writer = BufWriter::new(File::create(path)?);
         writer.write_all(MAGIC)?;
@@ -70,7 +70,6 @@ fn initial_game(sram: &[u8], launch: &Launch) -> Result<ZeldaState> {
     game.zelda_configure_audio(launch.audio_freq, launch.msuvolume, launch.resume_msu, launch.msu_path.clone());
     game.zelda_enable_msu(0);
     game.zelda_set_language(launch.language.as_deref());
-    game.set_lag_free(true);
     game.sram.copy_from_slice(sram);
     Ok(game)
 }
@@ -299,7 +298,6 @@ mod tests {
     fn live_recording_replays_the_same_native_boot() {
         let dir = std::env::temp_dir().join(format!("lagless-live-roundtrip-{}", std::process::id()));
         let mut live = super::super::load_romless_play_state();
-        live.set_lag_free(true);
         live.sram.fill(0);
         let mut recording = crate::live_input_recording::LiveInputRecording::start(&dir, &live, 735, 2).unwrap();
         let mut audio = vec![0; 735 * 2];

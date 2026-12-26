@@ -8,11 +8,8 @@
 //! the round-2 `_for_blind` pattern. Adapters route to canonical ports when the
 //! shared helper already exists.
 
-use crate::zelda_rtl::sprite::{
-    SpriteDamageFromEntry, SpriteInactiveEntry, SpriteShadowEntry,
-};
 use super::*;
-use crate::zelda_rtl::sprite::{DrawMultipleData};
+use crate::zelda_rtl::sprite::DrawMultipleData;
 
 // ---------------------------------------------------------------------------
 // File-local RAM offsets. Mirror variables.h, kept local because the matching
@@ -330,13 +327,12 @@ impl ZeldaState {
     //   sprite_y_vel[k] <<= 1;
     // }
     pub(super) fn hinox_face_link(&mut self, k: usize) {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x069fe1));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x069fe1);
+
+
         let dir = self.sprite_direction_to_face_link(k);
-        b.block(0x069fe4);
+
         self.hinox_set_direction(k, dir);
-        b.block(0x069fe8);
+
         let mut sprite = self.sprite_slot_view_mut(k);
         sprite.shift_x_velocity_left(1);
         sprite.shift_y_velocity_left(1);
@@ -352,14 +348,13 @@ impl ZeldaState {
     //   sprite_y_vel[k] = kHinox_Yvel[dir];
     // }
     pub(super) fn hinox_set_direction(&mut self, k: usize, dir: u8) {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x06a004));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x06a004);
+
+
         // ROM Hinox_SetDirection $06:A007: `JSL GetRandomNumber : AND #$3F :
         // ADC #$60` consumes the RNG carry-out (the C port drops it; route
         // boundaries 15/17: delay $70 vs the carry-less $6F).
         let r = self.get_random_number_with_carry();
-        b.block(0x06a00b); b.block(0x06a024);
+
         let idx = (dir as usize) & 3;
         let mut sprite = self.sprite_slot_view_mut(k);
         sprite.set_direction(dir);
@@ -379,15 +374,14 @@ impl ZeldaState {
     //   SpriteDraw_Shadow(k, &info);
     // }
     pub(super) fn hinox_draw(&mut self, k: usize) {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x06a1f9));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x06a1f9);
+
+
         let j = self.sprite_slot_view(k).graphics() as usize;
         let start = HINOX_DRAW_FRAME_STARTS[j] as usize;
         let count = HINOX_DRAW_FRAME_COUNTS[j] as usize;
         let mut info = self.sprite_draw_multiple(k, &HINOX_DRAW_FRAMES[start..start + count]);
-        b.block(0x06a210); b.block(0x06dc64);
-        self.sprite_draw_shadow_custom(k, &mut info, 10, SpriteShadowEntry::Unpriced);
+
+        self.sprite_draw_shadow_custom(k, &mut info, 10);
     }
 
     // -----------------------------------------------------------------------
@@ -413,11 +407,11 @@ impl ZeldaState {
     //   }
     // }
     pub(super) fn shop_item_red_potion150(&mut self, k: usize) {
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x1ef16e);
+
+
         self.sprite_draw_shop_item(k);
-        b.block(0x1ef171);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+
+        if self.sprite_return_if_inactive(k) {
             return;
         }
         self.sprite_behave_as_barrier(k);
@@ -458,11 +452,11 @@ impl ZeldaState {
     //   sprite_flags4[k] = 0x1c;
     // }
     pub(super) fn shop_item_fighter_shield(&mut self, k: usize) {
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x1ef1f2);
+
+
         self.sprite_draw_shop_item(k);
-        b.block(0x1ef1f5);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+
+        if self.sprite_return_if_inactive(k) {
             return;
         }
         self.sprite_behave_as_barrier(k);
@@ -479,9 +473,7 @@ impl ZeldaState {
                 return;
             }
             self.sprite_slot_view_mut(k).clear();
-            if self.shop_item_handle_receipt_with_tail(k, 4, true) {
-                return;
-            }
+            self.shop_item_handle_receipt(k, 4);
         }
         self.sprite_slot_view_mut(k).set_flags4(0x1c);
     }
@@ -509,11 +501,11 @@ impl ZeldaState {
     //   sprite_flags4[k] = 0x1c;
     // }
     pub(super) fn shop_item_fire_shield(&mut self, k: usize) {
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x1ef230);
+
+
         self.sprite_draw_shop_item(k);
-        b.block(0x1ef233);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+
+        if self.sprite_return_if_inactive(k) {
             return;
         }
         self.sprite_behave_as_barrier(k);
@@ -530,9 +522,7 @@ impl ZeldaState {
                 return;
             }
             self.sprite_slot_view_mut(k).clear();
-            if self.shop_item_handle_receipt_with_tail(k, 5, true) {
-                return;
-            }
+            self.shop_item_handle_receipt(k, 5);
         }
         self.sprite_slot_view_mut(k).set_flags4(0x1c);
     }
@@ -554,7 +544,7 @@ impl ZeldaState {
             sprite.set_flags4(0x1c);
         }
         // ROM $1E:F273 JSL $06:F2AA
-        self.sprite_check_damage_from_link(k, SpriteDamageFromEntry::Rom06F2AA);
+        self.sprite_check_damage_from_link(k);
         self.sprite_slot_view_mut(k).set_flags4(0xa);
     }
 
@@ -576,11 +566,11 @@ impl ZeldaState {
     //   }
     // }
     pub(super) fn shop_item_heart(&mut self, k: usize) {
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x1ef27d);
+
+
         self.sprite_draw_shop_item(k);
-        b.block(0x1ef280);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+
+        if self.sprite_return_if_inactive(k) {
             return;
         }
         self.sprite_behave_as_barrier(k);
@@ -618,11 +608,11 @@ impl ZeldaState {
     //   }
     // }
     pub(super) fn shop_item_arrows(&mut self, k: usize) {
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x1ef2af);
+
+
         self.sprite_draw_shop_item(k);
-        b.block(0x1ef2b2);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+
+        if self.sprite_return_if_inactive(k) {
             return;
         }
         self.sprite_behave_as_barrier(k);
@@ -666,11 +656,11 @@ impl ZeldaState {
     //   }
     // }
     pub(super) fn shop_item_bombs(&mut self, k: usize) {
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x1ef2f0);
+
+
         self.sprite_draw_shop_item(k);
-        b.block(0x1ef2f3);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+
+        if self.sprite_return_if_inactive(k) {
             return;
         }
         self.sprite_behave_as_barrier(k);
@@ -713,11 +703,11 @@ impl ZeldaState {
     //   }
     // }
     pub(super) fn shop_item_bee(&mut self, k: usize) {
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x1ef322);
+
+
         self.sprite_draw_shop_item(k);
-        b.block(0x1ef325);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+
+        if self.sprite_return_if_inactive(k) {
             return;
         }
         self.sprite_behave_as_barrier(k);
@@ -745,35 +735,19 @@ impl ZeldaState {
     //     ShopKeeper_RapidTerminateReceiveItem();
     //   }
     // }
-    pub(super) fn shop_item_handle_receipt(&mut self, k: usize, item: u8) -> bool {
-        self.shop_item_handle_receipt_with_tail(k, item, false)
+    pub(super) fn shop_item_handle_receipt(&mut self, k: usize, item: u8) {
+        self.shop_item_handle_receipt_with_tail(k, item, false);
     }
 
-    /// `ShopItem_HandleReceipt`; `true` when the source item call suspended
-    /// the sprite (the typed suffix completes the tail, and the shield items'
-    /// `sprite_flags4 = 0x1c` store when `flags4` is set).
     pub(super) fn shop_item_handle_receipt_with_tail(
         &mut self,
         k: usize,
         item: u8,
         flags4: bool,
-    ) -> bool {
+    ) {
         self.follower_link_state_mut().set_item_receipt_method(0);
-        if self
-            .link_receive_item_from(
-                item,
-                0,
-                ItemReceiptCaller::SpriteMainDirect {
-                    sprite_slot: k as u8,
-                    suffix: SpriteMainItemReceiptSuffix::ShopItem { flags4 },
-                },
-            )
-            .is_suspended()
-        {
-            return true;
-        }
+        self.link_receive_item(item, 0);
         self.complete_shop_item_receipt(k, flags4);
-        false
     }
 
     /// Source suffix after ShopItem_HandleReceipt's `Link_ReceiveItem`.

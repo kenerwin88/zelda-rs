@@ -6,7 +6,7 @@ use super::*;
 
 impl ZeldaState {
     pub(crate) fn select_overworld_song_bank(&mut self) {
-        self.system_signals_mut().select_overworld_song_bank();
+        self.game_state.system_signals.select_overworld_song_bank();
     }
 
     pub(crate) fn set_overworld_screen(&mut self, value: u8) {
@@ -296,7 +296,8 @@ impl ZeldaState {
             // $09:C0F5..C111 uses a wrapping bank-7F pointer even beyond
             // the typed table. Preserve the store to the adjacent WRAM owner.
             let pointer = 0xef80u16.wrapping_add(block >> 3);
-            let value = self.ram[0x10000 + usize::from(pointer)] & !loaded_mask;
+            let address = 0x10000 + usize::from(pointer);
+            let value = self.ram[address] & !loaded_mask;
             self.store_overworld_sprite_loaded_byte_wrapped(pointer, value);
         }
     }
@@ -364,171 +365,4 @@ impl ZeldaState {
         self.overworld_map16_mut().sync_from_ram();
     }
 
-    pub(super) fn advance_flute_menu_reload_to_scan_if_needed(&mut self) -> bool {
-        let expected = GameWorkContinuation::FinishFluteMenuSelectedScreen {
-            step: FluteMenuSelectedScreenStep::OverworldReloadReset,
-        };
-        if self.game_execution_scheduler.current_work() != Some(expected) {
-            return false;
-        }
-        self.complete_bird_travel_reload_reset_before_presence();
-        self.overworld_load_sprites();
-        self.begin_overworld_proximity_scan_continuation();
-        self.set_overworld_horizontal_scroll_delta_low(0xff);
-        self.game_execution_scheduler.refine_scheduled_work(
-            expected,
-            GameWorkContinuation::FinishFluteMenuSelectedScreen {
-                step: FluteMenuSelectedScreenStep::OverworldReloadScan,
-            },
-        );
-        true
-    }
-
-    pub(super) fn begin_overworld_proximity_scan_continuation(&mut self) {
-        if self.overworld_proximity_scan_saved_scroll.is_none() {
-            self.overworld_proximity_scan_saved_scroll = Some((
-                self.game_state.display.ppu_scroll_copy.bg2_h_copy2(),
-                self.overworld_horizontal_scroll_delta_low(),
-            ));
-        }
-    }
-
-    pub(super) fn complete_overworld_proximity_scan_continuation(&mut self) {
-        let (bg2_h, horizontal_delta_low) = self
-            .overworld_proximity_scan_saved_scroll
-            .take()
-            .expect("source-completed overworld proximity scan lost its native call locals");
-        self.set_overworld_horizontal_scroll_delta_low(horizontal_delta_low);
-        self.set_bg2_x(bg2_h);
-    }
-
-    /// `FluteMenu_LoadSelectedScreen`'s two source callers: the bird-travel
-    /// menu (Module0E/$0A state 7) and Module18_GanonEmerges' pyramid-area
-    /// load (state 3), which shares the whole synchronous load stack.
-    pub(super) fn flute_menu_selected_screen_caller_is_active(&self) -> bool {
-        let frame = &self.game_state.frame;
-        (frame.main_module == 0x0e && frame.submodule == 0x0a)
-            || (frame.main_module == 0x18
-                && frame.submodule == 0
-                && self.overworld_map_state() == 3)
-    }
-
-    pub(super) fn apply_flute_menu_sprite_reset_progress(
-        &mut self,
-        receipt: SpriteResetAllProgressReceipt,
-    ) {
-        assert_eq!(
-            receipt.progress,
-            SpriteResetAllProgress::SpriteDisableAllCompleted,
-        );
-        assert!(
-            matches!(
-                receipt.boundary,
-                crate::OriginalTimingBoundary::HostReturn
-                    | crate::OriginalTimingBoundary::NmiAccepted
-            ),
-            "the bird-travel reload reset checkpoint requires a host or NMI boundary",
-        );
-        let current = self.game_execution_scheduler.current_work();
-        let initial = GameWorkContinuation::FinishFluteMenuSelectedScreen {
-            step: FluteMenuSelectedScreenStep::InitialSpriteReset,
-        };
-        match current {
-            Some(work) if work == initial => {
-                self.complete_bird_travel_initial_reset_and_begin_reload();
-                self.game_execution_scheduler.refine_scheduled_work(
-                    initial,
-                    GameWorkContinuation::FinishFluteMenuSelectedScreen {
-                        step: FluteMenuSelectedScreenStep::OverworldReloadReset,
-                    },
-                );
-            }
-            Some(GameWorkContinuation::FinishFluteMenuSelectedScreen {
-                step: FluteMenuSelectedScreenStep::OverworldReloadReset,
-            }) => {
-                // A long `Sprite_ResetAll_noDisable` MVN may cross another
-                // host/NMI after its caller's `Sprite_DisableAll` checkpoint.
-                // This receipt restates the phase already carried by the
-                // continuation; no completed statement is replayed.
-            }
-            _ => panic!(
-                "bird-travel sprite-reset progress arrived outside its reset continuation: {current:?}",
-            ),
-        }
-    }
-
-    pub(super) fn finish_overworld_sprite_reload_return(
-        &mut self,
-        post_return_hold_nmi_slices: u8,
-        epilogue_phase: NmiPhase,
-        resume_scanout: OverworldSpriteReloadResumeScanout,
-        input: u16,
-        oam_dma_source: Option<&[u8]>,
-        wire_owns_return: bool,
-    ) {
-        // The provisional sprite generation may have advanced rain before the
-        // suspended ROM call stack reached it. Complete the typed scanout with
-        // the actual Module09 return generation only after its nested
-        // Sprite_Main and caller suffix have both returned.
-        let returned_scroll = self.bg_scroll_scanout_from_nmi_register_mirrors();
-        let resume_scanout = resume_scanout.complete_transition_return(returned_scroll);
-        if epilogue_phase == NmiPhase::BeforeNmi {
-            if wire_owns_return {
-                // The terminal-return timeline already consumed the suffix
-                // receipt; it proves the suffix belongs to this host.
-                self.retire_or_run_main_loop_common_suffix_after_module_return();
-            } else {
-                // Without a terminal return the wire can hold the caller's
-                // shared suffix past this host (route host 117638: the
-                // reload returns, Sprite_Main runs, and the trailing
-                // acceptance stays held).
-                self.retire_or_defer_main_loop_common_suffix_by_wire();
-            }
-        }
-        if wire_owns_return {
-            // The wire's terminal return owns any trailing acceptance; the
-            // staged host-return carry publishes it to the next host (route
-            // host 38518).
-        } else if matches!(self.original_timing_owner, OriginalTimingOwnerState::Live)
-            && !self.original_timing_expected_nmi_update_gates.is_empty()
-        {
-            // The wire accepted the trailing NMI at this return boundary;
-            // its handler belongs to the next host and the generic
-            // scheduled-caller host-return staging carries it (route host
-            // 117638). Synthesizing an NMI here would run that handler one
-            // host early.
-        } else {
-            self.capture_display_snapshot();
-            self.interrupt_nmi(input, oam_dma_source, false);
-        }
-        if epilogue_phase == NmiPhase::AfterNmi {
-            // The suspended iteration's shared suffix owner (armed while the
-            // reload held the fresh iteration) retires here; running the
-            // prep/latch pair directly would strand it and reject the next
-            // host's install (route host 108684). Without a wire-proven
-            // terminal return the suffix can instead stay outstanding past
-            // this host entirely (route host 117638).
-            if wire_owns_return {
-                self.retire_or_run_main_loop_common_suffix_after_module_return();
-            } else {
-                self.retire_or_defer_main_loop_common_suffix_by_wire();
-            }
-        }
-        if post_return_hold_nmi_slices != 0 {
-            self.game_execution_scheduler.schedule_work(
-                GameWorkContinuation::HoldOverworldSpriteReloadReturn,
-                post_return_hold_nmi_slices,
-            );
-        } else {
-            self.game_execution_scheduler.schedule_pre_main_nmi_resume(
-                PreMainNmiResume::OverworldSpriteReloadReturn {
-                    scanout: resume_scanout,
-                },
-            );
-        }
-    }
-
-    pub(super) fn set_link_z_coord_mirror_low_ff(&mut self) {
-        self.follower_link_state_mut().force_z_mirror_low_ff();
-    }
 }

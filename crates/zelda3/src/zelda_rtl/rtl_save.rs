@@ -87,30 +87,26 @@ impl ZeldaState {
         self.set_selected_save_slot_x2(u16::from(cursor) * 2 + 2);
     }
 
-    #[cfg(feature = "rom-timing")]
-    pub(crate) fn clear_selected_save_slot(&mut self) {
-        self.set_selected_save_slot_x2(0);
-    }
 
     pub(crate) fn save_ambient_sound_effect_as_last(&mut self) {
-        self.system_signals_mut()
+        self.game_state.system_signals
             .save_ambient_sound_effect_as_last();
     }
 
     pub(crate) fn set_saved_module_for_menu(&mut self, value: u8) {
-        self.frame_state_mut().set_saved_module_for_menu(value);
+        self.game_state.frame.set_saved_module_for_menu(value);
     }
 
     pub(crate) fn clear_saved_module_for_menu(&mut self) {
-        self.frame_state_mut().clear_saved_module_for_menu();
+        self.game_state.frame.clear_saved_module_for_menu();
     }
 
     pub(crate) fn save_main_module_for_menu(&mut self) {
-        self.frame_state_mut().save_main_module_for_menu();
+        self.game_state.frame.save_main_module_for_menu();
     }
 
     pub(crate) fn save_submodule_for_menu(&mut self) {
-        self.frame_state_mut().save_submodule_for_menu();
+        self.game_state.frame.save_submodule_for_menu();
     }
 
     pub(crate) fn save_spexit_area_index(&mut self) {
@@ -390,7 +386,6 @@ impl ZeldaState {
             if total != SRAM_SIZE {
                 eprintln!("Error reading {}", path.display());
             }
-            self.emu_synchronize_whole_state();
         }
     }
 

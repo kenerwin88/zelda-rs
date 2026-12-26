@@ -37,31 +37,9 @@ impl ZeldaState {
         {
             self.apply_palette_filter_bounce();
             if self.game_state.display.palette_filter.countdown() != 0 {
-                if self.rom_startup_timing() {
-                    // The two full palette walks straddle vblank on hardware.
-                    // Preserve the translated call stack here: the following
-                    // host frame resumes at the second pass instead of running
-                    // a fresh game-loop iteration.
-                    self.schedule_pre_main_caller_continuation(
-                        PreMainCallerContinuation::SpiralStairsSecondPaletteFilter,
-                    );
-                    return;
-                }
                 self.apply_palette_filter_bounce();
             }
         }
-        self.complete_spiral_stairs_palette_filter_tail();
-    }
-
-    pub(in crate::zelda_rtl) fn complete_spiral_stairs_second_palette_filter(&mut self) {
-        debug_assert_eq!(self.game_state.frame.main_module, 7);
-        debug_assert_eq!(self.game_state.frame.submodule, 0x0e);
-        debug_assert_eq!(self.game_state.frame.subsubmodule, 2);
-        self.apply_palette_filter_bounce();
-        self.complete_spiral_stairs_palette_filter_tail();
-    }
-
-    fn complete_spiral_stairs_palette_filter_tail(&mut self) {
         if self
             .game_state
             .dungeon
@@ -109,28 +87,9 @@ impl ZeldaState {
 
     /// ROM: `Module07_0E_SpiralStairs`
     pub(in crate::zelda_rtl) fn module07_0e_spiral_stairs(&mut self) {
-        if self.lag_free {
-            // $02:9054..906B: conditional upload/attribute JSLs, Link JSL,
-            // state load and JumpTableLocal JSL. Table bytes are not code.
-            crate::cycle_ledger::charge(56 + if self.game_state.frame.subsubmodule >= 7 { 124 } else { 6 });
-        }
         if self.game_state.frame.subsubmodule >= 7 {
             self.graphics_incremental_vram_upload();
-            if self.suspend_dungeon_selectable_peg_attribute_flip(
-                DungeonPegAttributeFlipCaller::SpiralStairs,
-            ) {
-                return;
-            }
             self.dungeon_load_attribute_selectable();
-        }
-        self.complete_module07_0e_spiral_stairs_after_attribute_loader();
-    }
-
-    pub(in crate::zelda_rtl) fn complete_module07_0e_spiral_stairs_after_attribute_loader(&mut self) {
-        if self.lag_free {
-            // $02:9062..906B and $00:8781..8799 JumpTableLocal's executed
-            // return-address/table dispatch (414); no inline table bytes.
-            crate::cycle_ledger::charge(62 + 24 + 62 + 414);
         }
         self.HandleLinkOnSpiralStairs();
         match self.game_state.frame.subsubmodule {
@@ -223,11 +182,6 @@ impl ZeldaState {
             .set_staircase_move_counter(24);
         self.dungeon_play_blip_and_cache_quadrant_visits();
         self.hud_restore_torch_background();
-        if self.begin_dungeon_supertile_transition_work(
-            DungeonSupertileTransitionWork::SpiralBackgroundSync,
-        ) {
-            return;
-        }
         self.dungeon_inter_room_trans_not_dark_room();
     }
 
@@ -285,19 +239,6 @@ impl ZeldaState {
 
     /// ROM: `Module07_0E_13_SetRoomAndLayerAndCache`
     pub(super) fn module07_0e_13_set_room_and_layer_and_cache(&mut self) {
-        let reenter_player_control = if self.rom_startup_timing() {
-            let schedule = self
-                .dungeon_submodule_cpu_schedule
-                .take()
-                .expect("spiral return requires its pre-NMI CPU schedule");
-            assert_eq!(
-                schedule.submodule_nmis, 0,
-                "spiral return body crossed NMI before its module transition"
-            );
-            schedule.reenters_main_loop_before_nmi
-        } else {
-            false
-        };
         let plane = self
             .game_state
             .dungeon
@@ -316,9 +257,6 @@ impl ZeldaState {
         self.dungeon_room_tracking_mut()
             .set_room_index2(dungeon_room_index);
         self.ResetThenCacheRoomEntryProperties();
-        if reenter_player_control {
-            self.spiral_stair_return_player_control_pending = true;
-        }
     }
 
     pub(super) fn RepositionLinkAfterSpiralStairs(&mut self) {
@@ -410,53 +348,53 @@ impl ZeldaState {
     /// ROM: `Dungeon_PlayMusicIfDefeated`
     pub(super) fn dungeon_play_music_if_defeated(&mut self) {
         // $02:8BD7 is the preceding transition's tail, not another call.
-        crate::cycle_ledger::charge(110); // $8BD7..$8BE0: widths, room and first branch.
+         // $8BD7..$8BE0: widths, room and first branch.
         let room = self.game_state.world.location.dungeon_room();
         let mut x = 0x14;
         if room != 18 {
-            crate::cycle_ledger::charge(56); // $8BE2..$8BE7: second room comparison.
+             // $8BE2..$8BE7: second room comparison.
             x = 0x10;
             if room != 2 {
-                crate::cycle_ledger::charge(16); // $8BE9: LDX #$18.
+                 // $8BE9: LDX #$18.
                 // The source scans twelve words backwards, including its
                 // final DEX pair and taken BMI when no entry matches.
                 for candidate in DUNGEON_BOSS_ROOMS.iter().rev() {
-                    crate::cycle_ledger::charge(108); // $8BEB..$8BF3, branches not taken.
+                     // $8BEB..$8BF3, branches not taken.
                     if *candidate == room { break; }
-                    crate::cycle_ledger::charge(6); // $8BF3: taken BNE.
+                     // $8BF3: taken BNE.
                 }
                 if !DUNGEON_BOSS_ROOMS.contains(&room) {
-                    crate::cycle_ledger::charge(50 + 64); // $8BEB..$8BED taken BMI; $8C02..$8C04.
+                     // $8BEB..$8BED taken BMI; $8C02..$8C04.
                     return;
                 }
-                crate::cycle_ledger::charge(84); // $8BF5..$8BF7: SEP, JSL.
+                 // $8BF5..$8BF7: SEP, JSL.
                 if self.sprite_check_if_screen_is_clear() {
-                    crate::cycle_ledger::charge(22 + 64); // $8BFB taken BCS; $8C02..$8C04.
+                     // $8BFB taken BCS; $8C02..$8C04.
                     return;
                 }
-                crate::cycle_ledger::charge(16 + 16); // $8BFB BCS not taken; $8BFD LDX #$15.
+                 // $8BFB BCS not taken; $8BFD LDX #$15.
                 x = 0x15;
             } else {
-                crate::cycle_ledger::charge(6); // $8BE7: taken BEQ.
+                 // $8BE7: taken BEQ.
             }
         } else {
-            crate::cycle_ledger::charge(6); // $8BE0: taken BEQ.
+             // $8BE0: taken BEQ.
         }
-        crate::cycle_ledger::charge(32 + 64); // $8BFF store; $8C02..$8C04 SEP and RTS.
+         // $8BFF store; $8C02..$8C04 SEP and RTS.
         self.set_music_control(x);
     }
 
     /// ROM: `Dungeon_DetectStaircase`
     pub(super) fn dungeon_detect_staircase(&mut self) {
-        let _scope = crate::cycle_ledger::routine(0x01_c329);
-        crate::cycle_ledger::charge(94); // Direction mask and no-probe branch.
+
+         // Direction mask and no-probe branch.
         let k = self.game_state.player.follower_link.direction() & 12;
         if k == 0 {
-            crate::cycle_ledger::charge(6 + 64); // Taken branch and shared SEP/RTS.
+             // Taken branch and shared SEP/RTS.
             return;
         }
 
-        crate::cycle_ledger::charge(400);
+
         let lookup = DUNGEON_DETECT_STAIRCASE_BUGGY_LOOKUP[(k >> 1) as usize] as i16 as u16;
         let mut pos = (self
             .game_state
@@ -472,60 +410,46 @@ impl ZeldaState {
             .player
             .follower_link
             .lower_level_tilemap_offset();
-        crate::cycle_ledger::charge(
-            if self.game_state.player.follower_link.lower_level_state() == 0 {
-                6
-            } else {
-                24
-            },
-        );
-        crate::cycle_ledger::charge(138 + if k == 4 { 52 } else { 6 } + 130);
+
 
         let at_pos = pos.wrapping_add(if k == 4 { 0x80 } else { 0 }) as usize;
         let head = self.game_state.dungeon.bg2_attributes.bg2_tile(at_pos);
-        crate::cycle_ledger::charge(match head.cartridge_attribute() {
-            0x26 => 6,
-            0x38 => 32 + 6,
-            0x39 => 64 + 6,
-            0x5e => 96 + 6,
-            0x5f => 128,
-            _ => 128 + 6,
-        });
+
         let _straight = match head.dungeon_role() {
             DungeonRole::StraightStairHead { descending } => Some(descending),
             DungeonRole::SpiralStairHead | DungeonRole::WallSpiralStairHead { .. } => None,
             _ => {
-                crate::cycle_ledger::charge(64);
+
                 return;
             }
         };
 
-        crate::cycle_ledger::charge(148); // Save head, load landing and test attribute.
+         // Save head, load landing and test attribute.
         let landing = self
             .game_state
             .dungeon
             .bg2_attributes
             .bg2_tile(pos as usize + xy(0, 1));
         if !matches!(landing.dungeon_role(), DungeonRole::StairLanding { .. }) {
-            crate::cycle_ledger::charge(6 + 28 + 64); // Taken branch, PLA, shared return.
+             // Taken branch, PLA, shared return.
             return;
         }
         let attr2 = landing.cartridge_attribute();
 
-        crate::cycle_ledger::charge(48); // Carry/lift sign test.
+         // Carry/lift sign test.
         if self
             .game_state
             .player
             .follower_link
             .is_lifting_or_carrying()
         {
-            crate::cycle_ledger::charge(144 + 64); // Restore previous Y, shared return.
+             // Restore previous Y, shared return.
             self.follower_link_state_mut()
                 .restore_y_from_previous_position();
             return;
         }
 
-        crate::cycle_ledger::charge(6); // Taken BPL belongs to this semantic prefix.
+         // Taken BPL belongs to this semantic prefix.
         // $01:C386 `TAY` copies the accumulator's hidden high byte, last set
         // by the head lookup's 16-bit address (`ADC #$0080` when facing up).
         self.dungeon_detect_staircase_after_landing(head, u16::from(attr2) | (at_pos as u16 & 0xff00));
@@ -540,9 +464,9 @@ impl ZeldaState {
             DungeonRole::StraightStairHead { descending } => Some(descending),
             _ => None,
         };
-        let _scope = crate::cycle_ledger::routine(0x01_c329);
+
         let attr2 = landing as u8;
-        crate::cycle_ledger::charge(210); // Taken BPL, stair/room stores, quadrant JSL.
+         // Taken BPL, stair/room stores, quadrant JSL.
         self.dungeon_stair_movement_mut().set_staircase_index(attr2);
         self.dungeon_stair_movement_mut()
             .set_staircase_index_high((landing >> 8) as u8);
@@ -551,28 +475,22 @@ impl ZeldaState {
             .set_previous_room_index_word(dungeon_room);
         self.dungeon_flag_room_data_quadrants();
 
-        crate::cycle_ledger::charge(
-            78 + match head.cartridge_attribute() {
-                0x38 => 6,
-                0x39 => 32,
-                _ => 32 + 6,
-            },
-        ); // Resume after quadrant call and test straight-stair heads.
+         // Resume after quadrant call and test straight-stair heads.
         if let Some(descending) = straight {
-            crate::cycle_ledger::charge(80);
+
             self.dungeon_stair_movement_mut()
                 .set_staircase_move_counter(0x20);
             if descending {
-                crate::cycle_ledger::charge(6 + 62); // Taken south branch and JSL.
+                 // Taken south branch and JSL.
                 self.dungeon_start_inter_room_trans_down();
             } else {
-                crate::cycle_ledger::charge(62);
+
                 self.dungeon_start_inter_room_trans_up();
-                crate::cycle_ledger::charge(22); // BRA after north call returns.
+                 // BRA after north call returns.
             }
         }
 
-        crate::cycle_ledger::charge(246); // Destination/plane lookup and lower-floor test.
+         // Destination/plane lookup and lower-floor test.
         let j = (self.game_state.dungeon.stair_movement.staircase_index() & 3) as usize;
         let room = self.game_state.dungeon.header.travel_destination(j + 1);
         let plane = self.game_state.dungeon.header.staircase_plane(j);
@@ -586,14 +504,8 @@ impl ZeldaState {
         } else {
             0
         };
-        crate::cycle_ledger::charge(
-            if self.game_state.player.follower_link.lower_level_state() != 0 {
-                6
-            } else {
-                64 + if lower_level_status != 0 { 16 } else { 6 }
-            },
-        );
-        crate::cycle_ledger::charge(292); // Clear action state, restore head, spiral test.
+
+         // Clear action state, restore head, spiral test.
         self.set_dungeon_room_index(room);
         self.dungeon_stair_movement_mut()
             .set_current_staircase_plane(plane);
@@ -608,7 +520,7 @@ impl ZeldaState {
         self.follower_link_state_mut().clear_direction_lock_bits(1);
 
         if head == NativeTile::SPIRAL_STAIR_HEAD {
-            crate::cycle_ledger::charge(6 + 104);
+
             self.set_submodule(6);
             let sound_effect_1 = if self
                 .game_state
@@ -617,26 +529,26 @@ impl ZeldaState {
                 .current_staircase_plane()
                 < 0x34
             {
-                crate::cycle_ledger::charge(6);
+
                 22
             } else {
-                crate::cycle_ledger::charge(16);
+
                 24
             };
-            crate::cycle_ledger::charge(74); // Sound store and RTS.
+             // Sound store and RTS.
             self.set_sound_effect_1(sound_effect_1);
         } else if let Some(descending) = straight {
-            crate::cycle_ledger::charge(48 + if descending { 48 } else { 0 } + 6 + 86);
+
             let submodule = if descending { 19 } else { 18 };
             self.set_submodule(submodule);
             // The source's LinkResetPushTimer is semantically inlined here.
-            crate::cycle_ledger::charge_routine(0x07_f3f3, 192);
+
             self.follower_link_state_mut().set_push_fatigue_timer(7);
-            crate::cycle_ledger::charge(42);
+
         } else {
-            crate::cycle_ledger::charge(96 + 62); // Straight tests and wall-stair JSL.
+             // Straight tests and wall-stair JSL.
             self.UsedForStraightInterRoomStaircase();
-            crate::cycle_ledger::charge(82); // LDX/STX submodule and RTS after the call.
+             // LDX/STX submodule and RTS after the call.
             self.set_submodule(14);
         }
     }
@@ -677,72 +589,15 @@ impl ZeldaState {
 
     /// ROM: `Module07_07_FallingTransition`
     pub(in crate::zelda_rtl) fn module07_07_falling_transition(&mut self) {
-        // $02:87AC's JSR ($876C,X), table word $877A, selects $8E27, M8/X8.
-        // Price the prefix before the attribute loader can suspend it.
-        {
-            let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x028e27));
-            let b = crate::cycle_ledger::blocks(self.lag_free);
-            b.block(0x028e27);
-            if self.game_state.frame.subsubmodule < 6 { b.taken(0x028e2b); }
-            else { b.block(0x028e2d); }
-        }
         if self.game_state.frame.subsubmodule >= 6 {
             self.graphics_incremental_vram_upload();
-            {
-                let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x028e27));
-                crate::cycle_ledger::blocks(self.lag_free).block(0x028e31);
-            }
-            if self.suspend_dungeon_selectable_peg_attribute_flip(
-                DungeonPegAttributeFlipCaller::FallingTransition,
-            ) {
-                return;
-            }
             self.dungeon_load_attribute_selectable();
-        }
-        self.complete_module07_07_falling_transition_after_attribute_loader();
-    }
-
-    pub(in crate::zelda_rtl) fn complete_module07_07_falling_transition_after_attribute_loader(&mut self) {
-        if self.game_state.frame.subsubmodule >= 6 {
-            {
-                let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x028e27));
-                crate::cycle_ledger::blocks(self.lag_free).block(0x028e35);
-            }
             self.apply_grayscale_fixed_incremental();
-        }
-        {
-            let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x028e27));
-            // $8E39 LDA/JSL; JumpTableLocal and selected bodies are children.
-            crate::cycle_ledger::blocks(self.lag_free).block(0x028e39);
-        }
-        // $02:8E3B JSL $00:8781. STY/PLY precedes the pulled return;
-        // the remaining pointer dispatch belongs to the falling caller.
-        {
-            let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x008781));
-            crate::cycle_ledger::blocks(self.lag_free).block(0x008781);
-        }
-        {
-            let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x028e27));
-            let b = crate::cycle_ledger::blocks(self.lag_free);
-            b.block(0x008784);
-            b.block(0x008799);
         }
         match self.game_state.frame.subsubmodule {
             0 => self.module07_07_00_handle_music_and_reset_room(),
-            1 => {
-                // The dispatch JMP tail at $02:A2A0 owns its JSL and RTS;
-                // ApplyPaletteFilter keeps its already priced child frame.
-                let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x028e27));
-                let b = crate::cycle_ledger::blocks(self.lag_free);
-                b.block(0x02a2a0);
-                self.apply_palette_filter_bounce();
-                b.block(0x02a2a4);
-            }
-            2 => {
-                if !self.begin_dungeon_falling_room_initialization_work() {
-                    self.dungeon_initialize_room_from_special();
-                }
-            }
+            1 => self.apply_palette_filter_bounce(),
+            2 => self.dungeon_initialize_room_from_special(),
             3 => self.dungeon_transition_trigger_bgc34_update_and_advance(),
             4 => self.dungeon_transition_trigger_bgc56_update_and_advance(),
             5 => self.dungeon_transition_load_sprite_gfx(),
@@ -791,42 +646,7 @@ impl ZeldaState {
 
     /// ROM: `Module07_07_0F_FallingFadeIn`
     pub(super) fn module07_07_0f_falling_fade_in(&mut self) {
-        let mut direction_toggled = false;
-        if matches!(self.original_timing_owner, OriginalTimingOwnerState::Live) {
-            if let Some(receipts) = self.original_timing_semantic_receipts.as_mut() {
-                receipts.semantic.retain(|receipt| {
-                    if *receipt == OriginalTimingSemanticReceipt::DungeonFallingFadeInPaletteDirectionToggled {
-                        assert!(!direction_toggled, "falling palette direction checkpoint replayed");
-                        direction_toggled = true;
-                        false
-                    } else { true }
-                });
-            }
-        }
-        if direction_toggled {
-            assert_eq!(
-                (
-                    self.game_state.frame.main_module,
-                    self.game_state.frame.submodule,
-                    self.game_state.frame.subsubmodule
-                ),
-                (7, 7, 15)
-            );
-            self.apply_palette_filter_bounce_through_direction_toggle();
-            self.game_execution_scheduler.schedule_work(
-                GameWorkContinuation::FinishSpiralStaircasePaletteFilter {
-                    tail: SpiralStaircasePaletteTail::FallingFadeInAfterDirectionToggle,
-                    caller: InterruptedPaletteFilterCaller::FallingRoom,
-                },
-                1,
-            );
-            return;
-        }
         self.apply_palette_filter_bounce();
-        self.complete_falling_fade_in_after_palette();
-    }
-
-    pub(super) fn complete_falling_fade_in_after_palette(&mut self) {
         if self
             .game_state
             .display
@@ -896,13 +716,7 @@ impl ZeldaState {
                 }
             }
             2 => self.module11_02_load_entrance(),
-            3 => {
-                if !self
-                    .begin_dungeon_falling_entrance_work(DungeonFallingEntranceWork::SpriteGraphics)
-                {
-                    self.dungeon_transition_load_sprite_gfx();
-                }
-            }
+            3 => self.dungeon_transition_load_sprite_gfx(),
             4 => {
                 let screen_brightness =
                     self.game_state.display.screen_brightness.wrapping_add(1) & 0x0f;
@@ -936,24 +750,6 @@ impl ZeldaState {
     pub(super) fn module11_02_load_entrance(&mut self) {
         self.EnableForceBlank();
         self.set_color_window_selection(2);
-        if self.begin_dungeon_falling_entrance_work(DungeonFallingEntranceWork::RoomAndTilesets) {
-            // C's Module11_02_LoadEntrance executes its quick entrance prefix
-            // (Dungeon_LoadEntrance through the Link y adjust) before the first
-            // heavy room-draw loop, so the room index, Link position, and
-            // indoors flag land in WRAM at the FIRST interrupted slice — the
-            // oracle flips them at route frame 8451 while the frame counter is
-            // already held. Only the heavy tail belongs to the completion
-            // slice. Bug class 5 (collapsed timed side-effect phase), the same
-            // split as the f2235 selected-game-load room preload.
-            self.module11_02_load_entrance_prefix();
-            self.begin_module11_02_room_header_if_source_returned();
-            return;
-        }
-        self.module11_02_load_entrance_prefix();
-        self.complete_module11_02_load_entrance();
-    }
-
-    fn module11_02_load_entrance_prefix(&mut self) {
         self.dungeon_load_entrance();
 
         let dung = self.game_state.inventory.save_progress.palace_index_x2();
@@ -970,17 +766,13 @@ impl ZeldaState {
         self.hud_rebuild();
         self.follower_link_state_mut().set_pit_data_index(4);
         self.follower_link_state_mut().set_near_pit_state(3);
-        {
-            self.follower_link_state_mut().set_visibility_status(12);
-        }
+        self.follower_link_state_mut().set_visibility_status(12);
         self.follower_link_state_mut().set_speed_modifier(16);
 
         let y = (self.game_state.player.follower_link.y() as u8)
             .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_v_copy2_low());
-        {
-            self.follower_link_state_mut().clear_state_bits();
-            self.follower_link_state_mut().clear_picking_throw_state();
-        }
+        self.follower_link_state_mut().clear_state_bits();
+        self.follower_link_state_mut().clear_picking_throw_state();
         self.follower_link_state_mut().set_y_button_action_timer(0);
         let dungeon_room = self.game_state.world.location.dungeon_room();
         self.dungeon_room_tracking_mut()
@@ -994,26 +786,15 @@ impl ZeldaState {
             .y()
             .wrapping_sub(u16::from(y).wrapping_add(16));
         self.follower_link_state_mut().set_y(new_y);
-    }
 
-    pub(in crate::zelda_rtl) fn complete_module11_02_load_entrance(&mut self) {
-        if self.active_early_dungeon_floor_draw.is_none() {
-            self.dungeon_torch_mut().clear_lit_torches();
-            self.dungeon_torch_mut().clear_dungeon_dark_with_lantern();
-        }
-        if !self.finish_early_dungeon_room_load(EarlyDungeonRoomOwner::FallingEntrance) {
-            self.dungeon_load_and_draw_room();
-        }
+        self.dungeon_torch_mut().clear_lit_torches();
+        self.dungeon_torch_mut().clear_dungeon_dark_with_lantern();
+        self.dungeon_load_and_draw_room();
         self.dungeon_load_custom_tile_attr();
         let animated = DUNG_ANIMATED_TILES
             [self.game_state.world.palette_theme.main_tile_theme_index() as usize];
         self.decompress_animated_dungeon_tiles(animated as usize);
         self.dungeon_load_attribute_table();
-        // This is Module11 stage 2's literal `bak + 1` publication. In the
-        // live-timing path the room-parser clear and this restore are exposed
-        // separately by semantic receipts while the long call is suspended;
-        // completing the translated body remains idempotent at the source's
-        // terminal stage instead of reconstructing `bak` from transient RAM.
         self.set_subsubmodule(3);
         self.world_palette_theme_mut()
             .set_misc_sprites_graphics_index(10);
@@ -1021,7 +802,7 @@ impl ZeldaState {
         // PALETTE_SP6R_INDOORS (0xab1) is read by palette_load_sprite_environment_dungeon
         // off display.palette_buffer, not world.palette_theme. Set the display owner so
         // the immediately-following dungeon_load_palettes() loads the selector-10 sprite
-        // environment palette instead of a stale selector (matches raw-RAM single-byte).
+        // environment palette instead of a stale selector.
         self.set_sp6r_indoors(10);
         self.dungeon_load_palettes();
         self.hud_restore_torch_background();
@@ -1096,14 +877,13 @@ impl ZeldaState {
 
     /// ROM: `SpiralStairs_MakeNearbyWallsHighPriority_Exiting`
     pub(super) fn spiral_stairs_make_nearby_walls_high_priority_exiting(&mut self) {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x0292b1));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x0292b1);
+
+
         if self.game_state.dungeon.stair_movement.staircase_index() & 4 != 0 {
-            b.taken(0x0292b6); b.block(0x029318);
+
             return;
         }
-        b.block(0x0292b8);
+
         let lf = self
             .game_state
             .dungeon
@@ -1114,229 +894,55 @@ impl ZeldaState {
         let mut x = 0usize;
         let mut p;
         loop {
-            b.block(0x0292c9);
+
             p = self.game_state.dungeon.stair_lists.inter_staircase_pos(x);
             if (p.wrapping_mul(2) & 0x007f) == lf {
                 break;
             }
-            b.taken(0x0292d4);
+
             x += 1;
         }
-        b.block(0x0292d6);
+
         p = p.wrapping_sub(4);
         self.dungeon_stair_movement_mut()
             .set_staircase_tilemap_pos_x2(p.wrapping_mul(2));
-        // Five columns, four row stores per column; no child call in ROM.
-        for column in 0..5 {
-            b.block(0x0292e5);
-            if column != 4 { b.taken(0x029314); }
-        }
-        b.block(0x029316); b.block(0x029318);
         self.set_spiral_stair_wall_priority(p, true);
     }
 
     /// ROM: `Module07_0F_00_InitSpotlight`
     pub(super) fn module07_0f_00_init_spotlight(&mut self) {
-        // Cycle ledger: Module07_0F_00_InitSpotlight ($02:932D).
-        let _scope = crate::cycle_ledger::routine(0x02_932d);
-        // $932D: JSL Spotlight_open (the callee charges itself).
-        crate::cycle_ledger::charge(62);
+        self.pacing.reset_spotlight_phase();
         self.spotlight_open();
-        // $9331-$9333: INC $B0, RTS.
-        crate::cycle_ledger::charge(80);
         self.increment_subsubmodule();
     }
 
     /// ROM: `Module07_0F_01_OperateSpotlight`
     pub(super) fn module07_0f_01_operate_spotlight(&mut self) {
-        // Cycle ledger: Module07_0F_01_OperateSpotlight ($02:9334). The
-        // suffix is charged by `complete_module07_0f_operate_spotlight_suffix`,
-        // which a deferred goal transition also runs on a later host.
-        let _scope = crate::cycle_ledger::routine(0x02_9334);
-        // $9334: JSL Sprite_Main (the callee charges itself when annotated).
-        crate::cycle_ledger::charge(62);
         self.sprite_main();
-        // $9338: JSL IrisSpotlight_ConfigureTable (the callee charges itself).
-        crate::cycle_ledger::charge(62);
-        if let Some(progress) = self.native_exact_cpu_landing_spotlight_checkpoint() {
-            self.suspend_landing_spotlight_table(progress);
+        if !self.pacing.should_step_spotlight() {
             return;
         }
         self.iris_spotlight_configure_table();
-        self.complete_module07_0f_operate_spotlight_suffix();
-    }
-
-    pub(in crate::zelda_rtl) fn suspend_landing_spotlight_table(
-        &mut self,
-        progress: crate::SpotlightTableBuildProgress,
-    ) {
-        assert!(self.native_exact_cpu_landing_spotlight_build.is_none());
-        assert!(!self.main_loop_sprite_preparation_completed);
-        self.native_exact_cpu_landing_spotlight_build =
-            Some(self.begin_iris_spotlight_configure_table_at_progress(progress));
-        // The table builder still owns the Module 7 stack. Its eventual
-        // return also owes ZeldaRunGameLoop's sprite-DMA preparation and
-        // latch clear, even when the host stops without accepting an NMI.
-        self.pending_main_loop_common_suffix.get_or_insert(
-            MainLoopCommonSuffixContinuation::PrepareSpritesAndClearNmiLatch,
-        );
-    }
-
-    /// The Module07_0F_01 suffix run after a deferred landing goal
-    /// transition: the ROM is returning from IrisSpotlight_ConfigureTable
-    /// into Module07_0F_01_OperateSpotlight, so it runs under that scope.
-    pub(in crate::zelda_rtl) fn complete_deferred_module07_0f_operate_spotlight_suffix(&mut self) {
-        let _scope = crate::cycle_ledger::routine(0x02_9334);
-        self.complete_module07_0f_operate_spotlight_suffix();
-    }
-
-    pub(super) fn complete_module07_0f_operate_spotlight_suffix(&mut self) {
-        // Cycle ledger: while the landing goal transition is deferred the ROM
-        // has not returned from IrisSpotlight_ConfigureTable yet, so this
-        // inline pass (a no-op with submodule still $0F) charges nothing; the
-        // deferred wrapper charges the suffix once when it really runs.
-        let price = !self.dungeon_landing_goal_transition_pending;
-        let charge = |master: u64| {
-            if price {
-                crate::cycle_ledger::charge(master);
-            }
-        };
-        // $933C-$933E: LDA $11, BNE.
-        charge(40);
         if self.game_state.frame.submodule == 0 {
-            // $9340-$9351: STZ $96/$97/$98/$1E/$1F/$B0, LDA $0132, CMP #$FF,
-            // BEQ.
-            charge(208);
             self.clear_window_layer_masks();
             self.clear_window_main_sub_masks();
             self.set_subsubmodule(0);
             let queued_music_control = self.game_state.system_signals.queued_music_control();
             if queued_music_control != 0xff {
-                // $9353: STA $012C.
-                charge(32);
                 self.set_music_control(queued_music_control);
-            } else {
-                // BEQ $9356 taken.
-                charge(6);
             }
-        } else {
-            // BNE $9356 taken.
-            charge(6);
         }
-        // $9356: RTS.
-        charge(42);
     }
 
     /// ROM: `Module07_0F_LandingWipe`
     pub(in crate::zelda_rtl) fn module07_0f_landing_wipe(&mut self) {
-        // Cycle ledger: Module07_0F_LandingWipe ($02:931D).
-        let _scope = crate::cycle_ledger::routine(0x02_931d);
-        let cpu_advance = self.take_dungeon_landing_cpu_advance();
-        let authoritative_link_oam_suspension =
-            self.take_original_timing_main_loop_interruption(crate::MainLoopInterruption::LinkOam);
-        if self.game_state.frame.subsubmodule == 0 {
-            let entry_started_after_leading_nmi = self
-                .game_execution_scheduler
-                .current_main_iteration_follows_leading_nmi();
-            self.begin_dungeon_landing_spotlight_publication(entry_started_after_leading_nmi);
-        }
-        // $931D-$9321: LDA $B0, ASL, TAX, JSR (kDungeon_Submodule_F,X); the
-        // submodule charges itself.
-        crate::cycle_ledger::charge(114);
         match self.game_state.frame.subsubmodule {
             0 => self.module07_0f_00_init_spotlight(),
             1 => self.module07_0f_01_operate_spotlight(),
             other => panic!("invalid Module07_0F_LandingWipe subsubmodule_index {other}"),
         }
-        if self.native_exact_cpu_landing_spotlight_build.is_some() {
-            // The retained CPU stopped inside the table builder. Keep the
-            // native C caller suspended across that host boundary instead of
-            // eagerly running its return and Link/OAM.
-            self.latch_nmi_update();
-            self.game_execution_scheduler
-                .schedule_cpu_timed_work_from_current_main_iteration(
-                    GameWorkContinuation::FinishDungeonAfterSubmoduleCallerReturn,
-                    1,
-                );
-            return;
-        }
-        if !self.dungeon_landing_goal_transition_pending {
-            // A deferred IrisSpotlight return still owns the submodule
-            // publication. Animation and Link OAM must run after that
-            // publication, under the resumed landing caller.
-            self.complete_module07_0f_landing_wipe_suffix();
-        }
-        if authoritative_link_oam_suspension {
-            // The temporary Live authority observed the host return while the
-            // source was still inside this landing submodule's LinkOam_Main
-            // call. Resume the existing semantic caller continuation on the
-            // following host; do not enter Module 7's shared Sprite_Main
-            // suffix early. CPU addresses remain private to the replaceable
-            // oracle adapter.
-            self.latch_nmi_update();
-            self.game_execution_scheduler
-                .schedule_cpu_timed_work_returning_on_later_host(
-                    GameWorkContinuation::FinishDungeonAfterSubmoduleCallerReturn,
-                    1,
-                );
-            return;
-        }
-        if let Some(advance) = cpu_advance {
-            debug_assert_eq!(advance.subsubmodule, self.game_state.frame.subsubmodule);
-            debug_assert_eq!(
-                advance.palette_countdown,
-                self.game_state.display.palette_filter.countdown(),
-            );
-            match advance.phase {
-                ModuleCpuPhase::InterruptedInSubmodule => {
-                    assert_ne!(
-                        advance.submodule_nmi_slices, 0,
-                        "interrupted landing-wipe submodule must cross an NMI",
-                    );
-                    // The ROM is still inside the indirect submodule call, so
-                    // Main_PrepSpritesForNmi has not reached its final
-                    // nmi_boolean = 0 store. Preserve that caller-owned latch:
-                    // the interrupt publishes PPU registers but skips the
-                    // NMI_DoUpdates DMA body.
-                    self.latch_nmi_update();
-                    // Spotlight_open/IrisSpotlight_ConfigureTable are
-                    // synchronous C calls. An ordinary main iteration can
-                    // spend its still-pending trailing NMI on the first
-                    // crossing; an iteration which began after a leading NMI
-                    // has no second boundary in this host callback. Derive
-                    // that ownership from the scheduler's CPU phase instead
-                    // of inferring a cadence from adjacent spotlight frames.
-                    self.game_execution_scheduler
-                        .schedule_cpu_timed_work_from_current_main_iteration(
-                            GameWorkContinuation::FinishDungeonAfterSubmoduleCallerReturn,
-                            advance.submodule_nmi_slices,
-                        );
-                }
-                ModuleCpuPhase::CompleteBeforeNmi => {
-                    debug_assert_eq!(advance.submodule_nmi_slices, 0);
-                }
-                phase => {
-                    panic!("landing-wipe CPU continuation reached unsupported phase {phase:?}")
-                }
-            }
-        }
-    }
-
-    pub(in crate::zelda_rtl) fn complete_deferred_module07_0f_landing_wipe_suffix(&mut self) {
-        let _scope = crate::cycle_ledger::routine(0x02_931d);
-        self.complete_module07_0f_landing_wipe_suffix();
-    }
-
-    fn complete_module07_0f_landing_wipe_suffix(&mut self) {
-        // The indirect spotlight call returns through this landing caller
-        // before Module 7's shared tail. Retain both animation and Link OAM
-        // when that call is suspended, including the animation wrap.
-        // $9324/$9328: JSL animation, JSL LinkOam_Main; $932C: RTS.
-        crate::cycle_ledger::charge(62);
         self.link_handle_moving_animation_full_long_entry();
-        crate::cycle_ledger::charge(62);
         self.link_oam_main();
-        crate::cycle_ledger::charge(42);
     }
 
     /// ROM: `Module07_10_SouthIntraRoomStairs`
@@ -1510,36 +1116,13 @@ impl ZeldaState {
 
     /// ROM: `Module07_11_StraightInterroomStairs`
     pub(in crate::zelda_rtl) fn module07_11_straight_interroom_stairs(&mut self) {
-        // $02:9357..9394: caller only, including the dispatch JSL, not its table.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x029357));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x029357);
         if self.game_state.frame.subsubmodule >= 3 {
-            b.block(0x02935d);
-            if self.suspend_dungeon_selectable_peg_attribute_flip(
-                DungeonPegAttributeFlipCaller::StraightInterroomStairs,
-            ) {
-                return;
-            }
             self.dungeon_load_attribute_selectable();
-        } else { b.taken(0x02935b); }
-        self.complete_module07_11_straight_interroom_stairs_after_attribute_loader();
-    }
-
-    pub(in crate::zelda_rtl) fn complete_module07_11_straight_interroom_stairs_after_attribute_loader(&mut self) {
-        // A resumed attribute child enters here: never repeat $9357..9360.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x029357));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x029361);
-        let fadeout_cpu_advance = (self.rom_startup_timing()
-            && !matches!(self.original_timing_owner, crate::zelda_rtl::OriginalTimingOwnerState::Live)
-            && self.game_state.frame.subsubmodule == 1)
-            .then(|| self.take_dungeon_landing_cpu_advance()).flatten();
+        }
         if self.game_state.frame.subsubmodule >= 13 {
-            b.block(0x029367);
             self.graphics_incremental_vram_upload();
-        } else { b.taken(0x029365); }
-        b.block(0x02936b);
+        }
+
         if self
             .game_state
             .dungeon
@@ -1547,7 +1130,6 @@ impl ZeldaState {
             .staircase_move_counter()
             != 0
         {
-            b.block(0x029370);
             if self
                 .game_state
                 .dungeon
@@ -1555,34 +1137,21 @@ impl ZeldaState {
                 .staircase_move_counter()
                 == 16
             {
-                b.block(0x029377);
                 self.follower_link_state_mut().set_speed_modifier(2);
-            } else { b.taken(0x029375); }
-            b.block(0x02937b);
+            }
             self.dungeon_stair_movement_mut()
                 .decrement_staircase_move_counter();
             let direction = if self.game_state.frame.submodule == 18 {
-                b.taken(0x029381);
                 8
             } else {
-                b.block(0x029383);
                 4
             };
-            b.block(0x029385);
             self.follower_link_state_mut().set_direction(direction);
             self.link_handle_velocity();
-        } else { b.taken(0x02936e); }
-        b.block(0x02938b);
-        self.link_handle_moving_animation_full_long_entry();
-        b.block(0x02938f);
-        // JumpTableLocal pulls its JSL frame after STY/PLY. The remaining
-        // instructions retire in this caller, before its real JML target.
-        {
-            let _dispatch = self.lag_free.then(|| crate::cycle_ledger::routine(0x008781));
-            b.block(0x008781);
         }
-        b.block(0x008784);
-        b.block(0x008799);
+
+        self.link_handle_moving_animation_full_long_entry();
+
         match self.game_state.frame.subsubmodule {
             0 => self.module07_11_00_prep_and_reset(),
             1 => self.module07_11_01_fade_out(),
@@ -1607,9 +1176,6 @@ impl ZeldaState {
                 panic!("invalid Module07_11_StraightInterroomStairs subsubmodule_index {other}")
             }
         }
-        if let Some(advance) = fadeout_cpu_advance {
-            self.apply_dungeon_quadrant_cpu_advance(advance);
-        }
     }
 
     /// ROM: `Module07_11_00_PrepAndReset`
@@ -1633,9 +1199,6 @@ impl ZeldaState {
 
     /// ROM: `Module07_11_01_FadeOut`
     pub(super) fn module07_11_01_fade_out(&mut self) {
-        // $02:93ED..9402 is the local-dispatch tail, still in $9357's frame.
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x0293ed);
         if self
             .game_state
             .dungeon
@@ -1643,56 +1206,23 @@ impl ZeldaState {
             .staircase_move_counter()
             < 9
         {
-            b.block(0x0293f4);
-            // Capture the complete input palette before the atomic translation
-            // advances it. On hardware the filter can span vblank: NMI uploads
-            // this generation, then the 65816 resumes and finishes the next.
-            self.retain_palette_filter_input_cgram_on_next_display_capture();
             self.apply_palette_filter_bounce();
-            b.block(0x0293f8);
-            self.stage_straight_interroom_fadeout_obj_source();
-            let palette_countdown = self.game_state.display.palette_filter.countdown();
-            self.suspend_straight_interroom_fadeout_suffix_if_crosses_nmi(palette_countdown);
-            if palette_countdown == 23 {
-                b.block(0x029400);
+            if self.game_state.display.palette_filter.countdown() == 23 {
                 self.increment_subsubmodule();
-            } else { b.taken(0x0293fe); }
-        } else { b.taken(0x0293f2); }
-        b.block(0x029402);
+            }
+        }
     }
 
     /// ROM: `Module07_11_02_LoadAndPrepRoom`
     pub(super) fn module07_11_02_load_and_prep_room(&mut self) {
         self.apply_palette_filter_bounce();
-        let live_draw = self.native_exact_cpu_owner.is_some()
-            && crate::debug_env::var_os!("ZELDA3_NATIVE_EXACT_CPU_FLOOR_DRAW_LIVE_TRIAL").is_some()
-            && crate::debug_env::var_os!("ZELDA3_NATIVE_EXACT_CPU_OBJECT_DRAW_LIVE_TRIAL").is_some();
-        if live_draw {
-            self.begin_live_dungeon_supertile_room_load();
-        } else {
-            self.dungeon_load_room();
-            self.complete_straight_room_initialization_after_room_load();
-        }
-        if self.begin_dungeon_supertile_transition_work(
-            DungeonSupertileTransitionWork::StraightInterroomRoomInitialization,
-        ) {
-            return;
-        }
-        if live_draw {
-            self.finish_live_dungeon_supertile_room_load();
-            self.complete_straight_room_initialization_after_room_load();
-        }
-        self.increment_subsubmodule();
-    }
-
-    pub(in crate::zelda_rtl) fn complete_straight_room_initialization_after_room_load(&mut self) {
-        if self.native_transition_aux_graphics_progress.is_none() {
-            self.dungeon_restore_star_tile_chr();
-        }
+        self.dungeon_load_room();
+        self.dungeon_restore_star_tile_chr();
         self.LoadTransAuxGFX();
         self.dungeon_load_custom_tile_attr();
         self.dungeon_adjust_for_room_layout();
         self.follower_initialize();
+        self.increment_subsubmodule();
     }
 
     /// ROM: `Module07_11_03_FilterAndLoadBGChars`
@@ -1701,11 +1231,6 @@ impl ZeldaState {
         self.PrepTransAuxGfx();
         self.set_pending_nmi_subroutine(9);
         self.set_core_update_disable_flag(9);
-        if self.begin_dungeon_supertile_transition_work(
-            DungeonSupertileTransitionWork::StraightInterroomBgCharacters34,
-        ) {
-            return;
-        }
         self.increment_subsubmodule();
     }
 
@@ -1713,13 +1238,6 @@ impl ZeldaState {
     pub(super) fn module07_11_04_filter_do_bg_and_reset_sprites(&mut self) {
         self.apply_palette_filter_bounce();
         self.dungeon_transition_trigger_bgc56_update_and_advance();
-        if self.suspend_straight_interroom_sprite_reset_before_room_load() {
-            return;
-        }
-        self.complete_straight_interroom_sprite_reset();
-    }
-
-    pub(in crate::zelda_rtl) fn complete_straight_interroom_sprite_reset(&mut self) {
         let dungeon_room_index = self.game_state.world.location.dungeon_room_index();
         self.dungeon_room_tracking_mut()
             .set_room_index2(dungeon_room_index);
@@ -1731,11 +1249,6 @@ impl ZeldaState {
         self.apply_palette_filter_bounce();
         self.decrement_subsubmodule();
         self.LoadNewSpriteGFXSet();
-        if self.begin_dungeon_supertile_transition_work(
-            DungeonSupertileTransitionWork::StraightInterroomSpriteGraphics,
-        ) {
-            return;
-        }
         self.dungeon_handle_translucency_and_palette();
     }
 
@@ -1920,21 +1433,11 @@ impl ZeldaState {
     }
 
     pub(super) fn HandleLinkOnSpiralStairs(&mut self) {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x07_f2c1));
-        let lag_free = self.lag_free;
-        let charge = |master| { if lag_free { crate::cycle_ledger::charge(master); } };
-        // $07:F2C1..F2D2: cache XY and test the stair action step.
-        charge(236);
         self.follower_link_state_mut()
             .cache_previous_position_from_current_xy_order();
         if self.game_state.player.follower_link.y_button_action_step() != 0 {
-            charge(44); // $07:F2D4 RTL.
             return;
         }
-        // $07:F2D2 taken BEQ, $F2D5..F2E4 clear/DBR and direction test,
-        // $F2E6..ED or $F2FC..F303 velocity/decrement. Direction-4 also BRA.
-        let reverse = self.game_state.dungeon.stair_movement.staircase_index() & 4 != 0;
-        charge(6 + 216 + 102 + if reverse { 22 } else { 6 });
         self.follower_link_state_mut().clear_given_damage();
         self.follower_link_state_mut().set_incapacitated_timer(0);
         self.follower_link_state_mut().clear_auxiliary_state();
@@ -1945,7 +1448,6 @@ impl ZeldaState {
             .follower_link_state_mut()
             .decrement_push_fatigue_timer();
         if (push_fatigue_timer as i8).is_negative() {
-            charge(112); // $07:F2EF..F2F8 or $F305..F30E underflow path.
             self.follower_link_state_mut().set_push_fatigue_timer(0);
             if self.game_state.dungeon.stair_movement.staircase_index() & 4 != 0 {
                 self.follower_link_state_mut()
@@ -1954,49 +1456,33 @@ impl ZeldaState {
                 self.follower_link_state_mut()
                     .set_actual_velocity_xy(2, (-2i8) as u8);
             }
-        } else {
-            charge(6); // $07:F2ED/F303 taken BPL.
         }
-        charge(172); // $07:F310..F31B: two JSLs and fatigue test.
         self.link_move_position();
         self.link_handle_moving_animation_start_with_dash();
-        if self.game_state.player.follower_link.push_fatigue_timer() == 0 {
-            charge(62); // $07:F31D..F320 countdown decrement/test.
-            if self.dungeon_stair_movement_mut().decrement_staircase_countdown_underflowed() {
-                charge(112 + 24 + if reverse { 6 } else { 16 }); // $F322..F330.
-                let facing = if self.game_state.dungeon.stair_movement.staircase_index() & 4 != 0 { 4 } else { 6 };
-                self.follower_link_state_mut().set_facing(facing);
+        if self.game_state.player.follower_link.push_fatigue_timer() == 0
+            && self
+                .dungeon_stair_movement_mut()
+                .decrement_staircase_countdown_underflowed()
+        {
+            let facing = if self.game_state.dungeon.stair_movement.staircase_index() & 4 != 0 {
+                4
             } else {
-                charge(6); // $07:F320 taken BPL.
-            }
-        } else {
-            charge(6); // $07:F31B taken BNE.
+                6
+            };
+            self.follower_link_state_mut().set_facing(facing);
         }
-        charge(78 + 16); // $07:F332..F33C X distance and equality test.
         let mut xd = (self.game_state.player.follower_link.x() as u8)
             .wrapping_sub(self.game_state.player.tile_detection.x_low()) as i8;
         if xd < 0 {
-            charge(30); // $07:F339..F33B absolute value.
             xd = xd.wrapping_neg();
-        } else {
-            charge(6); // $07:F337 taken BPL.
         }
         if xd != 0 {
-            charge(6 + 94); // $07:F33C taken BNE, $F38D..F390 exit.
             return;
         }
-        charge(162); // $07:F33E..F34A reposition JSL and follower test.
         self.RepositionLinkAfterSpiralStairs();
         if self.game_state.sprites.follower_runtime.indicator() != 0 {
-            charge(62); // $07:F34C JSL follower (body belongs to child).
             self.follower_initialize();
-        } else {
-            charge(6); // $07:F34A taken BEQ.
         }
-        // $07:F350..F38A: direction-dependent detect X and action/SFX setup.
-        charge(144 + if reverse { 6 } else { 64 });
-        charge(314 + if reverse { 6 + 62 } else { 84 });
-        charge(94); // $07:F38D..F390 SEP/PLB/RTL.
         let detect_x = self.game_state.player.follower_link.x().wrapping_add(
             if self.game_state.dungeon.stair_movement.staircase_index() & 4 != 0 {
                 (-8i16) as u16
@@ -2050,36 +1536,4 @@ impl ZeldaState {
     }
 }
 
-#[cfg(test)]
-mod prefix4_tests {
-    use super::*;
 
-    #[test]
-    fn prefix4_stair_caller_matches_rom() {
-        use snes::{CartType, Snes};
-        let rom = std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../saves/zelda3.sfc")).unwrap();
-        for submodule in [0x11u8, 0x12] {
-            for (phase, counter, palette) in [(1u8, 0u8, 0u8), (1, 4, 22), (1, 17, 22),
-                (17, 0, 0), (17, 1, 0), (17, 16, 0), (17, 17, 0)] {
-                let mut n = ZeldaState::new();
-                n.set_lag_free(true);
-                let mut image = n.wram_image().into_owned();
-                image[0x10] = 7; image[0x11] = submodule;
-                image[0xb0] = phase; image[0x464] = counter; image[0xc007] = palette;
-                n.import_wram_image(&image); n.sync_native_game_state_from_ram();
-                let mut s = Snes::new();
-                s.cart.load(CartType::LoRom, &rom, 0x2000);
-                s.ram.copy_from_slice(&n.wram_image());
-                s.cpu.e = false; s.cpu.unpack_flags(0x30);
-                s.cpu.k = 2; s.cpu.db = 2; s.cpu.pc = 0x9357; s.cpu.sp = 0x1fd;
-                s.ram[0x1fe..0x200].copy_from_slice(&[0xff, 0x7f]);
-                crate::cycle_ledger::assert_rom_marker_work(0x029357, s,
-                    |s| (s.cpu.k == 2 && ((0x9357..0x9395).contains(&s.cpu.pc)
-                            || (phase == 1 && (0x93ed..0x9403).contains(&s.cpu.pc))))
-                        || (s.cpu.k == 0 && (0x8784..0x879c).contains(&s.cpu.pc)),
-                    || n.module07_11_straight_interroom_stairs());
-            }
-        }
-    }
-}

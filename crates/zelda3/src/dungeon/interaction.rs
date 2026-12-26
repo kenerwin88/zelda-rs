@@ -884,32 +884,13 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn dungeon_push_block_handler(&mut self) {
-        // Cycle ledger: Dungeon_PushBlock_Handler $01:D81B (JSL target, m8
-        // x8 entry). The loop and its exit are charged by the body below; a
-        // resumed lane (`dungeon_push_block_handler_until`) charges into
-        // its own open scope.
-        let _scope = crate::cycle_ledger::routine(0x01_d81b);
-        self.dungeon_push_block_handler_until(u16::MAX);
-    }
-
-    /// Dungeon_PushBlock_Handler's loop while the misc object word offset is
-    /// below `limit`; the source loop is `limit == u16::MAX`.
-    pub(in crate::zelda_rtl) fn dungeon_push_block_handler_until(&mut self, limit: u16) {
         while self.game_state.dungeon.object_tracking.misc_object_index()
             != self.game_state.dungeon.torch.torches_start_index()
-            && self.game_state.dungeon.object_tracking.misc_object_index() < limit
         {
-            // $01:D81B REP #$30, LDY $042C, CPY $0478, BNE (118; taken +6
-            // into PushBlock_Main $01:D7C8 LDA $0500,y : BEQ, 62).
-            crate::cycle_ledger::charge(118 + 6 + 62);
             let obj = self.game_state.dungeon.object_tracking.misc_object_index();
             let k = usize::from(obj >> 1);
             let record = self.game_state.dungeon.object_tracking.object_record(k);
             if record == ObjectRecord::PUSHED {
-                // $01:D7CD CMP #$0001 : BNE (40), $01:D7D2-D7E3 JSR
-                // RoomDraw_16x16Single, the tilemap-position advance, BRA
-                // (262), $01:D80F LDX $042C : INC $0500,x (108).
-                crate::cycle_ledger::charge(40 + 262 + 108);
                 self.room_draw_16x16_single(obj as u8);
                 let dir = self.game_state.player.pushed_block.push_direction_index();
                 let pos = self
@@ -923,90 +904,25 @@ impl ZeldaState {
                 self.dungeon_object_tracking_mut()
                     .set_object_record(k, ObjectRecord::SLIDING);
             } else if record == ObjectRecord::SLIDING {
-                // $01:D7CD BNE taken (+6), $01:D7E5 CMP #$0002 : BNE (40),
-                // $01:D7EA-D7FB SEP, JSL PushBlock_Slide, REP, the record
-                // reload, CMP #$0003, BNE (232); an arrival runs $01:D7FD JSR
-                // PushBlock_CheckForPit : BRA (68) and $01:D80F (108), else
-                // the BNE is taken (+6).
-                crate::cycle_ledger::charge(40 + 6 + 40 + 232);
                 self.push_block_slide(obj as u8);
-                self.finish_dungeon_push_slide_after_motion();
-            } else if record == ObjectRecord::FALLING {
-                // Two taken BNEs (+6 each), $01:D802 CMP #$0004 : BNE (40),
-                // $01:D807 SEP, JSL PushBlock_HandleFalling, BRA (106).
-                crate::cycle_ledger::charge(40 + 6 + 40 + 6 + 40 + 106);
-                self.push_block_handle_falling(obj as u8);
-            } else if record == ObjectRecord::IDLE_PUSH_BLOCK {
-                // The $01:D7CB BEQ taken (+6) straight to $01:D815.
-                crate::cycle_ledger::charge(6);
-            } else {
-                // Every other record falls through the three compares with
-                // their BNEs taken.
-                crate::cycle_ledger::charge(40 + 6 + 40 + 6 + 40 + 6);
-            }
-            self.advance_dungeon_push_block_index();
-        }
-        if self.game_state.dungeon.object_tracking.misc_object_index()
-            == self.game_state.dungeon.torch.torches_start_index()
-        {
-            // The loop head with the BNE not taken (118) and $01:D825 SEP
-            // #$30 : RTL (66).
-            crate::cycle_ledger::charge(118 + 66);
-        }
-    }
-
-    /// Resume after the block's movement/collision has already retired.
-    /// The room child and remaining loop are still owned by the semantic lane.
-    pub(in crate::zelda_rtl) fn finish_native_dungeon_push_handler(
-        &mut self,
-        tail: crate::cycle_models::dungeon_push_caller_return::PushCallerTail,
-    ) {
-        use crate::cycle_models::dungeon_push_caller_return::PushCallerTail;
-        match tail {
-            PushCallerTail::Returned => {}
-            PushCallerTail::Handler => self.dungeon_push_block_handler(),
-            PushCallerTail::RoomTransition(target) => {
-                match target {
-                    0x02b62e => self.handle_edge_transition_movement_east_right_by8(),
-                    0x02b6cd => self.dung_start_inter_room_trans_left_plus(),
-                    0x02b76e => self.handle_edge_transition_movement_south_down_by16(),
-                    0x02b81c => self.dungeon_start_inter_room_trans_up(),
-                    _ => panic!("unknown push-block room transition {target:06x}"),
+                if self.game_state.dungeon.object_tracking.object_record(k) == ObjectRecord::ARRIVED
+                {
+                    // A landing on a plate or a hole rewrites the record
+                    // before this advance, so a vanished block wraps to idle.
+                    self.push_block_check_for_pit(obj as u8);
+                    self.dungeon_object_tracking_mut().advance_object_record(k);
                 }
-                // Keep the existing post-call guard price: REP/LDY/LDA/CMP/BNE.
-                // SEP and JSL (84 of the old 232) have already retired natively.
-                crate::cycle_ledger::charge(232 - 84);
-                self.finish_dungeon_push_slide_after_motion();
-                self.advance_dungeon_push_block_index();
-                self.dungeon_push_block_handler_until(u16::MAX);
+            } else if record == ObjectRecord::FALLING {
+                self.push_block_handle_falling(obj as u8);
             }
+            let next = self
+                .game_state
+                .dungeon
+                .object_tracking
+                .misc_object_index()
+                .wrapping_add(2);
+            self.dungeon_object_tracking_mut()
+                .set_misc_object_index(next);
         }
-    }
-
-    fn finish_dungeon_push_slide_after_motion(&mut self) {
-        let obj = self.game_state.dungeon.object_tracking.misc_object_index();
-        let k = usize::from(obj >> 1);
-        if self.game_state.dungeon.object_tracking.object_record(k) == ObjectRecord::ARRIVED {
-            crate::cycle_ledger::charge(68 + 108);
-            // A landing on a plate or a hole rewrites the record
-            // before this advance, so a vanished block wraps to idle.
-            self.push_block_check_for_pit(obj as u8);
-            self.dungeon_object_tracking_mut().advance_object_record(k);
-        } else {
-            crate::cycle_ledger::charge(6);
-        }
-    }
-
-    fn advance_dungeon_push_block_index(&mut self) {
-        // $01:D815 INC $042C : INC $042C (124), back to the loop head.
-        crate::cycle_ledger::charge(124);
-        let next = self
-            .game_state
-            .dungeon
-            .object_tracking
-            .misc_object_index()
-            .wrapping_add(2);
-        self.dungeon_object_tracking_mut()
-            .set_misc_object_index(next);
     }
 }

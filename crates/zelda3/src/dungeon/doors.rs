@@ -10,8 +10,8 @@ impl ZeldaState {
         // $01:890D JSR $8916, M16/X16: decode and JMP ($0E) only.
         // The dispatched door body owns its instructions separately.
         {
-            let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x018916));
-            crate::cycle_ledger::blocks(self.lag_free).block(0x018916);
+
+
         }
         let door_type = (raw >> 8) as u8;
         let position = ((raw >> 4) & 0x0f) as usize;
@@ -167,53 +167,47 @@ impl ZeldaState {
         position: usize,
     ) {
         // $01:A85F JMP $A90F, M16/X16; JSR children price themselves.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x01a90f));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x01a90f);
+
+
         if position >= 6 {
-            b.block(0x01a916);
+
             if let Some(&down_dsto_bytes) = DOOR_POSITION_DOWN.get(position - 6) {
                 let saved = self.game_state.dungeon.doors.current_door_index();
                 self.dungeon_doors_mut()
                     .set_current_door_index(saved | 0x10);
                 self.room_draw_check_if_lower_layer_doors_y(door_type, down_dsto_bytes / 2);
-                b.block(0x01a929);
+
                 self.dungeon_doors_mut().set_current_door_index(saved);
             }
         }
-        if position < 6 { b.taken(0x01a914); }
+
         self.room_draw_one_sided_shutters_north(door_type, dsto);
     }
 
     /// ROM: `RoomDraw_OneSidedShutters_North`
     pub(super) fn room_draw_one_sided_shutters_north(&mut self, door_type: u8, dsto: u16) {
         // $01:A914 BCC $A932 (shared shutter tail), M16/X16; JSR children price themselves.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x01a932));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x01a932);
+
+
         let mut final_type = self.room_draw_flag_doors_and_get_final_type(0, door_type, dsto);
-        b.block(0x01a93d);
+
         if final_type & 0x100 != 0 {
-            b.taken(0x01a93d);
-            b.block(0x01a983);
+
+
             return;
         }
-        b.block(0x01a93f);
-        if final_type as u8 == DOOR_TYPE_36 { b.taken(0x01a945); }
-        else {
-            b.block(0x01a947);
-            if final_type as u8 != DOOR_TYPE_38 { b.taken(0x01a94d); }
-        }
+
+
         if final_type as u8 == DOOR_TYPE_36 || final_type as u8 == DOOR_TYPE_38 {
             final_type = if final_type as u8 == DOOR_TYPE_36 {
                 DOOR_TYPE_SHUTTERS_TWO_WAY
             } else {
                 DOOR_TYPE_REGULAR
             } as u16;
-            b.block(0x01a94f);
+
             self.room_rewrite_last_door_type(final_type as u8);
         }
-        b.block(0x01a95e);
+
         if let Some(&src) = DOOR_TYPE_SRC_UP.get(final_type as usize >> 1) {
             self.room_data_draw_object_door_up_4x3(src as usize, dsto);
         }
@@ -330,20 +324,13 @@ impl ZeldaState {
         src += 24;
         dsto = dsto.wrapping_add(2);
         let fill = self.tile_word(src, 0);
-        self.dungeon_room_load_mut().set_draw_width_indicator(18);
-        if self.lag_free {
-            self.dungeon_room_load_mut().set_draw_width_indicator_word(18);
-        }
+        self.dungeon_room_load_mut().set_draw_width_indicator_word(18);
         for x in 0..18u16 {
             for y in 0..6u16 {
                 self.room_write_bg2(dsto + x + y * 64, fill);
             }
         }
-        if self.lag_free {
-            // $09:ACE7 stores the word loop count; $09:AD1D decrements
-            // it to zero. The native for-loop must publish its final count.
-            self.dungeon_room_load_mut().set_draw_width_indicator_word(0);
-        }
+        self.dungeon_room_load_mut().set_draw_width_indicator_word(0);
         self.room_draw_exploding_wall_column(src + 2, dsto + 18);
     }
 
@@ -358,25 +345,22 @@ impl ZeldaState {
     /// ROM: `RoomDraw_CheckIfLowerLayerDoors_Y`
     pub(super) fn room_draw_check_if_lower_layer_doors_y(&mut self, door_type: u8, dsto: u16) {
         // $01:A926 JSR $AA66, M16/X16; JSR children price themselves.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x01aa66));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x01aa66);
+
+
         if door_type == DOOR_TYPE_REGULAR2 {
-            b.block(0x01aa6b);
+
             self.room_draw_make_door_parts_high_priority_y(dsto + xy(0, 4) as u16);
-            b.block(0x01aa73);
+
             self.door_draw_helper4(door_type, dsto);
         } else if door_type == DOOR_TYPE_WATERFALL_TUNNEL {
-            b.taken(0x01aa69);
-            b.block(0x01aa75);
-            b.block(0x01aa7a);
+
+
             self.door_draw_helper4(door_type, dsto);
-            b.block(0x01aa7d);
+
             self.door_prioritize_cur_door();
         } else {
-            b.taken(0x01aa69);
-            b.block(0x01aa75);
-            b.taken(0x01aa78);
+
+
             self.door_draw_helper4(door_type, dsto);
         }
     }
@@ -389,47 +373,41 @@ impl ZeldaState {
         position: usize,
     ) {
         // $01:AB0A BRA / $AB11 JSR $AB1F, M16/X16; JSR children price themselves.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x01ab1f));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x01ab1f);
+
+
         if position >= 6 {
-            b.block(0x01ab26);
+
             if let Some(&right_dsto_bytes) = DOOR_POSITION_RIGHT.get(position - 6) {
                 let saved = self.game_state.dungeon.doors.current_door_index();
                 self.dungeon_doors_mut()
                     .set_current_door_index(saved | 0x10);
                 self.room_draw_normal_ranged_doors_east(door_type, right_dsto_bytes / 2);
-                b.block(0x01ab39);
+
                 self.dungeon_doors_mut().set_current_door_index(saved);
             }
         }
 
-        if position < 6 { b.taken(0x01ab24); }
-        b.block(0x01ab42);
+
         let mut t = self.room_draw_flag_doors_and_get_final_type(2, door_type, dsto);
-        b.block(0x01ab4d);
+
         if t & 0x100 != 0 {
-            b.taken(0x01ab4d);
-            b.block(0x01ab98);
+
+
             return;
         }
-        b.block(0x01ab4f);
-        if t as u8 == DOOR_TYPE_36 { b.taken(0x01ab55); }
-        else {
-            b.block(0x01ab57);
-            if t as u8 != DOOR_TYPE_38 { b.taken(0x01ab5d); }
-        }
+
+
         if t as u8 == DOOR_TYPE_36 || t as u8 == DOOR_TYPE_38 {
             let new_type = if t as u8 == DOOR_TYPE_36 {
                 DOOR_TYPE_SHUTTERS_TWO_WAY
             } else {
                 DOOR_TYPE_REGULAR
             };
-            b.block(0x01ab5f);
+
             self.room_rewrite_last_door_type(new_type);
             t = new_type as u16;
         }
-        b.block(0x01ab6e);
+
         if let Some(&src) = DOOR_TYPE_SRC_LEFT.get(t as usize >> 1) {
             self.room_data_draw_object_door_left_3x4(src as usize, dsto);
         }
@@ -438,22 +416,21 @@ impl ZeldaState {
     /// ROM: `RoomDraw_NormalRangedDoors_East`
     pub(super) fn room_draw_normal_ranged_doors_east(&mut self, door_type: u8, dsto: u16) {
         // $01:AB36 JSR $ABC8, M16/X16; JSR children price themselves.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x01abc8));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x01abc8);
+
+
         if door_type == DOOR_TYPE_REGULAR2 {
-            b.block(0x01abcd);
+
             self.room_draw_make_door_parts_high_priority_x(dsto + xy(4, 0) as u16);
-            b.block(0x01abd5);
-        } else { b.taken(0x01abcb); }
-        b.block(0x01abd7);
+
+        }
+
         if door_type == DOOR_TYPE_WATERFALL_TUNNEL {
-            b.block(0x01abdc);
+
             self.room_draw_one_sided_shutters_east(door_type, dsto);
-            b.block(0x01abdf);
+
             self.door_prioritize_cur_door();
         } else {
-            b.taken(0x01abda);
+
             self.room_draw_one_sided_shutters_east(door_type, dsto);
         }
     }
@@ -461,33 +438,28 @@ impl ZeldaState {
     /// ROM: `RoomDraw_OneSidedShutters_East`
     pub(super) fn room_draw_one_sided_shutters_east(&mut self, door_type: u8, dsto: u16) {
         // $01:ABDA BNE / $ABDC JSR $ABE2, M16/X16; JSR children price themselves.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x01abe2));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x01abe2);
+
+
         let mut t = self.room_draw_flag_doors_and_get_final_type(3, door_type, dsto);
-        b.block(0x01abed);
+
         if t & 0x100 != 0 {
-            b.taken(0x01abed);
-            b.block(0x01ac3a);
+
+
             return;
         }
-        b.block(0x01abef);
-        if t as u8 == DOOR_TYPE_36 { b.taken(0x01abf5); }
-        else {
-            b.block(0x01abf7);
-            if t as u8 != DOOR_TYPE_38 { b.taken(0x01abfd); }
-        }
+
+
         if t as u8 == DOOR_TYPE_36 || t as u8 == DOOR_TYPE_38 {
             let new_type = if t as u8 == DOOR_TYPE_36 {
                 DOOR_TYPE_REGULAR
             } else {
                 DOOR_TYPE_SHUTTERS_TWO_WAY
             };
-            b.block(0x01abff);
+
             self.room_rewrite_last_door_type(new_type);
             t = new_type as u16;
         }
-        b.block(0x01ac0e);
+
         if let Some(&src) = DOOR_TYPE_SRC_RIGHT.get(t as usize >> 1) {
             self.room_data_draw_object_door_right_3x4(src as usize, dsto);
         }
@@ -516,9 +488,8 @@ impl ZeldaState {
     ) -> u16 {
         // $01:A8CB and the other directional drawers JSR $B0DA,
         // M16/X16. Branches use the original type and live door flags.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x01b0da));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x01b0da);
+
+
         let slot = self.game_state.dungeon.doors.current_door_index() as usize >> 1;
         if slot < 16 {
             self.dungeon_doors_mut()
@@ -530,51 +501,26 @@ impl ZeldaState {
         }
         let opened = self.game_state.dungeon.doors.opened_doors_including_adjacent();
         if (slot & 7) >= 4 {
-            b.taken(0x01b0f1);
+
         } else {
-            b.block(0x01b0f3);
+
             if opened & upper_bitmask(slot & 7) == 0 {
-                b.taken(0x01b0f9);
+
             } else {
-                b.block(0x01b0fb);
+
                 let shutter = if door_type == DOOR_TYPE_SHUTTERS_TWO_WAY {
-                    b.taken(0x01b104);
+
                     true
                 } else {
-                    b.block(0x01b106);
-                    if door_type != DOOR_TYPE_SHUTTER { b.taken(0x01b109); }
+
+
                     door_type == DOOR_TYPE_SHUTTER
                 };
                 let blocked = shutter && self.game_state.dungeon.environment.trapdoors_down() != 0;
-                if shutter {
-                    b.block(0x01b10b);
-                    if blocked { b.taken(0x01b10e); }
-                }
+
                 if !blocked {
-                    b.block(0x01b110);
-                    if door_type == DOOR_TYPE_SHUTTERS_TWO_WAY {
-                        b.taken(0x01b122);
-                    } else {
-                        b.block(0x01b124);
-                        if door_type == DOOR_TYPE_SHUTTER {
-                            b.taken(0x01b127);
-                        } else {
-                            b.block(0x01b129);
-                            if door_type < DOOR_TYPE_INVISIBLE_DOOR {
-                                b.taken(0x01b12c);
-                            } else {
-                                b.block(0x01b12e);
-                                if door_type == DOOR_TYPE_REGULAR_DOOR33 {
-                                    b.taken(0x01b131);
-                                } else {
-                                    b.block(0x01b133);
-                                    if door_type == DOOR_TYPE_WARP_ROOM_DOOR {
-                                        b.taken(0x01b136);
-                                    } else { b.block(0x01b138); }
-                                }
-                            }
-                        }
-                    }
+
+
                 }
             }
         }
@@ -607,36 +553,21 @@ impl ZeldaState {
         self.dungeon_doors_mut()
             .set_current_door_index((slot as u16).wrapping_mul(2).wrapping_add(2));
 
-        b.block(0x01b141);
+
         if remapped == DOOR_TYPE_SLASHABLE {
-            b.taken(0x01b14b);
-            b.block(0x01b18f);
+
+
             return 0x100 | remapped as u16;
         }
-        b.block(0x01b14d);
+
         if remapped == DOOR_TYPE_WATERFALL_TUNNEL {
-            b.taken(0x01b150);
-            b.block(0x01b18f);
+
+
             return 0x100 | remapped as u16;
         }
-        b.block(0x01b152);
+
         if door_type != DOOR_TYPE_INVISIBLE_DOOR {
-            b.taken(0x01b157);
-            b.block(0x01b18d);
             return remapped as u16;
-        }
-        b.block(0x01b159);
-        let facing = self.ram[0x2f];
-        let source_direction = direction as u8 * 2;
-        if source_direction != facing {
-            b.taken(0x01b178);
-            b.block(0x01b181);
-            b.block(0x01b18d);
-        } else {
-            b.block(0x01b17a);
-            // XOR #2 cannot equal the same eight-bit facing value.
-            b.block(0x01b181);
-            b.block(0x01b18d);
         }
 
         self.dungeon_room_doors_mut()
@@ -666,25 +597,25 @@ impl ZeldaState {
     /// ROM: `RoomData_DrawObject_Door_up_4x3`
     pub(super) fn room_data_draw_object_door_up_4x3(&mut self, src: usize, dsto: u16) {
         // ROM $01:A968 inline tile-copy tail, including its return.
-        let b = crate::cycle_ledger::blocks(self.lag_free);
+
         for x in 0..4 {
-            b.block(0x01a968);
-            if x + 1 != 4 { b.taken(0x01a981); }
+
+
             for y in 0..3 {
                 let tile = self.tile_word(src, (x * 3 + y) as usize);
                 self.room_write_current(dsto + x + y * 64, tile);
             }
         }
-        b.block(0x01a983);
+
     }
 
     /// ROM: `RoomData_DrawObject_Door_left_3x4`
     pub(super) fn room_data_draw_object_door_left_3x4(&mut self, src: usize, dsto: u16) {
         // ROM $01:AB78 inline tile-copy tail, including its return.
-        let b = crate::cycle_ledger::blocks(self.lag_free);
+
         for x in 0..3 {
-            b.block(0x01ab78);
-            if x + 1 != 3 { b.taken(0x01ab96); }
+
+
             for y in 0..4 {
                 self.room_write_current(
                     dsto + x + y * 64,
@@ -692,16 +623,16 @@ impl ZeldaState {
                 );
             }
         }
-        b.block(0x01ab98);
+
     }
 
     /// ROM: `RoomData_DrawObject_Door_right_3x4`
     pub(super) fn room_data_draw_object_door_right_3x4(&mut self, src: usize, dsto: u16) {
         // ROM $01:AC1A inline tile-copy tail, including its return.
-        let b = crate::cycle_ledger::blocks(self.lag_free);
+
         for x in 0..3 {
-            b.block(0x01ac1a);
-            if x + 1 != 3 { b.taken(0x01ac38); }
+
+
             for y in 0..4 {
                 self.room_write_current(
                     dsto + 1 + x + y * 64,
@@ -709,7 +640,7 @@ impl ZeldaState {
                 );
             }
         }
-        b.block(0x01ac3a);
+
     }
 
     /// ROM: `Door_PrioritizeCurDoor`
@@ -721,8 +652,8 @@ impl ZeldaState {
 
     /// The high-range drawers inline these same five instructions. Their
     /// source entry remains in the caller's frame rather than calling A8FA.
-    pub(super) fn door_prioritize_cur_door_at(&mut self, source_entry: u32) {
-        crate::cycle_ledger::blocks(self.lag_free).block(source_entry);
+    pub(super) fn door_prioritize_cur_door_at(&mut self, _source_entry: u32) {
+
         let index = (self
             .game_state
             .dungeon
@@ -907,55 +838,52 @@ impl ZeldaState {
     /// ROM: `RoomDraw_MakeDoorHighPriority_North`
     pub(super) fn room_draw_make_door_high_priority_north(&mut self, dsto_org: u16) {
         // $01:AF8B..AFC7: complete leaf, M16/X16; no children.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x01af8b));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x01af8b);
+
+
         let mut dsto = dsto_org & (0xf07f >> 1);
         loop {
-            b.block(0x01af91);
+
             for x in 0..4 {
                 let tile = self.room_read_bg2(dsto + x) | 0x2000;
                 self.room_write_bg2(dsto + x, tile);
             }
             dsto += 64;
             if dsto == dsto_org {
-                b.block(0x01afc7);
+
                 break;
             }
-            b.taken(0x01afc5);
+
         }
     }
 
     /// ROM: `RoomDraw_MakeDoorHighPriority_South`
     pub(super) fn room_draw_make_door_high_priority_south(&mut self, mut dsto: u16) {
         // $01:AFD4..B00C: complete leaf, M16/X16; no children.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x01afd4));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x01afd4);
+
+
         loop {
-            b.block(0x01afd5);
+
             for x in 0..4 {
                 let tile = self.room_read_bg2(dsto + x) | 0x2000;
                 self.room_write_bg2(dsto + x, tile);
             }
             dsto += 64;
             if dsto & 0x07c0 == 0 {
-                b.block(0x01b00c);
+
                 break;
             }
-            b.taken(0x01b00a);
+
         }
     }
 
     /// ROM: `RoomDraw_MakeDoorHighPriority_West`
     pub(super) fn room_draw_make_door_high_priority_west(&mut self, dsto_org: u16) {
         // $01:B017..B04F: complete leaf, M16/X16; no children.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x01b017));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x01b017);
+
+
         let mut dsto = dsto_org & 0xffe0;
         loop {
-            b.block(0x01b01d);
+
             for y in 0..4 {
                 let pos = dsto + y * 64;
                 let tile = self.room_read_bg2(pos) | 0x2000;
@@ -963,21 +891,20 @@ impl ZeldaState {
             }
             dsto += 1;
             if dsto == dsto_org {
-                b.block(0x01b04f);
+
                 break;
             }
-            b.taken(0x01b04d);
+
         }
     }
 
     /// ROM: `RoomDraw_MakeDoorHighPriority_East`
     pub(super) fn room_draw_make_door_high_priority_east(&mut self, mut dsto: u16) {
         // $01:B05C..B091: complete leaf, M16/X16; no children.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x01b05c));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x01b05c);
+
+
         loop {
-            b.block(0x01b05d);
+
             for y in 0..4 {
                 let pos = dsto + y * 64;
                 let tile = self.room_read_bg2(pos) | 0x2000;
@@ -985,47 +912,45 @@ impl ZeldaState {
             }
             dsto += 1;
             if dsto & 0x1f == 0 {
-                b.block(0x01b091);
+
                 break;
             }
-            b.taken(0x01b08f);
+
         }
     }
 
     /// ROM: `RoomDraw_MakeDoorPartsHighPriority_Y`
     pub(super) fn room_draw_make_door_parts_high_priority_y(&mut self, dsto: u16) {
         // $01:AA70 JSR $B1A4, M16/X16; JSR children price themselves.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x01b1a4));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x01b1a4);
+
+
         for y in 0..7 {
-            b.block(0x01b1aa);
-            if y + 1 != 7 { b.taken(0x01b1de); }
+
+
             for x in 0..4 {
                 let pos = dsto + x + y * 64;
                 let tile = self.room_read_bg2(pos) | 0x2000;
                 self.room_write_bg2(pos, tile);
             }
         }
-        b.block(0x01b1e0);
+
     }
 
     /// ROM: `RoomDraw_MakeDoorPartsHighPriority_X`
     pub(super) fn room_draw_make_door_parts_high_priority_x(&mut self, dsto: u16) {
         // $01:ABD2 JSR $B1E7, M16/X16; JSR children price themselves.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x01b1e7));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x01b1e7);
+
+
         for x in 0..5 {
-            b.block(0x01b1ed);
-            if x + 1 != 5 { b.taken(0x01b21d); }
+
+
             for y in 0..4 {
                 let pos = dsto + x + y * 64;
                 let tile = self.room_read_bg2(pos) | 0x2000;
                 self.room_write_bg2(pos, tile);
             }
         }
-        b.block(0x01b21f);
+
     }
 
     pub(super) fn room_prioritize_throne_room_door_edge(&mut self) {
@@ -1094,50 +1019,40 @@ impl ZeldaState {
     /// ROM: `Door_Draw_Helper4`
     pub(super) fn door_draw_helper4(&mut self, door_type: u8, dsto: u16) {
         // $01:AA78 BNE / $AA7A JSR $AA80, M16/X16; JSR children price themselves.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x01aa80));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x01aa80);
+
+
         let mut t = self.room_draw_flag_doors_and_get_final_type(1, door_type, dsto);
-        b.block(0x01aa8b);
+
         if t & 0x100 != 0 {
-            b.taken(0x01aa8b);
-            b.block(0x01aad6);
+
+
             return;
         }
 
-        b.block(0x01aa8d);
-        if t == DOOR_TYPE_1E as u16 { b.taken(0x01aa93); }
-        else {
-            b.block(0x01aa95);
-            if t == DOOR_TYPE_36 as u16 { b.taken(0x01aa98); }
-            else {
-                b.block(0x01aa9a);
-                if t != DOOR_TYPE_38 as u16 { b.taken(0x01aaa0); }
-            }
-        }
+
         if t == DOOR_TYPE_1E as u16 || t == DOOR_TYPE_36 as u16 || t == DOOR_TYPE_38 as u16 {
             let new_type = if t == DOOR_TYPE_38 as u16 {
                 DOOR_TYPE_SHUTTERS_TWO_WAY
             } else {
                 DOOR_TYPE_REGULAR
             };
-            b.block(0x01aaa2);
+
             self.room_rewrite_last_door_type(new_type);
             t = new_type as u16;
         }
 
-        b.block(0x01aab1);
+
         if let Some(&src) = DOOR_TYPE_SRC_DOWN.get(t as usize >> 1) {
             for i in 0..4 {
-                b.block(0x01aabb);
-                if i != 3 { b.taken(0x01aad4); }
+
+
                 let d = dsto + i as u16;
                 self.room_write_current(d + 64, self.tile_word(src as usize, i * 3));
                 self.room_write_current(d + 128, self.tile_word(src as usize, i * 3 + 1));
                 self.room_write_current(d + 192, self.tile_word(src as usize, i * 3 + 2));
             }
         }
-        b.block(0x01aad6);
+
     }
 
     pub(super) fn GetRoomDoorInfo(&self, room: usize) -> Option<&[u8]> {
@@ -1852,13 +1767,13 @@ impl ZeldaState {
     /// belong to the native statements that execute them.
     pub(super) fn dungeon_process_torch_timers(&mut self) {
         // LDA $1A : AND #3 : BNE.
-        crate::cycle_ledger::charge(56);
+
         if self.game_state.frame.frame_counter & 3 != 0 {
-            crate::cycle_ledger::charge(6);
+
             return;
         }
         // LDA $0112 : BNE.
-        crate::cycle_ledger::charge(48);
+
         if self
             .game_state
             .world
@@ -1866,88 +1781,48 @@ impl ZeldaState {
             .flag_custom_spell_anim_active()
             != 0
         {
-            crate::cycle_ledger::charge(6);
+
             return;
         }
-        crate::cycle_ledger::charge(16); // LDX #0.
+         // LDX #0.
         self.dungeon_process_torch_timers_from(0);
     }
 
     fn dungeon_process_torch_timers_from(&mut self, start: usize) {
         for i in start..16 {
             let timer = self.game_state.dungeon.torch.timer(i);
-            crate::cycle_ledger::charge(48); // LDA $04F0,X : BEQ.
+             // LDA $04F0,X : BEQ.
             if timer == 0 {
-                crate::cycle_ledger::charge(6);
+
             } else {
                 let next = timer.wrapping_sub(1);
-                crate::cycle_ledger::charge(68); // DEC $04F0,X : BNE.
+                 // DEC $04F0,X : BNE.
                 self.dungeon_torch_mut().set_timer(i, next);
                 if next != 0 {
-                    crate::cycle_ledger::charge(6);
+
                 } else {
                     // PHX : TXA : ORA #$C0 : STA $0333 : JSL.
-                    crate::cycle_ledger::charge(146);
+
                     self.dungeon_torch_mut().set_target(NativeTile::torch(i));
                     self.dungeon_extinguish_torch();
-                    crate::cycle_ledger::charge(28); // PLX after the callee returns.
+                     // PLX after the callee returns.
                 }
             }
             // INX : CPX #$10 : BNE (the table never crosses a page).
-            crate::cycle_ledger::charge(46 + if i != 15 { 6 } else { 0 });
-        }
-    }
 
-    pub(super) fn finish_native_dungeon_interactions(
-        &mut self,
-        tail: crate::cycle_models::dungeon_interaction_caller::InteractionTail,
-    ) {
-        use crate::cycle_models::dungeon_interaction_caller::InteractionTail;
-        let _scope = crate::cycle_ledger::routine(0x01_ce70);
-        match tail {
-            InteractionTail::Lamp => return,
-            InteractionTail::Returned => {}
-            InteractionTail::TorchExpired { index } => {
-                self.dungeon_extinguish_torch();
-                // PLX and loop advance follow the already retired real JSL.
-                crate::cycle_ledger::charge(28 + 46 + if index != 15 { 6 } else { 0 });
-                self.dungeon_process_torch_timers_from(usize::from(index) + 1);
-                self.dungeon_process_doors_after_timers();
-            }
-            InteractionTail::KeyDoor { pos } => {
-                let DungeonRole::ClosedDoor { slot } = self
-                    .game_state
-                    .dungeon
-                    .bg2_attributes
-                    .bg2_tile(usize::from(pos))
-                    .dungeon_role()
-                else {
-                    unreachable!("selected closed door")
-                };
-                if !self.dungeon_process_key_door_at_position(slot, usize::from(pos)) {
-                    self.dungeon_process_eye_and_slash_doors();
-                }
-            }
-            InteractionTail::EyeDoor => {
-                let invisible = self.game_state.dungeon.door_setup.invisible_door_marker();
-                self.dungeon_process_eye_door_after_marker(invisible);
-            }
-            InteractionTail::Slash => self.dungeon_process_slash_doors_after_button_mask(),
         }
-        self.replay_trace_ram_watch("module07-after-torches-doors");
-        self.complete_module07_room_maintenance_after_interactions();
     }
 
     pub(super) fn dungeon_process_torches_and_doors(&mut self) {
-        let _scope = crate::cycle_ledger::routine(0x01_ce70);
+
         self.dungeon_process_torch_timers();
         self.dungeon_process_doors_after_timers();
     }
 
     fn dungeon_process_doors_after_timers(&mut self) {
-        crate::cycle_ledger::charge(48);
+
         if !self.game_state.player.follower_link.is_immobilized() {
-            crate::cycle_ledger::charge(6 + 518);
+
             let dir = self.game_state.player.follower_link.facing_index();
             let link_y = self.game_state.player.follower_link.y() as i32;
             let link_x = self.game_state.player.follower_link.x() as i32;
@@ -1963,14 +1838,7 @@ impl ZeldaState {
                         .lower_level_tilemap_offset(),
                 );
 
-            crate::cycle_ledger::charge(
-                if self.game_state.player.follower_link.lower_level_state() == 0 {
-                    6
-                } else {
-                    24
-                },
-            );
-            crate::cycle_ledger::charge(148);
+
             let closed_door = |state: &Self, pos: usize| match state
                 .game_state
                 .dungeon
@@ -1983,14 +1851,12 @@ impl ZeldaState {
             };
             let mut openable = closed_door(self, pos);
             if openable.is_none() {
-                crate::cycle_ledger::charge(200);
+
                 pos += DUNGEON_PROCESS_TORCHES_AND_DOORS_LINK_POSITION_OFFSETS[dir];
                 openable = closed_door(self, pos);
                 if openable.is_none() {
-                    crate::cycle_ledger::charge(6);
+
                 }
-            } else {
-                crate::cycle_ledger::charge(6);
             }
 
             if let Some(k) = openable {
@@ -1998,11 +1864,9 @@ impl ZeldaState {
                     return;
                 }
             } else {
-                crate::cycle_ledger::charge(64);
+
                 self.set_big_key_door_message_triggered(0);
             }
-        } else {
-            crate::cycle_ledger::charge(24);
         }
 
         self.dungeon_process_eye_and_slash_doors();
@@ -2010,33 +1874,31 @@ impl ZeldaState {
 
     fn dungeon_process_key_door_at_position(&mut self, k: usize, pos: usize) -> bool {
         let dir = self.game_state.player.follower_link.facing_index();
-        crate::cycle_ledger::charge(272);
+
         self.dungeon_room_load_mut().set_selected_key_door(k);
 
         if (self.game_state.dungeon.doors.door_direction(k) & 3) == dir as u8 {
-            crate::cycle_ledger::charge(110);
+
             let door_type = self.game_state.dungeon.doors.door_type_and_slot(k) & 0xfe;
             if door_type == DOOR_TYPE_BREAKABLE_WALL {
-                crate::cycle_ledger::charge(6 + 80);
+
                 let running = self.game_state.player.follower_link.is_running();
-                if running {
-                    crate::cycle_ledger::charge(80);
-                }
+
                 // The source compares the full word at $02F1: its high
                 // byte is owned by the follower event flags at $02F2.
                 let dash_word = u16::from(self.game_state.player.follower_link.dash_counter())
                     | (u16::from(self.game_state.sprites.follower_runtime.event_flags()) << 8);
                 if running && dash_word < 63 {
-                    crate::cycle_ledger::charge(148);
+
                     self.dungeon_doors_mut().set_current_door_pos(pos as u16);
 
                     let db = {
-                        let _scope = crate::cycle_ledger::routine(0x09_9c38);
+
                         self.ancilla_add_door_debris()
                     };
-                    crate::cycle_ledger::charge(16);
+
                     if db >= 0 {
-                        crate::cycle_ledger::charge(586);
+
                         let db = db as usize;
                         let direction = self.game_state.dungeon.doors.door_direction(k) & 3;
                         self.door_debris_mut().set_direction(db, direction);
@@ -2055,22 +1917,20 @@ impl ZeldaState {
                             .wrapping_add((addr & 0x1f80) >> 4);
                         self.door_debris_mut().set_x_word(db, door_x);
                         self.door_debris_mut().set_y_word(db, door_y);
-                    } else {
-                        crate::cycle_ledger::charge(6);
                     }
-                    crate::cycle_ledger::charge(172);
+
                     self.set_sound_effect_2(27);
                     self.set_submodule(9);
                     {
-                        let _scope = crate::cycle_ledger::routine(0x07_9291);
+
                         self.sprite_repel_dash();
                     }
-                    crate::cycle_ledger::charge(44);
+
                     return true;
                 }
-                crate::cycle_ledger::charge(6);
+
             } else if door_type == DOOR_TYPE_1E {
-                crate::cycle_ledger::charge(40 + 40 + 230);
+
                 self.dungeon_doors_mut().clear_door_animation_step();
                 self.dungeon_doors_mut().set_current_door_pos(pos as u16);
                 let palace = (self
@@ -2085,11 +1945,11 @@ impl ZeldaState {
                     .player_resources
                     .has_big_key_mask(upper_bitmask(palace))
                 {
-                    crate::cycle_ledger::charge(6);
+
                     self.dungeon_publish_key_door_open(k, pos);
                     return true;
                 }
-                crate::cycle_ledger::charge(56);
+
                 if self
                     .game_state
                     .world
@@ -2097,30 +1957,28 @@ impl ZeldaState {
                     .big_key_door_message_triggered()
                     == 0
                 {
-                    crate::cycle_ledger::charge(210);
+
                     self.set_big_key_door_message_triggered(1);
                     self.dialogue_message_index_mut().set_value(0x007a);
                     self.main_show_text_message();
-                    crate::cycle_ledger::charge(22);
-                } else {
-                    crate::cycle_ledger::charge(6);
+
                 }
-                crate::cycle_ledger::charge(24);
+
             } else if self.dungeon_try_small_key_door(k, pos, door_type) {
                 return true;
             }
         } else {
-            crate::cycle_ledger::charge(6 + 64);
+
             self.set_big_key_door_message_triggered(0);
         }
         false
     }
 
     fn dungeon_process_eye_and_slash_doors(&mut self) {
-        crate::cycle_ledger::charge(70);
+
         let invisible = self.game_state.dungeon.door_setup.invisible_door_marker();
         if invisible & 0x80 != 0 {
-            crate::cycle_ledger::charge(6);
+
             self.dungeon_process_slash_doors();
         } else {
             self.dungeon_process_eye_door_after_marker(invisible);
@@ -2129,14 +1987,14 @@ impl ZeldaState {
 
     fn dungeon_process_eye_door_after_marker(&mut self, invisible: u16) {
         let eye_door = {
-            crate::cycle_ledger::charge(40);
+
             if self.game_state.player.follower_link.doorway_state() != 0 {
-                crate::cycle_ledger::charge(6);
+
                 false
             } else {
-                crate::cycle_ledger::charge(56);
+
                 if self.game_state.player.follower_link.x() >> 8 != 0x000c {
-                    crate::cycle_ledger::charge(6);
+
                     false
                 } else {
                     true
@@ -2144,7 +2002,7 @@ impl ZeldaState {
             }
         };
         if eye_door {
-            crate::cycle_ledger::charge(104);
+
             let dir = invisible as u8;
             let j = ((invisible >> 8) >> 1) as usize;
             let mut opened = self
@@ -2153,19 +2011,19 @@ impl ZeldaState {
                 .doors
                 .opened_doors_including_adjacent();
             if dir == self.game_state.player.follower_link.facing() {
-                crate::cycle_ledger::charge(6 + 102);
+
                 opened &= !upper_bitmask(j);
             } else {
-                crate::cycle_ledger::charge(80);
+
                 if (dir ^ 2) == self.game_state.player.follower_link.facing() {
-                    crate::cycle_ledger::charge(124);
+
                     opened |= upper_bitmask(j);
                 } else {
-                    crate::cycle_ledger::charge(6 + 102);
+
                     opened &= !upper_bitmask(j);
                 }
             }
-            crate::cycle_ledger::charge(56);
+
             if opened
                 != self
                     .game_state
@@ -2173,30 +2031,28 @@ impl ZeldaState {
                     .doors
                     .opened_doors_including_adjacent()
             {
-                crate::cycle_ledger::charge(218);
+
                 self.dungeon_doors_mut()
                     .set_opened_doors_including_adjacent(opened);
                 {
-                    let _scope = crate::cycle_ledger::routine(0x01_d33a);
+
                     self.DrawEyeWatchDoor(j);
                 }
                 let addr = self.game_state.dungeon.doors.door_tilemap_address(j);
-                crate::cycle_ledger::charge(46);
+
                 {
-                    let _scope = (!self.lag_free).then(|| crate::cycle_ledger::routine(0x01_f764));
+
                     self.dungeon_prep_overlay_dma_next_prep(0, addr);
                 }
-                crate::cycle_ledger::charge(86);
+
                 {
-                    let _scope = crate::cycle_ledger::routine(0x01_d51c);
+
                     self.dungeon_load_toggle_door_attr_other_entry(j as i32);
                 }
-                crate::cycle_ledger::charge(256);
+
                 self.request_nmi_copy_packets();
                 self.set_sound_effect_2(21);
                 return;
-            } else {
-                crate::cycle_ledger::charge(6);
             }
         }
 
@@ -2204,36 +2060,22 @@ impl ZeldaState {
     }
 
     fn dungeon_process_slash_doors(&mut self) {
-        crate::cycle_ledger::charge(76);
+
         if self.game_state.player.follower_link.button_mask_b_y() & 0x80 == 0 {
-            crate::cycle_ledger::charge(6 + 44);
+
             return;
         }
         self.dungeon_process_slash_doors_after_button_mask();
     }
 
     fn dungeon_process_slash_doors_after_button_mask(&mut self) {
-        crate::cycle_ledger::charge(56);
+
         if self.game_state.player.follower_link.button_b_frames() != 4 {
-            crate::cycle_ledger::charge(6 + 44);
+
             return;
         }
 
-        crate::cycle_ledger::charge(
-            118 + if self.game_state.player.follower_link.oam_y_offset_signed() < 0 {
-                24
-            } else {
-                6
-            },
-        );
-        crate::cycle_ledger::charge(
-            240 + if self.game_state.player.follower_link.oam_x_offset_signed() < 0 {
-                24
-            } else {
-                6
-            },
-        );
-        crate::cycle_ledger::charge(294);
+
         let link_y =
             self.game_state.player.follower_link.y().wrapping_add(
                 self.game_state.player.follower_link.oam_y_offset_signed() as i16 as u16,
@@ -2253,15 +2095,15 @@ impl ZeldaState {
             .dungeon_role()
         {
             DungeonRole::Curtain { .. } => {
-                crate::cycle_ledger::charge(6);
+
                 Some(None)
             }
             DungeonRole::ClosedDoor { slot } => {
-                crate::cycle_ledger::charge(64 + 6);
+
                 Some(Some(slot))
             }
             _ => {
-                crate::cycle_ledger::charge(64);
+
                 None
             }
         };
@@ -2279,17 +2121,17 @@ impl ZeldaState {
         let mut y = 0x41u8;
         let mut hit = slashable(self, pos);
         if hit.is_none() {
-            crate::cycle_ledger::charge(140);
+
             pos += 1;
             y = 0x40;
             hit = slashable(self, pos);
             if hit.is_none() {
-                crate::cycle_ledger::charge(202);
+
                 pos += 63;
                 y = 1;
                 hit = slashable(self, pos);
                 if hit.is_none() {
-                    crate::cycle_ledger::charge(140);
+
                     pos += 1;
                     y = 0;
                     hit = slashable(self, pos);
@@ -2297,40 +2139,32 @@ impl ZeldaState {
             }
         }
         let Some(hit) = hit else {
-            crate::cycle_ledger::charge(66);
+
             return;
         };
 
-        crate::cycle_ledger::charge(72);
+
         let addr;
         if hit.is_none() {
-            crate::cycle_ledger::charge(6 + 72);
+
             if y & 0x40 != 0 {
-                crate::cycle_ledger::charge(248);
+
                 pos -= 64;
                 if !is_curtain(self, pos) {
-                    crate::cycle_ledger::charge(66);
+
                     pos += 64;
-                } else {
-                    crate::cycle_ledger::charge(6);
                 }
-            } else {
-                crate::cycle_ledger::charge(6);
             }
-            crate::cycle_ledger::charge(48);
+
             if y & 1 != 0 {
-                crate::cycle_ledger::charge(126);
+
                 pos -= 1;
                 if !is_curtain(self, pos) {
-                    crate::cycle_ledger::charge(14);
+
                     pos += 1;
-                } else {
-                    crate::cycle_ledger::charge(6);
                 }
-            } else {
-                crate::cycle_ledger::charge(6);
             }
-            crate::cycle_ledger::charge(534);
+
             let DungeonRole::Curtain { panel } = self
                 .game_state
                 .dungeon
@@ -2348,16 +2182,16 @@ impl ZeldaState {
                 DUNGEON_PROCESS_TORCHES_AND_DOORS_SOURCE_TILES1[panel] as usize,
                 addr >> 1,
             );
-            crate::cycle_ledger::charge(4 * 540 + 3 * 6 + 22); // Inline four-column draw and BRA.
+             // Inline four-column draw and BRA.
         } else {
-            crate::cycle_ledger::charge(24 + 250);
+
             self.dungeon_doors_mut().set_current_door_pos(pos as u16);
             let k = hit.unwrap_or_default();
             if self.game_state.dungeon.doors.door_type_and_slot(k) & 0xfe != DOOR_TYPE_SLASHABLE {
-                crate::cycle_ledger::charge(6 + 66);
+
                 return;
             }
-            crate::cycle_ledger::charge(522);
+
             self.set_sound_effect_2(27);
             addr = self.game_state.dungeon.doors.door_tilemap_address(k);
             let opened_adj = self
@@ -2373,61 +2207,61 @@ impl ZeldaState {
             self.dungeon_doors_mut().set_current_door_index_for_slot(k);
             self.dungeon_room_load_mut().set_selected_key_door(k);
             self.room_draw_object_nx4_bg2(4, DOOR_TYPE_SRC_UP[0x56 / 2] as usize, addr >> 1);
-            crate::cycle_ledger::charge(86);
+
             {
-                let _scope = crate::cycle_ledger::routine(0x01_d51c);
+
                 self.dungeon_load_toggle_door_attr_other_entry(k as i32);
             }
         }
 
-        crate::cycle_ledger::charge(46);
+
         {
-            let _scope = (!self.lag_free).then(|| crate::cycle_ledger::routine(0x01_f764));
+
             self.dungeon_prep_overlay_dma_next_prep(0, addr);
         }
-        crate::cycle_ledger::charge(138);
+
         let sound_effect_1 = 30 | {
-            let _scope = crate::cycle_ledger::routine(0x0d_bbd0);
+
             self.calculate_sfx_pan_arbitrary(((addr & 0x007f) * 2) as u8)
         };
-        crate::cycle_ledger::charge(234 + 66);
+
         self.set_sound_effect_1(sound_effect_1);
         self.request_nmi_copy_packets();
     }
     fn dungeon_try_small_key_door(&mut self, door: usize, pos: usize, door_type: u8) -> bool {
-        crate::cycle_ledger::charge(40); // The direct $1C branch precedes the $1E big-key gate.
+         // The direct $1C branch precedes the $1E big-key gate.
         if door_type == DOOR_TYPE_SMALL_KEY_DOOR {
-            crate::cycle_ledger::charge(6);
+
         } else {
-            crate::cycle_ledger::charge(40 + 6 + 40);
+
             if door_type < DOOR_TYPE_SMALL_KEY_DOOR {
-                crate::cycle_ledger::charge(6 + 24);
+
                 return false;
             }
-            crate::cycle_ledger::charge(40);
+
             if door_type >= 0x2c {
-                crate::cycle_ledger::charge(6 + 24);
+
                 return false;
             }
-            crate::cycle_ledger::charge(40);
+
             if door_type == 0x2a {
-                crate::cycle_ledger::charge(6 + 24);
+
                 return false;
             }
         }
-        crate::cycle_ledger::charge(88);
+
         if self.game_state.inventory.player_resources.keys() == 0 {
-            crate::cycle_ledger::charge(6 + 24);
+
             return false;
         }
-        crate::cycle_ledger::charge(110);
+
         self.player_resources_mut().decrement_keys();
         self.dungeon_publish_key_door_open(door, pos);
         true
     }
 
     fn dungeon_publish_key_door_open(&mut self, door: usize, pos: usize) {
-        crate::cycle_ledger::charge(416); // Shared $01:CF6B..CF8D publication and RTL.
+         // Shared $01:CF6B..CF8D publication and RTL.
         self.dungeon_doors_mut().clear_door_animation_step();
         self.dungeon_doors_mut().set_current_door_pos(pos as u16);
         self.set_submodule(4);
@@ -2514,56 +2348,5 @@ impl ZeldaState {
             self.clear_modal_pause_flag();
         }
         self.set_nmi_copy_packets_request(3);
-    }
-}
-
-#[cfg(test)]
-mod lag11_price_tests {
-    use super::*;
-
-    #[test]
-    fn door_priority_leaves_match_all_terminating_loop_lengths() {
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let rom = std::fs::read(root.join("saves/zelda3.sfc")).unwrap();
-        // North/west compare against the original coordinate: zero distance
-        // is not a terminating valid door. South/east include the full span.
-        for (entry, end, direction) in [(0x01af8b, 0xafc8, 0),
-            (0x01afd4, 0xb00d, 1), (0x01b017, 0xb050, 2),
-            (0x01b05c, 0xb092, 3)] {
-            for offset in 0..32u16 {
-                if direction % 2 == 0 && offset == 0 { continue; }
-                for quadrant in [0, 0x20, 0x800, 0x820] {
-                    let dsto = quadrant + if direction < 2 { offset * 64 } else { offset };
-                    let mut native = ZeldaState::new();
-                    for i in 0x2000..0x4000usize {
-                        native.ram[i] = (i as u8).wrapping_mul(37);
-                    }
-                    native.sync_native_game_state_from_ram();
-                    native.set_lag_free(true);
-                    let mut machine = snes::Snes::new();
-                    machine.cart.load(snes::CartType::LoRom, &rom, 0x2000);
-                    machine.ram.copy_from_slice(&native.wram_image());
-                    machine.ram[0x1fe..0x200].copy_from_slice(&[0xff, 0x7f]);
-                    machine.cpu.e = false;
-                    machine.cpu.unpack_flags(0);
-                    machine.cpu.k = 1;
-                    machine.cpu.db = 1;
-                    machine.cpu.dp = 0;
-                    machine.cpu.pc = entry as u16;
-                    machine.cpu.sp = 0x1fd;
-                    machine.cpu.a = dsto * 2;
-                    let source = crate::cycle_ledger::assert_rom_marker_work(entry, machine,
-                        |s| s.cpu.k == 1 && ((entry as u16)..end).contains(&s.cpu.pc),
-                        || match direction {
-                            0 => native.room_draw_make_door_high_priority_north(dsto),
-                            1 => native.room_draw_make_door_high_priority_south(dsto),
-                            2 => native.room_draw_make_door_high_priority_west(dsto),
-                            _ => native.room_draw_make_door_high_priority_east(dsto),
-                        });
-                    assert_eq!(&source.snes().ram[0x2000..0x4000],
-                        &native.wram_image()[0x2000..0x4000], "{entry:06x} coordinate {dsto:04x}");
-                }
-            }
-        }
     }
 }

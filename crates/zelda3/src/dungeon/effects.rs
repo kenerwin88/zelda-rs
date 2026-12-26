@@ -58,25 +58,6 @@ impl ZeldaState {
     /// ROM: `Dungeon_DoubleApplyAndIncrementGrayscale`
     pub(in crate::zelda_rtl) fn dungeon_double_apply_and_increment_grayscale(&mut self) {
         self.apply_palette_filter_bounce();
-        if self.rom_startup_timing() {
-            self.schedule_pre_main_caller_continuation(
-                PreMainCallerContinuation::SpiralStairsSecondGrayscalePaletteFilter,
-            );
-            return;
-        }
-        self.complete_spiral_stairs_second_grayscale_palette_filter();
-    }
-
-    pub(in crate::zelda_rtl) fn complete_spiral_stairs_second_grayscale_palette_filter(&mut self) {
-        debug_assert_eq!(self.game_state.frame.main_module, 7);
-        // This translated helper is shared by all three dungeon stair
-        // transitions. Its caller may have advanced the state byte before the
-        // pre-main return is observed, so the stable invariant is the caller
-        // family rather than one historical subsubmodule value.
-        debug_assert!(matches!(
-            self.game_state.frame.submodule,
-            0x0e | 0x11 | 0x12
-        ));
         self.apply_palette_filter_bounce();
         self.apply_grayscale_fixed_incremental();
     }
@@ -135,18 +116,17 @@ impl ZeldaState {
             1 => {
                 // $01:EFEC..F045. Sixteen long stores per X position,
                 // then INX/INX/CPX/BNE; the caller's long dispatch is separate.
-                let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x01efec));
-                let b = crate::cycle_ledger::blocks(self.lag_free);
-                b.block(0x01efec);
+
+
                 let tile = self.tile_word(0x01e0, 0);
                 for x in 0..0x100usize {
-                    b.block(0x01eff7);
+
                     for plane in 0..16 {
                         self.dungeon_room_tilemaps_mut().set_bg1_tile(plane * 0x100 + x, tile);
                     }
-                    if x != 0xff { b.taken(0x01f03c); }
+
                 }
-                b.block(0x01f03e);
+
                 self.dungeon_room_load_mut().clear_quadrant_upload_index();
                 self.increment_subsubmodule();
             }
@@ -288,10 +268,10 @@ impl ZeldaState {
     /// ROM: `WaterFlood_BuildOneQuadrantForVRAM`
     pub(in crate::zelda_rtl) fn water_flood_build_one_quadrant_for_vram(&mut self) {
         assert_ne!(self.game_state.dungeon.header.primary_header_tag(), 25);
-        let _scope = crate::cycle_ledger::routine(0x00_91c4);
+
         // $00:91C4..91C8, BNE taken into TileMapPrep_NotWaterOnTag.
-        crate::cycle_ledger::charge(56 + 6);
-        self.tile_map_prep_not_water_on_tag_body();
+
+        self.tile_map_prep_not_water_on_tag();
     }
 
     /// ROM: `FloodDam_PrepTiles_init`
@@ -436,14 +416,6 @@ impl ZeldaState {
 
     /// ROM: `TileMapPrep_NotWaterOnTag`
     pub(super) fn tile_map_prep_not_water_on_tag(&mut self) {
-        let _scope = crate::cycle_ledger::routine(0x00_91d3);
-        self.tile_map_prep_not_water_on_tag_body();
-    }
-
-    fn tile_map_prep_not_water_on_tag_body(&mut self) {
-        // $00:91D3..9251: the $00:913F copy over the BG1 tilemap, with the
-        // 268-cycle tail (target page + $10) and its RTL.
-        self.mark_quadrant_copy(true);
         self.dungeon_prepare_next_room_quadrant_upload_from(
             ROOM_BG1_TILEMAP_BASE,
             self.game_state.dungeon.room_load.quadrant_upload_index() as usize,
@@ -456,23 +428,17 @@ impl ZeldaState {
         // $00:F567 LDA $0458 : BEQ (48; taken +6 into the $00:F566 RTL, 44,
         // without the lantern), $00:F56C LDA $11 : CMP #$14 : BEQ (56; taken
         // +6 into the same RTL in submodule $14).
-        let _scope = crate::cycle_ledger::routine(0x00_f567);
+
         let dark_with_lantern = self.game_state.dungeon.torch.dungeon_dark_with_lantern();
         let lamp_submodule = self.game_state.frame.submodule == 20;
-        crate::cycle_ledger::charge(if !dark_with_lantern {
-            48 + 6 + 44
-        } else if lamp_submodule {
-            48 + 56 + 6 + 44
-        } else {
-            48 + 56
-        });
+
         if !dark_with_lantern || lamp_submodule {
             return;
         }
 
         // $00:F572-F581 REP #$30, the facing load into $00 and X, LDA $6C,
         // AND #$00FF, BEQ (196; taken +6 with no doorway).
-        crate::cycle_ledger::charge(196);
+
         let a = self.game_state.player.follower_link.facing() >> 1;
         let mut idx = a;
         if self.game_state.player.follower_link.doorway_state() != 0 {
@@ -487,10 +453,10 @@ impl ZeldaState {
                 // (+6) into $00:F59C TAX : BRA (36).
                 if a < 2 {
                     let far = self.game_state.player.follower_link.x().wrapping_add(8) as u8 >= 0x80;
-                    crate::cycle_ledger::charge(68 + 72 + 116 + 40 + if far { 28 } else { 6 });
+
                     idx = idx.wrapping_add(u8::from(far));
                 } else {
-                    crate::cycle_ledger::charge(68 + 72 + 6 + 36);
+
                     idx = a;
                 }
             } else if a >= 2 {
@@ -498,41 +464,23 @@ impl ZeldaState {
                 // (72); facing left/right runs $00:F5A6 LDA $20 : AND #$00FF
                 // (56) into the $00:F5AB test (40; +6 below $80, else 28).
                 let far = self.game_state.player.follower_link.y() as u8 >= 0x80;
-                crate::cycle_ledger::charge(68 + 6 + 72 + 56 + 40 + if far { 28 } else { 6 });
+
                 idx = idx.wrapping_add(u8::from(far));
             } else {
                 // The $00:F5A4 BCC taken (+6) into $00:F59C TAX : BRA (36).
-                crate::cycle_ledger::charge(68 + 6 + 72 + 6 + 36);
+
                 idx = a;
             }
-        } else {
-            crate::cycle_ledger::charge(6);
         }
 
         let idx = idx as usize;
         // $00:F5B2 CPX #$0004 : BCS (40; taken +6 into $00:F600 for a
         // left/right cone).
-        crate::cycle_ledger::charge(40);
+
         if idx >= 4 {
             return;
         }
 
-        // Either cone: the scroll arithmetic ending BPL (656; a negative
-        // total runs LDA #$0000, 24, else the BPL is taken +6), CMP the
-        // clamp : BCC (64; below the clamp takes it +6, else the clamp is
-        // loaded, 48), then the baseline subtraction, the store, SEP #$30
-        // and RTL (160): $00:F5B7-F5FF for the up/down cone, $00:F600-F648
-        // for the left/right cone.
-        let charge_clamp = |t: u16, clamp: u16| {
-            let negative = (t as i16) < 0;
-            let clamped_low = if negative { 0 } else { t };
-            crate::cycle_ledger::charge(
-                656 + if negative { 24 } else { 6 }
-                    + 64
-                    + if clamped_low < clamp { 6 } else { 48 }
-                    + 160,
-            );
-        };
         if idx < 2 {
             let h = self
                 .game_state
@@ -552,13 +500,11 @@ impl ZeldaState {
                 .wrapping_add(ORIENT_LAMP_LIGHT_CONE_LAMP_CONE_BG1_Y_BASE_OFFSETS[idx])
                 .wrapping_add(ORIENT_LAMP_LIGHT_CONE_LAMP_CONE_SCROLL_ADJUSTMENTS[idx] as u16)
                 .wrapping_add(ORIENT_LAMP_LIGHT_CONE_LAMP_CONE_SCROLL_BASELINES[idx] as u16);
-            charge_clamp(t, ORIENT_LAMP_LIGHT_CONE_LAMP_CONE_SCROLL_CLAMPS[idx]);
             let t = clamp_c_int16_to_u16(t, ORIENT_LAMP_LIGHT_CONE_LAMP_CONE_SCROLL_CLAMPS[idx]);
             self.set_bg1_v_copy2(
                 t.wrapping_sub(ORIENT_LAMP_LIGHT_CONE_LAMP_CONE_SCROLL_BASELINES[idx] as u16),
             );
         } else {
-            crate::cycle_ledger::charge(6);
             let v = self
                 .game_state
                 .display
@@ -577,7 +523,6 @@ impl ZeldaState {
                 .wrapping_add(ORIENT_LAMP_LIGHT_CONE_LAMP_CONE_BG1_X_BASE_OFFSETS[idx])
                 .wrapping_add(ORIENT_LAMP_LIGHT_CONE_LAMP_CONE_SCROLL_ADJUSTMENTS[idx] as u16)
                 .wrapping_add(ORIENT_LAMP_LIGHT_CONE_LAMP_CONE_SCROLL_BASELINES[idx] as u16);
-            charge_clamp(t, ORIENT_LAMP_LIGHT_CONE_LAMP_CONE_SCROLL_CLAMPS[idx]);
             let t = clamp_c_int16_to_u16(t, ORIENT_LAMP_LIGHT_CONE_LAMP_CONE_SCROLL_CLAMPS[idx]);
             self.set_bg1_h_copy2(
                 t.wrapping_sub(ORIENT_LAMP_LIGHT_CONE_LAMP_CONE_SCROLL_BASELINES[idx] as u16),
@@ -587,12 +532,6 @@ impl ZeldaState {
 
     /// ROM: `Module07_16_UpdatePegs`
     pub(in crate::zelda_rtl) fn module07_16_update_pegs(&mut self) {
-        if self.lag_free {
-            // $02:972A..9738: state increment/test; either early RTS $971F
-            // or the shift/index/indirect dispatch. Children price their bodies.
-            crate::cycle_ledger::charge(94
-                + if self.game_state.frame.subsubmodule.wrapping_add(1) & 3 != 0 { 6 + 42 } else { 98 });
-        }
         self.increment_subsubmodule();
         if self.game_state.frame.subsubmodule & 3 != 0 {
             return;
@@ -602,41 +541,6 @@ impl ZeldaState {
             2 => self.module07_16_update_pegs_step2(),
             3 => self.RecoverPegGFXFromMapping(),
             4 => {
-                if self.lag_free {
-                    crate::cycle_ledger::charge(152); // $02:97A9..97B1: JSL, clears, RTS.
-                }
-                if let Some(progress) =
-                    self.take_original_timing_dungeon_peg_attribute_flip_progress()
-                {
-                    assert_eq!(
-                        self.game_state.frame.subsubmodule, 0x10,
-                        "peg-attribute flip progress requires Module07/$16 state $10",
-                    );
-                    self.dungeon_flip_crystal_peg_attribute_through_progress(progress);
-                    assert!(
-                        self.dungeon_peg_attribute_flip_pending
-                            .replace(DungeonPegAttributeFlipContinuation {
-                                caller: DungeonPegAttributeFlipCaller::UpdatePegs,
-                                progress,
-                            })
-                            .is_none(),
-                        "peg-attribute flip continuation was already pending",
-                    );
-                    match progress.boundary {
-                        OriginalTimingBoundary::NmiAccepted => self
-                            .game_execution_scheduler
-                            .schedule_after_current_trailing_nmi(
-                                GameWorkContinuation::FinishDungeonAfterSubmoduleCallerReturn,
-                            ),
-                        OriginalTimingBoundary::HostReturn => {
-                            self.game_execution_scheduler.schedule_work(
-                                GameWorkContinuation::FinishDungeonAfterSubmoduleCallerReturn,
-                                1,
-                            )
-                        }
-                    }
-                    return;
-                }
                 self.dungeon_flip_crystal_peg_attribute();
                 self.set_subsubmodule(0);
                 self.set_submodule(0);
@@ -669,16 +573,8 @@ impl ZeldaState {
 
     /// ROM: `Module07_18_RescuedMaiden`
     pub(in crate::zelda_rtl) fn module07_18_rescued_maiden(&mut self) {
-        let _scope = crate::cycle_ledger::routine(0x02_980a);
-        // $02:980A LDA $B0, JSL JumpTableLocal; its PLY frame owns 52 cycles.
-        crate::cycle_ledger::charge(24 + 62);
-        crate::cycle_ledger::charge_routine(0x00_8781, 52);
-        crate::cycle_ledger::charge(414 - 52);
         match self.game_state.frame.subsubmodule {
             0 => {
-                // $02:9826..9840 PrepareForCrystalCutscene (JSL
-                // PaletteFilter_RestoreBGSubstractiveStrict, colour copy, test).
-                crate::cycle_ledger::charge(294);
                 self.palette_filter_restore_bg_substractive_strict();
                 self.copy_color(
                     (zelda3_palette::Bank::Main, 32),
@@ -691,37 +587,22 @@ impl ZeldaState {
                     .darkening_or_lightening_screen()
                     != 0xff
                 {
-                    // BNE $9887 taken, RTS.
-                    crate::cycle_ledger::charge(6 + 42);
                     return;
                 }
-                if let Some(progress) =
-                    self.take_original_timing_rescued_maiden_tilemap_clear_progress()
-                {
-                    self.apply_rescued_maiden_tilemap_clear_stores(0, progress.completed_stores);
-                    let work = GameWorkContinuation::FinishRescuedMaidenTilemapClear {
-                        completed_stores: progress.completed_stores,
-                    };
-                    match progress.boundary {
-                        crate::OriginalTimingBoundary::NmiAccepted => self
-                            .game_execution_scheduler
-                            .schedule_cpu_timed_work_returning_on_later_host(work, 1),
-                        crate::OriginalTimingBoundary::HostReturn => {
-                            self.game_execution_scheduler.schedule_work(work, 1);
-                        }
-                    }
-                    return;
+                for tile_index in 0..0x1000 {
+                    self.dungeon_room_tilemaps_mut()
+                        .set_bg2_tile(tile_index, 0x01ec);
+                    self.dungeon_room_tilemaps_mut()
+                        .set_bg1_tile(tile_index, 0x01ec);
                 }
-                // $02:9842..9887: 1,024 passes of the eight-store clear (452,
-                // BNE taken on all but the last), the scroll/quadrant resets
-                // and the RTS.
-                crate::cycle_ledger::charge(70 + 1_024 * 452 + 1_023 * 6 + 284 + 42);
-                self.complete_rescued_maiden_tilemap_clear(0);
+                self.set_bg1_y_offset(0);
+                self.set_bg1_x_offset(0);
+                self.dungeon_moving_floor_mut().clear_floor_offsets();
+                self.clear_screen_transition();
+                self.dungeon_room_load_mut().clear_quadrant_upload_index();
+                self.increment_subsubmodule();
             }
             1 => {
-                // $02:9888..9899 BuildCrystalCutsceneTilemap (JSL
-                // PaletteFilter_Crystal).
-                crate::cycle_ledger::charge(220);
                 self.palette_filter_crystal();
                 self.set_sub_screen_layers(1);
                 self.follower_link_state_mut().set_immobilized_flag(2);
@@ -732,14 +613,6 @@ impl ZeldaState {
                     .expect("rescued maiden room must be a boss room")
                     .checked_sub(4)
                     .expect("rescued maiden boss room index must select a crystal slot");
-                // $02:989B scans the eight boss rooms at $02:895C from X=$0C
-                // down (92 per pass, BNE taken until the match), then $98A3,
-                // four rows of eight stores (56 + 8 x 288, BPL taken seven
-                // times, 274, BNE taken three times) and $98E2's RTS.
-                let scan = 7 - j as u64;
-                crate::cycle_ledger::charge(
-                    scan * 92 + (scan - 1) * 6 + 190 + 4 * (56 + 8 * 288 + 7 * 6 + 274) + 3 * 6 + 102,
-                );
                 let mut dsto = DUNGEON_CRYSTAL_CUTSCENE_TILE_BASES[j] >> 1;
                 let mut tile = 0u16;
                 for _ in 0..4 {
@@ -753,76 +626,20 @@ impl ZeldaState {
                 }
                 self.increment_subsubmodule();
             }
-            2 | 4 | 6 | 8 => {
-                // $02:8AB3 (JSL WaterFlood_BuildOneQuadrantForVRAM, INC $B0, RTS).
-                crate::cycle_ledger::charge(142);
-                self.dungeon_inter_room_trans_not_dark_room()
-            }
-            3 | 5 | 7 | 9 => {
-                // $02:8AC8 (JSL Dungeon_PrepareNextRoomQuadrantUpload, INC $B0, RTS).
-                crate::cycle_ledger::charge(142);
-                self.dungeon_inter_room_trans_state4()
-            }
+            2 | 4 | 6 | 8 => self.dungeon_inter_room_trans_not_dark_room(),
+            3 | 5 | 7 | 9 => self.dungeon_inter_room_trans_state4(),
             10 => {
-                // $02:98E7 StartCrystalCutscene (INC $012A, two JSLs, RTS).
-                crate::cycle_ledger::charge(260);
-                if let Some(progress) =
-                    self.take_original_timing_rescued_maiden_initialization_progress()
-                {
-                    assert_eq!(
-                        progress.boundary,
-                        crate::OriginalTimingBoundary::HostReturn,
-                        "rescued-maiden initialization requires source host-return progress",
-                    );
-                    self.begin_rescued_maiden_initialization();
-                    self.apply_follower_graphics_progress(None, progress.stage);
-                    self.game_execution_scheduler
-                        .schedule_cpu_timed_work_returning_on_later_host(
-                            GameWorkContinuation::FinishRescuedMaidenInitialization {
-                                stage: progress.stage,
-                            },
-                            1,
-                        );
-                    return;
-                }
-                self.begin_rescued_maiden_initialization();
+                self.activate_nmi_thread();
+                self.polyhedral_initialize_thread();
+                self.crystal_cutscene_initialize_before_follower_graphics();
                 self.LoadFollowerGraphics();
-                self.crystal_cutscene_initialize_after_follower_graphics();
+                self.crystal_cutscene_spawn_maiden_after_follower_graphics();
+                self.crystal_cutscene_initialize_polyhedral();
                 self.set_submodule(0);
                 self.set_subsubmodule(0);
             }
             _ => {}
         }
-    }
-
-    pub(in crate::zelda_rtl) fn apply_rescued_maiden_tilemap_clear_stores(&mut self, start: u16, end: u16) {
-        const STORES_PER_WORD: u16 = 8;
-        const WORDS_PER_QUADRANT: usize = 0x400;
-        const TOTAL_STORES: u16 = 0x2000;
-
-        assert!(start <= end && end <= TOTAL_STORES);
-        for ordinal in start..end {
-            let word = usize::from(ordinal / STORES_PER_WORD);
-            let region = usize::from(ordinal % STORES_PER_WORD);
-            let tile_index = (region & 3) * WORDS_PER_QUADRANT + word;
-            if region < 4 {
-                self.dungeon_room_tilemaps_mut()
-                    .set_bg2_tile(tile_index, 0x01ec);
-            } else {
-                self.dungeon_room_tilemaps_mut()
-                    .set_bg1_tile(tile_index, 0x01ec);
-            }
-        }
-    }
-
-    pub(in crate::zelda_rtl) fn complete_rescued_maiden_tilemap_clear(&mut self, completed_stores: u16) {
-        self.apply_rescued_maiden_tilemap_clear_stores(completed_stores, 0x2000);
-        self.set_bg1_y_offset(0);
-        self.set_bg1_x_offset(0);
-        self.dungeon_moving_floor_mut().clear_floor_offsets();
-        self.clear_screen_transition();
-        self.dungeon_room_load_mut().clear_quadrant_upload_index();
-        self.increment_subsubmodule();
     }
 
     /// ROM: `Module07_19_MirrorFade`
@@ -964,8 +781,8 @@ impl ZeldaState {
         // CrystalCutscene_Initialize $1E:CCE3..CD47 (JSL target), all of it
         // here; the translation splits it at SpawnMaiden's
         // LoadFollowerGraphics, so the second half reopens the scope.
-        let _scope = crate::cycle_ledger::routine(0x1e_cce3);
-        crate::cycle_ledger::charge(1_296);
+
+
         self.set_color_math_control(0x33);
         self.set_countdown(0);
         self.set_darkening_or_lightening_screen(0);
@@ -982,14 +799,11 @@ impl ZeldaState {
     }
 
     fn crystal_cutscene_spawn_maiden_before_follower_graphics(&mut self) {
-        let _scope = crate::cycle_ledger::routine(0x1e_cd48);
+
         // $1E:CD48..CD90: clear the sixteen sprite states (68 per pass, BPL
         // taken fifteen times), spawn and set up the maiden; then $CD92 for
         // room $18 (palace index $18) or BNE taken into $CD9B.
-        crate::cycle_ledger::charge(
-            32 + 16 * 68 + 15 * 6 + 770
-                + if self.game_state.inventory.save_progress.palace_index_x2() == 24 { 92 } else { 6 + 16 },
-        );
+
         self.sprite_system_mut().fill_live_states(0);
         let mut info = SpriteSpawnInfo::default();
         let j = self.sprite_spawn_dynamically(0, 0xab, &mut info);
@@ -1018,9 +832,8 @@ impl ZeldaState {
 
     fn crystal_cutscene_spawn_maiden_after_follower_graphics(&mut self) {
         // $1E:CD9D..CDD8: the follower-graphics call and the floor offsets.
-        let _initialize = crate::cycle_ledger::routine(0x1e_cce3);
-        let _scope = crate::cycle_ledger::routine(0x1e_cd48);
-        crate::cycle_ledger::charge(752);
+
+
         self.follower_state_mut().set_indicator(0);
 
         let floor_x = self
@@ -1038,134 +851,10 @@ impl ZeldaState {
             .set_header_collision_2_mirror(1);
     }
 
-    fn crystal_cutscene_initialize_after_follower_graphics(&mut self) {
-        self.crystal_cutscene_spawn_maiden_after_follower_graphics();
-        let _initialize = crate::cycle_ledger::routine(0x1e_cce3);
-        self.crystal_cutscene_initialize_polyhedral();
-    }
-
-    pub(super) fn begin_rescued_maiden_initialization(&mut self) {
-        self.activate_nmi_thread();
-        self.polyhedral_initialize_thread();
-        self.crystal_cutscene_initialize_before_follower_graphics();
-    }
-
-    pub(in crate::zelda_rtl) fn apply_follower_graphics_progress(
-        &mut self,
-        prior: Option<crate::RescuedMaidenInitializationStage>,
-        next: crate::RescuedMaidenInitializationStage,
-    ) {
-        use crate::RescuedMaidenInitializationStage::{
-            Conversion, FirstFollowerSheet, SecondFollowerSheet,
-        };
-
-        match (prior, next) {
-            (
-                None,
-                FirstFollowerSheet {
-                    completed_bytes: end,
-                },
-            ) => self.apply_follower_graphics_decompression_slice(true, 0, end),
-            (
-                None,
-                SecondFollowerSheet {
-                    completed_bytes: end,
-                },
-            ) => {
-                self.apply_follower_graphics_decompression_slice(true, 0, 0x0600);
-                self.apply_follower_graphics_decompression_slice(false, 0, end);
-            }
-            (None, Conversion { completed_stores }) => {
-                self.apply_follower_graphics_decompression_slice(true, 0, 0x0600);
-                self.apply_follower_graphics_decompression_slice(false, 0, 0x0600);
-                self.apply_follower_graphics_conversion_slice(0, completed_stores);
-            }
-            (
-                Some(FirstFollowerSheet {
-                    completed_bytes: start,
-                }),
-                FirstFollowerSheet {
-                    completed_bytes: end,
-                },
-            ) => {
-                assert!(start <= end, "rescued-maiden first sheet moved backward");
-                self.apply_follower_graphics_decompression_slice(true, start, end);
-            }
-            (
-                Some(FirstFollowerSheet {
-                    completed_bytes: start,
-                }),
-                SecondFollowerSheet {
-                    completed_bytes: end,
-                },
-            ) => {
-                self.apply_follower_graphics_decompression_slice(true, start, 0x0600);
-                self.apply_follower_graphics_decompression_slice(false, 0, end);
-            }
-            (
-                Some(SecondFollowerSheet {
-                    completed_bytes: start,
-                }),
-                SecondFollowerSheet {
-                    completed_bytes: end,
-                },
-            ) => {
-                assert!(start <= end, "rescued-maiden second sheet moved backward");
-                self.apply_follower_graphics_decompression_slice(false, start, end);
-            }
-            (
-                Some(FirstFollowerSheet {
-                    completed_bytes: start,
-                }),
-                Conversion { completed_stores },
-            ) => {
-                self.apply_follower_graphics_decompression_slice(true, start, 0x0600);
-                self.apply_follower_graphics_decompression_slice(false, 0, 0x0600);
-                self.apply_follower_graphics_conversion_slice(0, completed_stores);
-            }
-            (
-                Some(SecondFollowerSheet {
-                    completed_bytes: start,
-                }),
-                Conversion { completed_stores },
-            ) => {
-                self.apply_follower_graphics_decompression_slice(false, start, 0x0600);
-                self.apply_follower_graphics_conversion_slice(0, completed_stores);
-            }
-            (
-                Some(Conversion {
-                    completed_stores: start,
-                }),
-                Conversion {
-                    completed_stores: end,
-                },
-            ) => {
-                assert!(start <= end, "follower-graphics conversion moved backward");
-                self.apply_follower_graphics_conversion_slice(start, end);
-            }
-            (Some(SecondFollowerSheet { .. }), FirstFollowerSheet { .. }) => {
-                panic!("rescued-maiden initialization returned to its first sheet")
-            }
-            (Some(Conversion { .. }), FirstFollowerSheet { .. } | SecondFollowerSheet { .. }) => {
-                panic!("follower-graphics conversion returned to a decompression sheet")
-            }
-        }
-    }
-
-    pub(in crate::zelda_rtl) fn complete_rescued_maiden_initialization(
-        &mut self,
-        stage: crate::RescuedMaidenInitializationStage,
-    ) {
-        self.complete_follower_graphics_decompression(stage);
-        self.crystal_cutscene_initialize_after_follower_graphics();
-        self.set_submodule(0);
-        self.set_subsubmodule(0);
-    }
-
     /// ROM: `Dungeon_HandleLayerEffect`
     pub(in crate::zelda_rtl) fn dungeon_handle_layer_effect(&mut self) {
-        let _scope = crate::cycle_ledger::routine(0x0a_fe80);
-        crate::cycle_ledger::charge(98); // LDA, ASL, TAX, indirect tail jump.
+
+         // LDA, ASL, TAX, indirect tail jump.
         match self.game_state.dungeon.room_load.header_collision_2() {
             0 | 1 => self.layer_effect_nothing(),
             2 => self.layer_effect_scroll(),
@@ -1180,37 +869,35 @@ impl ZeldaState {
 
     /// ROM: `LayerEffect_Nothing`
     pub(super) fn layer_effect_nothing(&mut self) {
-        crate::cycle_ledger::charge(44); // Shared RTL at $0A:FE87.
+         // Shared RTL at $0A:FE87.
     }
 
     /// ROM: `LayerEffect_Scroll`
     pub(super) fn layer_effect_scroll(&mut self) {
-        crate::cycle_ledger::charge(64);
+
         if self.game_state.dungeon.savegame_state.savegame_state_bits() & 0x8000 != 0 {
-            crate::cycle_ledger::charge(68);
+
             self.dungeon_room_load_mut().clear_header_collision_2();
             return;
         }
-        crate::cycle_ledger::charge(6 + 172);
+
         self.dungeon_moving_floor_mut().set_floor_x_velocity(0);
         self.dungeon_moving_floor_mut().set_floor_y_velocity(0);
         let flags = self.game_state.dungeon.moving_floor.floor_move_flags();
         if flags & 1 != 0 {
-            crate::cycle_ledger::charge(6 + 66);
+
             return;
         }
-        crate::cycle_ledger::charge(248);
+
         let subpixel = self.bg1_move_calc_mut().advance_x_subpixel(0x80);
         let mut t = (subpixel >> 8) as i16;
         if flags & 2 != 0 {
-            crate::cycle_ledger::charge(38);
+
             t = -t;
-        } else {
-            crate::cycle_ledger::charge(6);
         }
-        crate::cycle_ledger::charge(80);
+
         if flags < 4 {
-            crate::cycle_ledger::charge(318);
+
             self.dungeon_moving_floor_mut()
                 .set_floor_x_velocity(t as u16);
             let x_offs = self
@@ -1228,7 +915,7 @@ impl ZeldaState {
                 .wrapping_add(x_offs);
             self.set_bg1_x(bg1);
         } else {
-            crate::cycle_ledger::charge(6 + 252 + 66);
+
             self.dungeon_moving_floor_mut()
                 .set_floor_y_velocity(t as u16);
             let y_offs = self
@@ -1250,7 +937,7 @@ impl ZeldaState {
 
     /// ROM: `LayerEffect_Trinexx`
     pub(super) fn layer_effect_trinexx(&mut self) {
-        crate::cycle_ledger::charge(436);
+
         let x = self
             .game_state
             .dungeon
@@ -1273,24 +960,17 @@ impl ZeldaState {
     pub(super) fn layer_effect_agahnim2(&mut self) {
         let j = self.game_state.frame.frame_counter & 0x7f;
         // The ROM tests 3, 5, 36, 38 in that order, sharing the two palette tails.
-        crate::cycle_ledger::charge(72);
-        if j != 3 {
-            crate::cycle_ledger::charge(32);
-            if j != 5 {
-                crate::cycle_ledger::charge(32);
-                if j != 36 { crate::cycle_ledger::charge(32); }
-            }
-        }
-        if j != 38 { crate::cycle_ledger::charge(6); }
+
+
         if j == 3 || j == 36 {
-            crate::cycle_ledger::charge(212 + 156);
+
             self.set_main_color_constant(0x6d, 0x1d59);
             self.set_main_color_constant(0x6e, 0x25ff);
             self.set_main_color_constant(0x6f, 0x001a);
             self.set_main_color_constant(0x77, 0x001a);
             self.increment_cgram_update_flag();
         } else if j == 5 || j == 38 {
-            crate::cycle_ledger::charge(262 + 156);
+
             self.copy_color(
                 (zelda3_palette::Bank::Aux, 0x6d),
                 (zelda3_palette::Bank::Main, 0x6d),
@@ -1309,16 +989,16 @@ impl ZeldaState {
             );
             self.increment_cgram_update_flag();
         }
-        crate::cycle_ledger::charge(84);
+
         self.set_sub_screen_layers(2);
     }
 
     /// ROM: `LayerEffect_InvisibleFloor`
     pub(super) fn layer_effect_invisible_floor(&mut self) {
-        crate::cycle_ledger::charge(78);
+
         let mut count = 0;
         for i in 0..16 {
-            crate::cycle_ledger::charge(76);
+
             if self
                 .game_state
                 .dungeon
@@ -1327,18 +1007,16 @@ impl ZeldaState {
                 & 0x8000
                 != 0
             {
-                crate::cycle_ledger::charge(54);
+
                 count += 1;
-            } else {
-                crate::cycle_ledger::charge(6);
             }
-            crate::cycle_ledger::charge(68 + if i != 15 { 6 } else { 0 });
+
         }
-        crate::cycle_ledger::charge(96 + if count == 0 { 48 } else { 6 });
+
         let (x, y) = if count == 0 { (0, 0) } else { (0x2940, 0x4e60) };
-        crate::cycle_ledger::charge(78);
+
         if self.game_state.display.palette_buffer.aux_color(0x7b) != x {
-            crate::cycle_ledger::charge(260);
+
             self.set_main_color_constant(0x7b, x);
             self.set_aux_color_constant(0x7b, x);
             self.set_main_color_constant(0x7c, y);
@@ -1346,22 +1024,20 @@ impl ZeldaState {
             // $0A:FF9B is INC $15 with a 16-bit accumulator. Carry belongs
             // to the adjacent HUD-update flag, not a discarded byte overflow.
             if self.increment_cgram_update_flag() == 0 {
-                self.system_signals_mut().increment_hud_update_flag();
+                self.game_state.system_signals.increment_hud_update_flag();
             }
-        } else {
-            crate::cycle_ledger::charge(6);
         }
-        crate::cycle_ledger::charge(106);
+
         self.set_sub_screen_layers(2);
     }
 
     /// ROM: `LayerEffect_Ganon`
     pub(super) fn layer_effect_ganon(&mut self) {
-        crate::cycle_ledger::charge(78);
+
         let mut count = 0u8;
         // The source stops at byte offset 6: only the first three object words.
         for i in 0..3 {
-            crate::cycle_ledger::charge(76);
+
             if self
                 .game_state
                 .dungeon
@@ -1370,25 +1046,23 @@ impl ZeldaState {
                 & 0x8000
                 != 0
             {
-                crate::cycle_ledger::charge(62);
+
                 count = count.wrapping_add(1);
-            } else {
-                crate::cycle_ledger::charge(6);
             }
-            crate::cycle_ledger::charge(68 + if i != 2 { 6 } else { 0 });
+
         }
-        crate::cycle_ledger::charge(70);
+
         self.dungeon_torch_mut().set_ganon_torch_count(count);
         if count == 0 {
-            crate::cycle_ledger::charge(108);
+
             self.set_sub_screen_layers(0);
             self.set_color_math_control(0xb3);
         } else if count == 1 {
-            crate::cycle_ledger::charge(6 + 32 + 124);
+
             self.set_sub_screen_layers(2);
             self.set_color_math_control(0x70);
         } else {
-            crate::cycle_ledger::charge(6 + 32 + 6 + 108);
+
             self.set_sub_screen_layers(0);
             self.set_color_math_control(0x70);
         }
@@ -1396,7 +1070,7 @@ impl ZeldaState {
 
     /// ROM: `LayerEffect_WaterRapids`
     pub(super) fn layer_effect_water_rapids(&mut self) {
-        crate::cycle_ledger::charge(372);
+
         let t = self.bg1_move_calc_mut().advance_x_subpixel(0x80);
         self.dungeon_moving_floor_mut()
             .set_floor_x_velocity((-(t as i16 >> 8)) as u16);
@@ -1453,8 +1127,6 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn orient_lamp_light_cone(&mut self) {
-        // Not annotated yet: counted as a silent call for the ledger prefix.
-        let _probe = crate::cycle_ledger::probe_annotation();
         self.OrientLampLightCone();
     }
 }

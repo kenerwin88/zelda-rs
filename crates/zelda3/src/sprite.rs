@@ -9,178 +9,8 @@ use crate::types::{
     SpriteHitBox,
 };
 
-// Explicit ROM call paths. Unpriced skips added wrapper markers; existing
-// scalar and instruction-stepped child costs retain their original ownership.
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum SpriteDistressEntry {
-    Unpriced,
-    Rom06A733,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum SpriteMoveEntry {
-    Unpriced,
-    Rom06E93E,
-    Rom05FA00,
-    Rom1EFF34,
-    Rom1DE95D,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum SpriteMoveZEntry {
-    Unpriced,
-    Rom05FA2E,
-    Rom06E96C,
-    Rom1EFF62,
-    Rom1DE98B,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum SpriteDamageFromEntry {
-    Unpriced,
-    Rom06F2AA,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum SpriteDamageToEntry {
-    Unpriced,
-    Rom06F121,
-    Rom1EC26B,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum SpriteDamageBothEntry {
-    Unpriced,
-    Rom05AB93,
-    Rom06D88B,
-    Rom1DC211,
-    Rom1EC267,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum SpriteTileCollisionEntry {
-    Unpriced,
-    Rom05B88D,
-    Rom06E496,
-    Rom1E8B2E,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum SpriteHitBoxEntry {
-    Unpriced,
-    Rom0683EA,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum SpriteHitBox00Entry {
-    Unpriced,
-    Rom06F1F6,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum SpriteSingleSmallEntry {
-    Unpriced,
-    Rom06DCEF,
-    Rom06DBF8,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum SpriteSingleLargeEntry {
-    Unpriced,
-    Rom06DBF0,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum SpriteShadowEntry {
-    Unpriced,
-    Rom06DC5C,
-    Rom06DC54,
-    Rom06DC54Default,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum SpriteInactiveEntry {
-    Unpriced,
-    Rom06D9EC,
-    Rom05F94E,
-    Rom1AF954,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum SpritePausedEntry {
-    Unpriced,
-    Rom06D9F3,
-    Rom05F955,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum SpriteRecoilEntry {
-    Unpriced,
-    /// Complete explicit bank-5 and bank-6 entries, including their XY calls.
-    Rom05F971,
-    Rom06FF78,
-    Rom1EFE9B,
-    Rom1DE8C5,
-}
-
 mod sprite_shared;
 use sprite_shared::*;
-
-/// Retained shadow work and its caller-owned coordinate workspace. Sprite and
-/// OAM inputs are read from their native owners when each instruction retires.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub(super) struct ShadowOamTail {
-    work: crate::cycle_models::sprite_shadow::ShadowWork,
-    slot: u8,
-    x: u16,
-    y: u16,
-    flags: u8,
-}
-
-/// A large draw owns the table-read temporaries and the shadow it tail-calls.
-/// Neither the caller nor a resumed shadow may repeat the ordinary OAM stores.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub(super) struct SingleLargeDrawContinuation {
-    prep: Option<CoordinatePrepContinuation>,
-    skipped: bool,
-    work: crate::cycle_models::sprite_single::SingleLargeWork,
-    shadow: Option<ShadowOamTail>,
-    slot: u8,
-    x: u16,
-    y: u16,
-    flags: u8,
-}
-
-impl SingleLargeDrawContinuation {
-    fn new(k: usize, info: &PrepOamCoordsRet) -> Self {
-        Self {
-            prep: None,
-            skipped: false,
-            work: crate::cycle_models::sprite_single::SingleLargeWork::new(),
-            shadow: None,
-            slot: u8::try_from(k).expect("sprite slot fits a byte"),
-            x: info.x,
-            y: info.y,
-            flags: info.flags,
-        }
-    }
-
-    #[cfg(test)]
-    pub(super) fn coordinates_prepared(&self) -> bool { self.prep.is_none() }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-struct CoordinatePrepContinuation {
-    call_pending: bool,
-    work: crate::cycle_models::sprite_prep::PrepWork,
-    kill: Option<crate::cycle_models::sprite_kill::KillWork>,
-}
-
-impl CoordinatePrepContinuation {
-    fn new(call_pending: bool) -> Self {
-        Self { call_pending, work: crate::cycle_models::sprite_prep::PrepWork::new(), kill: None }
-    }
-}
 
 // `Sprite_DrawMultiple` consumes a table of these draws (sprite.h:38-42).
 #[derive(Copy, Clone)]
@@ -220,100 +50,12 @@ pub(super) struct SpriteSpawnInfo {
     pub r7_overlord_y: u16,
 }
 
-/// Translated state of the ROM's interruptible $09:C55E proximity scan.
-/// A cell is one return from the source $09:C6F5 inner call. Keeping the
-/// cursor and caller locals explicit lets the CPU owner stop the translated
-/// scan at that same boundary without rerunning completed cells.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub(crate) struct OverworldProximityScanWork {
-    saved_bg2_h: u16,
-    saved_scroll_delta: u8,
-    x_extension: u16,
-    x: u16,
-    y: u16,
-    y_start: u16,
-    rows_in_column: u8,
-    columns_remaining: u8,
-    cells_completed: u16,
-    total_cells: u16,
-    in_bounds_proximity_checks: u16,
-}
-
-impl OverworldProximityScanWork {
-    pub(crate) fn total_cells(&self) -> u16 {
-        self.total_cells
-    }
-
-    pub(crate) fn cells_completed(&self) -> u16 {
-        self.cells_completed
-    }
-}
-
-/// The caller state between the overworld presence load and the return from
-/// its proximity scan. Reset and presence publication run exactly once; only
-/// the per-cell scan can be resumed after an interrupt.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub(crate) struct OverworldSpriteReloadScanWork {
-    sprite_records: usize,
-    scan: OverworldProximityScanWork,
-}
-
-impl OverworldSpriteReloadScanWork {
-    pub(crate) fn cells_completed(&self) -> u16 {
-        self.scan.cells_completed()
-    }
-
-    pub(crate) fn total_cells(&self) -> u16 {
-        self.scan.total_cells()
-    }
-}
-
 #[derive(Copy, Clone, Default, serde::Serialize, serde::Deserialize, Debug)]
 pub(super) struct PrepOamCoordsRet {
     pub x: u16,
     pub y: u16,
     pub r4: u8,
     pub flags: u8,
-}
-
-/// The ROM entry a translated caller uses to reach
-/// `Sprite_PrepOamCoordOrDoubleRet` ($06:E41E). Cycle ledger only: every
-/// entry computes the same result, but each wrapper is its own JSR/JSL
-/// target with its own cost (see `sprite_prep_oam_coord_or_double_ret_raw_from`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum PrepOamCoordEntry {
-    /// `JSR $06:E41E` from bank 6 (the double return skips the caller's
-    /// own return).
-    Direct,
-    /// `JSR $06:E41A` Sprite_PrepOamCoordSafeWrapper from bank 6.
-    Safe,
-    /// `JSL $06:E416` Sprite_PrepOamCoord from another bank.
-    Long,
-    /// `JSR $05:FA50` Sprite_PrepOamCoordOrDoubleRet__ (bank 5, and every
-    /// caller of Sprite_DrawMultiple $05:DF6C, whose prologue uses it).
-    Bank5DoubleRet,
-    /// `JSR $1D:E9AD` Sprite_PrepOamCoordOrDoubleRet___ (bank $1D).
-    Bank1dDoubleRet,
-    /// `JSR $1E:FF84` Sprite_PrepOamCoordOrDoubleRet____ (bank $1E).
-    Bank1eDoubleRet,
-    /// `JSR $05:9257` Sprite_PrepOamCoord_wrapper (bank 5), the void form
-    /// of `Bank5DoubleRet`.
-    Bank5Safe,
-}
-
-/// The ROM entry a caller of `Sprite_DrawMultiple` ($05:DF6C) uses. Cycle
-/// ledger only: every entry draws the same table, but each is its own
-/// JSL/JSR target with its own scope and entry cost (see
-/// `sprite_draw_multiple_from`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum DrawMultipleEntry {
-    /// `JSL $05:DF6C` with the entry count in A (STA $06 : STZ $07 first).
-    Direct,
-    /// `JSL $05:DF70` Sprite_DrawMultiple_R6 with the count already in $06
-    /// (Uncle_Draw).
-    R6,
-    /// `JSR $1D:8549` Sprite_DrawMultiple__ (bank $1D): JSL $05:DF6C : RTS.
-    Bank1d,
 }
 
 impl PrepOamCoordsRet {
@@ -480,8 +222,6 @@ fn empty_sprite_hit_box() -> SpriteHitBox {
 mod loading;
 #[path = "sprite/runtime.rs"]
 mod runtime;
-#[path = "sprite/continuation.rs"]
-mod continuation;
 #[path = "sprite/garnish.rs"]
 mod garnish;
 #[path = "sprite/lifecycle.rs"]

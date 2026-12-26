@@ -5,15 +5,8 @@
 //! deliberately skips sample synthesis; [`crate::modern_audio::ModernAudioEngine`]
 //! remains the sole renderer in production.
 
-#[cfg(test)]
-mod upload_return_tests;
-mod bootstrap;
-pub(crate) use bootstrap::native_bootstrap_origin;
-pub(crate) use bootstrap::NativeBootstrapCpu;
-
 use crate::game_output::{DspWriteEvent, EngineAudioCommandBatch};
-use snes::{apu::ApuState, snes9x_wram_refresh_cycle, CpuFieldTiming};
-use snes::apu::{ApuHostPortProbe, ApuHostPortTiming};
+use snes::apu::{ApuHostPortProbe, ApuHostPortTiming, ApuState};
 use snes::snes9x_apu_clock::Snes9xApuClockCheckpoint;
 
 const SPC_DRIVER_START: usize = 0x0800;
@@ -802,47 +795,6 @@ impl AbsoluteDspEventClock {
         upload_song_bank_to_ram(&mut self.startup_template.ram, bank)
     }
 
-    pub(crate) fn configure_rom_bootstrap(&mut self, origin: &bootstrap::NativeBootstrapOrigin) {
-        // The IPL receiver already owns the driver-entry registers, ports,
-        // RAM, timer phase and absolute cycle count. Replacing it with the
-        // standalone template loses the upload acknowledgement and hardware
-        // state before the first native NMI can read it.
-        self.apu = origin.apu.clone();
-        self.cpu_ports = None;
-        self.cpu_port_clock = Some((origin.apu_clock, u64::from(origin.apu.cycles)));
-        self.cpu_port_actions = [None; 4];
-        self.absolute_apu_cycle = 0;
-        self.apu_cycle_origin = 0;
-        self.next_poll_boundary = DRIVER_POLL_PUSH_Y_PC;
-        self.pending_writes.clear();
-        self.pending_main_cpu_port_writes.clear();
-        self.pending_timed_main_cpu_port_writes.clear();
-        self.pending_upload_return_nmi_master_clock = None;
-        self.song_bank_transfer = None;
-        self.completed_song_bank_id = None;
-        self.completed_song_bank_port_clear_master_clock = None;
-        self.host_frame_index = 0;
-        self.host_transport = HostPortTransport::default();
-        self.apu.dsp_write_history.clear();
-        self.apu.debug_dsp_write_trace = Some(Vec::new());
-    }
-
-    /// The reset CPU has already executed the receiver and the opening NMI.
-    /// Start output on that same sample lattice without replacing, rebasing,
-    /// or finishing the retained SMP instruction. Its CPU clock still owns
-    /// the conversion remainder and any instruction credit.
-    pub(crate) fn begin_lagless_output_after_bootstrap(&mut self, master: u64) {
-        assert!(self.cpu_ports.is_some(), "bootstrap must retain its executing APU");
-        self.absolute_apu_cycle = snes_master_clock_to_apu_cycle(master)
-            / APU_CYCLES_PER_DSP_SAMPLE * APU_CYCLES_PER_DSP_SAMPLE;
-        self.host_frame_index = snes_frame_for_master_clock(master) + 1;
-        // These actions belong to the opening NMI, which the reset CPU has
-        // already completed. They cannot retire stores in the first logical
-        // callback's different NMI. Keep the executing receiver and clock;
-        // retire only that completed handler's transport ownership.
-        self.cpu_port_actions = [None; 4];
-    }
-
     pub(crate) fn advance(
         &mut self,
         commands: EngineAudioCommandBatch,
@@ -1207,10 +1159,6 @@ impl AbsoluteDspEventClock {
     pub(crate) fn cpu_port_access_pending(&self) -> bool { self.cpu_ports.is_some() }
 
     #[cfg(test)]
-    #[cfg(feature = "rom-timing")]
-    pub(crate) fn cpu_port_owner_for_test(&self) -> ApuHostPortTiming {
-        self.cpu_ports.as_ref().expect("fixture requires a retained APUI owner").clone()
-    }
 
     /// Access a port owned by this native NMI using retained clock provenance.
     /// Even a read-only branch retires that port's nominal NMI transport.
@@ -1355,11 +1303,12 @@ impl AbsoluteDspEventClock {
     }
 
     pub(crate) fn begin_song_bank_transfer(&mut self, bank_id: u8, stream: &[u8], interleave_host_cpu: bool) {
-        self.begin_song_bank_transfer_at(bank_id, stream, None);
-        // CPU reads can observe an SPC store before that instruction returns.
-        // This hardware ordering is independent of whether the main caller
-        // has supplied an exact raster timestamp for its initial command.
-        self.song_bank_transfer.as_mut().unwrap().interleave_host_cpu = interleave_host_cpu;
+        debug_assert!(self.song_bank_transfer.is_none());
+        let mut transfer = SongBankHostTransfer::new(bank_id, stream);
+        transfer.interleave_host_cpu = interleave_host_cpu;
+        self.song_bank_transfer = Some(transfer);
+        self.completed_song_bank_port_clear_master_clock = None;
+        self.queue_main_cpu_port_write(0, 0xff);
     }
 
     pub(crate) fn song_bank_transfer_pending(&self) -> bool {
@@ -1390,77 +1339,6 @@ impl AbsoluteDspEventClock {
         // $00:88FF PLP/RTS, $8923 CLI/RTL and caller LDA/STA $4200.
         let restored = advance_snes_cpu_master_clock(clear, 174);
         (snes_master_clock_to_apu_cycle(restored) < end).then_some(restored)
-    }
-
-    pub(crate) fn begin_song_bank_transfer_at(
-        &mut self, bank_id: u8, stream: &[u8], position: Option<snes::CpuRasterPosition>,
-    ) {
-        debug_assert!(self.song_bank_transfer.is_none());
-        self.song_bank_transfer = Some(SongBankHostTransfer::new(bank_id, stream));
-        self.completed_song_bank_port_clear_master_clock = None;
-        if let Some(position) = position {
-            self.song_bank_transfer.as_mut().unwrap().timed_command = true;
-            self.song_bank_transfer.as_mut().unwrap().interleave_host_cpu = true;
-            let (v, h) = position.coordinates();
-            let field = self.host_frame_index.saturating_sub(u64::from(v >= 225));
-            let master = CpuFieldTiming::NON_INTERLACE_EVEN.master_cycles_at(field, position);
-            self.song_bank_transfer.as_mut().unwrap()
-                .mark_command_scheduled_at_master_clock(master);
-            self.pending_timed_main_cpu_port_writes.push((
-                snes_master_clock_to_apu_cycle(master), 0, 0xff,
-            ));
-            if crate::debug_env::var_os!("ZELDA3_DEBUG_SONG_UPLOAD").is_some() {
-                eprintln!("song_upload command host={} v={v} h={h} master={master} audio={}",
-                    self.host_frame_index, self.absolute_apu_cycle);
-            }
-        } else {
-            if crate::debug_env::var_os!("ZELDA3_DEBUG_SONG_UPLOAD").is_some() {
-                eprintln!("song_upload unpositioned_command host={} bank={bank_id} audio={}",
-                    self.host_frame_index, self.absolute_apu_cycle);
-            }
-            self.queue_main_cpu_port_write(0, 0xff);
-        }
-    }
-
-    /// Forecast only the receiver protocol through the current host's next
-    /// physical NMI boundary. The real audio owner is advanced separately.
-    /// Dungeon entry $8925 branches into the same upload/return suffix as
-    /// overworld entry $8913; both callers then restore $4200.
-    pub(crate) fn preview_song_upload_return(&self) -> Option<snes::CpuRasterPosition> {
-        let end = snes_frame_start_master_clock(self.host_frame_index)
-            + NMI_AUDIO_VCOUNTER * SNES_MASTER_CLOCKS_PER_SCANLINE;
-        let mut preview = self.clone();
-        preview.observation_silent = true;
-        let cycles = snes_master_clock_to_apu_cycle(end).saturating_sub(self.absolute_apu_cycle);
-        if preview.song_bank_transfer.is_some() && cycles != 0 {
-            let samples = u32::try_from(cycles.div_ceil(APU_CYCLES_PER_DSP_SAMPLE))
-                .expect("upload preview exceeds one audio window");
-            preview.advance(EngineAudioCommandBatch::default(), samples, 0);
-        }
-        let clear = preview.completed_song_bank_port_clear_master_clock?;
-        // $88ff PLP / $8900 RTS, then $8923 CLI / RTL and the caller's
-        // LDA #$81 / STA $4200: 70 + 104 CPU master clocks.
-        let restored = advance_snes_cpu_master_clock(clear, 174);
-        if restored >= end { return None; }
-        let (_, scanline, _, hclock) = snes_scanline_clock(restored);
-        Some(snes::CpuRasterPosition::new(scanline as u16, hclock as u16))
-    }
-
-    pub(crate) fn queue_upload_return_nmi(&mut self, restored: snes::CpuRasterPosition,
-        latches: [u8; 4], last: [u8; 2]) {
-        let field = self.host_frame_index.saturating_sub(1);
-        let master = CpuFieldTiming::NON_INTERLACE_EVEN.master_cycles_at(field, restored);
-        self.queue_upload_return_nmi_at_master(master, latches, last);
-    }
-
-    pub(crate) fn queue_upload_return_nmi_at_master(&mut self, master: u64,
-        latches: [u8; 4], last: [u8; 2]) {
-        assert!(self.pending_upload_return_nmi_master_clock.is_none());
-        // $02:8566 STA $4200's remaining bus cycle6, $8569 RTS42,
-        // then the slow-ROM hardware NMI entry62. Snes9x accepts NMI
-        // after that RTS, not in the middle of the just-enabled instruction.
-        self.pending_upload_return_nmi_master_clock =
-            Some((advance_snes_cpu_master_clock(master, 6 + 42 + 62), latches, last));
     }
 
     pub(crate) fn take_completed_song_bank_id(&mut self) -> Option<u8> {
@@ -1668,23 +1546,18 @@ fn snes_scanline_clock(master_clock: u64) -> (u64, u64, u64, u64) {
     )
 }
 
-/// Return the next pinned-core WRAM-refresh event on the physical timeline.
-///
-/// Source authority in Snes9x 1.63: `ppu.h` defines `SModel::_5A22`,
-/// `globals.cpp` gives the selected M1SNES model `_5A22 == 2`, `cpu.cpp`
-/// initializes that model at v2/H=538, and `cpuexec.cpp` carries the phase by
-/// toggling H=534/H=538 at HMax. The one exception is the transition into
-/// odd-field, non-interlace V=240, where `cpuexec.cpp` deliberately does not
-/// toggle. Consequently the phase must carry across field boundaries rather
-/// than being reconstructed from local scanline parity.
+const fn wram_refresh_cycle(field_index: u64, scanline: u64) -> u64 {
+    let skipped = field_index / 2 + if field_index & 1 != 0 && scanline >= 240 { 1 } else { 0 };
+    if (scanline + skipped) & 1 == 0 {
+        538
+    } else {
+        534
+    }
+}
+
 fn next_wram_refresh_master_clock(master_clock: u64) -> u64 {
     let (frame, scanline, scanline_start, scanline_clock) = snes_scanline_clock(master_clock);
-    let field_timing = CpuFieldTiming::NON_INTERLACE_EVEN;
-    let refresh_cycle = u64::from(snes9x_wram_refresh_cycle(
-        frame,
-        scanline as u16,
-        field_timing,
-    ));
+    let refresh_cycle = wram_refresh_cycle(frame, scanline);
     if scanline_clock <= refresh_cycle {
         return scanline_start + refresh_cycle;
     }
@@ -1698,12 +1571,7 @@ fn next_wram_refresh_master_clock(master_clock: u64) -> u64 {
     let (next_frame, next_scanline, _, next_scanline_clock) =
         snes_scanline_clock(next_scanline_start);
     debug_assert_eq!(next_scanline_clock, 0);
-    next_scanline_start
-        + u64::from(snes9x_wram_refresh_cycle(
-            next_frame,
-            next_scanline as u16,
-            field_timing,
-        ))
+    next_scanline_start + wram_refresh_cycle(next_frame, next_scanline)
 }
 
 fn advance_snes_cpu_master_clock(mut master_clock: u64, mut cpu_master_clocks: u64) -> u64 {
@@ -1744,12 +1612,10 @@ fn host_port_target_cycles(frame_index: u64, writes: HostPortWrites) -> [u64; 4]
 }
 
 fn lagless_nmi_vector(frame_index: u64) -> u64 {
-    // V225 asserts this field's NMI. The pinned CPU makes it eligible twelve
-    // clocks later; slow-ROM native hardware entry executes 62 clocks.
-    // Ordinary main's interrupted instruction/DMA remainder is still unknown.
+    const NMI_ACCEPTANCE_DELAY_MASTER_CYCLES: u64 = 12;
     let eligible = snes_frame_start_master_clock(frame_index)
         + NMI_AUDIO_VCOUNTER * SNES_MASTER_CLOCKS_PER_SCANLINE
-        + snes::cpu_timeline::SNES9X_NMI_ACCEPTANCE_DELAY_MASTER_CYCLES;
+        + NMI_ACCEPTANCE_DELAY_MASTER_CYCLES;
     advance_snes_cpu_master_clock(eligible, 62)
 }
 
@@ -1976,14 +1842,8 @@ mod tests {
 
     #[test]
     fn m1_v2_wram_refresh_phase_carries_through_the_odd_short_field() {
-        use snes::CpuRasterPosition;
-
-        // The carried phase starts at H=538, alternates on normal HMax, skips
-        // the transition into odd non-interlace V=240, and therefore reaches
-        // the next even field shifted. These are state-history assertions, not
-        // a local scanline-parity approximation.
         let cases = [
-            (0, 0, 538),
+            (0u64, 0u64, 538u64),
             (0, 1, 534),
             (1, 239, 534),
             (1, 240, 534),
@@ -1991,8 +1851,11 @@ mod tests {
             (2, 0, 534),
         ];
         for (field, scanline, refresh_cycle) in cases {
-            let scanline_start = CpuFieldTiming::NON_INTERLACE_EVEN
-                .master_cycles_at(field, CpuRasterPosition::new(scanline, 0));
+            let short_before = u64::from(field & 1 != 0 && scanline > SNES_SHORT_SCANLINE)
+                * SNES_SHORT_SCANLINE_MASTER_CLOCKS;
+            let scanline_start = snes_frame_start_master_clock(field)
+                + scanline * SNES_MASTER_CLOCKS_PER_SCANLINE
+                - short_before;
             assert_eq!(
                 next_wram_refresh_master_clock(scanline_start),
                 scanline_start + refresh_cycle,
@@ -2014,13 +1877,8 @@ mod tests {
 
     #[test]
     fn m1_v2_wram_refresh_phase_remains_exact_after_24000_fields() {
-        use snes::CpuRasterPosition;
-
-        // By this point 12,001 odd V=240 transitions have skipped their
-        // toggle. A field-local parity formula would incorrectly return H=538.
         let field = 24_002;
-        let scanline_start = CpuFieldTiming::NON_INTERLACE_EVEN
-            .master_cycles_at(field, CpuRasterPosition::new(0, 0));
+        let scanline_start = snes_frame_start_master_clock(field);
         assert_eq!(
             next_wram_refresh_master_clock(scanline_start),
             scanline_start + 534,

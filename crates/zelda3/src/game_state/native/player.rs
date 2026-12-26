@@ -377,8 +377,6 @@ impl FollowerLinkState {
         pub(crate) fn shield_dma_graphics_index(&self) -> u8;
         pub(crate) fn link_dma_left_sprite_bank_word(&self) -> u16;
         pub(crate) fn link_dma_right_sprite_bank_word(&self) -> u16;
-        #[cfg(feature = "rom-timing")]
-        pub(crate) fn link_dma_staging_group(&self) -> u8;
         pub(crate) fn palette_bits_of_oam(&self) -> u8;
         pub(crate) fn palette_bits_of_oam_word(&self) -> u16;
         pub(crate) fn player_pose_draw_counter(&self) -> u8;

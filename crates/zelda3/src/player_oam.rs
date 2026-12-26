@@ -3,73 +3,6 @@
 
 use super::*;
 
-/// Locals retained while LinkOam_Main is selecting equipment. Its stair Y
-/// adjustment and initial sprite banks are live until the drawing suffix returns.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct LinkOamEquipmentContinuation {
-    y_coord_backup: u16,
-    submodule: u8,
-    xcoord: u8,
-    ycoord: u8,
-    scratch_0_var: bool,
-    oam_priority_value: u16,
-    sort_sprites_offset_into_oam_buffer: u16,
-    handler_state: u8,
-    r2: usize,
-    r4loc: usize,
-    link_palette_bits_of_oam: u16,
-    pose: u8,
-    animation_offset: u8,
-    initial_banks_pending: bool,
-    equipment_complete: bool,
-    weapons_complete: bool,
-}
-
-/// Body stores completed before NMI, with the lower entry still pending.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct LinkOamBodyContinuation {
-    equipment: LinkOamEquipmentContinuation,
-    lower: Option<(usize, u16, u8, u8)>,
-    progress: LinkOamLowerBodyProgress,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum LinkOamContinuation {
-    Equipment(LinkOamEquipmentContinuation),
-    Body(LinkOamBodyContinuation),
-}
-
-/// Source control progress through the lower body's three persistent stores.
-/// Coordinates, flags and destinations remain owned by the native body call.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct LinkOamLowerBodyProgress {
-    cycles: u16,
-    stores: u8,
-}
-
-impl LinkOamLowerBodyProgress {
-    pub(super) fn from_source_pc(pc: u32) -> Option<Self> {
-        let mut progress = Self { cycles: 0, stores: 0 };
-        // m16/x16, no page crossing. The indexed LDA at AA0C includes
-        // the 16-bit index penalty. Costs are checked against the ROM below.
-        for (offset, cost, store) in [
-            (0xa9ed, 14, 0), (0xa9ee, 14, 0), (0xa9ef, 14, 0), (0xa9f0, 14, 0),
-            (0xa9f1, 32, 0), (0xa9f3, 40, 0), (0xa9f6, 24, 0), (0xa9f9, 46, 1),
-            (0xa9fc, 32, 0), (0xa9fe, 14, 0), (0xa9ff, 32, 0), (0xaa01, 14, 0),
-            (0xaa02, 24, 0), (0xaa05, 46, 2), (0xaa08, 14, 0), (0xaa09, 14, 0),
-            (0xaa0a, 14, 0), (0xaa0b, 14, 0), (0xaa0c, 46, 0), (0xaa0f, 24, 0),
-            (0xaa12, 24, 0), (0xaa15, 46, 4),
-        ] {
-            if pc == (0x0d_0000 | offset) { return Some(progress); }
-            progress.cycles += cost;
-            progress.stores |= store;
-        }
-        // AA18 also receives the invisible/blank-body branches, so that PC
-        // alone cannot prove that any lower-body store has run.
-        None
-    }
-}
-
 #[derive(Clone, Copy)]
 struct LinkSpriteBody {
     y: i8,
@@ -80,25 +13,6 @@ struct LinkSpriteBody {
 #[cfg(test)]
 mod tests {
     use super::VisibleSwordOamSlotCursor;
-
-    #[test]
-    fn prefix23_bit_scan_matches_every_byte_in_unmodified_rom() {
-        let rom = std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../saves/zelda3.sfc")).unwrap();
-        for value in 0..=255u16 {
-            let mut n = super::ZeldaState::new(); n.set_lag_free(true);
-            let mut s = snes::Snes::new();
-            s.cart.load(snes::CartType::LoRom, &rom, 0x2000);
-            s.cpu.e = false; s.cpu.unpack_flags(0x30); s.cpu.k = 0x0d;
-            s.cpu.db = 0x0d; s.cpu.pc = 0xaac3; s.cpu.a = 0xab00 | value; s.cpu.sp = 0x1fc;
-            s.ram[0x1fd..0x1ff].copy_from_slice(&0x7fffu16.to_le_bytes());
-            let mut result = 0;
-            let source = crate::cycle_ledger::assert_rom_marker_work(0x0daac3, s,
-                |s| s.cpu.k == 0x0d && (0xaac3..0xaacc).contains(&s.cpu.pc),
-                || result = n.find_most_significant_bit(value as u8));
-            assert_eq!(result, source.snes().cpu.x as u8);
-        }
-    }
 
     #[test]
     fn visible_sword_oam_slot_cursor_advances_only_for_emitted_tiles() {
@@ -2338,121 +2252,14 @@ impl ZeldaState {
                 std::backtrace::Backtrace::force_capture()
             );
         }
-        // Cycle ledger: LinkOam_Main ($0D:A18E), entered m8 x8 by JSL; data
-        // bank $0D. The blocks charge themselves in the phase functions
-        // below, so a stair-sliced call (the continuation entry points used
-        // from the dungeon stair lanes) still charges its blocks but records
-        // no routine entry of its own.
-        let _scope = crate::cycle_ledger::routine(0x0d_a18e);
-        #[cfg(feature = "rom-shadow-audit")]
-        crate::rom_shadow_audit::continuation("player_oam::link_oam_main/entry",Some(0x0da18e),None);
-        let continuation = self.link_oam_before_equipment();
-        self.link_oam_after_equipment(continuation);
-    }
 
-    /// Cycle ledger: the tail of the `LDA $25; BMI` z clamp LinkOam_Main
-    /// repeats before each sprite ($0D:A4E3, $0D:A570, $0D:A645, $0D:A7A4).
-    /// Non-negative z: `LDA $24; BRA` (46). Negative: the BMI is taken (+6)
-    /// into `LDA $24; CMP #$F0; BCC` (56, taken 62 below $F0), and a low byte
-    /// at or above $F0 runs `LDA #$00` (16).
-    fn link_oam_z_clamp_tail_cycles(z: u16) -> u64 {
-        if (z as i16) >= 0 {
-            46
-        } else if (z & 0xff) < 0xf0 {
-            6 + 62
-        } else {
-            6 + 56 + 16
-        }
-    }
-
-    /// Cycle ledger: the PlayerOam_WantInvokeSword predicate inlined at
-    /// $0D:A5DB-$0D:A633, priced for the current data. Returns the cost up to
-    /// (not including) the `JSR LinkOam_SetWeaponVRAMOffsets` at $0D:A635 and
-    /// whether the ROM reaches that JSR; the "no sword" exits include the
-    /// `BRL $0DA780` at $0D:A63A (30).
-    fn link_oam_sword_gate_cycles(&self) -> (u64, bool) {
-        let link = &self.game_state.player.follower_link;
-        let state = link.handler_state();
-        let mut cost: u64 = 0;
-        // $0D:A5DB-$0D:A5F7: five `CMP; BEQ $0DA62B` tests (96 for the first,
-        // 40 each after; a hit takes the branch, +6).
-        'gate: {
-            if state == PLAYER_HANDLER_STATE_ETHER {
-                cost += 102;
-                break 'gate;
-            }
-            cost += 96;
-            for other in [
-                PLAYER_HANDLER_STATE_BOMBOS,
-                PLAYER_HANDLER_STATE_QUAKE,
-                PLAYER_HANDLER_STATE_SPIN_ATTACKING,
-                PLAYER_HANDLER_STATE_SPIN_ATTACK_MOTION,
-            ] {
-                if state == other {
-                    cost += 46;
-                    break 'gate;
-                }
-                cost += 40;
-            }
-            // $0D:A5F9-$0D:A5FF `LDA $0308; AND; BNE` (80, taken 86).
-            if link.has_action_state() {
-                cost += 86;
-                break 'gate;
-            }
-            cost += 80;
-            // $0D:A601-$0D:A60A `LDA $03EF; ORA $0360; AND; BNE` (120, taken 126).
-            if link.force_hold_sword_up_state() != 0 || link.electrocute_on_touch() != 0 {
-                cost += 126;
-                break 'gate;
-            }
-            cost += 120;
-            // $0D:A60C-$0D:A612 `LDA $0301; AND #$0040; BNE $0DA63A` (80, taken 86).
-            if link.item_in_hand_has(0x40) {
-                return (cost + 86 + 30, false);
-            }
-            cost += 80;
-            // $0D:A614-$0D:A61A `LDA $037A; AND #$003D; BNE $0DA635` (80, taken 86).
-            if link.position_mode_has(0x3d) {
-                return (cost + 86, true);
-            }
-            cost += 80;
-            // $0D:A61C-$0D:A622 `LDA $0301; AND #$0093; BNE $0DA635` (80, taken 86).
-            if link.item_in_hand_has(0x93) {
-                return (cost + 86, true);
-            }
-            cost += 80;
-            // $0D:A624-$0D:A629 `LDA $3A; AND #$0080; BEQ $0DA63A` (72, taken 78).
-            if link.button_mask_b_y() & 0x80 == 0 {
-                return (cost + 78 + 30, false);
-            }
-            cost += 72;
-        }
-        // $0D:A62B-$0D:A633 `LDA $7EF359; INC; AND #$00FE; BEQ $0DA63A`
-        // (102, taken 108 without a usable sword).
-        if (self.game_state.inventory.items.sword_type().wrapping_add(1)) & 0xfe == 0 {
-            (cost + 108 + 30, false)
-        } else {
-            (cost + 102, true)
-        }
-    }
-
-    pub(super) fn link_oam_before_equipment(&mut self) -> LinkOamEquipmentContinuation {
-        let continuation = self.link_oam_after_pose_selection();
-        self.link_oam_initial_sprite_banks(continuation)
-    }
-
-    pub(super) fn link_oam_after_pose_selection(&mut self) -> LinkOamEquipmentContinuation {
         let y_coord_backup = self.game_state.player.follower_link.y();
         let submodule = self.game_state.frame.submodule;
 
         // $0D:A18E-$0D:A197 (144): `PHB; PHK; PLB; LDY #$00; LDA $11; CMP
         // #$12; BEQ` (taken +6 on submodule $12); otherwise $0D:A199-$0D:A19D
         // `LDY #$18; CMP #$13; BNE $0DA1D1` (48, taken 54 for other modules).
-        crate::cycle_ledger::charge(match submodule {
-            18 => 150,
-            19 => 144 + 48,
-            _ => 144 + 54,
-        });
+
         if submodule == 18 || submodule == 19 {
             let mut t = if submodule == 18 { 0 } else { 12 };
             // $0D:A19F-$0D:A1AE (196): saves the y coordinate and tests the
@@ -2460,17 +2267,7 @@ impl ZeldaState {
             // $0D:A1B2-$0D:A1BC (132): `LDA $2E; CMP #$06; BCC` (taken +6
             // below 6, else `LDA #$00` (16)). $0D:A1C0-$0D:A1CF (228) adds the
             // table offset (Y <= 46 keeps `LDA $A15E,Y` in its page).
-            crate::cycle_ledger::charge(
-                if self.game_state.dungeon.stair_movement.staircase_index() & 4 != 0 {
-                    196 + 16
-                } else {
-                    202
-                } + if self.game_state.player.follower_link.animation_step() < 6 {
-                    138
-                } else {
-                    132 + 16
-                } + 228,
-            );
+
             if self.game_state.dungeon.stair_movement.staircase_index() & 4 != 0 {
                 t += 6;
             }
@@ -2505,7 +2302,7 @@ impl ZeldaState {
         // $0D:A1D1-$0D:A1EA (300): screen-relative coordinates, the $80 OAM
         // offsets and `LDA $0351; BEQ` (taken +6 without ripples, else
         // `LDX #$01` (16)).
-        crate::cycle_ledger::charge(if scratch_0_var { 300 + 16 } else { 306 });
+
         let mut oam_priority_value = kPlayerOam_FloorOamPrio
             [self.game_state.player.follower_link.lower_level_state() as usize];
         self.oam_state_mut().set_priority_word(oam_priority_value);
@@ -2526,25 +2323,7 @@ impl ZeldaState {
         // $0D:A223-$0D:A226 `LDA $03EF; BEQ` (48, taken 54): forced sword-up
         // runs $0D:A228-$0D:A231 (126, BRL included). $0D:A234-$0D:A237
         // `LDA $02E0; BEQ` (48, taken 54): bunny runs $0D:A239-$0D:A246 (166).
-        crate::cycle_ledger::charge({
-            let link = &self.game_state.player.follower_link;
-            if handler_state == PLAYER_HANDLER_STATE_ASLEEP_IN_BED && link.opening_pose() != 2 {
-                480 + 80 + 54
-            } else {
-                let to_sword_test = if handler_state == PLAYER_HANDLER_STATE_ASLEEP_IN_BED {
-                    480 + 86
-                } else {
-                    486
-                };
-                if link.force_hold_sword_up_state() != 0 {
-                    to_sword_test + 48 + 126
-                } else if link.is_bunny_mirror() {
-                    to_sword_test + 54 + 48 + 166
-                } else {
-                    to_sword_test + 54 + 54
-                }
-            }
-        });
+
         if handler_state == PLAYER_HANDLER_STATE_ASLEEP_IN_BED
             && self.game_state.player.follower_link.opening_pose() != 2
         {
@@ -2582,19 +2361,7 @@ impl ZeldaState {
             // taken 62 off submodule 14); $0D:A258-$0D:A25C `LDA $10; CMP
             // #$12; BEQ` (56, taken 62 in module 18); $0D:A25E-$0D:A262 `LDY
             // #$0A; LDA $28; BEQ` (56, taken 62 when not moving).
-            crate::cycle_ledger::charge({
-                let link = &self.game_state.player.follower_link;
-                (if scratch_0_var { 64 + 16 } else { 70 })
-                    + if submodule != 14 {
-                        62
-                    } else if self.game_state.frame.main_module == 18 {
-                        56 + 62
-                    } else if link.actual_x_velocity() == 0 {
-                        56 + 56 + 62
-                    } else {
-                        56 + 56 + 56
-                    }
-            });
+
 
             if submodule == 14 && self.game_state.frame.main_module != 18 && {
                 yt = 10;
@@ -2609,16 +2376,7 @@ impl ZeldaState {
                 if self.game_state.player.follower_link.facing() != 4
                     && self.game_state.player.follower_link.facing() != 6
                 {
-                    crate::cycle_ledger::charge(
-                        56 + 32
-                            + if self.game_state.dungeon.stair_movement.staircase_index() & 4
-                                != 0
-                            {
-                                160 + 38
-                            } else {
-                                166
-                            },
-                    );
+
                     rt = kPlayerOam_Tab1
                         [self.game_state.player.follower_link.animation_step_index()]
                         as u8;
@@ -2628,19 +2386,13 @@ impl ZeldaState {
                         0x19
                     };
                 } else {
-                    crate::cycle_ledger::charge(
-                        if self.game_state.player.follower_link.facing() == 4 {
-                            62
-                        } else {
-                            56 + 38
-                        } + 48,
-                    );
+
                     rt = self.game_state.player.follower_link.animation_step();
                 }
             } else if self.game_state.player.follower_link.grabbing_wall_has(3) {
                 // $0D:A282-$0D:A287 `LDA $0376; AND #$03; BEQ` (64) then
                 // $0D:A289-$0D:A290 (94, BRA included).
-                crate::cycle_ledger::charge(64 + 94);
+
                 yt = 0x18;
                 rt = self.game_state.player.follower_link.y_button_action_step();
             } else {
@@ -2648,14 +2400,7 @@ impl ZeldaState {
                 // AND #$0D; BEQ $0DA2A2` (56, taken 62); $0D:A298-$0D:A29E `LDY
                 // #$16; LDA $2E; CMP #$05; BCC $0DA2A2` (72, taken 78 below 5,
                 // else `STZ $2E` (24)); then $0D:A2A2-$0D:A2A4 (48).
-                crate::cycle_ledger::charge({
-                    let link = &self.game_state.player.follower_link;
-                    70 + if link.defense_flags() & 0x0d != 0 {
-                        56 + if link.animation_step() >= 5 { 72 + 24 } else { 78 }
-                    } else {
-                        62
-                    } + 48
-                });
+
                 if self.game_state.player.follower_link.defense_flags() & 0x0d != 0 {
                     yt = 0x16;
                     self.follower_link_state_mut()
@@ -2666,13 +2411,7 @@ impl ZeldaState {
             self.follower_link_state_mut().cache_facing_to_mirror();
             // $0D:A2A6-$0D:A2AE (104): mirror the facing, `LDA $0345; BEQ`
             // (taken +6 out of deep water, else $0D:A2B0-$0D:A2B4 (64)).
-            crate::cycle_ledger::charge(
-                if self.game_state.player.follower_link.deep_water_state() != 0 {
-                    104 + 64
-                } else {
-                    110
-                },
-            );
+
             if self.game_state.player.follower_link.deep_water_state() != 0 {
                 oam_priority_value = 0x2000;
                 self.oam_state_mut().set_priority_word(oam_priority_value);
@@ -2691,28 +2430,7 @@ impl ZeldaState {
             //   `LDY #$1D` (16)); $0D:A2FF `BRA $0DA2ED` (22); $0D:A2ED (30).
             // Fainting: $0D:A301-$0D:A306 `LDA $036B; AND #$01; BEQ` (64,
             //   taken 70) then $0D:A308-$0D:A30F (94) and $0D:A2ED (30).
-            crate::cycle_ledger::charge({
-                let link = &self.game_state.player.follower_link;
-                if handler_state == PLAYER_HANDLER_STATE_SWIMMING {
-                    let swim_words_zero = (self.game_state.player.swim_acceleration.acceleration(0)
-                        | self.game_state.player.swim_acceleration.acceleration(2))
-                        == 0;
-                    56 + if submodule != 0 {
-                        126 + if swim_words_zero { 150 } else { 144 + 72 }
-                    } else if link.joypad1h_last() & 0x0f != 0 {
-                        120 + 62 + 72
-                    } else {
-                        120 + 56 + if swim_words_zero { 150 } else { 144 + 72 }
-                    } + if link.swim_fast_state() != 0 { 48 + 54 } else { 54 }
-                        + 30
-                } else if link.item_hold_pose() != 0 {
-                    62 + 48 + if link.item_hold_pose() != 2 { 72 + 16 + 22 } else { 78 + 22 } + 30
-                } else if link.faint_animation_active() & 1 != 0 {
-                    62 + 54 + 64 + 94 + 30
-                } else {
-                    62 + 54 + 70
-                }
-            });
+
             if handler_state == PLAYER_HANDLER_STATE_SWIMMING {
                 yt = 0x11;
                 rt &= 1;
@@ -2768,38 +2486,7 @@ impl ZeldaState {
                 //   taken 46 with the cape); $0D:A34E-$0D:A353 `LDY #$05; LDA
                 //   $0360; BEQ` (64, taken 70), the shock pose $0D:A355-
                 //   $0D:A35A (64), and $0D:A35C-$0D:A35E (54, BRL included).
-                crate::cycle_ledger::charge({
-                    let link = &self.game_state.player.follower_link;
-                    let aux = link.auxiliary_state();
-                    if aux == 4 {
-                        40 + 32 + 32 + 206
-                    } else if aux == 1 {
-                        40 + 38
-                            + if handler_state == PLAYER_HANDLER_STATE_TURTLE_ROCK {
-                                56 + if self.game_state.oam.turtle_rock_priority_flag() == 0 {
-                                    48 + 64 + 30
-                                } else {
-                                    54 + 30
-                                }
-                            } else if handler_state == PLAYER_HANDLER_STATE_HOOKSHOT {
-                                62 + 62
-                            } else if link.is_cape_active() {
-                                62 + 56 + 46
-                            } else {
-                                62 + 56
-                                    + 40
-                                    + if link.electrocute_on_touch() != 0 {
-                                        64 + 64 + 54
-                                    } else {
-                                        70 + 54
-                                    }
-                            }
-                    } else if aux == 0 {
-                        46
-                    } else {
-                        40 + 32 + 38
-                    }
-                });
+
                 if self
                     .game_state
                     .player
@@ -2854,17 +2541,7 @@ impl ZeldaState {
                             // $0D:A379-$0D:A37F (80; `BCC $0DA387` taken +6 below
                             // 6, else the priority OR $0D:A381-$0D:A385 (64));
                             // $0D:A387-$0D:A389 `LDY #$04; BRL` (46).
-                            crate::cycle_ledger::charge(
-                                40 + 32
-                                    + if self.game_state.player.follower_link.near_pit_state_is(3)
-                                    {
-                                        32 + 128
-                                    } else {
-                                        38
-                                    }
-                                    + if rt >= 6 { 80 + 64 } else { 86 }
-                                    + 46,
-                            );
+
                             if rt >= 6 {
                                 oam_priority_value |= 0x3000;
                                 self.oam_state_mut().set_priority_word(oam_priority_value);
@@ -2916,30 +2593,7 @@ impl ZeldaState {
                             // bit 7 runs `BRL $0DA435` (30) keeping $02, else the
                             // `BEQ` is taken +6)). $0D:A3C1-$0D:A3C4 `LDA $030A;
                             // BRA` (54) and $0D:A3EB-$0D:A3ED `STA $02; BRA` (46).
-                            crate::cycle_ledger::charge({
-                                let link = &self.game_state.player.follower_link;
-                                let pit_skip: u64 =
-                                    if link.near_pit_state() == 0 { 46 } else { 40 + 38 };
-                                let table_pose = kPlayerOam_Tab4[bit] as u8;
-                                pit_skip
-                                    + 48
-                                    + if bit < 6 { 78 + 48 } else { 84 }
-                                    + if table_pose < 0x0d {
-                                        70 + 54 + 46
-                                    } else {
-                                        64 + if link.picking_throw_state_has(2) {
-                                            64 + 14
-                                        } else {
-                                            70
-                                        } + if link.is_lift_throw_primed() {
-                                            64 + 38 + 54 + 46
-                                        } else if link.is_lifting_or_carrying() {
-                                            70 + 64 + 30
-                                        } else {
-                                            70 + 70 + 54 + 46
-                                        }
-                                    }
-                            });
+
                             continue_after_set = true;
                         }
                     }
@@ -2966,53 +2620,7 @@ impl ZeldaState {
                         //   (56, taken 62); nine frames: $0D:A41E-$0D:A420 (38);
                         //   else $0D:A422-$0D:A42A (96; `BCC $0DA435` taken +6
                         //   below 9, else $0D:A42C-$0D:A433 (94)).
-                        crate::cycle_ledger::charge({
-                            let link = &self.game_state.player.follower_link;
-                            let reach_3c6: u64 = if link_state_is_empty {
-                                0
-                            } else {
-                                (if link.near_pit_state() == 0 { 46 } else { 40 + 38 }) + 54
-                            };
-                            reach_3c6
-                                + if link.pull_action_state() != 0 {
-                                    48 + 52 + 46
-                                } else if link.has_item_in_hand() {
-                                    54 + 48 + 100 + 32 + 46
-                                } else if link.has_position_mode() {
-                                    54 + 54 + 48 + 78 + 32 + 46
-                                } else {
-                                    54 + 54
-                                        + 54
-                                        + match handler_state {
-                                            PLAYER_HANDLER_STATE_QUAKE => 62 + 38 + 78,
-                                            PLAYER_HANDLER_STATE_ETHER => 56 + 38 + 38 + 78,
-                                            PLAYER_HANDLER_STATE_BOMBOS => {
-                                                56 + 32 + 32 + 38 + 78
-                                            }
-                                            PLAYER_HANDLER_STATE_SPIN_ATTACK_MOTION => {
-                                                56 + 32 + 38 + 38 + 16 + 78
-                                            }
-                                            PLAYER_HANDLER_STATE_SPIN_ATTACKING => {
-                                                56 + 32 + 38 + 32 + 32 + 16 + 78
-                                            }
-                                            _ => {
-                                                56 + 32
-                                                    + 38
-                                                    + 32
-                                                    + 38
-                                                    + if link.button_mask_b_y() & 0x80 == 0 {
-                                                        62
-                                                    } else if link.button_b_frames() == 9 {
-                                                        56 + 56 + 38
-                                                    } else if link.button_b_frames() < 9 {
-                                                        56 + 62 + 102
-                                                    } else {
-                                                        56 + 62 + 96 + 94
-                                                    }
-                                            }
-                                        }
-                                }
-                        });
+
                         let pull_action_state =
                             self.game_state.player.follower_link.pull_action_state();
                         if pull_action_state != 0 {
@@ -3063,7 +2671,7 @@ impl ZeldaState {
         // direction and the `LDA #$0E00; STA $0346` palette default; the
         // palette-swap test that closes the block is charged with the sprite
         // banks.
-        crate::cycle_ledger::charge(if yt != 5 { 64 + 112 } else { 70 } + 736);
+
         self.oam_state_mut().set_player_oam_computed_value(yt);
         if yt != 5 {
             self.oam_state_mut()
@@ -3074,47 +2682,10 @@ impl ZeldaState {
 
         let dir = self.game_state.player.follower_link.facing_index();
         let r2 = kPlayerOamOtherOffs[dir * 40 + yt as usize] as usize + rt as usize;
-        let r4loc = kPlayerOamSpriteLocs[r2] as usize;
+        let mut r4loc = kPlayerOamSpriteLocs[r2] as usize;
 
         self.follower_link_state_mut()
             .set_palette_bits_of_oam_word(0x0e00);
-        LinkOamEquipmentContinuation {
-            y_coord_backup,
-            submodule,
-            xcoord,
-            ycoord,
-            scratch_0_var,
-            oam_priority_value,
-            sort_sprites_offset_into_oam_buffer,
-            handler_state,
-            r2,
-            r4loc,
-            link_palette_bits_of_oam: 0x0e00,
-            pose: yt,
-            animation_offset: rt,
-            initial_banks_pending: true,
-            equipment_complete: false,
-            weapons_complete: false,
-        }
-    }
-
-    fn link_oam_initial_sprite_banks(
-        &mut self,
-        mut continuation: LinkOamEquipmentContinuation,
-    ) -> LinkOamEquipmentContinuation {
-        assert!(continuation.initial_banks_pending);
-        let LinkOamEquipmentContinuation {
-            xcoord,
-            ycoord,
-            scratch_0_var,
-            oam_priority_value,
-            sort_sprites_offset_into_oam_buffer,
-            r4loc,
-            pose: yt,
-            animation_offset: rt,
-            ..
-        } = continuation;
-        let dir = self.game_state.player.follower_link.facing_index();
 
         let link_palette_bits_of_oam =
             if self.game_state.sprites.follower_runtime.palette_swap_flag() != 0 {
@@ -3133,14 +2704,7 @@ impl ZeldaState {
         // taken `BEQ $0DA4A1` (6). No entry: seven misses, the last `BPL`
         // falls through (44) into `BRL $0DA5CE` (30). The table has no
         // duplicates, so the first Rust match is the ROM's match.
-        crate::cycle_ledger::charge(
-            if link_palette_bits_of_oam == 0 { 56 + 40 } else { 62 }
-                + 104
-                + match kPlayerOam_Tab5.iter().position(|&v| v == yt) {
-                    Some(xt) => (6 - xt as u64) * (126 + 50) + 126 + 6,
-                    None => 7 * 126 + 6 * 50 + 44 + 30,
-                },
-        );
+
         if let Some(xt) = kPlayerOam_Tab5.iter().position(|&v| v == yt) {
             let j = kPlayerOam_Tab6[xt + dir * 7] as usize + rt as usize;
             self.follower_link_state_mut()
@@ -3148,19 +2712,14 @@ impl ZeldaState {
             let bank1 = kPlayerOam_Spr1Bank[j];
             // $0D:A4A1-$0D:A4BF (388): the bank-1 lookup; $FF takes `BNE`
             // untaken into `BRL $0DA541` (30), else the branch is taken (+6).
-            crate::cycle_ledger::charge(if bank1 >= 0 { 394 } else { 388 + 30 });
+
             if bank1 >= 0 {
                 let bank1u = bank1 as usize;
                 // $0D:A4C4-$0D:A4E1 (436) with the z clamp tail, $0D:A4EF-
                 // $0D:A51D (598; an odd bank shifts the priority word,
                 // $0D:A51F-$0D:A524 (84), else `BEQ` taken +6) and
                 // $0D:A525-$0D:A53E (352).
-                crate::cycle_ledger::charge(
-                    436 + Self::link_oam_z_clamp_tail_cycles(
-                        self.game_state.player.follower_link.z(),
-                    ) + if bank1u & 1 != 0 { 598 + 84 } else { 604 }
-                        + 352,
-                );
+
                 self.follower_link_state_mut()
                     .set_link_dma_left_sprite_bank_word((bank1u as u16) * 2);
                 let oam_pos = ((if scratch_0_var {
@@ -3192,18 +2751,13 @@ impl ZeldaState {
             let bank2 = kPlayerOam_Spr2Bank[j];
             // $0D:A541-$0D:A54C (142): the bank-2 lookup; $FF falls into
             // `BRL $0DA5CE` (30), else the `BNE` is taken (+6).
-            crate::cycle_ledger::charge(if bank2 >= 0 { 148 } else { 142 + 30 });
+
             if bank2 >= 0 {
                 let bank2u = bank2 as usize;
                 // $0D:A551-$0D:A56E (436) with the z clamp tail, $0D:A57C-
                 // $0D:A5AA (598; odd bank shifts, $0D:A5AC-$0D:A5B1 (84), else
                 // `BEQ` taken +6) and $0D:A5B2-$0D:A5CB (352).
-                crate::cycle_ledger::charge(
-                    436 + Self::link_oam_z_clamp_tail_cycles(
-                        self.game_state.player.follower_link.z(),
-                    ) + if bank2u & 1 != 0 { 598 + 84 } else { 604 }
-                        + 352,
-                );
+
                 self.follower_link_state_mut()
                     .set_link_dma_right_sprite_bank_word((bank2u as u16) * 2);
                 let oam_pos = ((if scratch_0_var {
@@ -3233,68 +2787,19 @@ impl ZeldaState {
             }
         }
 
-        continuation.link_palette_bits_of_oam = link_palette_bits_of_oam;
-        continuation.initial_banks_pending = false;
-        continuation
-    }
-
-    pub(super) fn link_oam_before_body(
-        &mut self,
-        continuation: LinkOamEquipmentContinuation,
-    ) -> LinkOamEquipmentContinuation {
-        let continuation = if continuation.weapons_complete {
-            continuation
-        } else {
-            self.link_oam_before_shadow(continuation)
-        };
-        self.link_oam_shadow_and_body_selection(continuation)
-    }
-
-    pub(super) fn link_oam_before_shadow(
-        &mut self,
-        continuation: LinkOamEquipmentContinuation,
-    ) -> LinkOamEquipmentContinuation {
-        assert!(
-            !continuation.equipment_complete,
-            "Link equipment prefix replayed"
-        );
-        let continuation = if continuation.initial_banks_pending {
-            self.link_oam_initial_sprite_banks(continuation)
-        } else {
-            continuation
-        };
-        let LinkOamEquipmentContinuation {
-            xcoord,
-            ycoord,
-            scratch_0_var,
-            oam_priority_value,
-            sort_sprites_offset_into_oam_buffer,
-            handler_state: _,
-            r2,
-            r4loc,
-            link_palette_bits_of_oam,
-            ..
-        } = continuation;
         let mut sr = SwordResult { r6: 0, r12: 0 };
-        // $0D:A5CE-$0D:A5D4 `LDA $0309; AND #$0004; BEQ $0DA5DB` (80, taken
-        // 86). Bit 2: `JSR LinkOam_UnusedWeaponSettings; BRA $0DA63A` (68) and
-        // the `BRL $0DA780` (30). Otherwise the inlined want-sword predicate
-        // ($0D:A5DB-$0D:A633, priced by `link_oam_sword_gate_cycles`), then
-        // `JSR LinkOam_SetWeaponVRAMOffsets` (46) and `BCC $0DA63D` (taken
-        // +6 on success; a failure falls through 16 into the BRL, 30).
-        let (sword_gate_cycles, sword_gate_reaches_jsr) = self.link_oam_sword_gate_cycles();
         if self
             .game_state
             .player
             .follower_link
             .picking_throw_state_has(4)
         {
-            crate::cycle_ledger::charge(80 + 68 + 30);
+
             self.link_oam_unused_weapon_settings(r4loc, xcoord, ycoord);
         } else if self.player_oam_want_invoke_sword()
             && !self.link_oam_set_weapon_vram_offsets(r2, &mut sr)
         {
-            crate::cycle_ledger::charge(86 + sword_gate_cycles + 46 + 22);
+
             let zcoord = self.game_state.player.follower_link.z_for_oam();
             let mut oam_y = add_i8(ycoord, kDrawSword_y[r2]).wrapping_sub(zcoord);
             let mut oam_x = add_i8(xcoord, kDrawSword_x[r2]);
@@ -3311,30 +2816,7 @@ impl ZeldaState {
             // `LDA $0303; CMP #$0D; BNE` (64, taken 70); byrna $0D:A6B1-
             // $0D:A6B3 (40). $0D:A6B5-$0D:A6E1 (742, `JSR
             // LinkOam_CalculateSwordSparklePosition` at 46 included).
-            crate::cycle_ledger::charge({
-                let link = &self.game_state.player.follower_link;
-                let hand_bit1 = link.item_in_hand_has(2);
-                let hand_rod = link.item_in_hand_has(5);
-                94 + Self::link_oam_z_clamp_tail_cycles(link.z())
-                    + if hand_bit1 {
-                        350 + if link.action_handler_timer() != 2 {
-                            70
-                        } else if link.spin_attack_delay_timer() != 15 {
-                            64 + 62
-                        } else {
-                            64 + 56 + 22 + 124
-                        }
-                    } else {
-                        356 + if hand_rod { 70 } else { 64 + 124 }
-                    }
-                    + if hand_rod { 112 + 116 } else { 118 }
-                    + if link.position_mode_has(8) {
-                        64 + if link.current_item_y() == 13 { 64 + 40 } else { 70 }
-                    } else {
-                        70
-                    }
-                    + 742
-            });
+
             if if self.game_state.player.follower_link.item_in_hand_has(2) {
                 self.game_state.player.follower_link.action_handler_timer() == 2
                     && self
@@ -3403,23 +2885,10 @@ impl ZeldaState {
                     // $0D:A731-$0D:A734 (38)); $0D:A735-$0D:A738 `CMP #$0080; BCC`
                     // (40, taken 46; wide offsets set the size bit, $0D:A73A-
                     // $0D:A73D (78)); $0D:A73F-$0D:A755 (368).
-                    crate::cycle_ledger::charge(
-                        108 + 166
-                            + if (kSwordTiledata[j] & 0x0e00) == 0x0200 {
-                                6
-                            } else if link_palette_bits_of_oam != 0 {
-                                56 + 6
-                            } else {
-                                56 + 140
-                            }
-                            + if oam_pal != 0 { 48 + 148 } else { 54 }
-                            + if xcoord < oam_x { 252 + 38 } else { 258 }
-                            + if xt < 0x80 { 46 } else { 40 + 78 }
-                            + 368,
-                    );
+
                 } else {
                     // $0D:A6E3-$0D:A6EB with the `BEQ $0DA756` taken on $FFFF.
-                    crate::cycle_ledger::charge(114);
+
                 }
                 oam_x = oam_x.wrapping_add(8);
                 if i == 1 {
@@ -3431,15 +2900,9 @@ impl ZeldaState {
                 // count runs the row step $0D:A76A-$0D:A773 (126). $0D:A775-
                 // $0D:A779 `LDA $06; CMP #$03; BEQ` (56; taken 62 after the
                 // third tile into `SEP #$10` (22), else `BRL $0DA6E3` (30)).
-                crate::cycle_ledger::charge(
-                    if i == 1 { 222 + 126 } else { 228 } + if i == 2 { 62 + 22 } else { 56 + 30 },
-                );
+
                 j += 1;
             }
-        } else {
-            crate::cycle_ledger::charge(
-                86 + sword_gate_cycles + if sword_gate_reaches_jsr { 46 + 16 + 30 } else { 0 },
-            );
         }
 
         // $0D:A780-$0D:A789 `REP #$30; LDA $7EF35A; AND; BEQ $0DA799` (110,
@@ -3447,22 +2910,12 @@ impl ZeldaState {
         // $0D:A792 `LDA $7EF3C5; AND; BEQ` (88, taken 94 before the game
         // starts); `JSR LinkOam_SetEquipmentVRAMOffsets` (46) and `BCC
         // $0DA79C` (taken +6 on success; a failure falls 16 into the BRL).
-        crate::cycle_ledger::charge({
-            let shield = self.game_state.inventory.items.shield_type() != 0;
-            let started = self.game_state.inventory.save_progress.progress_indicator() != 0;
-            if !shield {
-                116 + 30
-            } else if !started {
-                110 + 94 + 30
-            } else {
-                110 + 88 + 46
-            }
-        });
+
         if self.game_state.inventory.items.shield_type() != 0
             && self.game_state.inventory.save_progress.progress_indicator() != 0
             && !self.link_oam_set_equipment_vram_offsets(r2, &mut sr)
         {
-            crate::cycle_ledger::charge(22);
+
             let zcoord = self.game_state.player.follower_link.z_for_oam();
             let mut oam_y = add_i8(ycoord, kShieldStuff_y[r2])
                 .wrapping_sub(1)
@@ -3479,15 +2932,7 @@ impl ZeldaState {
             // included; `LDA $0347; BNE $0DA7DD` taken +6 with the palette
             // high byte set, else `LDA #$06; STA $0F` (40)); $0D:A7DD-
             // $0D:A801 (566).
-            crate::cycle_ledger::charge(
-                94 + Self::link_oam_z_clamp_tail_cycles(self.game_state.player.follower_link.z())
-                    + if link_palette_bits_of_oam >> 8 != 0 {
-                        502
-                    } else {
-                        496 + 40
-                    }
-                    + 566,
-            );
+
             let oam_pos = ((if scratch_0_var {
                 kShieldStuff_oam_index_ptrs_1[r4loc]
             } else {
@@ -3506,11 +2951,7 @@ impl ZeldaState {
                 // $0D:A84F-$0D:A853 `LDA $06; CMP #$03; BNE $0DA802` (56,
                 // taken 62 before the third tile; the third falls into
                 // `SEP #$10` (22)).
-                crate::cycle_ledger::charge(
-                    if td != 0xffff { 140 + 506 } else { 146 }
-                        + if i == 1 { 222 + 126 } else { 228 }
-                        + if i == 2 { 56 + 22 } else { 62 },
-                );
+
                 if td != 0xffff {
                     td = (td & 0xc1ff) | oam_pal | oam_priority_value;
                     self.set_oam_charnum(oam_pos, td);
@@ -3525,49 +2966,8 @@ impl ZeldaState {
                 }
                 j += 1;
             }
-        } else if self.game_state.inventory.items.shield_type() != 0
-            && self.game_state.inventory.save_progress.progress_indicator() != 0
-        {
-            // `LinkOam_SetEquipmentVRAMOffsets` returned carry set: the `BCC`
-            // falls through (16) into `BRL $0DA857` (30).
-            crate::cycle_ledger::charge(16 + 30);
         }
 
-        LinkOamEquipmentContinuation {
-            weapons_complete: true,
-            ..continuation
-        }
-    }
-
-    fn link_oam_shadow_and_body_selection(
-        &mut self,
-        continuation: LinkOamEquipmentContinuation,
-    ) -> LinkOamEquipmentContinuation {
-        let LinkOamEquipmentContinuation {
-            xcoord,
-            ycoord,
-            scratch_0_var,
-            oam_priority_value: _,
-            sort_sprites_offset_into_oam_buffer,
-            handler_state,
-            r2,
-            mut r4loc,
-            link_palette_bits_of_oam,
-            ..
-        } = continuation;
-        // $0D:A857-$0D:A85D `SEP #$30; LDA $4B; CMP #$0C; BNE $0DA862` (78;
-        // invisible falls into `BRL $0DA94B` (30), else taken +6);
-        // $0D:A862-$0D:A866 `LDA $5D; CMP #$16; BEQ $0DA898` (56, taken 62
-        // when asleep, into `BRL $0DA94B` (30)).
-        crate::cycle_ledger::charge(
-            if self.game_state.player.follower_link.visibility_status() == 12 {
-                78 + 30
-            } else if handler_state == PLAYER_HANDLER_STATE_ASLEEP_IN_BED {
-                84 + 62 + 30
-            } else {
-                84 + 56
-            },
-        );
         if self.game_state.player.follower_link.visibility_status() != 12
             && handler_state != PLAYER_HANDLER_STATE_ASLEEP_IN_BED
         {
@@ -3577,22 +2977,7 @@ impl ZeldaState {
             // (30). $0D:A879-$0D:A87D `LDA $4D; CMP #$04; BEQ $0DA898` (56,
             // taken 62 + BRL 30); $0D:A87F-$0D:A883 `LDA $5D; CMP #$04; BEQ`
             // (56, taken 62 + 30 when swimming).
-            crate::cycle_ledger::charge({
-                let link = &self.game_state.player.follower_link;
-                let computed_pose = self.game_state.oam.player_oam_computed_value();
-                if computed_pose != 5 && link.water_ripple_or_grass_state() != 0 {
-                    64 + 48 + 68 + 30
-                } else {
-                    let reach_879: u64 = if computed_pose == 5 { 70 } else { 64 + 54 };
-                    if link.is_in_auxiliary_state(4) {
-                        reach_879 + 62 + 30
-                    } else if handler_state == PLAYER_HANDLER_STATE_SWIMMING {
-                        reach_879 + 56 + 62 + 30
-                    } else {
-                        reach_879 + 56 + 56
-                    }
-                }
-            });
+
             if self.game_state.oam.player_oam_computed_value() != 5
                 && self
                     .game_state
@@ -3617,14 +3002,7 @@ impl ZeldaState {
                     // $0D:A893 `LDA $5A; CMP #$06; BCC $0DA898` (56, taken 62
                     // below 6); `JSR LinkOam_DrawDungeonFallShadow` (46);
                     // `BRL $0DA94B` (30).
-                    crate::cycle_ledger::charge(
-                        56 + 32
-                            + if self.game_state.player.follower_link.pit_data_index() >= 6 {
-                                56 + 46 + 30
-                            } else {
-                                62 + 30
-                            },
-                    );
+
                     if self.game_state.player.follower_link.pit_data_index() >= 6 {
                         self.link_oam_draw_dungeon_fall_shadow(r4loc, xcoord);
                         r4loc = 2;
@@ -3640,27 +3018,7 @@ impl ZeldaState {
                     // $98DB,Y` stays in its page); `CMP #$0080; BCC` is taken
                     // (+6) for a non-negative offset, else the sign extension
                     // `ORA #$FF00` (24).
-                    crate::cycle_ledger::charge({
-                        let link = &self.game_state.player.follower_link;
-                        let aux = link.auxiliary_state();
-                        (if link.near_pit_state() == 0 { 62 } else { 56 + 38 })
-                            + if aux == 0 {
-                                46
-                            } else if aux != 1 {
-                                40 + 38 + 16
-                            } else if link.is_cape_active() {
-                                40 + 32 + 46
-                            } else {
-                                40 + 32 + 40 + 16
-                            }
-                            + if (kOffsToShadowGivenDir_Y[link.facing_mirror_index()] as u8)
-                                < 0x80
-                            {
-                                350
-                            } else {
-                                344 + 24
-                            }
-                    });
+
                     let shadow_idx = usize::from(
                         self.game_state.player.follower_link.has_auxiliary_state()
                             && (!self
@@ -3687,15 +3045,7 @@ impl ZeldaState {
                     // entries; `LDA $0346; BNE $0DA942` is taken (+6) with the
                     // palette bits set, else the palette rewrite $0D:A92A-
                     // $0D:A93F (280); $0D:A942-$0D:A949 (124).
-                    crate::cycle_ledger::charge(if oam_y < 256 {
-                        140 + if link_palette_bits_of_oam == 0 {
-                            1118 + 280
-                        } else {
-                            1124
-                        } + 124
-                    } else {
-                        146 + 30
-                    });
+
                     if oam_y < 256 {
                         let oam_x = add_i8(
                             xcoord,
@@ -3730,63 +3080,11 @@ impl ZeldaState {
         // $0D:A94B-$0D:A96A (502): the body OAM slot lookup and the Link
         // graphics index (`STA $0100`); the rest of that block belongs to
         // the body phase.
-        crate::cycle_ledger::charge(502);
+
         let j = kLinkDmaGraphicsIndices[r2] as usize;
         self.follower_link_state_mut()
             .set_link_dma_graphics_index_word((j as u16) * 2);
-        LinkOamEquipmentContinuation {
-            r4loc,
-            equipment_complete: true,
-            ..continuation
-        }
-    }
 
-    pub(super) fn link_oam_after_equipment(&mut self, continuation: LinkOamEquipmentContinuation) {
-        #[cfg(feature = "rom-shadow-audit")]
-        if crate::rom_shadow_audit::observing_continuations() {
-            crate::rom_shadow_audit::continuation(&format!("player_oam::link_oam_after_equipment/{continuation:?}"),None,None);
-        }
-        let body = self.link_oam_before_lower_body(continuation, 0);
-        self.link_oam_after_lower_body(body);
-    }
-
-    pub(super) fn link_oam_before_lower_body(
-        &mut self, continuation: LinkOamEquipmentContinuation, lower_selection_cycles: u16,
-    ) -> LinkOamBodyContinuation {
-        assert!(lower_selection_cycles <= 56 && lower_selection_cycles % 14 == 0);
-        self.link_oam_before_lower_body_progress(continuation,
-            LinkOamLowerBodyProgress { cycles: lower_selection_cycles, stores: 0 })
-    }
-
-    pub(super) fn link_oam_before_lower_body_progress(
-        &mut self, continuation: LinkOamEquipmentContinuation, progress: LinkOamLowerBodyProgress,
-    ) -> LinkOamBodyContinuation {
-        let continuation = if continuation.equipment_complete {
-            continuation
-        } else {
-            self.link_oam_before_body(continuation)
-        };
-        let LinkOamEquipmentContinuation {
-            xcoord,
-            ycoord,
-            scratch_0_var,
-            oam_priority_value,
-            sort_sprites_offset_into_oam_buffer,
-            r2,
-            r4loc,
-            link_palette_bits_of_oam,
-            ..
-        } = continuation;
-        // $0D:A96D-$0D:A977 (138): the body pointer and `LDA $4B; CMP #$0C;
-        // BNE $0DA97C` (taken +6 when visible; invisible falls into `BRL
-        // $0DAA18` (30)).
-        crate::cycle_ledger::charge(
-            if self.game_state.player.follower_link.visibility_status() != 12 {
-                144
-            } else {
-                138 + 30
-            },
-        );
         let oam_pos = ((if scratch_0_var {
             kLinkBody_oam_index_1[r4loc]
         } else {
@@ -3794,34 +3092,13 @@ impl ZeldaState {
         } as u16
             + sort_sprites_offset_into_oam_buffer)
             >> 2) as usize;
-        let j = kLinkDmaGraphicsIndices[r2] as usize;
-        let mut lower = None;
         if self.game_state.player.follower_link.visibility_status() != 12 {
             let zcoord = self.game_state.player.follower_link.z_for_oam();
             let sp = kLinkSpriteBodys[j];
             let oam_y = add_i8(ycoord, sp.y).wrapping_sub(zcoord);
             let oam_x = add_i8(xcoord, sp.x);
             let td = (sp.tile as u16) << 8;
-            // $0D:A97C-$0D:A97E `LDA $25; BMI` (40) with the z clamp tail;
-            // $0D:A98C-$0D:A9B1 (470; `BEQ $0DA9E3` taken +6 when the upper
-            // tile is blank); $0D:A9B3-$0D:A9C8 (292; `BCC $0DA9CF` taken +6
-            // left of x $F8, else the wide flag $0D:A9CA-$0D:A9CD (56));
-            // $0D:A9CF-$0D:A9E2 (294). $0D:A9E3-$0D:A9EB (96; `BEQ $0DAA18`
-            // taken +6 when the lower tile is blank, else $0D:A9ED-$0D:AA15
-            // (556)).
-            crate::cycle_ledger::charge(
-                40 + Self::link_oam_z_clamp_tail_cycles(self.game_state.player.follower_link.z())
-                    + if (td & 0xf000) != 0xf000 {
-                        470 + if oam_x < 0xf8 { 298 } else { 292 + 56 } + 294
-                    } else {
-                        476
-                    }
-                    + if ((td << 4) & 0xf000) != 0xf000 {
-                        96
-                    } else {
-                        102
-                    },
-            );
+
             if (td & 0xf000) != 0xf000 {
                 self.set_oam_charnum(
                     oam_pos,
@@ -3832,54 +3109,15 @@ impl ZeldaState {
                 self.oam_state_mut().set_extended_byte(oam_pos, value);
             }
             if ((td << 4) & 0xf000) != 0xf000 {
-                lower = Some((oam_pos + 1,
+                self.set_oam_charnum(
+                    oam_pos + 1,
                     ((td << 4) & 0xf000) | oam_priority_value | link_palette_bits_of_oam | 2,
-                    xcoord, ycoord.wrapping_sub(zcoord).wrapping_add(8)));
+                );
+                self.set_oam_word_xy(oam_pos + 1, xcoord, ycoord.wrapping_sub(zcoord).wrapping_add(8));
+                self.oam_state_mut().set_extended_byte(oam_pos + 1, 2);
             }
         }
-        let body = LinkOamBodyContinuation { equipment: continuation, lower,
-            progress: LinkOamLowerBodyProgress { cycles: 0, stores: 0 } };
-        self.advance_link_oam_lower_body_progress(body, progress)
-    }
 
-    pub(super) fn advance_link_oam_lower_body_progress(
-        &mut self, mut body: LinkOamBodyContinuation, progress: LinkOamLowerBodyProgress,
-    ) -> LinkOamBodyContinuation {
-        assert!(progress.cycles >= body.progress.cycles && progress.cycles <= 556);
-        assert!(body.lower.is_some() || progress.cycles == 0,
-            "lower selection cannot execute for an invisible or blank lower body");
-        crate::cycle_ledger::charge(u64::from(progress.cycles - body.progress.cycles));
-        if let Some((oam_pos, flags, x, y)) = body.lower {
-            let stores = progress.stores & !body.progress.stores;
-            if stores & 1 != 0 { self.set_oam_charnum(oam_pos, flags); }
-            if stores & 2 != 0 { self.set_oam_word_xy(oam_pos, x, y); }
-            if stores & 4 != 0 { self.oam_state_mut().set_extended_byte(oam_pos, 2); }
-        }
-        body.progress = progress;
-        body
-    }
-
-    pub(super) fn link_oam_after_lower_body(&mut self, body: LinkOamBodyContinuation) {
-        #[cfg(feature = "rom-shadow-audit")]
-        if crate::rom_shadow_audit::observing_continuations() {
-            crate::rom_shadow_audit::continuation(&format!("player_oam::link_oam_after_lower_body/{body:?}"),None,None);
-        }
-        if let Some((oam_pos, flags, x, y)) = body.lower {
-            // $a9ed..$aa15: the four ASLs precede every lower-body store.
-            // Resume their unexecuted CPU work and publish this entry once.
-            crate::cycle_ledger::charge(556 - u64::from(body.progress.cycles));
-            if body.progress.stores & 1 == 0 { self.set_oam_charnum(oam_pos, flags); }
-            if body.progress.stores & 2 == 0 { self.set_oam_word_xy(oam_pos, x, y); }
-            if body.progress.stores & 4 == 0 { self.oam_state_mut().set_extended_byte(oam_pos, 2); }
-        }
-        let LinkOamEquipmentContinuation {
-            y_coord_backup, submodule, scratch_0_var,
-            sort_sprites_offset_into_oam_buffer, r4loc, ..
-        } = body.equipment;
-
-        // Cycle ledger only: the blink countdown before the `hide` test below
-        // decrements it, so the ROM's `DEC; CMP #$04` path can be priced.
-        let ledger_blink_before = self.game_state.player.follower_link.blink_countdown();
         let mut hide_shadow = true;
         let door_x = self
             .game_state
@@ -3917,58 +3155,7 @@ impl ZeldaState {
         // $0D:AA5B-$0D:AA5F `LDA $4B; CMP #$0C; BEQ $0DAA65` (56, taken 62);
         // $0D:AA61-$0D:AA63 `LDA $55; BEQ $0DAAB1` (40, taken 46 without the
         // cape). The hide block itself is charged inside `if hide`.
-        crate::cycle_ledger::charge({
-            let link = &self.game_state.player.follower_link;
-            let mut cost: u64 = 0;
-            let mut hidden = false;
-            if link.doorway_state() != 0 {
-                cost += 102;
-                if door_x < 4 {
-                    cost += 146;
-                    hidden = true;
-                } else if door_x >= 252 {
-                    cost += 140 + 46;
-                    hidden = true;
-                } else if door_y < 4 {
-                    cost += 140 + 40 + 124;
-                    hidden = true;
-                } else if door_y >= 224 {
-                    cost += 140 + 40 + 118 + 46;
-                    hidden = true;
-                } else {
-                    cost += 140 + 40 + 118 + 40 + 22;
-                }
-            } else {
-                cost += 108;
-            }
-            if !hidden {
-                if submodule != 0 {
-                    cost += 70;
-                } else if ledger_blink_before == 0 {
-                    cost += 64 + 54;
-                } else {
-                    let after = ledger_blink_before.wrapping_sub(1);
-                    if after < 4 {
-                        cost += 64 + 48 + 84;
-                    } else if after & 1 == 0 {
-                        cost += 64 + 48 + 78 + 38;
-                        hidden = true;
-                    } else {
-                        cost += 64 + 48 + 78 + 32;
-                    }
-                }
-            }
-            if !hidden {
-                if link.visibility_status() == 12 {
-                    cost += 62;
-                } else if link.is_cape_active() {
-                    cost += 56 + 40;
-                } else {
-                    cost += 56 + 46;
-                }
-            }
-            cost
-        });
+
         if hide {
             // $0D:AA65-$0D:AA8A (500): six `STA $0A20,X` size-bit words and
             // `LDA $4B; AND; CMP #$000C; BEQ $0DAAAF` (taken +6 when
@@ -3977,15 +3164,7 @@ impl ZeldaState {
             // $0D:AA93-$0D:AAAC (400)); $0D:AAAF `SEP #$30` (22). The ROM
             // always uses this path; the widescreen feature only changes the
             // engine's hiding method.
-            crate::cycle_ledger::charge(
-                if self.game_state.player.follower_link.visibility_status() == 12 {
-                    506
-                } else if hide_shadow {
-                    500 + 78
-                } else {
-                    500 + 72 + 400
-                } + 22,
-            );
+
             let shadow_oam_pos =
                 if !hide_shadow && self.game_state.player.follower_link.visibility_status() != 12 {
                     (if scratch_0_var {
@@ -4023,104 +3202,94 @@ impl ZeldaState {
         // $0D:AAB7-$0D:AAB9 `CMP #$13; BNE $0DAAC1` (32, taken 38); the stair
         // modules restore the y coordinate, $0D:AABB-$0D:AABF (104);
         // $0D:AAC1-$0D:AAC2 `PLB; RTL` (72).
-        crate::cycle_ledger::charge(
-            match submodule {
-                18 => 62 + 104,
-                19 => 56 + 32 + 104,
-                _ => 56 + 38,
-            } + 72,
-        );
+
         if submodule == 18 || submodule == 19 {
             self.follower_link_state_mut().set_y(y_coord_backup);
         }
     }
 
     fn find_most_significant_bit(&self, mut v: u8) -> u8 {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x0daac3));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x0daac3);
+
+
         let mut i: i16 = 7;
         loop {
-            b.block(0x0daac5);
-            if v & 0x80 != 0 { b.taken(0x0daac6); break; }
-            b.block(0x0daac8);
+
+            if v & 0x80 != 0 {  break; }
+
             i -= 1;
             if i < 0 {
                 break;
             }
-            b.taken(0x0daac9);
+
             v <<= 1;
         }
-        b.block(0x0daacb);
+
         i as u8
     }
 
     fn link_oam_set_weapon_vram_offsets(&mut self, r2: usize, sr: &mut SwordResult) -> bool {
         // $0D:A635 JSR $AB6E: the caller charges only its call opcode.
         // $0D:AB6E..ABC9 is the complete m16/x16 table-selection body.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x0dab6e));
-        let blocks = crate::cycle_ledger::blocks(self.lag_free);
-        blocks.block(0x0dab6e);
+
+
         let j = kPlayerOam_Main_SwordStuff_array1[r2];
         if j < 0 {
-            blocks.taken(0x0dab7b); blocks.block(0x0dabc8);
+
             sr.r6 = 0xff;
             return true;
         }
-        blocks.block(0x0dab7d);
+
         let j = j as usize;
         sr.r6 = j;
         sr.r12 = kPlayerOam_Main_SwordStuff_array2[j];
         let mut y = kPlayerOam_Main_SwordStuff_array3[j];
         if j < 29 {
-            blocks.taken(0x0dab8f); blocks.block(0x0dabb5);
+
             self.follower_link_state_mut()
                 .set_sword_dma_graphics_index(y);
         } else {
-            blocks.block(0x0dab91);
+
             if self.game_state.player.follower_link.item_in_hand_has(5) {
-                blocks.block(0x0dab99);
+
                 y = kPlayerOam_Main_SwordStuff_array4[j - 29];
-            } else { blocks.taken(0x0dab97); }
-            blocks.block(0x0daba2);
+            }
+
             self.follower_link_state_mut().set_link_dma_staging_index(y);
         }
-        blocks.block(0x0dabc6);
+
         false
     }
 
     fn link_oam_set_equipment_vram_offsets(&mut self, r2: usize, sr: &mut SwordResult) -> bool {
-        let _scope = crate::cycle_ledger::routine(0x0d_abe6);
+
         // $0D:ABE6..AC44, m16 table selection after REP #$30.
-        crate::cycle_ledger::charge(196);
+
         let j = kPlayerOam_ShieldStuff_array1[r2];
         if j < 0 {
-            crate::cycle_ledger::charge(6 + 56);
+
             sr.r6 = 0xff;
             return true;
         }
-        crate::cycle_ledger::charge(132);
+
         let j = j as usize;
         sr.r6 = j;
         let mut y = kPlayerOam_ShieldStuff_array2[j];
         if j >= 8 {
-            crate::cycle_ledger::charge(80);
+
             if self.game_state.player.follower_link.item_in_hand_has(5) {
-                crate::cycle_ledger::charge(112);
+
                 y = kPlayerOam_ShieldStuff_array3[j - 8];
-            } else {
-                crate::cycle_ledger::charge(6);
             }
-            crate::cycle_ledger::charge(246 + if y & 7 != 0 { 22 } else { 6 + 56 });
+
             self.follower_link_state_mut().set_link_dma_staging_index(y);
             sr.r12 = if y & 7 != 0 { 0 } else { 2 };
         } else {
-            crate::cycle_ledger::charge(6 + 206 + 56);
+
             self.follower_link_state_mut()
                 .set_shield_dma_graphics_index(y);
             sr.r12 = 2;
         }
-        crate::cycle_ledger::charge(56);
+
         false
     }
 
@@ -4129,53 +3298,52 @@ impl ZeldaState {
         // $0D:A6DD JSR $ACD5; the parent owns the call opcode, and $0D:AFC0
         // keeps its existing separate scalar price. All remaining body work
         // is $0D:ACD5..AD81, entered m16/x16.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x0dacd5));
-        let blocks = crate::cycle_ledger::blocks(self.lag_free);
-        blocks.block(0x0dacd5);
+
+
         if self.game_state.player.follower_link.handler_state() | self.game_state.player.follower_link.speed_setting() != 0 {
-            blocks.block(0x0dacdd); blocks.block(0x0dad7b);
+
             return oam_pos;
         }
-        blocks.taken(0x0dacdb); blocks.block(0x0dace0);
+
         let sword_type = self.game_state.inventory.items.sword_type();
         if sword_type == 0 {
-            blocks.taken(0x0dace7); blocks.block(0x0dacdd); blocks.block(0x0dad7b);
+
             return oam_pos;
         }
-        blocks.block(0x0dace9);
+
         if sword_type == 0xff {
-            blocks.taken(0x0dacec); blocks.block(0x0dacdd); blocks.block(0x0dad7b);
+
             return oam_pos;
         }
-        blocks.block(0x0dacee);
+
         if sword_type == 1 {
-            blocks.taken(0x0dacf1); blocks.block(0x0dacdd); blocks.block(0x0dad7b);
+
             return oam_pos;
         }
-        blocks.block(0x0dacf3);
+
         if self.game_state.player.follower_link.button_mask_b_y() & 0x80 == 0 {
-            blocks.taken(0x0dacf8); blocks.block(0x0dacdd); blocks.block(0x0dad7b);
+
             return oam_pos;
         }
-        blocks.block(0x0dacfa);
+
         if self.game_state.player.follower_link.button_b_frames() >= 9 {
-            blocks.taken(0x0dad02); blocks.block(0x0dacdd); blocks.block(0x0dad7b);
+
             return oam_pos;
         }
-        blocks.block(0x0dad04);
+
         let i = self.game_state.player.follower_link.facing_index() * 9 + self.game_state.player.follower_link.button_b_frames_index();
         let mut td = kSwordTipSomething[i];
         if td == 0xffff {
-            blocks.taken(0x0dad20); blocks.block(0x0dad7b);
+
             return oam_pos;
         }
-        blocks.block(0x0dad22);
+
         td = (td & !0x3000) | self.game_state.oam.priority_word();
         if self.game_state.player.follower_link.palette_bits_of_oam_word() == 0 {
-            blocks.block(0x0dad2f);
+
             td = (td & !0x0e00) | 0x0600;
-        } else { blocks.taken(0x0dad2d); }
-        blocks.block(0x0dad3b);
+        }
+
         self.set_oam_charnum(oam_pos, td);
         self.follower_link_state_mut().set_oam_x_offset(kSwordOamXOffs_Good[i] as u8);
         self.follower_link_state_mut().set_oam_y_offset(kSwordOamYOffs_Good[i] as u8);
@@ -4184,10 +3352,10 @@ impl ZeldaState {
         self.oam_state_mut()
             .set_entry_xy(oam_addr(oam_pos), x, y);
         self.link_oam_calculate_x_offset_relative_link(self.game_state.player.follower_link.oam_x_offset());
-        blocks.block(0x0dad5d);
+
         let value = self.game_state.player.follower_link.bit9_of_xcoord();
             self.oam_state_mut().set_extended_byte(oam_pos, value);
-        blocks.block(0x0dad7b);
+
         oam_pos + 1
     }
 
@@ -4284,9 +3452,9 @@ impl ZeldaState {
     }
 
     fn link_oam_draw_foot_object(&mut self, r4loc: usize, mut oam_x: u8, mut oam_y: u8) {
-        let _scope = crate::cycle_ledger::routine(0x0d_aed1);
+
         // $0D:AED1..AEDC
-        crate::cycle_ledger::charge(126);
+
         let primary = self
             .game_state
             .player
@@ -4298,7 +3466,7 @@ impl ZeldaState {
             .set_primary_water_grass_timer(primary);
         if primary >= 9 {
             // $0D:AEDE..AEEC
-            crate::cycle_ledger::charge(158);
+
             self.follower_link_state_mut()
                 .set_primary_water_grass_timer(0);
             let secondary = self
@@ -4312,20 +3480,20 @@ impl ZeldaState {
                 .set_secondary_water_grass_timer(secondary);
             if secondary == 3 {
                 // $0D:AEEE
-                crate::cycle_ledger::charge(32);
+
                 self.follower_link_state_mut()
                     .set_secondary_water_grass_timer(0);
             } else {
                 // BNE $AEF1 taken.
-                crate::cycle_ledger::charge(6);
+
             }
         } else {
             // BCC $AEF1 taken.
-            crate::cycle_ledger::charge(6);
+
         }
         // $0D:AEF1..AF2E. Every indexed table here ($AECD, $98DB, $98E7,
         // $A11C, the $A0FC shadow-index table) stays within its page.
-        crate::cycle_ledger::charge(760);
+
         let i = self.game_state.player.follower_link.facing_mirror_index()
             + kShieldTypeToOffs[self.game_state.inventory.items.shield_type() as usize] as usize;
         oam_x = add_i8(oam_x, kOffsToShadowGivenDir_X[i]);
@@ -4345,19 +3513,19 @@ impl ZeldaState {
             // either way, so the translation only charges the scan.
             const FOOT_SCAN_TABLE: [u8; 7] = [0x0a, 0x02, 0x0e, 0x04, 0x04, 0x08, 0x08];
             let computed = self.game_state.oam.player_oam_computed_value();
-            let scan = match (0..7).rev().position(|y| FOOT_SCAN_TABLE[y] == computed) {
+            let _scan = match (0..7).rev().position(|y| FOOT_SCAN_TABLE[y] == computed) {
                 // Unmatched passes: 80 + 6 (BNE) + 30 + 6 (BPL); match: 80 + 46.
                 Some(misses) => 16 + misses as u64 * 122 + 126,
                 // Seven misses, the last BPL falls through.
                 None => 16 + 6 * 122 + 116,
             };
             // $0D:AF41..AF45, then $AF47 (30) or BCC taken, $AF4A..AF56.
-            let step_cost = if self.game_state.player.follower_link.animation_step() >= 3 {
+            let _step_cost = if self.game_state.player.follower_link.animation_step() >= 3 {
                 30
             } else {
                 6
             };
-            crate::cycle_ledger::charge(scan + 56 + step_cost + 170);
+
             let yv = if self.game_state.player.follower_link.animation_step() >= 3 {
                 self.game_state
                     .player
@@ -4371,7 +3539,7 @@ impl ZeldaState {
             yv.wrapping_add(8) as usize
         } else {
             // BNE $AF58 taken, $0D:AF58..AF5F.
-            crate::cycle_ledger::charge(6 + 96);
+
             let timer = self
                 .game_state
                 .player
@@ -4381,7 +3549,7 @@ impl ZeldaState {
             5 + timer as usize
         };
         // $0D:AF60..AF9C
-        crate::cycle_ledger::charge(836);
+
         if yv >= 11 {
             self.set_oam_charnum(oam_pos, self.game_state.oam.priority_value_2());
             self.set_oam_charnum(oam_pos + 1, 0x00ae | self.game_state.oam.priority_value_2());
@@ -4405,215 +3573,10 @@ impl ZeldaState {
     }
 
     fn link_oam_calculate_x_offset_relative_link(&mut self, x: u8) {
-        // $0D:AFC0..AFDC: signed byte extension, Link/scroll subtraction,
-        // and bit-9 store. Positive offsets take BCC; negative offsets OR.
-        crate::cycle_ledger::charge_routine(0x0d_afc0, if x & 0x80 == 0 { 332 } else { 350 });
         let x = x as i8 as i32;
         let value = self.game_state.player.follower_link.x() as i32 + x
             - self.game_state.display.ppu_scroll_copy.bg2_h_copy2() as i32;
         self.follower_link_state_mut()
             .set_bit9_of_xcoord_word(((value >> 8) & 1) as u16);
-    }
-}
-
-#[cfg(test)]
-mod equipment_cycle_tests {
-    use super::*;
-    use crate::rom_cpu_timing::{RomCpuCheckpoint, RomCpuTimingRun};
-
-    #[test]
-    fn marker36_sword_sparkle_matches_rom() {
-        let path = std::env::var_os("ZELDA3_ROM").map(std::path::PathBuf::from)
-            .unwrap_or_else(|| std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../saves/zelda3.sfc"));
-        let rom = std::fs::read(path).expect("development ROM for marker validation");
-        for sword in [0, 1, 2, 4, 0xff] {
-            for (handler, speed, mask, frames) in [(1, 0, 0x80, 0), (0, 1, 0x80, 0),
-                (0, 0, 0, 0), (0, 0, 0x80, 9), (0, 0, 0x80, 0),
-                (0, 0, 0x80, 1), (0, 0, 0x80, 4), (0, 0, 0x80, 8)] {
-                for facing in [0, 2, 4, 6] {
-                    for palette in [0, 0x200] {
-                        let mut native = ZeldaState::new();
-                        native.write_wram_byte(0xf359, sword);
-                        native.write_wram_byte(0x5d, handler); native.write_wram_byte(0x5e, speed);
-                        native.write_wram_byte(0x3a, mask); native.write_wram_byte(0x3c, frames);
-                        native.write_wram_byte(0x2f, facing); native.write_wram_word(0x346, palette);
-                        native.write_wram_byte(0, 0xff); native.write_wram_byte(1, 0x80);
-                        native.sync_native_game_state_from_ram(); native.set_lag_free(true);
-                        let mut machine = snes::Snes::new();
-                        machine.cart.load(snes::CartType::LoRom, &rom, 0x2000);
-                        machine.ram.copy_from_slice(&native.wram_image());
-                        // Save inventory is bank $7E WRAM in this body.
-                        machine.ram[0xf359] = sword;
-                        machine.ram[0x1fe..0x200].copy_from_slice(&[0xff, 0x7f]);
-                        machine.cpu.e = false; machine.cpu.unpack_flags(0);
-                        machine.cpu.k = 0x0d; machine.cpu.db = 0x0d;
-                        machine.cpu.pc = 0xacd5; machine.cpu.sp = 0x1fd;
-                        machine.cpu.x = 0x80;
-                        crate::cycle_ledger::assert_rom_marker_work(0x0dacd5, machine,
-                            |s| s.cpu.k == 0x0d && (0xacd5..0xad82).contains(&s.cpu.pc), || {
-                                native.link_oam_calculate_sword_sparkle_position(0x20, 0xff, 0x80);
-                            });
-                    }
-                }
-            }
-        }
-    }
-
-    #[test]
-    fn marker36_weapon_vram_offsets_match_rom() {
-        let path = std::env::var_os("ZELDA3_ROM").map(std::path::PathBuf::from)
-            .unwrap_or_else(|| std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../saves/zelda3.sfc"));
-        let rom = std::fs::read(path).expect("development ROM for marker validation");
-        for index in 0..kPlayerOam_Main_SwordStuff_array1.len() {
-            for hand in [0, 1, 4, 5] {
-                // Exercise every pose; pair the alternate held-item table
-                // only with indices inside that ten-entry table.
-                let pose = kPlayerOam_Main_SwordStuff_array1[index];
-                if hand & 5 != 0 && pose >= 39 { continue; }
-                let mut native = ZeldaState::new();
-                native.write_wram_word(2, index as u16);
-                native.write_wram_byte(0x301, hand);
-                native.sync_native_game_state_from_ram();
-                native.set_lag_free(true);
-                let mut machine = snes::Snes::new();
-                machine.cart.load(snes::CartType::LoRom, &rom, 0x2000);
-                machine.ram.copy_from_slice(&native.wram_image());
-                machine.ram[0x1fe..0x200].copy_from_slice(&[0xff, 0x7f]);
-                machine.cpu.e = false;
-                machine.cpu.unpack_flags(0);
-                machine.cpu.k = 0x0d; machine.cpu.db = 0x0d;
-                machine.cpu.pc = 0xab6e; machine.cpu.sp = 0x1fd;
-                crate::cycle_ledger::assert_rom_marker_work(0x0dab6e, machine,
-                    |s| s.cpu.k == 0x0d && (0xab6e..0xabca).contains(&s.cpu.pc), || {
-                        native.link_oam_set_weapon_vram_offsets(index, &mut SwordResult { r6: 0, r12: 0 });
-                    });
-            }
-        }
-    }
-
-    #[test]
-    fn lower_body_resume_preserves_upper_stores_and_total_cpu_work() {
-        let mut base = ZeldaState::new();
-        let equipment = base.link_oam_before_equipment();
-        let mut equipment = base.link_oam_before_body(equipment);
-        equipment.r2 = (0..kLinkDmaGraphicsIndices.len()).find(|&i| {
-            let tile = kLinkSpriteBodys[kLinkDmaGraphicsIndices[i] as usize].tile;
-            tile & 0xf != 0xf && tile >> 4 != 0xf
-        }).unwrap();
-        let mut atomic = base.clone();
-        let start = crate::cycle_ledger::master();
-        atomic.link_oam_after_equipment(equipment);
-        let expected_cycles = crate::cycle_ledger::master() - start;
-        for pc in [0x0d_a9ed, 0x0d_a9ee, 0x0d_a9ef, 0x0d_a9f0, 0x0d_a9f1,
-            0x0d_a9fc, 0x0d_a9fe, 0x0d_aa08, 0x0d_aa15] {
-            let progress = LinkOamLowerBodyProgress::from_source_pc(pc).unwrap();
-            let mut split = base.clone();
-            let start = crate::cycle_ledger::master();
-            let body = split.link_oam_before_lower_body_progress(equipment, progress);
-            let prefix_cycles = crate::cycle_ledger::master() - start;
-            let lower = body.lower.unwrap().0;
-            let offset = oam_addr(lower);
-            for (mask, range) in [(1, offset + 2..offset + 4), (2, offset..offset + 2),
-                (4, 0xa20 + lower..0xa21 + lower)] {
-                let expected = if progress.stores & mask != 0 { &atomic.ram } else { &base.ram };
-                assert_eq!(&split.ram[range.clone()], &expected[range], "pc={pc:06x}");
-            }
-            let prefix_ram = split.ram.clone();
-            let repeated = split.advance_link_oam_lower_body_progress(body, progress);
-            assert_eq!(repeated, body);
-            assert_eq!(split.ram, prefix_ram);
-            assert_eq!(crate::cycle_ledger::master() - start, prefix_cycles);
-            let mut changed = split.clone();
-            changed.set_oam_charnum(lower - 1, 0x5678);
-            if progress.stores & 1 != 0 { changed.set_oam_charnum(lower, 0x1234); }
-            changed.link_oam_after_lower_body(body);
-            assert_eq!(read_le_u16(&changed.ram, oam_addr(lower - 1) + 2), 0x5678,
-                "the committed upper entry must not be redrawn on resume");
-            if progress.stores & 1 != 0 {
-                assert_eq!(read_le_u16(&changed.ram, offset + 2), 0x1234,
-                    "the committed lower character must not be redrawn on resume");
-            }
-            let start = crate::cycle_ledger::master();
-            split.link_oam_after_lower_body(body);
-            assert_eq!(prefix_cycles + crate::cycle_ledger::master() - start, expected_cycles);
-            assert_eq!(&split.ram[0x800..0xaa0], &atomic.ram[0x800..0xaa0]);
-        }
-    }
-
-    #[test]
-    fn lower_body_progress_matches_each_rom_instruction() {
-        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../saves/zelda3.sfc");
-        let rom = std::fs::read(path).expect("development ROM for lower-body cursor validation");
-        for x in [0, 0x98, 0x198] {
-            let state = ZeldaState::new();
-            let checkpoint = RomCpuCheckpoint {
-                entry_pc: 0x0d_a9ed, stop_pc: 0x0d_aa18, a: 0x0300, x, y: 0,
-                sp: 0x01fd, dp: 0, db: 0x0d, carry: false, zero: false,
-                overflow: false, negative: false, interrupt_disable: true,
-                decimal: false, accumulator_is_8_bit: false, index_is_8_bit: false,
-                emulation: false, waiting: false, stack_address: 0x01fe,
-                stack_bytes: &[0xff, 0x7f],
-            };
-            let mut cpu = RomCpuTimingRun::new(&rom, &state.wram_image(), &state.sram,
-                &state.ppu, &state.dma, [0; 4], checkpoint).unwrap();
-            let mut cycles = 0;
-            let mut stores = 0;
-            for _ in 0..32 {
-                if cpu.is_complete() { break; }
-                let pc = cpu.pc();
-                assert_eq!(LinkOamLowerBodyProgress::from_source_pc(pc),
-                    Some(LinkOamLowerBodyProgress { cycles, stores }), "pc={pc:06x}");
-                cycles += cpu.step().master_cycles as u16;
-                stores |= match pc { 0x0d_a9f9 => 1, 0x0d_aa05 => 2, 0x0d_aa15 => 4, _ => 0 };
-            }
-            assert!(cpu.is_complete());
-            assert_eq!(cycles, 556);
-            assert_eq!(stores, 7);
-        }
-        assert_eq!(LinkOamLowerBodyProgress::from_source_pc(0x0d_aa18), None);
-    }
-
-    #[test]
-    fn equipment_helpers_match_rom_cycles_for_every_table_entry_and_offset() {
-        let path = std::env::var_os("ZELDA3_ROM").map(std::path::PathBuf::from)
-            .unwrap_or_else(|| std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../saves/zelda3.sfc"));
-        let Ok(mut rom) = std::fs::read(path) else { return; };
-        if rom.len() % 0x400 == 0x200 { rom.drain(..0x200); }
-        for entry in [0x0d_abe6, 0x0d_afc0] {
-            let count = if entry == 0x0d_abe6 { kPlayerOam_ShieldStuff_array1.len() } else { 256 };
-            for value in 0..count {
-                for hand in [0, 1, 4, 5] {
-                    let mut state = ZeldaState::new();
-                    state.game_state.write_to_ram(&mut state.ram);
-                    write_le_u16(&mut state.ram, 2, value as u16);
-                    state.ram[0x301] = hand;
-                    state.sync_native_game_state_from_ram();
-                    let checkpoint = RomCpuCheckpoint {
-                        entry_pc: entry, stop_pc: 0x0d_8000, a: value as u16, x: 0, y: 0,
-                        sp: 0x01fd, dp: 0, db: 0x0d, carry: false, zero: false,
-                        overflow: false, negative: false, interrupt_disable: true,
-                        decimal: false, accumulator_is_8_bit: true, index_is_8_bit: true,
-                        emulation: false, waiting: false, stack_address: 0x01fe,
-                        stack_bytes: &[0xff, 0x7f],
-                    };
-                    let mut cpu = RomCpuTimingRun::new(&rom, &state.wram_image(), &state.sram,
-                        &state.ppu, &state.dma, [0; 4], checkpoint).unwrap();
-                    let mut expected = 0u64;
-                    for _ in 0..1000 {
-                        if cpu.is_complete() { break; }
-                        expected += u64::from(cpu.step().master_cycles);
-                    }
-                    assert!(cpu.is_complete());
-                    let before = crate::cycle_ledger::master();
-                    if entry == 0x0d_abe6 {
-                        state.link_oam_set_equipment_vram_offsets(value, &mut SwordResult { r6: 0, r12: 0 });
-                    } else {
-                        state.link_oam_calculate_x_offset_relative_link(value as u8);
-                    }
-                    assert_eq!(crate::cycle_ledger::master() - before, expected,
-                        "entry={entry:06x} value={value} hand={hand}");
-                }
-            }
-        }
     }
 }

@@ -60,54 +60,54 @@ impl ZeldaState {
 
     pub(super) fn ancilla1_e_dash_dust(&mut self, k: usize) {
         // $08:BC92..BCC3: control and prep call, inside $08:833C.
-        let blocks = crate::cycle_ledger::blocks(self.lag_free);
-        blocks.block(0x08bc92);
+
+
         if self.ancilla_slot_view(k).step() != 0 {
-            blocks.block(0x08bc97);
+
             self.dash_dust_motive(k);
-            blocks.block(0x08bc9b);
-            blocks.block(0x08bcb9);
-            return;
-        }
-        blocks.taken(0x08bc95);
-        blocks.block(0x08bc9d);
-        if self.ancilla_slot_view(k).timer() == 0 {
-            blocks.block(0x08bca2);
-            self.ancilla_slot_view_mut(k).set_timer(3);
-            let item_to_link = self.ancilla_slot_view_mut(k).advance_item_to_link();
-            if item_to_link == 5 {
-                blocks.taken(0x08bcb0);
-                blocks.block(0x08bcb9);
-                return;
-            }
-            blocks.block(0x08bcb2);
-            if item_to_link == 6 {
-                blocks.block(0x08bcb6);
-                self.ancilla_slot_view_mut(k).clear();
-                blocks.block(0x08bcb9);
-                return;
-            }
-            blocks.taken(0x08bcb4);
-        } else { blocks.taken(0x08bca0); }
-        blocks.block(0x08bcba);
-        if self.ancilla_slot_view(k).item_to_link() == 5 {
-            blocks.taken(0x08bcbf);
-            blocks.block(0x08bcb9);
+
+
             return;
         }
 
-        blocks.block(0x08bcc1);
+
+        if self.ancilla_slot_view(k).timer() == 0 {
+
+            self.ancilla_slot_view_mut(k).set_timer(3);
+            let item_to_link = self.ancilla_slot_view_mut(k).advance_item_to_link();
+            if item_to_link == 5 {
+
+
+                return;
+            }
+
+            if item_to_link == 6 {
+
+                self.ancilla_slot_view_mut(k).clear();
+
+                return;
+            }
+
+        }
+
+        if self.ancilla_slot_view(k).item_to_link() == 5 {
+
+
+            return;
+        }
+
+
         let (info_x, info_y) = self.ancilla_prep_oam_coord(k);
         // $08:BCC4..BD4B: complete three-entry dust drawing loop.
-        blocks.block(0x08bcc4);
+
         let mut oam = self.game_state.oam.current_pointer_usize();
 
         let r12 = ANCILLA1_E_DASH_DUST_DASH_DUST_DRAW_X1
             [self.game_state.player.follower_link.facing_index()] as i16;
         if self.game_state.player.follower_link.water_ripple_or_grass_state() == 1 {
-            blocks.block(0x08bcea);
-        } else { blocks.taken(0x08bce8); }
-        blocks.block(0x08bcec);
+
+        }
+
         let mut t = 3
             * (self.ancilla_slot_view(k).item_to_link() as usize
                 + if self
@@ -122,11 +122,11 @@ impl ZeldaState {
                     0
                 });
 
-        for remaining in (0..=2).rev() {
-            blocks.block(0x08bd02);
+        for _remaining in (0..=2).rev() {
+
             if ANCILLA1_E_DASH_DUST_DASH_DUST_DRAW_CHAR[t] != 0xff {
-                blocks.block(0x08bd0b);
-                if 0xf4 + 2 * t > 0xff { blocks.crossing(0x08bd13); }
+
+
                 // $08:BD25 JSR F6E1: complete XY body, once per executed draw.
                 self.ancilla_set_oam_marked(
                     oam,
@@ -138,47 +138,45 @@ impl ZeldaState {
                     4 | self.game_state.oam.priority_high(),
                     0,
                 );
-                blocks.block(0x08bd28);
+
                 oam += 4;
-            } else { blocks.taken(0x08bd09); }
-            blocks.block(0x08bd44);
-            if remaining != 0 { blocks.taken(0x08bd48); }
+            }
+
+
             t += 1;
         }
-        blocks.block(0x08bd4a);
+
     }
 
     pub(super) fn dash_dust_motive(&mut self, k: usize) {
         // $09:ADF4..AE3D: complete dust caller, excluding allocation,
         // coordinate preparation and the separate SetOamXY child.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x09adf4));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x09adf4);
+
+
         if self.ancilla_slot_view(k).timer() == 0 {
-            b.block(0x09adfc);
+
             self.ancilla_slot_view_mut(k).set_timer(3);
             let item_to_link = self.ancilla_slot_view_mut(k).advance_item_to_link();
             if item_to_link == 3 {
-                b.block(0x09ae0b); b.block(0x09ae3c);
+
                 self.ancilla_slot_view_mut(k).clear();
                 return;
             }
-            b.taken(0x09ae09);
-        } else { b.taken(0x09adfa); }
-        b.block(0x09ae10);
+
+        }
+
         if self.game_state.player.follower_link.facing() == 2 {
-            b.block(0x09ae16);
+
             self.oam_allocate_from_region_b(4);
         }
-        else { b.taken(0x09ae14); }
         let frame = self.ancilla_slot_view(k).item_to_link() as usize;
         if frame >= DASH_DUST_MOTIVE_MOTIVE_DASH_DUST_DRAW_CHAR.len() {
             self.ancilla_slot_view_mut(k).clear();
             return;
         }
-        b.block(0x09ae1c);
+
         let (x, y) = self.ancilla_prep_oam_coord_long_marked(k);
-        b.block(0x09ae20);
+
         self.ancilla_set_oam_long_marked(
             self.game_state.oam.current_pointer_usize(),
             x,
@@ -187,7 +185,7 @@ impl ZeldaState {
             4 | self.game_state.oam.priority_high(),
             0,
         );
-        b.block(0x09ae2b); b.block(0x09ae3c);
+
     }
 
     fn wall_hit_draw(&mut self, k: usize) {
@@ -268,10 +266,10 @@ impl ZeldaState {
         let (mut x, mut y) = self.ancilla_prep_oam_coord(k);
 
         if self.game_state.player.follower_link.opening_pose() == 0 {
-            crate::cycle_ledger::charge(320 + 100 + 48 + 6 + 70);
+
             self.oam_allocate_from_region_b(0x10);
         } else {
-            crate::cycle_ledger::charge(320 + 6 + 78 + 48 + 16 + 70);
+
             self.oam_allocate_from_region_a(0x10);
         }
 
@@ -289,18 +287,10 @@ impl ZeldaState {
             // TXA STA INY PLX RTS (158); else LDA $03 BNE (40) does the same
             // for a high X byte; else $08:F6EC-F6F4 LDA STA LDA CMP #$f0 BCS
             // (126), taken (+6) for Y >= $f0, else $08:F6F6 TAX (14).
-            crate::cycle_ledger::charge(682);
+
             {
-                let _set_oam_xy = crate::cycle_ledger::routine(0x08_f6e1);
-                crate::cycle_ledger::charge(if y >= 256 {
-                    78 + 6 + 158
-                } else if x >= 256 {
-                    78 + 40 + 6 + 158
-                } else if y >= 0xf0 {
-                    78 + 40 + 126 + 6 + 158
-                } else {
-                    78 + 40 + 126 + 14 + 158
-                });
+
+
             }
             self.ancilla_set_oam(
                 oam,
@@ -314,11 +304,7 @@ impl ZeldaState {
             // $08:C077-C07B LDA CMP #$01 BNE (56 + 6) back to the loop, count
             // 1 falls into $08:C07D-C08D (232, BRA included), and the final
             // negative count takes the BMI (+6) into $08:C08F PLX : RTS (70).
-            crate::cycle_ledger::charge(match i {
-                3 | 1 => 56 + 6,
-                2 => 56 + 232,
-                _ => 6 + 70,
-            });
+
             x = x.wrapping_add(16);
             if i == 2 {
                 x = x.wrapping_sub(32);
@@ -331,43 +317,37 @@ impl ZeldaState {
 
     pub(super) fn ancilla21_snore(&mut self, k: usize) {
         // $08:C094 is an Ancilla_ExecuteOne jump target, not a new call.
-        crate::cycle_ledger::charge(68);
+
         let aux_timer = self.ancilla_slot_view_mut(k).tick_aux_timer();
         if sign8(aux_timer) {
             let item_to_link = self.ancilla_slot_view(k).item_to_link();
-            crate::cycle_ledger::charge(78 + if item_to_link == 2 { 6 } else { 38 } + 54);
+
             let mut snore = self.ancilla_slot_view_mut(k);
             if item_to_link != 2 {
                 snore.advance_item_to_link();
             }
             snore.set_aux_timer(7);
-        } else {
-            crate::cycle_ledger::charge(6);
         }
 
         let step = self.ancilla_slot_view(k).step();
         let x_velocity = self.ancilla_slot_view_mut(k).add_x_velocity(step);
-        crate::cycle_ledger::charge(132 + if sign8(x_velocity) { 30 } else { 6 } + 32);
+
         if abs8(x_velocity) >= 8 {
-            crate::cycle_ledger::charge(100);
+
             self.ancilla_slot_view_mut(k)
                 .set_step((-(step as i8)) as u8);
-        } else {
-            crate::cycle_ledger::charge(6);
         }
 
-        crate::cycle_ledger::charge(92); // The two movement JSRs.
+         // The two movement JSRs.
         self.ancilla_move_y(k);
         self.ancilla_move_x(k);
-        crate::cycle_ledger::charge(344 - 92 + if k >= 6 { 6 } else { 0 });
+
         if self.ancilla_y(k) <= self.game_state.player.follower_link.y().wrapping_sub(24) {
-            crate::cycle_ledger::charge(60);
+
             self.ancilla_slot_view_mut(k).clear();
-        } else {
-            crate::cycle_ledger::charge(6);
         }
 
-        crate::cycle_ledger::charge(462); // DMA selector, both draw calls, stores, RTS.
+         // DMA selector, both draw calls, stores, RTS.
         let dma_staging_index =
             ANCILLA21_SNORE_BEDSPREAD_DMA[self.ancilla_slot_view(k).item_to_link() as usize];
         self.follower_link_state_mut()
@@ -1440,7 +1420,7 @@ impl ZeldaState {
                     if self.game_state.effects.tower_seal.ring_radius() >= 240 {
                         self.set_sp6r_indoors(0);
                         self.select_overworld_aux_palette_offset();
-                        self.palette_load_sprite_environment_dungeon_with_cycle_scope();
+                        self.palette_load_sprite_environment_dungeon();
                         self.increment_cgram_update_flag();
                         let value = 0;
                         self.ancilla_slot_view_mut(k).set_ancilla_type(value);
@@ -1522,33 +1502,32 @@ impl ZeldaState {
 
     fn gt_cutscene_sparkle_a_lot(&mut self, mut oam: usize) -> usize {
         // $08:CDEA JSR CF35: all 24 actual slots; F6E1 owns each XY child.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x08cf35));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x08cf35);
+
+
         for k in (0..=0x17).rev() {
-            b.block(0x08cf37);
+
             if self.game_state.effects.tower_seal.sparkle(k).is_free() {
-                b.taken(0x08cf3d);
-                b.block(0x08cfa2); if k != 0 { b.taken(0x08cfa3); }
+
+
                 continue;
             }
 
-            b.block(0x08cf3f);
+
             let timer = self.tower_seal_sparkle_mut(k).tick_timer();
             if sign8(timer) {
-                b.block(0x08cf4a);
+
                 self.tower_seal_sparkle_mut(k).set_timer(4);
                 let phase = self.tower_seal_sparkle_mut(k).advance_phase();
                 if phase == 3 {
                     self.tower_seal_sparkle_mut(k).set_phase(0xff);
-                    b.block(0x08cf5d); b.block(0x08cfa2);
-                    if k != 0 { b.taken(0x08cfa3); }
+
+
                     continue;
                 }
-                b.taken(0x08cf5b);
-            } else { b.taken(0x08cf48); }
 
-            b.block(0x08cf65);
+            }
+
+
             let x = self.game_state.effects.tower_seal.sparkle(k).x();
             let y = self.game_state.effects.tower_seal.sparkle(k).y();
             let j = self.game_state.effects.tower_seal.sparkle(k).phase() as usize;
@@ -1561,11 +1540,11 @@ impl ZeldaState {
                 GT_CUTSCENE_SPARKLE_A_LOT_SWORD_CHARGE_SPARK_FLAGS[j] | 0x30,
                 0,
             );
-            b.block(0x08cf86);
+
             oam += 4;
-            b.block(0x08cfa2); if k != 0 { b.taken(0x08cfa3); }
+
         }
-        b.block(0x08cfa5);
+
         oam
     }
 
@@ -1693,34 +1672,4 @@ impl ZeldaState {
         self.ram[crate::game_state::constants::DOOR_DEBRIS_DIRECTION + slot]
     }
 
-}
-
-#[cfg(test)]
-#[test]
-fn marker38_tower_sparkle_matches_rom() {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../saves/zelda3.sfc");
-    let Ok(rom) = std::fs::read(path) else { return };
-    for active in [false, true] {
-        let mut native = ZeldaState::new();
-        for k in 0..24 { native.write_wram_byte(0x15837 + k, 0xff); }
-        if active {
-            for (k, phase, timer) in [(23, 0, 2), (2, 0, 0), (1, 2, 0), (0, 1, 1)] {
-                native.write_wram_byte(0x15837 + k, phase);
-                native.write_wram_byte(0x158af + k, timer);
-                native.write_wram_byte(0x1584f + k, 0x40);
-                native.write_wram_byte(0x1587f + k, 0x40);
-            }
-        }
-        native.write_wram_word(0x90, 0x800); native.write_wram_word(0x92, 0xa20);
-        native.sync_native_game_state_from_ram(); native.set_lag_free(true);
-        let mut machine = snes::Snes::new(); machine.cart.load(snes::CartType::LoRom, &rom, 0x2000);
-        machine.ram.copy_from_slice(&native.wram_image());
-        machine.ram[0x1fd..0x1ff].copy_from_slice(&0x7fffu16.to_le_bytes());
-        machine.cpu.e = false; machine.cpu.unpack_flags(0x30);
-        machine.cpu.k = 8; machine.cpu.db = 8; machine.cpu.pc = 0xcf35; machine.cpu.sp = 0x1fc;
-        crate::cycle_ledger::assert_rom_marker_work(0x08cf35, machine,
-            |s| s.cpu.k == 8 && (0xcf35..0xcfa6).contains(&s.cpu.pc), || {
-                native.gt_cutscene_sparkle_a_lot(0x800);
-            });
-    }
 }

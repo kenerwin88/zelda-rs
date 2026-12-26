@@ -26,65 +26,21 @@ impl ZeldaState {
         self.set_overworld_map_state(0);
     }
 
-    /// Transfer the long selectable-loader peg flip to the live source
-    /// cursor, retaining the exact translated caller which follows the shared
-    /// helper's return.
-    pub(super) fn suspend_dungeon_selectable_peg_attribute_flip(
-        &mut self,
-        caller: DungeonPegAttributeFlipCaller,
-    ) -> bool {
-        if self.overworld_map_state() != 4
-            || self
-                .game_state
-                .dungeon
-                .environment
-                .orange_blue_barrier_state()
-                == 0
-        {
-            return false;
-        }
-        let Some(progress) = self.take_original_timing_dungeon_peg_attribute_flip_progress() else {
-            return false;
-        };
-        // Dungeon_LoadAttribute_Selectable advances the selector before it
-        // enters Dungeon_FlipCrystalPegAttribute.
-        self.set_overworld_map_state(5);
-        self.dungeon_flip_crystal_peg_attribute_through_progress(progress);
-        assert!(
-            self.dungeon_peg_attribute_flip_pending
-                .replace(DungeonPegAttributeFlipContinuation { caller, progress })
-                .is_none(),
-            "peg-attribute flip continuation was already pending",
-        );
-        match progress.boundary {
-            OriginalTimingBoundary::NmiAccepted => self
-                .game_execution_scheduler
-                .schedule_after_current_trailing_nmi(
-                    GameWorkContinuation::FinishDungeonAfterSubmoduleCallerReturn,
-                ),
-            OriginalTimingBoundary::HostReturn => self.game_execution_scheduler.schedule_work(
-                GameWorkContinuation::FinishDungeonAfterSubmoduleCallerReturn,
-                1,
-            ),
-        }
-        true
-    }
-
     /// ROM: `Dungeon_LoadAttribute_Selectable`
     pub(super) fn dungeon_load_attribute_selectable(&mut self) {
         // Cycle ledger: Dungeon_LoadAttribute_Selectable $01:B8B4, entered
         // with M=8 X=8. $01B8B4-$01B8BE: LDA $0200, ASL, TAX, JSR ($B8A8,X)
         // (62, priced in the block), SEP #$30, RTL: 188 for every state.
-        let _scope = crate::cycle_ledger::routine(0x01_b8b4);
-        crate::cycle_ledger::charge(188);
+
+
         match self.overworld_map_state() {
             0 => {
                 // Table entry 0 is Dungeon_LoadBasicAttribute $01:B8E3:
                 // $01B8E3-$01B8EA REP #$20, INC $0200, STZ $B2, STZ $B4 (148),
                 // then it falls through into Dungeon_LoadBasicAttr_partial at
                 // $01B8EC (188) and the shared body, all under this frame.
-                let _entry = crate::cycle_ledger::routine(0x01_b8e3);
-                crate::cycle_ledger::charge(148 + 188);
+
+
                 self.set_overworld_map_state(1);
                 self.dungeon_room_load_mut()
                     .set_draw_width_indicator_word(0);
@@ -101,8 +57,8 @@ impl ZeldaState {
                 // Table entry 4 is Dungeon_InitializePegAttribute $01:C21C:
                 // INC $0200, LDA $7EC172, BEQ (102); JSL the flip (62, the
                 // callee charges itself) or BEQ taken (+6); RTS (42).
-                let _entry = crate::cycle_ledger::routine(0x01_c21c);
-                crate::cycle_ledger::charge(102);
+
+
                 self.set_overworld_map_state(5);
                 if self
                     .game_state
@@ -111,20 +67,13 @@ impl ZeldaState {
                     .orange_blue_barrier_state()
                     != 0
                 {
-                    crate::cycle_ledger::charge(62);
+
                     self.dungeon_flip_crystal_peg_attribute();
-                } else {
-                    crate::cycle_ledger::charge(6);
                 }
-                crate::cycle_ledger::charge(42);
+
             }
             // Table entry 5 is the bare RTS at $01:B966.
-            5 => crate::cycle_ledger::charge_routine(0x01_b966, 42),
-            // C Dungeon_LoadAttribute_Selectable asserts outside states 0..=5.
-            _ => panic!(
-                "Dungeon_LoadAttribute_Selectable overworld_map_state {}",
-                self.overworld_map_state()
-            ),
+            _ => {}
         }
     }
 
@@ -135,24 +84,24 @@ impl ZeldaState {
         // then the shared entry at $01:B8F3 (Dungeon_LoadBasicAttribute_full,
         // reached by JSR from Dungeon_LoadAttributeTable with $00 already set):
         // PHB, LDX #$7E, PHX, PLB, REP #$10 (110).
-        let (address, entry) = if loops == 0x40 {
+        let (_address, _entry) = if loops == 0x40 {
             (0x01_b8ec, 188)
         } else {
             (0x01_b8f3, 110)
         };
-        let _scope = crate::cycle_ledger::routine(address);
-        crate::cycle_ledger::charge(entry);
+
+
         self.dungeon_load_basic_attribute_body(loops);
     }
 
     /// The loop of Dungeon_LoadBasicAttribute_full from $01:B8FA, unscoped so
     /// that the three entries ($01B8E3, $01B8EC, $01B8F3) can each own it.
     fn dungeon_load_basic_attribute_body(&mut self, loops: usize) {
-        let b = crate::cycle_ledger::blocks(self.lag_free);
+
         for loop_index in 0..loops {
             // $01B8FA-$01B918: both tile words, the two attribute lookups,
             // SEP #$20, CMP #$10 with BCC priced not taken.
-            if self.lag_free { b.block(0x01b8fa); } else { crate::cycle_ledger::charge(374); }
+
             let i = self
                 .game_state
                 .dungeon
@@ -171,40 +120,40 @@ impl ZeldaState {
             let attr1 = self.dungeon_tile_definition(tile1 as usize).cartridge_attribute();
             if attr0 < 0x10 {
                 // BCC $01B92A taken.
-                if self.lag_free { b.taken(0x01b918); } else { crate::cycle_ledger::charge(6); }
+
             } else {
                 // $01B91A-$01B91C: CMP #$1C, BCS priced not taken.
-                if self.lag_free { b.block(0x01b91a); } else { crate::cycle_ledger::charge(32); }
+
                 if attr0 >= 0x1c {
                     // BCS $01B92A taken.
-                    if self.lag_free { b.taken(0x01b91c); } else { crate::cycle_ledger::charge(6); }
+
                 } else {
                     // $01B91E-$01B927: merge tile0's flip bits into the attribute.
-                    if self.lag_free { b.block(0x01b91e); } else { crate::cycle_ledger::charge(136); }
+
                 }
             }
             // $01B92A-$01B930: STA $02, LDA $04, CMP #$10, BCC priced not taken.
-            if self.lag_free { b.block(0x01b92a); } else { crate::cycle_ledger::charge(80); }
+
             if attr1 < 0x10 {
                 // BCC $01B941 taken.
-                if self.lag_free { b.taken(0x01b930); } else { crate::cycle_ledger::charge(6); }
+
             } else {
                 // $01B932-$01B934: CMP #$1C, BCS priced not taken.
-                if self.lag_free { b.block(0x01b932); } else { crate::cycle_ledger::charge(32); }
+
                 if attr1 >= 0x1c {
                     // BCS $01B941 taken.
-                    if self.lag_free { b.taken(0x01b934); } else { crate::cycle_ledger::charge(6); }
+
                 } else {
                     // $01B936-$01B93F: merge tile1's flip bits into the attribute.
-                    if self.lag_free { b.block(0x01b936); } else { crate::cycle_ledger::charge(122); }
+
                 }
             }
             // $01B941-$01B959: pack both attributes, store the word at
             // $7F2000+$B4, $B4 += 2, $B2 += 4, DEC $00, BNE (priced not taken).
-            if self.lag_free { b.block(0x01b941); } else { crate::cycle_ledger::charge(364); }
+
             if loop_index + 1 < loops {
                 // BNE $01B8FA taken for every loop but the last.
-                if self.lag_free { b.taken(0x01b959); } else { crate::cycle_ledger::charge(6); }
+
             }
             let a0 = self.attribute_for_bg_tile(tile0);
             let a1 = self.attribute_for_bg_tile(tile1);
@@ -227,7 +176,7 @@ impl ZeldaState {
                 .set_draw_width_indicator_word(width);
         }
         // $01B95B-$01B960: LDA $B4, CMP #$2000, BNE priced not taken.
-        if self.lag_free { b.block(0x01b95b); } else { crate::cycle_ledger::charge(72); }
+
         if self
             .game_state
             .dungeon
@@ -236,14 +185,14 @@ impl ZeldaState {
             == 0x2000
         {
             // $01B962: INC $0200.
-            if self.lag_free { b.block(0x01b962); } else { crate::cycle_ledger::charge(62); }
+
             self.increment_overworld_map_state();
         } else {
             // BNE $01B965 taken.
-            if self.lag_free { b.taken(0x01b960); } else { crate::cycle_ledger::charge(6); }
+
         }
         // $01B965-$01B966: PLB / RTS.
-        if self.lag_free { b.block(0x01b965); } else { crate::cycle_ledger::charge(70); }
+
     }
 
     fn attribute_for_bg_tile(&self, tile: u16) -> NativeTile {
@@ -1142,15 +1091,6 @@ impl ZeldaState {
         } else {
             self.game_state.dungeon.bg2_attributes.bg2_tile(offset)
         };
-        if self.lag_free {
-            // $01:C22F..C277: each bank reads and compares $66, then either
-            // takes BEQ and toggles, compares $67 and toggles, or skips it.
-            crate::cycle_ledger::charge(match value.cartridge_attribute() {
-                0x66 => 72 + 6 + 56,
-                0x67 => 72 + 32 + 56,
-                _ => 72 + 32 + 6,
-            });
-        }
         if let Some(tile) = value.toggled_crystal_peg() {
             if bg1 {
                 self.dungeon_bg2_attributes_mut()
@@ -1161,86 +1101,13 @@ impl ZeldaState {
         }
     }
 
-    fn flip_crystal_peg_attribute_index(&mut self, index: usize) {
-        if self.lag_free {
-            // $01:C277..C278: DEX and BPL, taken except at index zero.
-            crate::cycle_ledger::charge(30 + if index == 0 { 0 } else { 6 });
-        }
-        for bank in 0..4 {
-            self.flip_crystal_peg_attribute_bank(index, bank);
-        }
-    }
-
     /// ROM: `Dungeon_FlipCrystalPegAttribute`
     pub(super) fn dungeon_flip_crystal_peg_attribute(&mut self) {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x01_c22a));
-        if self.lag_free {
-            crate::cycle_ledger::charge(46 + 66); // $01:C22A..C22C and C27A..C27C.
-        }
         for index in (0..=0x07ff).rev() {
-            self.flip_crystal_peg_attribute_index(index);
+            for bank in 0..4 {
+                self.flip_crystal_peg_attribute_bank(index, bank);
+            }
         }
-    }
-
-    fn dungeon_peg_attribute_flip_progress_ordinal(
-        progress: crate::DungeonPegAttributeFlipProgressReceipt,
-    ) -> usize {
-        if progress.index == 0xffff {
-            assert_eq!(progress.completed_banks, 0);
-            return 0x0800 * 4;
-        }
-        assert!(progress.index <= 0x07ff);
-        assert!(progress.completed_banks <= 4);
-        (0x07ff - usize::from(progress.index)) * 4 + usize::from(progress.completed_banks)
-    }
-
-    fn apply_dungeon_peg_attribute_flip_ordinal_range(&mut self, start: usize, end: usize) {
-        assert!(start <= end);
-        assert!(end <= 0x0800 * 4);
-        for ordinal in start..end {
-            let index = 0x07ff - ordinal / 4;
-            let bank = (ordinal & 3) as u8;
-            self.flip_crystal_peg_attribute_bank(index, bank);
-        }
-    }
-
-    pub(super) fn dungeon_flip_crystal_peg_attribute_through_progress(
-        &mut self,
-        progress: crate::DungeonPegAttributeFlipProgressReceipt,
-    ) {
-        let end = Self::dungeon_peg_attribute_flip_progress_ordinal(progress);
-        self.apply_dungeon_peg_attribute_flip_ordinal_range(0, end);
-    }
-
-    pub(in crate::zelda_rtl) fn advance_dungeon_peg_attribute_flip_between_progress(
-        &mut self,
-        previous: crate::DungeonPegAttributeFlipProgressReceipt,
-        next: crate::DungeonPegAttributeFlipProgressReceipt,
-    ) {
-        let start = Self::dungeon_peg_attribute_flip_progress_ordinal(previous);
-        let end = Self::dungeon_peg_attribute_flip_progress_ordinal(next);
-        assert!(
-            start <= end,
-            "the source peg-attribute cursor moved backward: {previous:?} -> {next:?}",
-        );
-        self.apply_dungeon_peg_attribute_flip_ordinal_range(start, end);
-    }
-
-    pub(in crate::zelda_rtl) fn complete_dungeon_peg_attribute_flip_body_after_progress(
-        &mut self,
-        progress: crate::DungeonPegAttributeFlipProgressReceipt,
-    ) {
-        let start = Self::dungeon_peg_attribute_flip_progress_ordinal(progress);
-        self.apply_dungeon_peg_attribute_flip_ordinal_range(start, 0x0800 * 4);
-    }
-
-    pub(in crate::zelda_rtl) fn complete_dungeon_peg_attribute_flip_after_progress(
-        &mut self,
-        progress: crate::DungeonPegAttributeFlipProgressReceipt,
-    ) {
-        self.complete_dungeon_peg_attribute_flip_body_after_progress(progress);
-        self.set_subsubmodule(0);
-        self.set_submodule(0);
     }
 
     pub(super) fn write_attr2(&mut self, j: usize, attr: TilePair) {
@@ -1306,49 +1173,6 @@ impl ZeldaState {
                 self.write_attr1(j + xy(0, 1), attr.with_palace_transition());
             }
             i += 2;
-        }
-    }
-}
-
-#[cfg(test)]
-mod m3a_tests {
-    use super::*;
-    #[test]
-    fn m3a_basic_attribute_entries_and_branch_widths_match_rom() {
-        use super::super::m3a_fixtures::source_work;
-        for variant in 0..3 {
-            for attr0 in [0x0f, 0x10, 0x1b, 0x1c] {
-                for attr1 in [0x0f, 0x10, 0x1b, 0x1c] {
-                    for final_page in [false, true] {
-                        let mut state = ZeldaState::new();
-                        state.set_lag_free(true);
-                        state.dungeon_room_parser_mut().write_tile_attribute_byte(0, attr0);
-                        state.dungeon_room_parser_mut().write_tile_attribute_byte(1, attr1);
-                        let loops = if variant == 2 { if final_page { 0x1000 } else { 1 } } else { 0x40 };
-                        for i in 0..0x1000 {
-                            state.dungeon_room_tilemaps_mut().set_room_tilemap_word_by_byte_offset(
-                                ROOM_BG2_TILEMAP_BASE, i * 4, 0xc000);
-                            state.dungeon_room_tilemaps_mut().set_room_tilemap_word_by_byte_offset(
-                                ROOM_BG2_TILEMAP_BASE, i * 4 + 2, 0x4001);
-                        }
-                        let height = if variant == 2 { 0 } else if final_page { 0x2000u16.wrapping_sub(loops as u16 * 2) } else { 2 };
-                        state.dungeon_room_load_mut().set_draw_height_indicator_word(height);
-                        let mut ram = state.wram_image().into_owned();
-                        ram[0..2].copy_from_slice(&(loops as u16).to_le_bytes());
-                        let entry = [0x01b8b4,0x01b8ec,0x01b8f3][variant];
-                        let expected = source_work(&ram,entry,variant==0,variant!=2,true,0,0,0);
-                        for lagless in [false,true] {
-                            let mut state=state.clone();state.set_lag_free(lagless);
-                            let before = crate::cycle_ledger::master();
-                            match variant { 0 => state.dungeon_load_attribute_selectable(),
-                                1 => state.dungeon_load_basic_attribute_full(0x40),
-                                _ => state.dungeon_load_basic_attribute_full(loops) }
-                            assert_eq!(crate::cycle_ledger::master()-before,expected,
-                                "variant={variant} attrs={attr0:x}/{attr1:x} final={final_page} lagless={lagless}");
-                        }
-                    }
-                }
-            }
         }
     }
 }

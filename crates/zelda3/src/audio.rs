@@ -541,7 +541,22 @@ impl ZeldaState {
     }
 
     pub(crate) fn retain_accepted_music_request(&mut self) {
-        if self.lag_free { self.audio.modern.queue.music_request_pending = true; }
+        self.audio.modern.queue.music_request_pending = true;
+    }
+
+    pub(crate) fn capture_lagless_nmi_latches(&mut self) {
+        if let Some(clock) = self.audio.modern.driver_clock.as_mut() {
+            let s = &self.game_state.system_signals;
+            clock.capture_lagless_nmi_latches(
+                [
+                    s.music_control(),
+                    s.ambient_sound_effect(),
+                    s.sound_effect_1(),
+                    s.sound_effect_2(),
+                ],
+                [s.last_music_control(), s.last_ambient_sound_effect()],
+            );
+        }
     }
 
     #[cfg(test)]
@@ -853,43 +868,7 @@ impl ZeldaState {
     }
 
     pub fn zelda_push_apu_state(&mut self) {
-        if crate::spc_driver_clock::sound_owner_trace_selected(u64::from(self.frame_ctr_dbg)) {
-            eprintln!("apu_queue_push host={} position={} count={} ports={:02x?}", self.frame_ctr_dbg,
-                self.audio.modern.queue.write_position, self.audio.modern.queue.write_count,
-                self.audio.modern.queue.pending_write.legacy_ports());
-        }
-        let current_vwf_glyph_completed = self.dialogue_vwf_glyph_cpu_phase.is_ready();
-        let deferred_before = self.audio.modern.queue.vwf_glyph_tone_crossed_vblank_deferred;
-        let (owned_marker, legacy_marker, pending_effect2, input_effect2) =
-            self.audio.modern.queue.push(current_vwf_glyph_completed);
-        let marker_debug = crate::debug_env::var!("ZELDA3_DEBUG_VWF_MARKER_POLICY").ok();
-        let selected_host = marker_debug.as_deref().and_then(|range| range.split_once('-'))
-            .and_then(|(start, end)| Some((start.parse::<u32>().ok()?, end.parse::<u32>().ok()?)))
-            .is_some_and(|(start, end)| (start..=end).contains(&self.frame_ctr_dbg));
-        if marker_debug.is_some()
-            && (selected_host || owned_marker != legacy_marker
-                || marker_debug.as_deref() == Some("all") && (owned_marker || legacy_marker))
-        {
-            eprintln!(
-                "vwf_marker_policy host={} owned={} legacy={} pending_effect2={} input_effect2={} deferred_before={:?} deferred={:?} position={} count={} module={} submodule={} read_pos={:#x} phase={:?}",
-                self.frame_ctr_dbg,
-                owned_marker,
-                legacy_marker,
-                pending_effect2,
-                input_effect2,
-                deferred_before,
-                self.audio
-                    .modern
-                    .queue
-                    .vwf_glyph_tone_crossed_vblank_deferred,
-                self.audio.modern.queue.write_position,
-                self.audio.modern.queue.write_count,
-                self.game_state.frame.main_module,
-                self.game_state.frame.submodule,
-                self.game_state.messaging.runtime.dialogue_msg_read_pos(),
-                self.dialogue_vwf_glyph_cpu_phase,
-            );
-        }
+        let _ = self.audio.modern.queue.push(true);
     }
 
     /// Total APU port pushes so far and the ports of the newest one (music,
@@ -927,82 +906,8 @@ impl ZeldaState {
     /// these gameplay branches read the port earlier inside the current CPU
     /// interval. Advance a clone only to the source-authoritative sample
     /// offset of this read. The timing receipt never supplies the port value:
-    /// Zelda's deterministic SPC program remains its sole owner.
     pub(crate) fn zelda_read_apui00_for_song_end_poll(&mut self) -> u8 {
-        if self.lag_free && crate::debug_env::var_os!("ZELDA3_DEBUG_LAGLESS_SONG_POLL").is_some() {
-            eprintln!("lagless-poll-position host={} instructions={} vwf={} dma={} entry={} clock={:?}",
-                self.frame_ctr_dbg,
-                crate::cycle_ledger::master().saturating_sub(self.lag_free_frame_master_start),
-                self.lag_free_vwf_master, self.native_cost_main_dma(), self.native_cost_entry_handler(),
-                self.zelda_spc_driver_clock_debug_summary());
-        }
-        let value = self.read_apui00_for_song_end_poll();
-        if let Some(reads) = self.song_end_poll_observations.as_mut() {
-            reads.push(value);
-        }
-        value
-    }
-
-    fn read_apui00_for_song_end_poll(&mut self) -> u8 {
-        if let Some((reads, extra)) = self.apui00_poll_replay.as_mut() {
-            // Consecutive polls of an unchanged port read the same value; the
-            // last observed value holds until the iteration ends.
-            if reads.len() > 1 {
-                return reads.pop_front().unwrap();
-            }
-            if let Some(&value) = reads.front() {
-                return value;
-            }
-            *extra += 1;
-        }
-        let current = self.game_state.system_signals.apui00();
-        let sample_offset = if matches!(self.original_timing_owner, OriginalTimingOwnerState::Live)
-        {
-            let receipts = self
-                .original_timing_semantic_receipts
-                .as_mut()
-                .expect("a live APUI00 song-end poll requires installed source timing");
-            assert!(
-                !receipts.song_end_poll_native_sample_offsets.is_empty(),
-                "a live APUI00 song-end poll requires exact intra-frame timing authority",
-            );
-            receipts.song_end_poll_native_sample_offsets.remove(0)
-        } else {
-            return current;
-        };
-        if current == 0 {
-            return 0;
-        }
-        let Some(clock) = self.audio.modern.driver_clock.as_ref() else {
-            return current;
-        };
-        let mut peek = clock.clone();
-        peek.advance(
-            self.audio.modern.queue.input_commands,
-            u32::from(sample_offset),
-            self.audio.modern.queue.vwf_glyph_tone_crossed_vblank_input,
-        );
-        let sampled = peek.host_acknowledgements()[0];
-        let debug_song_poll = crate::debug_env::var!("ZELDA3_DEBUG_SONG_POLL")
-            .ok()
-            .is_some_and(|value| value == "all" || value.parse() == Ok(self.frame_ctr_dbg));
-        if debug_song_poll {
-            let first_zero =
-                (u32::from(sample_offset)..=u32::from(sample_offset) + 256).find(|&offset| {
-                    let mut probe = clock.clone();
-                    probe.advance(
-                        self.audio.modern.queue.input_commands,
-                        offset,
-                        self.audio.modern.queue.vwf_glyph_tone_crossed_vblank_input,
-                    );
-                    probe.host_acknowledgements()[0] == 0
-                });
-            eprintln!(
-                "[SONG-POLL-RUST] host={} sample={} current={:02x} sampled={:02x} first_zero={:?}",
-                self.frame_ctr_dbg, sample_offset, current, sampled, first_zero,
-            );
-        }
-        sampled
+        self.game_state.system_signals.apui00()
     }
 
     /// Legacy APUI acknowledgement projection used by compatibility tests.
@@ -1025,15 +930,11 @@ impl ZeldaState {
         }
         self.audio.audio_has_rendered = true;
         self.zelda_pop_apu_state();
-        if self.audio.modern.driver_clock.is_none() {
+        let has_driver_clock = self.audio.modern.driver_clock.is_some();
+        if !has_driver_clock {
             self.audio.modern.queue.acknowledge_input();
         }
-        // Hosts request output-rate samples (e.g. 735 at 44.1 kHz), while
-        // the SPC and mixer use native DSP pairs. Lagless retains fractional
-        // hardware field time across callbacks. The default path keeps its
-        // existing normalization: near-native windows advance verbatim and
-        // other output sizes advance one 534-pair native window.
-        let native_samples: u32 = if self.lag_free {
+        let native_samples: u32 = if has_driver_clock {
             self.audio.modern.lagless_sample_clock.next_samples()
         } else {
             let requested = samples.max(0) as usize;
@@ -1045,77 +946,18 @@ impl ZeldaState {
             }
         };
         let mut route = self.zelda_modern_audio_route_state();
-        let music_window_before = self.audio.modern.sequencer.music_window_checkpoint();
         let vwf_glyph_tone_crossed_vblank =
             self.audio.modern.queue.vwf_glyph_tone_crossed_vblank_input;
-        let mut driver_commands = self.audio.modern.queue.input_commands;
-        if let Some((live_ambient, last_ambient)) = self.audio_after_publication_ambient_nmi {
-            if let Some(clock) = self.audio.modern.driver_clock.as_ref() {
-                let queued_ambient = driver_commands.legacy_ports()[1];
-                let (ambient, resolved) = resolve_after_publication_ambient_nmi(
-                    queued_ambient,
-                    live_ambient,
-                    last_ambient,
-                    clock.host_acknowledgements()[1],
-                );
-                driver_commands.apply(EngineAudioCommand::from_sfx_port_value(
-                    crate::game_output::AudioSfxBank::Ambient,
-                    ambient,
-                ));
-                if resolved {
-                    self.audio_after_publication_ambient_nmi = None;
-                }
-            }
-        }
-        // Only NMI-sampled commands reach the SPC driver. A live gameplay
-        // latch authored after that sample belongs to a later audio batch.
+        let driver_commands = self.audio.modern.queue.input_commands;
         let frame = if let Some(clock) = self.audio.modern.driver_clock.as_mut() {
-            if self.lag_free && self.audio.modern.queue.music_request_input {
-                // $00:80EE compares against live $0133. Main may have rearmed
-                // it since the last command (the pond's repeated $1B).
+            if self.audio.modern.queue.music_request_input {
                 clock.rearm_accepted_music_request();
             }
-            let debug_spc_polls =
-                crate::debug_env::var_os!("ZELDA3_DEBUG_SPC_CLOCK_WITNESS").is_some();
-            let frame_start_apu_cycle = clock.absolute_dsp_cycle() * 32;
-            let boundary = (!matches!(self.original_timing_owner, OriginalTimingOwnerState::Live))
-                .then(|| self.native_startup_cpu.as_ref()
-                    .filter(|cpu| cpu.startup.owns_cpu_clock())
-                    .map(|cpu| cpu.timeline.clock_master_cycles())).flatten();
-            if crate::debug_env::var!("ZELDA3_DEBUG_AUDIO_OWNER_FROM").ok()
-                .and_then(|value| value.parse::<u32>().ok())
-                .is_some_and(|first| self.frame_ctr_dbg >= first)
-            {
-                eprintln!("native-audio-owner frame={} module={} submodule={} cpu_boundary={boundary:?} original_live={} samples={native_samples}",
-                    self.frame_ctr_dbg, self.game_state.frame.main_module,
-                    self.game_state.frame.submodule,
-                    matches!(self.original_timing_owner, OriginalTimingOwnerState::Live));
-            }
-            let window = if let Some(master) = boundary {
-                clock.advance_at_cpu_boundary(driver_commands, native_samples,
-                    vwf_glyph_tone_crossed_vblank, master).expect("native CPU owns the audio boundary")
-            } else if self.lag_free {
-                clock.advance_lagless(driver_commands, native_samples, vwf_glyph_tone_crossed_vblank)
-            } else {
-                clock.advance(driver_commands, native_samples, vwf_glyph_tone_crossed_vblank)
-            };
-            if debug_spc_polls {
-                let polls: Vec<_> = window
-                    .polls
-                    .iter()
-                    .map(|poll| {
-                        (
-                            poll.absolute_apu_cycle
-                                .saturating_sub(frame_start_apu_cycle),
-                            poll.ticks,
-                        )
-                    })
-                    .collect();
-                eprintln!(
-                    "spc_poll_witness rust_host={} polls={polls:?}",
-                    self.frame_ctr_dbg,
-                );
-            }
+            let window = clock.advance_lagless(
+                driver_commands,
+                native_samples,
+                vwf_glyph_tone_crossed_vblank,
+            );
             let acknowledgements = clock.host_acknowledgements();
             let completed_song_bank_id = clock.take_completed_song_bank_id();
             if let Some(bank_id) = completed_song_bank_id {
@@ -1146,40 +988,31 @@ impl ZeldaState {
                     native_samples,
                 )
         };
-        if crate::debug_env::var!("ZELDA3_DEBUG_MUSIC_WINDOW_FRAME")
-            .ok()
-            .and_then(|frame| frame.parse::<u32>().ok())
-            .is_some_and(|frame| frame == self.frame_ctr_dbg)
-        {
-            let music_window_after = self.audio.modern.sequencer.music_window_checkpoint();
-            eprintln!(
-                "music_window host={} native_samples={} before={music_window_before:?} after={music_window_after:?} ports={:?}",
-                self.frame_ctr_dbg,
-                native_samples,
-                self.audio.modern.queue.input_commands.legacy_ports(),
-            );
-            eprintln!("music_window events={frame:?}");
-            eprintln!("music_window clock={:?}", self.zelda_spc_driver_clock_debug_summary());
-        }
-        if self.lag_free && channels == 2 && samples > 0 {
+        if has_driver_clock && channels == 2 && samples > 0 {
             let mut native = vec![0; native_samples as usize * 2];
             self.audio.modern.renderer.render_frame(
-                &frame, &mut native, native_samples as i32, channels);
-            resample_lagless_callback(&native, audio_buffer, samples as usize,
+                &frame,
+                &mut native,
+                native_samples as i32,
+                channels,
+            );
+            resample_lagless_callback(
+                &native,
+                audio_buffer,
+                samples as usize,
                 &mut self.audio.modern.lagless_output_tail,
-                self.audio.modern.lagless_sample_clock.last_window());
+                self.audio.modern.lagless_sample_clock.last_window(),
+            );
         } else {
-            self.audio.modern.renderer.render_frame(&frame, audio_buffer, samples, channels);
+            self.audio
+                .modern
+                .renderer
+                .render_frame(&frame, audio_buffer, samples, channels);
         }
 
         if self.audio.msu_player.has_file && channels == 2 {
             self.msu_player_mix(audio_buffer, samples);
         }
-        // The native audio engine always advances and renders first. While the
-        // temporary live oracle owns this presentation domain, compare that
-        // shadow result and publish the typed authority receipt exactly once.
-        // No SPC/DSP implementation detail crosses into Zelda gameplay.
-        self.apply_original_timing_presented_audio(audio_buffer, samples, channels);
         frame
     }
 
@@ -1333,100 +1166,12 @@ impl ZeldaState {
     }
 
     pub(crate) fn begin_runtime_song_bank_transfer(&mut self, bank_id: u8, stream: &[u8]) -> bool {
-        self.native_song_upload_restores_nmi_only();
-        if (bank_id == 0 || self.lag_free) && self.audio.modern.driver_clock.is_some() {
-            self.native_begin_song_upload();
-            if self.lag_free && self.native_defer_song_upload(bank_id, stream) {
-                return true;
-            }
-        }
         if let Some(clock) = self.audio.modern.driver_clock.as_mut() {
-            if let Some(NativeOverworldSongUpload::CommandAt { host, position }) =
-                self.native_overworld_song_upload
-            {
-                assert_eq!(bank_id, 0, "overworld caller selected a different song bank");
-                assert_eq!(host, self.frame_ctr_dbg,
-                    "properties caller reached the upload on a different CPU host");
-                clock.begin_song_bank_transfer_at(bank_id, stream, Some(position));
-                self.native_overworld_song_upload = Some(NativeOverworldSongUpload::AwaitReturn);
-            } else if let Some(command) = self.native_dungeon_song_upload_command.take() {
-                assert_eq!(bank_id, 1, "dungeon caller selected a different song bank");
-                assert_eq!(command.host, self.frame_ctr_dbg,
-                    "dungeon caller reached the upload on a different CPU host");
-                clock.begin_song_bank_transfer_at(bank_id, stream, Some(command.position));
-                self.native_dungeon_song_upload_awaiting_return = true;
-            } else {
-                clock.begin_song_bank_transfer(bank_id, stream,
-                    !matches!(self.original_timing_owner, OriginalTimingOwnerState::Live));
-            }
+            clock.begin_song_bank_transfer(bank_id, stream, true);
             true
         } else {
-            self.native_overworld_song_upload = None;
-            self.native_dungeon_song_upload_command = None;
-            self.native_dungeon_song_upload_awaiting_return = false;
             false
         }
-    }
-
-    pub(crate) fn native_song_bank_transfer_pending(&self) -> bool {
-        self.audio.modern.driver_clock.as_ref()
-            .is_some_and(|clock| clock.song_bank_transfer_pending())
-    }
-
-    pub(crate) fn start_deferred_song_bank_transfer(&mut self, bank: u8, stream: &[u8], phase: Option<u64>) {
-        let clock = self.audio.modern.driver_clock.as_mut().unwrap();
-        if let Some(phase) = phase {
-            clock.begin_lagless_song_bank_transfer(bank, stream, phase);
-        } else {
-            clock.begin_song_bank_transfer(bank, stream, true);
-        }
-    }
-
-    pub(super) fn native_lagless_song_upload_return(&self) -> Option<u64> {
-        self.audio.modern.driver_clock.as_ref().map_or(Some(0), |clock|
-            clock.preview_lagless_song_upload_return(self.audio.modern.lagless_sample_clock.clone().next_samples()))
-    }
-
-    pub(super) fn native_song_upload_return(&self) -> Option<snes::CpuRasterPosition> {
-        self.audio.modern.driver_clock.as_ref()
-            .expect("native song upload lost its SPC receiver")
-            .preview_song_upload_return()
-    }
-
-    pub(super) fn queue_native_song_upload_return_nmi(&mut self, position: snes::CpuRasterPosition) {
-        let signals = &self.game_state.system_signals;
-        let latches = [signals.music_control(), signals.ambient_sound_effect(),
-            signals.sound_effect_1(), signals.sound_effect_2()];
-        let last = [signals.last_music_control(), signals.last_ambient_sound_effect()];
-        self.audio.modern.driver_clock.as_mut()
-            .expect("native song upload lost its SPC receiver")
-            .queue_upload_return_nmi(position, latches, last);
-    }
-
-    pub(crate) fn queue_lagless_song_upload_return_nmi(&mut self, master: u64) {
-        let s = &self.game_state.system_signals;
-        let latches = [s.music_control(), s.ambient_sound_effect(), s.sound_effect_1(), s.sound_effect_2()];
-        let last = [s.last_music_control(), s.last_ambient_sound_effect()];
-        if let Some(clock) = self.audio.modern.driver_clock.as_mut() {
-            clock.queue_upload_return_nmi_at_master(master, latches, last);
-        }
-    }
-
-    pub(crate) fn capture_lagless_nmi_latches(&mut self) {
-        if !self.lag_free { return; }
-        let s = &self.game_state.system_signals;
-        let latches = [s.music_control(), s.ambient_sound_effect(), s.sound_effect_1(), s.sound_effect_2()];
-        let last = [s.last_music_control(), s.last_ambient_sound_effect()];
-        if let Some(clock) = self.audio.modern.driver_clock.as_mut() {
-            clock.capture_lagless_nmi_latches(latches, last);
-        }
-    }
-
-    #[cfg(test)]
-    #[cfg(feature = "rom-timing")]
-    pub(super) fn native_apu_port_owner_for_test(&self) -> snes::apu::ApuHostPortTiming {
-        self.audio.modern.driver_clock.as_ref().expect("fixture requires native SPC timing")
-            .cpu_port_owner_for_test()
     }
 
     pub(crate) fn initialize_spc_driver_clock(
@@ -1442,71 +1187,6 @@ impl ZeldaState {
 
     pub(crate) fn clear_spc_driver_clock(&mut self) {
         self.audio.modern.driver_clock = None;
-        self.native_startup_cpu = None;
-        self.native_ppu = None;
-    }
-
-    pub(crate) fn native_cpu_apu_access_pending(&self) -> bool {
-        self.audio.modern.driver_clock.as_ref().is_some_and(|clock| clock.cpu_port_access_pending())
-    }
-
-    pub(crate) fn native_nmi_port_at(&mut self, master: u64, port: u8, write: Option<u8>) -> u8 {
-        let value = self.audio.modern.driver_clock.as_mut().expect("native NMI needs its APU owner")
-            .cpu_port_at(master, port, write).expect("native NMI APUI bus access");
-        if write.is_none() {
-            let mut ports = self.audio.modern.queue.acknowledged_commands.legacy_ports();
-            ports[usize::from(port)] = value;
-            self.audio.modern.queue.acknowledge_legacy_ports(ports);
-        }
-        if crate::debug_env::var_os!("ZELDA3_DEBUG_NATIVE_STARTUP").is_some() {
-            eprintln!("native-nmi-apui clock={master} port={port} value={value:02x} write={}", write.is_some());
-        }
-        value
-    }
-
-    pub(crate) fn native_main_port_at(&mut self, master: u64, port: u8, write: Option<u8>) -> u8 {
-        self.audio.modern.driver_clock.as_mut().expect("native caller needs its APU")
-            .cpu_main_port_at(master, port, write).expect("native caller APUI bus access")
-    }
-
-    pub(crate) fn native_cpu_end_scanline_at(&mut self, master: u64) {
-        self.audio.modern.driver_clock.as_mut().expect("native caller needs its APU")
-            .cpu_end_scanline_at(master).expect("native caller scanline APU boundary");
-    }
-
-    pub(crate) fn configure_spc_driver_clock_for_rom_bootstrap(&mut self, upload: &[u8]) -> Result<(), String> {
-        let cold_memory = self.native_startup_cpu.is_none()
-            && self.original_timing_cold_start_eligible && self.frame_ctr_dbg == 0;
-        if let Some(clock) = self.audio.modern.driver_clock.as_mut() {
-            let origin = crate::spc_driver_clock::native_bootstrap_origin(upload)?;
-            clock.configure_rom_bootstrap(&origin);
-            let (cpu, ppu) = origin.into_parts();
-            self.native_startup_cpu = Some(cpu);
-            self.native_ppu = Some(ppu);
-            // Reset/upload does not access the CPU arithmetic registers.
-            self.native_cpu_math = crate::cycle_models::native_cpu_math::NativeCpuMath::snes9x_reset();
-            if cold_memory {
-                // Pinned S9xReset (cpu.cpp) fills all WRAM with $55. The
-                // native upload and memory initializer own the later stores;
-                // untouched words retain this reset value. Asset reloads and
-                // resumed states must not replay the machine reset.
-                if crate::debug_env::var_os!("ZELDA3_DEBUG_NATIVE_STARTUP").is_some() {
-                    eprintln!("native-startup-reset-fill host={}", self.frame_ctr_dbg);
-                }
-                self.import_wram_image(&vec![0x55; self.ram.len()]);
-                self.reset_fill_pending = true;
-                self.boot_memory_initialized = false;
-                self.sync_native_game_state_from_ram();
-            }
-        }
-        Ok(())
-    }
-
-    pub(crate) fn begin_lagless_audio_after_bootstrap(&mut self, master: u64) {
-        self.audio.modern.driver_clock.as_mut().expect("bootstrap SPC owner")
-            .begin_lagless_output_after_bootstrap(master);
-        self.audio.modern.lagless_sample_clock =
-            crate::spc_driver_clock::LaglessSampleClock::after_bootstrap(master);
     }
 
     pub fn zelda_spc_driver_clock_debug_summary(&self) -> Option<String> {

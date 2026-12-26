@@ -3,210 +3,6 @@
 use super::*;
 use crate::game_state::constants::{BIT9_OF_XCOORD, OAM_PRIORITY_VALUE, OAM_PRIORITY_VALUE_2, SORT_SPRITES_OFFSET_INTO_OAM_BUFFER};
 
-#[cfg(test)]
-mod control_price_tests {
-    use super::*;
-    use snes::{CartType, CpuBusWorkload, CpuFieldTiming, CpuMasterTimeline,
-        CpuRasterPosition, RomCpuTimingProbe, Snes, SourcePpuReadState};
-
-    #[test]
-    fn system2_control_markers_match_rom() {
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let rom = std::fs::read(root.join("saves/zelda3.sfc")).unwrap();
-        for damage in [0u8, 1, 16, 255] {
-            for cape in [0u8, 1] {
-                for disabled in [0u8, 1] {
-                    let mut native = ZeldaState::new();
-                    native.set_assets(&std::fs::read(root.join("zelda3_assets.dat")).unwrap()).unwrap();
-                    for (a,v) in [(0x373,damage),(0x55,cape),(0x37b,disabled),
-                        (0x5d,22),(0xf36d,16),(0x1b,1),(0x10,7)] {
-                        native.write_wram_byte(a,v);
-                    }
-                    native.sync_native_game_state_from_ram(); native.set_lag_free(true);
-                    let mut machine=Snes::new(); machine.cart.load(CartType::LoRom,&rom,0x2000);
-                    machine.ram.copy_from_slice(&native.wram_image());
-                    machine.ram[0x1fd..0x1ff].copy_from_slice(&0x7fffu16.to_le_bytes());
-                    machine.cpu.e=false; machine.cpu.unpack_flags(0x30);
-                    machine.cpu.k=7; machine.cpu.db=7; machine.cpu.pc=0x807f; machine.cpu.sp=0x1fc;
-                    crate::cycle_ledger::assert_rom_marker_work(0x07807f,machine,
-                        |s| s.cpu.k==7 && (0x807f..0x8109).contains(&s.cpu.pc), || {
-                            let _scope=crate::cycle_ledger::routine(0x07807f);
-                            native.price_link_control_self();
-                        });
-                }
-            }
-        }
-    }
-
-    #[test]
-    fn default_handler_prices_match_executed_rom_paths() {
-        let rom = std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../saves/zelda3.sfc")).unwrap();
-        for auxiliary in [0u8, 1] {
-            for timer in [0u8, 1] {
-                for poof in [0u8, 1] {
-                    for handler in [0u8, 23, 28] {
-                        let mut native = ZeldaState::new();
-                        let mut image = native.wram_image().into_owned();
-                        image[0x4d] = auxiliary;
-                        image[0x3f5] = timer;
-                        image[0x3f7] = poof;
-                        image[0x5d] = handler;
-                        image[0x2e2] = 1;
-                        native.import_wram_image(&image);
-                        native.sync_native_game_state_from_ram();
-                        let mut machine = Snes::new();
-                        machine.cart.load(CartType::LoRom, &rom, 0x2000);
-                        machine.ram.copy_from_slice(&native.wram_image());
-                        machine.cpu.e = false;
-                        machine.cpu.unpack_flags(0x30);
-                        machine.cpu.k = 7;
-                        machine.cpu.db = 7;
-                        machine.cpu.pc = 0x8109;
-                        machine.cpu.sp = 0x1fc;
-                        let clock = CpuMasterTimeline::at_raster(0, CpuRasterPosition::new(0, 0),
-                            CpuBusWorkload::default(), CpuFieldTiming::non_interlace(false));
-                        let mut source = RomCpuTimingProbe::new(machine, clock,
-                            SourcePpuReadState::snes9x_reset()).unwrap();
-                        let mut measured = 0;
-                        let mut ended = false;
-                        for _ in 0..20000 {
-                            let cpu = &source.snes().cpu;
-                            let pc = (u32::from(cpu.k) << 16) | u32::from(cpu.pc);
-                            if matches!(pc, 0x078130 | 0x0781a0 | 0x0783a1) {
-                                ended = true; break;
-                            }
-                            let step = source.step().unwrap();
-                            if (0x078109..=0x07812e).contains(&pc) {
-                                measured += step.transactions.iter()
-                                    .map(|t| u64::from(t.duration_master_cycles)).sum::<u64>();
-                            }
-                            if pc == 0x078128 { ended = true; break; }
-                        }
-                        assert!(ended);
-                        let entry = native.link_default_entry_master();
-                        let transformed = native.link_handle_bunny_transformation();
-                        assert_eq!(entry + native.link_default_tail_master(transformed), measured,
-                            "auxiliary={auxiliary} timer={timer} poof={poof} handler={handler}");
-                    }
-                }
-            }
-        }
-    }
-
-    #[test]
-    fn auxiliary_handler_prices_match_executed_rom_paths() {
-        let rom = std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../saves/zelda3.sfc")).unwrap();
-        for indoors in [0u8, 1] {
-            for electric in [0u8, 1] {
-                for cape in [0u8, 1] {
-                    let mut native = ZeldaState::new();
-                    let mut image = native.wram_image().into_owned();
-                    image[0x1b] = indoors;
-                    image[0x360] = electric;
-                    image[0x55] = cape;
-                    native.import_wram_image(&image);
-                    native.sync_native_game_state_from_ram();
-                    let mut machine = Snes::new();
-                    machine.cart.load(CartType::LoRom, &rom, 0x2000);
-                    machine.ram.copy_from_slice(&native.wram_image());
-                    machine.cpu.e = false;
-                    machine.cpu.unpack_flags(0x30);
-                    machine.cpu.k = 7;
-                    machine.cpu.db = 7;
-                    machine.cpu.pc = 0x8130;
-                    machine.cpu.sp = 0x1fc;
-                    let clock = CpuMasterTimeline::at_raster(0, CpuRasterPosition::new(0, 0),
-                        CpuBusWorkload::default(), CpuFieldTiming::non_interlace(false));
-                    let mut source = RomCpuTimingProbe::new(machine, clock,
-                        SourcePpuReadState::snes9x_reset()).unwrap();
-                    let mut measured = 0;
-                    for _ in 0..20000 {
-                        let cpu = &source.snes().cpu;
-                        let pc = (u32::from(cpu.k) << 16) | u32::from(cpu.pc);
-                        let step = source.step().unwrap();
-                        if (0x078130..=0x07819f).contains(&pc) {
-                            measured += step.transactions.iter()
-                                .map(|t| u64::from(t.duration_master_cycles)).sum::<u64>();
-                        }
-                        if matches!(pc, 0x078190 | 0x07819d) { break; }
-                    }
-                    assert!(matches!(source.snes().cpu.pc, 0x86b5 | 0x996c));
-                    assert_eq!(native.handle_link_from1d_self_master(), measured,
-                        "indoors={indoors} electric={electric} cape={cape}");
-                }
-            }
-        }
-    }
-
-    #[test]
-    fn player_control_prices_match_executed_rom_paths() {
-        let rom = std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../saves/zelda3.sfc")).unwrap();
-        let mut cases = vec![Vec::new()];
-        for health in [0u8, 1, 2, 0xa8, 0xff] {
-            for damage in [0u8, 1, 2, 0xff] {
-                for handler in [0u8, 1, 4, 23] {
-                    cases.push(vec![(0xf36d, health), (0x373, damage), (0x5d, handler)]);
-                }
-            }
-        }
-        for cape in [0u8, 1] {
-            for disabled in [0u8, 1] {
-                for ancilla in [0u8, 5] {
-                    for action in [0u8, 1] {
-                        for spin in [0u8, 1] {
-                            for blink in [0u8, 1] {
-                                cases.push(vec![(0x373, 1), (0xf36d, 16), (0x55, cape),
-                                    (0x37b, disabled), (0xc4a, ancilla), (0x300, action),
-                                    (0x3d, spin), (0x31f, blink)]);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        for changes in cases {
-            let mut native = ZeldaState::new();
-            let mut image = native.wram_image().into_owned();
-            for &(address, value) in &changes { image[address] = value; }
-            native.import_wram_image(&image);
-            native.sync_native_game_state_from_ram();
-            let mut machine = Snes::new();
-            machine.cart.load(CartType::LoRom, &rom, 0x2000);
-            machine.ram.copy_from_slice(&native.wram_image());
-            machine.cpu.e = false;
-            machine.cpu.unpack_flags(0x30);
-            machine.cpu.k = 7;
-            machine.cpu.db = 7;
-            machine.cpu.pc = 0x807f;
-            machine.cpu.sp = 0x1fc;
-            let clock = CpuMasterTimeline::at_raster(0, CpuRasterPosition::new(0, 0),
-                CpuBusWorkload::default(), CpuFieldTiming::non_interlace(false));
-            let mut source = RomCpuTimingProbe::new(machine, clock,
-                SourcePpuReadState::snes9x_reset()).unwrap();
-            let mut measured = 0;
-            let mut dispatched = false;
-            for _ in 0..1000 {
-                let cpu = &source.snes().cpu;
-                let pc = (u32::from(cpu.k) << 16) | u32::from(cpu.pc);
-                let step = source.step().unwrap();
-                if (0x07807f..=0x078106).contains(&pc) {
-                    measured += step.transactions.iter()
-                        .map(|t| u64::from(t.duration_master_cycles)).sum::<u64>();
-                }
-                if pc == 0x078106 { dispatched = true; break; }
-            }
-            assert!(dispatched);
-            let before = crate::cycle_ledger::master();
-            native.set_lag_free(true);
-            native.price_link_control_self();
-            assert_eq!(crate::cycle_ledger::master() - before, measured, "operands={changes:?}");
-        }
-    }
-}
-
 impl ZeldaState {
     pub(crate) fn native_player_animation_table_byte(address: u32) -> Option<u8> {
         let (table, base): (&[u8], u32) = match address {
@@ -532,12 +328,11 @@ impl ZeldaState {
 
     pub(in crate::zelda_rtl) fn link_reset_swimming_state(&mut self) {
         // $07:8158, $07:83E1 and $07:9747 JSL $983A.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x07983a));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x07983a);
+
+
         self.follower_link_state_mut().reset_swim_stroke_state();
         self.reset_all_acceleration();
-        b.block(0x079849);
+
     }
 
     pub(in crate::zelda_rtl) fn link_reset_state_after_damaging_pit(&mut self) {
@@ -588,10 +383,6 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn cache_camera_properties(&mut self) {
-        if self.lag_free {
-            // $01:FF28..FFB5: exact fixed camera/property cache and RTL.
-            crate::cycle_ledger::charge_routine(0x01_ff28, 1776);
-        }
         let bg2_x = self.game_state.display.ppu_scroll_copy.bg2_h_copy2();
         let bg2_y = self.game_state.display.ppu_scroll_copy.bg2_v_copy2();
         self.cache_bg2_live_scroll_from(bg2_x, bg2_y);
@@ -613,25 +404,21 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn link_main(&mut self) {
-        let _scope = crate::cycle_ledger::routine(0x07_8000);
-        crate::cycle_ledger::charge(340); // Bank/width setup, saved XY, pause and immobilization gate.
+
+         // Bank/width setup, saved XY, pause and immobilization gate.
         self.follower_link_state_mut()
             .cache_previous_position_from_current_xy_order();
         self.clear_modal_pause_flag();
         if !self.game_state.player.follower_link.is_immobilized() {
-            crate::cycle_ledger::charge(46); // JSR control handler.
+             // JSR control handler.
             self.link_control_handler();
-        } else {
-            crate::cycle_ledger::charge(6);
         }
-        crate::cycle_ledger::charge(46); // JSR shared ancilla scan.
+         // JSR shared ancilla scan.
         self.handle_somaria_and_graves();
-        crate::cycle_ledger::charge(72); // PLB : RTL after the scan returns.
+         // PLB : RTL after the scan returns.
     }
 
     pub(super) fn link_control_handler(&mut self) {
-        let _scope = crate::cycle_ledger::routine(0x07_807f);
-        self.price_link_control_self();
         if self.game_state.player.follower_link.given_damage() != 0 {
             if self.game_state.player.follower_link.is_cape_active() {
                 self.follower_link_state_mut().clear_given_damage();
@@ -723,75 +510,13 @@ impl ZeldaState {
         }
     }
 
-    /// $07:807F..8106: damage/cape/health branches and handler dispatch.
-    /// The SFX call instruction is included; its body and the selected
-    /// player's tail handler retain their own owners.
-    fn price_link_control_self(&self) {
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        let p = &self.game_state.player.follower_link;
-        b.block(0x07807f);
-        if p.given_damage() == 0 { b.taken(0x078082); }
-        else {
-            b.block(0x078084);
-            if p.is_cape_active() { b.block(0x078088); }
-            else {
-                b.taken(0x078086); b.block(0x078091);
-                if p.sprite_damage_disable_timer() != 0 { b.taken(0x078094); }
-                else {
-                    b.block(0x078096);
-                    if self.ancilla_slot_view(0).ancilla_type() != 5 { b.taken(0x0780a3); }
-                    else {
-                        b.block(0x0780a5);
-                        if p.action_handler_timer() != 0 { b.taken(0x0780a8); }
-                        else {
-                            b.block(0x0780aa);
-                            if p.spin_attack_delay_timer() == 0 { b.taken(0x0780ac); }
-                            else { b.block(0x0780ae); }
-                        }
-                    }
-                    b.block(0x0780b4);
-                    if p.blink_countdown() != 0 { b.taken(0x0780b7); }
-                    else { b.block(0x0780b9); }
-                    b.block(0x0780be); b.block(0x0780c3);
-                    let health = self.game_state.inventory.player_resources.current_health()
-                        .wrapping_sub(p.given_damage());
-                    if health == 0 { b.taken(0x0780cf); }
-                    else {
-                        b.block(0x0780d1);
-                        if health < 0xa8 { b.taken(0x0780d3); }
-                    }
-                    if health == 0 || health >= 0xa8 { b.block(0x0780d5); }
-                    b.block(0x0780f7);
-                }
-            }
-        }
-        b.block(0x0780fb);
-        if p.handler_state() == 0 { b.taken(0x0780fd); }
-        else { b.block(0x0780ff); }
-        b.block(0x078102);
-    }
-
     pub(in crate::zelda_rtl) fn link_state_default(&mut self) {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x07_8109));
-        if self.lag_free {
-            // $07:8109..811D: camera/bunny call instructions and control.
-            // The unported F5 debug-cheat toggle ($8112..8117) stays unpriced.
-            crate::cycle_ledger::charge(self.link_default_entry_master());
-        }
         self.cache_camera_properties_if_outdoors();
         if self.link_handle_bunny_transformation() {
-            if self.lag_free {
-                // $07:811F..8128: tail to Bunny or RTS; body excluded.
-                crate::cycle_ledger::charge(self.link_default_tail_master(true));
-            }
             if self.game_state.player.follower_link.handler_state() == 23 {
                 self.player_handler_17_bunny();
             }
             return;
-        }
-        if self.lag_free {
-            // $07:8129..812E, including the taken BCC from $811D.
-            crate::cycle_ledger::charge(self.link_default_tail_master(false));
         }
         self.follower_link_state_mut().set_pit_correction_timer(0);
         if self.game_state.player.follower_link.has_auxiliary_state() {
@@ -801,38 +526,9 @@ impl ZeldaState {
         }
     }
 
-    fn link_default_entry_master(&self) -> u64 {
-        // $07:8109..811D, excluding the unported debug toggle at $8112.
-        102 + if self.ram[0xf5] & 0x80 == 0 { 6 } else { 0 } + 62
-    }
-
-    fn link_default_tail_master(&self, transformed: bool) -> u64 {
-        // $07:811F..812E, selected after BunnyTransformation returns.
-        let p = &self.game_state.player.follower_link;
-        if transformed {
-            56 + if p.handler_state() == 23 { 30 } else { 6 + 42 }
-        } else {
-            6 + 72 + if p.has_auxiliary_state() { 0 } else { 6 }
-        }
-    }
-
-    // $07:8130..819F: scratch/property clearing, electrical/cape branches,
-    // and call/BRL instructions only. Swimming reset, cape/sword reset, SFX
-    // and selected recoil/zap bodies retain separate ownership.
-    fn handle_link_from1d_self_master(&self) -> u64 {
-        let p = &self.game_state.player.follower_link;
-        let mut clocks = 630;
-        if p.electrocute_on_touch() == 0 {
-            clocks += 6 + 40 + if self.game_state.world.location.is_indoors() { 6 } else { 0 } + 94;
-        } else {
-            clocks += 40 + if p.is_cape_active() { 46 } else { 6 } + 386;
-        }
-        clocks
-    }
-
     pub(super) fn handle_link_from1_d(&mut self) {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x07_8130));
-        if self.lag_free { crate::cycle_ledger::charge(self.handle_link_from1d_self_master()); }
+
+
         self.follower_link_state_mut().clear_item_in_hand();
         self.follower_link_state_mut().clear_position_mode();
         self.follower_link_state_mut().clear_action_scratch_state();
@@ -878,86 +574,79 @@ impl ZeldaState {
 
     pub(super) fn link_handle_bunny_transformation(&mut self) -> bool {
         // $07:82DA..8364 with the shared $82D8 CLC/RTS; calls exclude children.
-        let _scope = crate::cycle_ledger::routine(0x0782da);
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x0782da);
+
+
         if self.game_state.player.follower_link.temp_bunny_timer() == 0 {
-            b.taken(0x0782e0); b.block(0x0782d8);
+
             return false;
         }
-        b.block(0x0782e2);
+
         if !self.game_state.player.follower_link.needs_transform_poof() {
-            b.block(0x0782e7);
+
             if self.game_state.player.follower_link.handler_state() == 23 {
-                b.taken(0x0782eb);
+
             } else {
-                b.block(0x0782ed);
-                if self.game_state.player.follower_link.handler_state() == 28 { b.taken(0x0782ef); }
+
+                if self.game_state.player.follower_link.handler_state() == 28 {  }
             }
             if matches!(
                 self.game_state.player.follower_link.handler_state(),
                 23 | 28
             ) {
-                b.block(0x07835b);
+
                 self.follower_link_state_mut().clear_temp_bunny_timer();
                 return false;
             }
-            b.block(0x0782f1);
+
             if self
                 .game_state
                 .player
                 .follower_link
                 .picking_throw_state_has(2)
             {
-                b.block(0x0782f8);
+
                 self.follower_link_state_mut().clear_state_bits();
-            } else {
-                b.taken(0x0782f6);
             }
-            b.block(0x0782fb);
+
             let preserved_lift_bit = self.game_state.player.follower_link.state_bits() & 0x80;
             self.link_reset_properties_a();
-            b.block(0x078305);
+
             self.follower_link_state_mut()
                 .set_state_bits(preserved_lift_bit);
 
             for i in 0..5 {
-                b.block(0x07830b);
-                if self.ancilla_slot_view(i).ancilla_type() == 0x30 { b.taken(0x078310); }
+
+                if self.ancilla_slot_view(i).ancilla_type() == 0x30 {  }
                 else {
-                    b.block(0x078312);
-                    if self.ancilla_slot_view(i).ancilla_type() != 0x31 { b.taken(0x078314); }
+
+                    if self.ancilla_slot_view(i).ancilla_type() != 0x31 {  }
                 }
                 if matches!(self.ancilla_slot_view(i).ancilla_type(), 0x30 | 0x31) {
-                    b.block(0x078316);
+
                     self.ancilla_slot_view_mut(i).set_ancilla_type(0);
                 }
-                b.block(0x078319);
-                if i != 4 { b.taken(0x07831a); }
+
+
             }
-            b.block(0x07831c);
+
             self.link_cancel_dash();
-            b.block(0x07831f);
+
             self.ancilla_add_cape_poof(0x23, 4);
-            b.block(0x078327);
+
             self.ancilla_sfx2_near(0x14);
-            b.block(0x07832c);
+
             self.follower_link_state_mut().set_cape_transform_timer(20);
             self.follower_link_state_mut().start_bunny_transform_poof();
-        } else {
-            b.taken(0x0782e5);
         }
-        b.block(0x07833d);
+
         if (self.follower_link_state_mut().tick_cape_transform_timer() as i8).is_negative() {
-            b.block(0x078342);
+
             self.follower_link_state_mut().set_handler_state(28);
             self.follower_link_state_mut().finish_bunny_transform_poof();
             self.load_gear_palettes_bunny();
-            b.block(0x078351);
-        } else {
-            b.taken(0x078340);
+
         }
-        b.block(0x078363);
+
         true
     }
 
@@ -1123,66 +812,27 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn handle_somaria_and_graves(&mut self) {
-        if let Some(tail)=self.early_player_ancilla_tail.take() {self.finish_native_player_ancilla_scan(tail);return;}
-
-        let _scope = crate::cycle_ledger::routine(0x07_8689);
-        crate::cycle_ledger::charge(40); // Indoor gate.
         if self.game_state.world.location.is_outdoors() {
-            crate::cycle_ledger::charge(48); // Grave latch gate.
             if self.game_state.player.follower_link.hookshot_grave_latch() {
-                crate::cycle_ledger::charge(16); // LDX #4.
                 self.finish_grave_scan_below(5);
-            } else {
-                crate::cycle_ledger::charge(6);
             }
-        } else {
-            crate::cycle_ledger::charge(6);
         }
         self.finish_somaria_scan();
     }
 
     fn finish_grave_scan_below(&mut self, slot: usize) {
         for i in (0..slot).rev() {
-            crate::cycle_ledger::charge(64);
             if self.ancilla_slot_view(i).ancilla_type() == 0x24 {
-                crate::cycle_ledger::charge(62);
                 self.gravestone_move(i);
-            } else {
-                crate::cycle_ledger::charge(6);
             }
-            crate::cycle_ledger::charge(30 + if i != 0 { 6 } else { 0 });
         }
     }
 
     fn finish_somaria_scan(&mut self) {
-        crate::cycle_ledger::charge(16); // Somaria scan starts independently at slot 4.
         for i in (0..5).rev() {
-            crate::cycle_ledger::charge(64);
             if self.ancilla_slot_view(i).ancilla_type() == 0x2c {
-                crate::cycle_ledger::charge(62);
                 self.somaria_block_handle_player_interaction(i);
-                crate::cycle_ledger::charge(22 + 42); // BRA : RTS after first match.
                 return;
-            }
-            crate::cycle_ledger::charge(6 + 30 + if i != 0 { 6 } else { 0 });
-        }
-        crate::cycle_ledger::charge(42);
-
-    }
-
-    pub(super) fn finish_native_player_ancilla_scan(&mut self, tail: crate::cycle_models::player_ancilla_return::PlayerAncillaTail) {
-        use crate::cycle_models::player_ancilla_return::PlayerAncillaTail;
-        match tail {
-            PlayerAncillaTail::Returned => {},
-            PlayerAncillaTail::Grave(slot) => {
-                self.gravestone_move(slot as usize);
-                crate::cycle_ledger::charge(30 + if slot!=0 {6} else {0});
-                self.finish_grave_scan_below(slot as usize);
-                self.finish_somaria_scan();
-            }
-            PlayerAncillaTail::Somaria(slot) => {
-                self.somaria_block_handle_player_interaction(slot as usize);
-                crate::cycle_ledger::charge(22 + 42);
             }
         }
     }
@@ -1285,119 +935,34 @@ impl ZeldaState {
     }
 
     pub(super) fn player_handler_00_ground_3(&mut self) {
-        // $07:812E BRL $81A0: full ground body; measured suffix entries stay unmarked.
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x0781a0);
         self.apply_links_movement_to_camera_called = false;
         self.follower_link_state_mut().set_z(0xffff);
         self.follower_link_state_mut().set_actual_z_velocity(0xff);
         self.follower_link_state_mut().set_recoil_timer(0);
 
         let tossed = self.link_handle_toss();
-        b.block(0x0781ae);
+
         if !tossed {
-            b.block(0x0781b0);
-            self.ground_apress_defers_atomic_item_receipt = true;
             self.link_handle_a_press_marked();
-            self.ground_apress_defers_atomic_item_receipt = false;
-            if matches!(
-                self.game_execution_scheduler.current_work(),
-                Some(GameWorkContinuation::FinishItemReceiptGraphics {
-                    continuation: ItemReceiptGraphicsContinuation::CallerAlreadyCompleted {
-                        ground_apress_tail: Some(_),
-                        ..
-                    },
-                })
-            ) {
-                // The chest receipt scheduled by this A-press blocks the ROM
-                // iteration inside its decompression; the remainder of this
-                // handler runs at the receipt's completion slice with the
-                // joypad latch it holds now.
-                return;
-            }
             self.player_handler_00_ground_3_after_a_press_body(true, true);
         } else {
-            b.taken(0x0781ae);
             self.player_handler_00_ground_3_after_a_press_body(false, true);
         }
     }
 
-    /// Everything `HandleLink_From1D` runs after its A-press dispatch. Split
-    /// out so a chest receipt's completion slice can resume it after the
-    /// decompression the ROM blocks on (see the ground_apress_tail receipt).
     pub(in crate::zelda_rtl) fn player_handler_00_ground_3_after_a_press(&mut self, ran_a_press: bool) {
         self.player_handler_00_ground_3_after_a_press_body(ran_a_press, false);
     }
 
     fn player_handler_00_ground_3_after_a_press_body(&mut self, ran_a_press: bool, marked: bool) {
-        let b = crate::cycle_ledger::blocks(marked && self.lag_free);
         let mut clear_vel_after = false;
-        let native_y_tail = self.early_ground_y_item_tail.take();
-        let native_sword_cape_tail = self.early_ground_sword_cape_tail.take();
-        if let Some(tail) = self.early_ground_movement_tail.take() {
-            assert!(ran_a_press && native_y_tail.is_some());
-            assert_eq!(native_sword_cape_tail, Some(crate::cycle_models::ground_sword_cape_return::GroundSwordCapeTail::Movement));
-            match tail {
-                crate::cycle_models::ground_movement_prefix::GroundMovementTail::Recoil => self.link_handle_recoil_and_timer(false),
-                crate::cycle_models::ground_movement_prefix::GroundMovementTail::Swimming => self.link_handle_swim_movements(),
-                crate::cycle_models::ground_movement_prefix::GroundMovementTail::Collision { clear_vel_after } => {
-                    if let Some(tail) = self.early_diagonal_collision_tail.take() {
-                        self.finish_native_diagonal_collision(tail);
-                        self.finish_ground_movement_after_diagonal(clear_vel_after);
-                    } else {
-                        self.finish_ground_movement_tail(clear_vel_after);
-                    }
-                },
-            }
-            return;
-        }
-        use crate::cycle_models::ground_sword_cape_return::GroundSwordCapeTail;
-        if let Some(tail) = native_sword_cape_tail {
-            assert!(native_y_tail.is_some());
-            if tail == GroundSwordCapeTail::ClearMovement {
-                self.finish_ground_movement_camera_tail();
-                return;
-            }
-        }
-        if native_y_tail.is_some() {
-            assert!(ran_a_press, "native Y-item continuation requires its A-press caller");
-        }
-        if ran_a_press {
-            b.block(0x0781b3);
-            if self.game_state.player.follower_link.has_action_state()
-                || self.game_state.player.follower_link.has_grabbing_wall_state() { b.taken(0x0781b9); }
-            else {
-                b.block(0x0781bb);
-                if self.game_state.player.follower_link.has_pull_action_state() { b.taken(0x0781be); }
-                else {
-                    b.block(0x0781c0);
-                    if self.game_state.player.follower_link.handler_state() == 17 { b.taken(0x0781c4); }
-                }
-            }
-        }
-        let run_y_item = match native_y_tail {
-            Some(crate::cycle_models::ground_y_item_prefix::GroundYItemTail::SkipYItem) => false,
-            Some(_) => true,
-            None => ran_a_press
-                && !self.game_state.player.follower_link.has_action_state()
-                && !self.game_state.player.follower_link.has_grabbing_wall_state()
-                && !self.game_state.player.follower_link.has_pull_action_state()
-                && self.game_state.player.follower_link.handler_state() != 17,
-        };
+        let run_y_item = ran_a_press
+            && !self.game_state.player.follower_link.has_action_state()
+            && !self.game_state.player.follower_link.has_grabbing_wall_state()
+            && !self.game_state.player.follower_link.has_pull_action_state()
+            && self.game_state.player.follower_link.handler_state() != 17;
         if run_y_item {
-            b.block(0x0781c6);
-            use crate::cycle_models::{ground_y_item_prefix::GroundYItemTail, y_item_dispatch::YItemChild};
-            match native_y_tail {
-                Some(GroundYItemTail::AfterYItem) => {}
-                Some(GroundYItemTail::YItemChild(YItemChild::Item(item))) => self.link_dispatch_y_item(item),
-                Some(GroundYItemTail::YItemChild(YItemChild::ForceUnequipCape)) => {
-                    self.link_force_unequip_cape();
-                    self.link_select_and_dispatch_y_item(self.game_state.player.follower_link.current_item_y());
-                }
-                Some(GroundYItemTail::LampMagic) => self.link_item_lamp_after_native_magic_entry(),
-                Some(GroundYItemTail::SkipYItem) => unreachable!(),
-                None => self.link_handle_y_item_marked(),
-            }
+            self.link_handle_y_item_marked();
             if self
                 .game_state
                 .enhanced_features
@@ -1409,44 +974,23 @@ impl ZeldaState {
                 self.finish_ground_movement_clear_vel_tail();
                 return;
             }
-            b.block(0x0781c9);
-            if self.game_state.inventory.save_progress.progress_indicator() == 0 { b.taken(0x0781cd); }
-            if self.game_state.inventory.save_progress.progress_indicator() != 0
-                && !matches!(native_sword_cape_tail, Some(GroundSwordCapeTail::Movement | GroundSwordCapeTail::ForceUnequipCape)) {
-                b.block(0x0781cf);
-                match native_sword_cape_tail {
-                    Some(GroundSwordCapeTail::CheckSwordSwing | GroundSwordCapeTail::SwordSwingActive) => self.link_check_for_sword_swing(),
-                    Some(GroundSwordCapeTail::SwordControls) => self.handle_sword_controls(),
-                    // $07:81CF JSR $9AC2; no resumed prefix owns this body.
-                    None => self.link_handle_sword_cooldown(),
-                    _ => unreachable!(),
-                }
-                b.block(0x0781d2);
+
+            if self.game_state.inventory.save_progress.progress_indicator() != 0 {
+                self.link_handle_sword_cooldown();
+
                 if self.game_state.player.follower_link.handler_state() == 3 {
-                    b.block(0x0781d8);
-                    b.block(0x0782d2);
-                    b.block(0x0782d8);
                     self.finish_ground_movement_clear_vel_tail();
                     return;
                 }
-                b.taken(0x0781d6);
             }
         }
 
-        b.block(0x0781df);
-        let _ = &mut clear_vel_after;
-        match native_sword_cape_tail {
-            Some(GroundSwordCapeTail::Movement) => {}
-            Some(GroundSwordCapeTail::ForceUnequipCape) => self.link_force_unequip_cape(),
-            Some(GroundSwordCapeTail::ClearMovement) => unreachable!(),
-            _ => self.link_handle_cape_passive_lift_check(),
-        }
-        b.block(0x0781e2);
+        self.link_handle_cape_passive_lift_check();
+
         if self.game_state.player.follower_link.incapacitated_timer() != 0 {
-            b.block(0x0781e6);
-            if self.game_state.player.follower_link.moving_against_diag_tile() == 0 { b.taken(0x0781e8); }
-            else { b.block(0x0781ea); }
-            b.block(0x0781ec);
+
+            if self.game_state.player.follower_link.moving_against_diag_tile() == 0 {  }
+
             self.follower_link_state_mut()
                 .clear_moving_against_diag_tile();
             self.follower_link_state_mut()
@@ -1456,53 +1000,52 @@ impl ZeldaState {
             self.follower_link_state_mut()
                 .clear_state_item_and_grab_flags();
             if self.game_state.player.follower_link.button_mask_b_y() & 0x80 == 0 {
-                b.block(0x078206);
+
                 self.follower_link_state_mut().clear_direction_lock_bits(1);
             }
-            else { b.taken(0x078204); }
-            b.block(0x07820c);
+
             self.link_handle_recoil_and_timer(false);
             return;
         }
 
-        b.taken(0x0781e4); b.block(0x07820f);
+
         if self.game_state.player.follower_link.has_pull_action_state() {
-            b.block(0x078214);
+
             self.follower_link_state_mut().set_direction(0);
             clear_vel_after = true;
         } else {
-            b.taken(0x078212); b.block(0x078218);
+
             let p = &self.game_state.player.follower_link;
-            if p.is_transforming() { b.taken(0x07821b); }
+            if p.is_transforming() {  }
             else {
-                b.block(0x07821d);
-                if p.grabbing_wall() & !2 != 0 { b.taken(0x078222); }
+
+                if p.grabbing_wall() & !2 != 0 {  }
                 else {
-                    b.block(0x078224);
-                    if p.state_bits() & 0x7f != 0 { b.taken(0x078229); }
+
+                    if p.state_bits() & 0x7f != 0 {  }
                     else {
-                        b.block(0x07822b);
+
                         let mut skip = false;
-                        if p.state_bits() & 0x80 == 0 { b.taken(0x078230); }
+                        if p.state_bits() & 0x80 == 0 {  }
                         else {
-                            b.block(0x078232);
-                            if p.picking_throw_state() & 1 != 0 { b.taken(0x078237); skip = true; }
+
+                            if p.picking_throw_state() & 1 != 0 {  skip = true; }
                         }
                         if !skip {
-                            b.block(0x078239);
-                            if p.item_in_hand() != 0 { b.taken(0x07823c); }
+
+                            if p.item_in_hand() != 0 {  }
                             else {
-                                b.block(0x07823e);
-                                if p.position_mode() != 0 { b.taken(0x078241); }
+
+                                if p.position_mode() != 0 {  }
                                 else {
-                                    b.block(0x078243);
-                                    if p.button_b_frames() >= 9 { b.taken(0x078247); }
+
+                                    if p.button_b_frames() >= 9 {  }
                                     else {
-                                        b.block(0x078249);
-                                        if p.button_mask_b_y() & 0x20 != 0 { b.taken(0x07824d); }
+
+                                        if p.button_mask_b_y() & 0x20 != 0 {  }
                                         else {
-                                            b.block(0x07824f);
-                                            if p.button_mask_b_y() & 0x80 == 0 { b.taken(0x078253); }
+
+                                            if p.button_mask_b_y() & 0x80 == 0 {  }
                                         }
                                     }
                                 }
@@ -1523,18 +1066,18 @@ impl ZeldaState {
                 || (self.game_state.player.follower_link.button_mask_b_y() & 0x20) != 0
                 || (self.game_state.player.follower_link.button_mask_b_y() & 0x80) == 0)
         {
-            b.block(0x078257);
+
             if self.game_state.player.follower_link.flag_moving() != 0 {
-                b.block(0x07825c);
+
                 self.swim_acceleration_mut().set_max_speed(0, 0x0180);
                 self.swim_acceleration_mut().set_max_speed(2, 0x0180);
                 self.link_handle_swim_movements();
                 return;
             }
 
-            b.taken(0x07825a); b.block(0x07826f);
+
             self.reset_all_acceleration();
-            b.block(0x078272);
+
             let mut dir = (self
                 .game_state
                 .player
@@ -1542,19 +1085,18 @@ impl ZeldaState {
                 .force_move_any_direction() as u8)
                 & 0x0f;
             if dir == 0 {
-                b.block(0x078278);
+
                 if self.game_state.player.follower_link.grabbing_wall_has(2) {
-                    b.taken(0x07827d);
+
                     self.finish_ground_movement_tail_marked(clear_vel_after, marked);
                     return;
                 }
-                b.block(0x07827f);
+
                 dir = self.game_state.player.follower_link.joypad1h_last() & 0x0f;
-                if dir != 0 { b.taken(0x078283); }
+
             }
-            else { b.taken(0x078276); }
             if dir == 0 {
-                b.block(0x078285);
+
                 self.follower_link_state_mut()
                     .clear_movement_velocity_and_direction();
                 self.follower_link_state_mut().set_last_direction(0);
@@ -1563,10 +1105,10 @@ impl ZeldaState {
                 self.follower_link_state_mut().reset_push_fatigue_timer();
                 self.follower_link_state_mut().reset_jump_ledge_timer();
             } else {
-                b.block(0x0782a1);
+
                 self.follower_link_state_mut().set_direction(dir);
                 if dir != self.game_state.player.follower_link.last_direction() {
-                    b.block(0x0782a7);
+
                     self.follower_link_state_mut().set_last_direction(dir);
                     self.follower_link_state_mut().clear_movement_subpixels();
                     self.follower_link_state_mut()
@@ -1574,23 +1116,15 @@ impl ZeldaState {
                     self.follower_link_state_mut().clear_defense_flags();
                     self.follower_link_state_mut().reset_push_fatigue_timer();
                     self.follower_link_state_mut().reset_jump_ledge_timer();
-                } else { b.taken(0x0782a5); }
-                b.block(0x0782b9);
+                }
+
             }
-        } else { b.block(0x078255); }
+        }
 
         self.finish_ground_movement_tail_marked(clear_vel_after, marked);
     }
 
     pub(in crate::zelda_rtl) fn handle_indoor_camera_and_doors(&mut self) {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x07_e8f0));
-        if self.lag_free {
-            // $07:E8F0..E900: tail JML or camera JSL; child bodies excluded.
-            let clocks = if self.game_state.world.location.is_outdoors() { 40 + 6 + 42 }
-                else if self.game_state.player.follower_link.doorway_state() != 0 { 40 + 40 + 32 }
-                else { 40 + 40 + 6 + 62 + 42 };
-            crate::cycle_ledger::charge(clocks);
-        }
         if self.game_state.world.location.is_outdoors() {
             return;
         }
@@ -1602,11 +1136,6 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn cache_camera_properties_if_outdoors(&mut self) {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x07_f514));
-        if self.lag_free {
-            // $07:F514..F51C: branch, optional JSL and RTS; FF28 excluded.
-            crate::cycle_ledger::charge(40 + if self.game_state.world.location.is_outdoors() { 62 } else { 6 } + 42);
-        }
         if self.game_state.world.location.is_outdoors() {
             self.cache_camera_properties();
         }
@@ -1690,11 +1219,6 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn apply_links_movement_to_camera(&mut self) {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x07_e9d3));
-        if self.lag_free {
-            // $07:E9D3..E9E2: bank setup and page-delta stores only.
-            crate::cycle_ledger::charge(244);
-        }
         self.apply_links_movement_to_camera_called = true;
         let (y_delta, x_delta) = {
             (
@@ -1717,15 +1241,6 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn finish_camera_after_native_page_deltas(&mut self) {
-        if self.lag_free {
-            // $07:E9E4..EA05: X/Y branch/call instructions and bank return.
-            let p = &self.game_state.player.follower_link;
-            let x = p.x_page_movement_delta_signed();
-            let y = p.y_page_movement_delta_signed();
-            let clocks = 40 + if x == 0 { 6 } else if x < 0 { 16 + 6 + 62 } else { 16 + 84 }
-                + 40 + if y == 0 { 6 + 72 } else if y < 0 { 16 + 134 } else { 16 + 6 + 62 + 72 };
-            crate::cycle_ledger::charge_in_routine(0x07_e9d3, clocks);
-        }
         self.apply_links_movement_to_camera_called = true;
         if self.game_state.player.follower_link.x_page_movement_delta() != 0 {
             if self

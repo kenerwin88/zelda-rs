@@ -14,11 +14,6 @@
 //! so the data-state side of the handlers stays exercisable while the rest
 //! of the C surface comes online.
 
-use crate::zelda_rtl::sprite::{
-    SpriteDamageBothEntry, SpriteDamageFromEntry, SpriteDamageToEntry, SpriteInactiveEntry,
-    SpriteMoveEntry, SpriteMoveZEntry, SpriteRecoilEntry, SpriteShadowEntry,
-    SpriteSingleLargeEntry, SpriteTileCollisionEntry,
-};
 use super::sprite::PrepOamCoordsRet;
 use super::sprite_main_draw::trinexx_head_sin;
 use super::*;
@@ -353,7 +348,7 @@ impl ZeldaState {
     /// `Sprite_Trinexx_FinalPhase` after `Sprite_TrinexxD_Draw` up to its
     /// AI-state switch. Returns `false` on the inactive and dying returns.
     fn trinexx_final_phase_after_draw(&mut self, k: usize) -> bool {
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+        if self.sprite_return_if_inactive(k) {
             return false;
         }
         if (self.sprite_slot_view(k).ai_state() as i8).is_negative() {
@@ -387,9 +382,9 @@ impl ZeldaState {
                 self.sprite_slot_view_mut(k).set_ai_state(2);
             }
         }
-        self.sprite_move_xy(k, SpriteMoveEntry::Rom1DE95D);
+        self.sprite_move_xy(k);
         // $1D:AE57 JSR $1D:C211: both complete damage calls.
-        self.sprite_check_damage_to_and_from_link(k, SpriteDamageBothEntry::Rom1DC211);
+        self.sprite_check_damage_to_and_from_link(k);
         true
     }
 
@@ -397,7 +392,7 @@ impl ZeldaState {
         match self.sprite_slot_view(k).ai_state() {
             0 => {
                 self.trinexx_final_phase_case0_until_tile_collision(k);
-                let hit = self.sprite_check_tile_collision(k, SpriteTileCollisionEntry::Unpriced) != 0;
+                let hit = self.sprite_check_tile_collision(k) != 0;
                 self.trinexx_final_phase_case0_after_tile_collision(k, hit);
             }
             1 => {
@@ -432,40 +427,6 @@ impl ZeldaState {
             .set_y_velocity(TRINEXX_FINAL_PHASE_Y_VELOCITIES[j2] as u8);
     }
 
-    /// Runs `Sprite_Trinexx_FinalPhase` state 0 on the interrupted host up
-    /// to `Sprite_CheckTileCollision`, and through its direction probes when
-    /// `probes_completed`.
-    pub(super) fn begin_trinexx_final_phase_tile_collision_checkpoint(
-        &mut self,
-        k: usize,
-        probes_completed: bool,
-    ) {
-        assert_eq!(self.sprite_slot_view(k).sprite_type(), 0xcb);
-        assert_ne!(self.overlord_slot_view(0).x_high(), 0);
-        assert!(
-            self.trinexx_final_phase_prefix(k),
-            "Trinexx final-phase tile-collision checkpoint requires an active body"
-        );
-        assert_eq!(self.sprite_slot_view(k).ai_state(), 0);
-        self.trinexx_final_phase_case0_until_tile_collision(k);
-        if probes_completed {
-            self.sprite_check_tile_collision_until_property_probe(k);
-        }
-    }
-
-    pub(super) fn resume_trinexx_final_phase_tile_collision(
-        &mut self,
-        k: usize,
-        probes_completed: bool,
-    ) {
-        let wall_collision = if probes_completed {
-            self.sprite_check_tile_collision_from_property_probe(k)
-        } else {
-            self.sprite_check_tile_collision(k, SpriteTileCollisionEntry::Unpriced)
-        };
-        self.trinexx_final_phase_case0_after_tile_collision(k, wall_collision != 0);
-    }
-
     // void Sprite_Trinexx_CheckDamageToFlashingSegment(int k) {  // 9db079
     //   uint16 old_x = Sprite_GetX(k);
     //   uint16 old_y = Sprite_GetY(k);
@@ -480,263 +441,90 @@ impl ZeldaState {
     //   Sprite_SetY(k, old_y);
     // }
     pub(super) fn sprite_trinexx_check_damage_to_flashing_segment(&mut self, k: usize) {
-        let mut continuation = TrinexxFlashingSegmentContinuation::default();
-        self.trinexx_flashing_segment_steps(
-            k,
-            0,
-            TRINEXX_FLASHING_SEGMENT_STEPS,
-            &mut continuation,
-        );
-    }
-
-    /// `Sprite_Trinexx_CheckDamageToFlashingSegment` ($1D:B079) as its
-    /// thirteen source stores: the four swapped-in coordinate bytes, the
-    /// deflection/flags3 setup, the damage check, the deflection/flags3
-    /// restore, and the four PLA'd coordinate bytes. Step 0 saves the body
-    /// position the PHAs preserve.
-    fn trinexx_flashing_segment_steps(
-        &mut self,
-        k: usize,
-        from: u8,
-        to: u8,
-        continuation: &mut TrinexxFlashingSegmentContinuation,
-    ) {
-        assert!(from <= to && to <= TRINEXX_FLASHING_SEGMENT_STEPS);
-        for step in from..to {
-            match step {
-                0 => {
-                    continuation.old_x = self.sprite_get_x(k);
-                    continuation.old_y = self.sprite_get_y(k);
-                }
-                1 => {
-                    let cur_x = self.game_state.sprites.workspace.current_sprite_x();
-                    self.sprite_slot_view_mut(k).set_x_low(cur_x as u8);
-                }
-                2 => {
-                    let cur_x = self.game_state.sprites.workspace.current_sprite_x();
-                    self.sprite_slot_view_mut(k).set_x_high((cur_x >> 8) as u8);
-                }
-                3 => {
-                    let cur_y = self.game_state.sprites.workspace.current_sprite_y();
-                    self.sprite_slot_view_mut(k).set_y_low(cur_y as u8);
-                }
-                4 => {
-                    let cur_y = self.game_state.sprites.workspace.current_sprite_y();
-                    self.sprite_slot_view_mut(k).set_y_high((cur_y >> 8) as u8);
-                }
-                5 => self.sprite_slot_view_mut(k).set_deflection_bits(0x80),
-                6 => self.sprite_slot_view_mut(k).set_flags3(0),
-                7 => {
-                    // $1D:B0A9 JSL $06:F2AA: complete body, caller opcode unchanged.
-                    self.sprite_check_damage_from_link(k, SpriteDamageFromEntry::Rom06F2AA);
-                }
-                8 => self.sprite_slot_view_mut(k).set_deflection_bits(0x84),
-                9 => self.sprite_slot_view_mut(k).set_flags3(0x40),
-                10 => self
-                    .sprite_slot_view_mut(k)
-                    .set_y_high((continuation.old_y >> 8) as u8),
-                11 => self
-                    .sprite_slot_view_mut(k)
-                    .set_y_low(continuation.old_y as u8),
-                12 => self
-                    .sprite_slot_view_mut(k)
-                    .set_x_high((continuation.old_x >> 8) as u8),
-                13 => self
-                    .sprite_slot_view_mut(k)
-                    .set_x_low(continuation.old_x as u8),
-                _ => unreachable!(),
-            }
-        }
+        let old_x = self.sprite_get_x(k);
+        let old_y = self.sprite_get_y(k);
+        let cur_x = self.game_state.sprites.workspace.current_sprite_x();
+        let cur_y = self.game_state.sprites.workspace.current_sprite_y();
+        self.sprite_set_x(k, cur_x);
+        self.sprite_set_y(k, cur_y);
+        self.sprite_slot_view_mut(k).set_deflection_bits(0x80);
+        self.sprite_slot_view_mut(k).set_flags3(0);
+        self.sprite_check_damage_from_link(k);
+        self.sprite_slot_view_mut(k).set_deflection_bits(0x84);
+        self.sprite_slot_view_mut(k).set_flags3(0x40);
+        self.sprite_set_x(k, old_x);
+        self.sprite_set_y(k, old_y);
     }
 
     // void Sprite_TrinexxD_Draw(int k) {  // 9daf84
     pub(super) fn sprite_trinexx_d_draw(&mut self, k: usize) {
-        self.trinexx_d_draw_prologue(k);
-        for i in 0..usize::from(self.sprite_slot_view(k).anim_clock()) {
-            self.trinexx_d_draw_segment_steps(k, i, 0, TRINEXX_D_DRAW_SEGMENT_STEPS);
-        }
-        self.trinexx_d_draw_epilogue(k);
-    }
-
-    fn trinexx_d_draw_prologue(&mut self, k: usize) {
         self.sprite_slot_view_mut(k).or_object_priority_bits(0x30);
         let mut info = PrepOamCoordsRet::default();
         self.sprite_draw_trinexx_rock_head(k, &mut info);
-    }
+        for i in 0..usize::from(self.sprite_slot_view(k).anim_clock()) {
+            let j = (self
+                .sprite_slot_view(k)
+                .subtype2()
+                .wrapping_sub(TRINEXX_BODY_HISTORY_OFFSETS[i])
+                & 0x7f) as usize;
+            let history = self.game_state.effects.sprite_histories.moldorm_history(j);
+            let cur_x = history.x();
+            let cur_y = history.y();
+            self.sprite_workspace_mut().set_current_sprite_x(cur_x);
+            self.sprite_workspace_mut().set_current_sprite_y(cur_y);
 
-    fn trinexx_d_draw_epilogue(&mut self, k: usize) {
+            let link_x = self.game_state.player.follower_link.x();
+            let link_y = self.game_state.player.follower_link.y();
+            if link_x.wrapping_sub(cur_x).wrapping_add(8) < 16
+                && link_y.wrapping_sub(cur_y).wrapping_add(16) < 16
+                && !sign8(self.sprite_slot_view(k).ai_state())
+                && (self.game_state.player.follower_link.blink_countdown()
+                    | self
+                        .game_state
+                        .player
+                        .follower_link
+                        .sprite_damage_disable_timer()
+                    | self.game_state.frame.submodule
+                    | self.game_state.frame.modal_pause_flag)
+                    == 0
+            {
+                self.follower_link_state_mut().set_given_damage(8);
+                self.follower_link_state_mut().set_auxiliary_state(1);
+                self.follower_link_state_mut().set_incapacitated_timer(16);
+                self.follower_link_state_mut().xor_actual_velocity_xy(255);
+            }
+
+            let oam = self
+                .game_state
+                .oam
+                .current_pointer()
+                .wrapping_add(TRINEXX_BODY_OAM_OFFSETS[i]);
+            self.oam_state_mut().set_current_pointer(oam);
+            let ext = self
+                .game_state
+                .oam
+                .current_extended_pointer()
+                .wrapping_add(TRINEXX_BODY_OAM_OFFSETS[i] >> 2);
+            self.oam_state_mut().set_current_extended_pointer(ext);
+            self.sprite_slot_view_mut(k).set_oam_flags(1);
+            if i == 4 && self.sprite_slot_view(k).ai_state() != 0 {
+                self.sprite_trinexx_check_damage_to_flashing_segment(k);
+                let oam_flags =
+                    (self.sprite_slot_view(k).subtype2() & 6) ^ self.sprite_slot_view(k).oam_flags();
+                self.sprite_slot_view_mut(k).set_oam_flags(oam_flags);
+            }
+            self.sprite_slot_view_mut(k)
+                .set_graphics(TRINEXX_BODY_SEGMENT_GRAPHICS[i]);
+            if TRINEXX_BODY_SEGMENT_GRAPHICS[i] == 3 {
+                self.sprite_slot_view_mut(k).set_graphics(8);
+                let mut info = PrepOamCoordsRet::default();
+                self.sprite_draw_trinexx_rock_head(k, &mut info);
+            } else {
+                self.sprite_draw_single_large(k);
+            }
+        }
         let anim_clock = self.sprite_slot_view(k).anim_clock();
         self.sprite_workspace_mut().set_shared_scratch_a(anim_clock);
-    }
-
-    /// Body segment `i` of `Sprite_TrinexxD_Draw` as eight steps: the
-    /// history position and Link damage check, the OAM pointer advance, the
-    /// OAM ext pointer advance, `oam_flags = 1`, the flashing-segment check,
-    /// the segment graphics, the head graphics override, and the draw call.
-    fn trinexx_d_draw_segment_steps(&mut self, k: usize, i: usize, from: u8, to: u8) {
-        assert!(from <= to && to <= TRINEXX_D_DRAW_SEGMENT_STEPS);
-        for step in from..to {
-            match step {
-                0 => {
-                    let j = (self
-                        .sprite_slot_view(k)
-                        .subtype2()
-                        .wrapping_sub(TRINEXX_BODY_HISTORY_OFFSETS[i])
-                        & 0x7f) as usize;
-                    let history = self.game_state.effects.sprite_histories.moldorm_history(j);
-                    let cur_x = history.x();
-                    let cur_y = history.y();
-                    self.sprite_workspace_mut().set_current_sprite_x(cur_x);
-                    self.sprite_workspace_mut().set_current_sprite_y(cur_y);
-
-                    let link_x = self.game_state.player.follower_link.x();
-                    let link_y = self.game_state.player.follower_link.y();
-                    if link_x.wrapping_sub(cur_x).wrapping_add(8) < 16
-                        && link_y.wrapping_sub(cur_y).wrapping_add(16) < 16
-                        && !sign8(self.sprite_slot_view(k).ai_state())
-                        && (self.game_state.player.follower_link.blink_countdown()
-                            | self
-                                .game_state
-                                .player
-                                .follower_link
-                                .sprite_damage_disable_timer()
-                            | self.game_state.frame.submodule
-                            | self.game_state.frame.modal_pause_flag)
-                            == 0
-                    {
-                        self.follower_link_state_mut().set_given_damage(8);
-                        self.follower_link_state_mut().set_auxiliary_state(1);
-                        self.follower_link_state_mut().set_incapacitated_timer(16);
-                        self.follower_link_state_mut().xor_actual_velocity_xy(255);
-                    }
-                }
-                1 => {
-                    let oam = self
-                        .game_state
-                        .oam
-                        .current_pointer()
-                        .wrapping_add(TRINEXX_BODY_OAM_OFFSETS[i]);
-                    self.oam_state_mut().set_current_pointer(oam);
-                }
-                2 => {
-                    let ext = self
-                        .game_state
-                        .oam
-                        .current_extended_pointer()
-                        .wrapping_add(TRINEXX_BODY_OAM_OFFSETS[i] >> 2);
-                    self.oam_state_mut().set_current_extended_pointer(ext);
-                }
-                3 => self.sprite_slot_view_mut(k).set_oam_flags(1),
-                4 => {
-                    if i == 4 && self.sprite_slot_view(k).ai_state() != 0 {
-                        self.sprite_trinexx_check_damage_to_flashing_segment(k);
-                        self.trinexx_d_draw_flashing_oam_flags(k);
-                    }
-                }
-                5 => self
-                    .sprite_slot_view_mut(k)
-                    .set_graphics(TRINEXX_BODY_SEGMENT_GRAPHICS[i]),
-                6 => {
-                    if TRINEXX_BODY_SEGMENT_GRAPHICS[i] == 3 {
-                        self.sprite_slot_view_mut(k).set_graphics(8);
-                    }
-                }
-                7 => {
-                    if TRINEXX_BODY_SEGMENT_GRAPHICS[i] != 3 {
-                        self.sprite_draw_single_large(k, SpriteSingleLargeEntry::Unpriced);
-                    } else {
-                        let mut info = PrepOamCoordsRet::default();
-                        self.sprite_draw_trinexx_rock_head(k, &mut info);
-                    }
-                }
-                _ => unreachable!(),
-            }
-        }
-    }
-
-    fn trinexx_d_draw_flashing_oam_flags(&mut self, k: usize) {
-        let oam_flags =
-            (self.sprite_slot_view(k).subtype2() & 6) ^ self.sprite_slot_view(k).oam_flags();
-        self.sprite_slot_view_mut(k).set_oam_flags(oam_flags);
-    }
-
-    /// Runs `Sprite_Trinexx_FinalPhase` on the interrupted host through
-    /// `Sprite_TrinexxD_Draw` segment `segment`'s first `stage` steps, or
-    /// (stage >= 16) through segment 4's flashing check after `stage - 16`
-    /// of its stores.
-    pub(super) fn begin_trinexx_final_phase_draw_checkpoint(
-        &mut self,
-        k: usize,
-        segment: u8,
-        stage: u8,
-    ) -> TrinexxFlashingSegmentContinuation {
-        assert_eq!(self.sprite_slot_view(k).sprite_type(), 0xcb);
-        assert_ne!(self.overlord_slot_view(0).x_high(), 0);
-        self.trinexx_final_phase_graphics(k);
-        self.trinexx_d_draw_prologue(k);
-        let count = self.sprite_slot_view(k).anim_clock();
-        let mut continuation = TrinexxFlashingSegmentContinuation::default();
-        if stage >= TRINEXX_D_DRAW_FLASHING_STAGE_BASE {
-            let flashing = stage - TRINEXX_D_DRAW_FLASHING_STAGE_BASE;
-            assert!(segment == 4 && segment < count && flashing < TRINEXX_FLASHING_SEGMENT_STEPS);
-            assert_ne!(self.sprite_slot_view(k).ai_state(), 0);
-            for i in 0..4 {
-                self.trinexx_d_draw_segment_steps(k, i, 0, TRINEXX_D_DRAW_SEGMENT_STEPS);
-            }
-            self.trinexx_d_draw_segment_steps(k, 4, 0, 4);
-            self.trinexx_flashing_segment_steps(k, 0, flashing, &mut continuation);
-            return continuation;
-        }
-        assert!(stage < TRINEXX_D_DRAW_SEGMENT_STEPS);
-        assert!(
-            segment < count || (segment == count && stage == 0),
-            "Trinexx final-phase draw checkpoint segment {segment}/{stage} exceeds {count}"
-        );
-        for i in 0..usize::from(segment) {
-            self.trinexx_d_draw_segment_steps(k, i, 0, TRINEXX_D_DRAW_SEGMENT_STEPS);
-        }
-        if segment < count {
-            self.trinexx_d_draw_segment_steps(k, usize::from(segment), 0, stage);
-        }
-        continuation
-    }
-
-    pub(super) fn resume_trinexx_final_phase_draw(
-        &mut self,
-        k: usize,
-        segment: u8,
-        stage: u8,
-        mut continuation: TrinexxFlashingSegmentContinuation,
-    ) {
-        let count = self.sprite_slot_view(k).anim_clock();
-        if stage >= TRINEXX_D_DRAW_FLASHING_STAGE_BASE {
-            let flashing = stage - TRINEXX_D_DRAW_FLASHING_STAGE_BASE;
-            self.trinexx_flashing_segment_steps(
-                k,
-                flashing,
-                TRINEXX_FLASHING_SEGMENT_STEPS,
-                &mut continuation,
-            );
-            self.trinexx_d_draw_flashing_oam_flags(k);
-            self.trinexx_d_draw_segment_steps(k, 4, 5, TRINEXX_D_DRAW_SEGMENT_STEPS);
-            for i in 5..usize::from(count) {
-                self.trinexx_d_draw_segment_steps(k, i, 0, TRINEXX_D_DRAW_SEGMENT_STEPS);
-            }
-        } else if segment < count {
-            self.trinexx_d_draw_segment_steps(
-                k,
-                usize::from(segment),
-                stage,
-                TRINEXX_D_DRAW_SEGMENT_STEPS,
-            );
-            for i in usize::from(segment) + 1..usize::from(count) {
-                self.trinexx_d_draw_segment_steps(k, i, 0, TRINEXX_D_DRAW_SEGMENT_STEPS);
-            }
-        }
-        self.trinexx_d_draw_epilogue(k);
-        if self.trinexx_final_phase_after_draw(k) {
-            self.trinexx_final_phase_switch(k);
-        }
     }
 
     // void Sprite_CB_TrinexxRockHead(int k) {  // 9db0ca
@@ -748,7 +536,7 @@ impl ZeldaState {
         self.set_main_screen_layers(0x17);
         self.set_sub_screen_layers(0);
         self.sprite_draw_trinexx_rock_head_and_body(k);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+        if self.sprite_return_if_inactive(k) {
             return;
         }
         let ai_state = self.sprite_slot_view(k).ai_state();
@@ -777,7 +565,7 @@ impl ZeldaState {
                         .set_header_collision_2_mirror(1);
                 }
                 self.sprite_slot_view_mut(k).set_y_velocity((-8i8) as u8);
-                self.sprite_move_axis(k, false, SpriteMoveEntry::Rom1DE95D);
+                self.sprite_move_axis(k, false);
                 self.trinexx_cache_position(k);
                 {
                     let value = self.sprite_slot_view(k).y_low().wrapping_sub(12);
@@ -807,7 +595,7 @@ impl ZeldaState {
         self.trinexx_wag_tail(k);
         self.trinexx_handle_shell_collision(k);
         // $1D:B1F6 JSR $1D:C211: both complete damage calls.
-        self.sprite_check_damage_to_and_from_link(k, SpriteDamageBothEntry::Rom1DC211);
+        self.sprite_check_damage_to_and_from_link(k);
         if (self.game_state.frame.frame_counter & 63) == 0 {
             let pair = self.sprite_is_right_of_link(k);
             let graphics = if pair.b.wrapping_add(24) < 48 {
@@ -883,7 +671,7 @@ impl ZeldaState {
 
                     let bak_x = self.sprite_slot_view(k).x_low();
                     let bak_y = self.sprite_slot_view(k).y_low();
-                    self.sprite_move_xy(k, SpriteMoveEntry::Rom1DE95D);
+                    self.sprite_move_xy(k);
                     let floor_y_vel =
                         bak_y.wrapping_sub(self.sprite_slot_view(k).y_low()) as i8 as i16 as u16;
                     let floor_x_vel =
@@ -949,7 +737,7 @@ impl ZeldaState {
                 }
             }
             3 => {
-                self.sprite_move_xy(k, SpriteMoveEntry::Rom1DE95D);
+                self.sprite_move_xy(k);
                 if self.sprite_slot_view(k).delay_main() == 0 {
                     self.trinexx_restore_xy(k);
                     self.sprite_slot_view_mut(k).set_ai_state(0);
@@ -1064,7 +852,7 @@ impl ZeldaState {
     /// Everything after TrinexxHead_Draw up to the AI-state switch. Returns
     /// `false` on the inactive and explode returns.
     fn sidenexx_after_head_draw_prefix(&mut self, k: usize) -> bool {
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+        if self.sprite_return_if_inactive(k) {
             return false;
         }
         if (self.sprite_slot_view(k).ai_state() as i8).is_negative() {
@@ -1087,7 +875,7 @@ impl ZeldaState {
             self.sprite_slot_view_mut(k).set_oam_flags(3);
         }
         // $1D:B90F JSR $1D:C211: both complete damage calls.
-        self.sprite_check_damage_to_and_from_link(k, SpriteDamageBothEntry::Rom1DC211);
+        self.sprite_check_damage_to_and_from_link(k);
         self.sprite_slot_view_mut(k).or_deflection_bits(4);
         true
     }
@@ -1121,14 +909,44 @@ impl ZeldaState {
                 }
             }
             2 => {
-                let mut continuation = SidenexxNeckLoopContinuation::default();
-                self.sidenexx_neck_target_steps(
-                    k,
-                    &mut continuation,
-                    0,
-                    SIDENEXX_NECK_TARGET_LOOP_STEPS,
-                );
-                self.sidenexx_neck_target_finish(k, continuation);
+                let target_base = usize::from(self.sprite_slot_view(k).direction()) * 9;
+                let f_base = k * 9;
+                let mut changed = 0u8;
+                for i in 0..9 {
+                    for _ in 0..2 {
+                        let value = self.cached_sprite_slot(f_base + i).type_byte();
+                        let wanted = TRINEXX_SIDE_HEAD_X_TARGETS[target_base + i];
+                        if value != wanted {
+                            let stepped = value.wrapping_add(
+                                if (value.wrapping_sub(wanted) as i8).is_negative() {
+                                    1
+                                } else {
+                                    0xff
+                                },
+                            );
+                            self.cached_sprite_slot_mut(f_base + i).set_type_byte(stepped);
+                            changed = changed.wrapping_add(1);
+                        }
+                    }
+                    let value = self.cached_sprite_slot(f_base + i).y_high();
+                    let wanted = TRINEXX_SIDE_HEAD_Y_TARGETS[target_base + i];
+                    if value != wanted {
+                        let stepped = value.wrapping_add(
+                            if (value.wrapping_sub(wanted) as i8).is_negative() {
+                                1
+                            } else {
+                                0xff
+                            },
+                        );
+                        self.cached_sprite_slot_mut(f_base + i).set_y_high(stepped);
+                        changed = changed.wrapping_add(1);
+                    }
+                }
+                if changed == 0 {
+                    self.sprite_slot_view_mut(k).set_ai_state(1);
+                    let delay = self.get_random_number() & 15;
+                    self.sprite_slot_view_mut(k).set_delay_main(delay);
+                }
             }
             3 => {
                 let j = self.sprite_slot_view(k).delay_main();
@@ -1210,338 +1028,8 @@ impl ZeldaState {
         self.sprite_workspace_mut().set_current_sprite_y(y);
     }
 
-    /// Runs `Sprite_CB_TrinexxRockHead`'s death branch on the interrupted
-    /// host up to the named dynamic-spawn publication of `spawned`.
-    pub(super) fn begin_trinexx_death_explosion_spawn_checkpoint(
-        &mut self,
-        k: usize,
-        spawned: usize,
-        progress: crate::SpriteDynamicSpawnProgress,
-    ) {
-        assert_eq!(self.sprite_slot_view(k).sprite_type(), 0xcb);
-        assert_eq!(self.overlord_slot_view(0).x_high(), 0);
-        self.set_main_screen_layers(0x17);
-        self.set_sub_screen_layers(0);
-        self.sprite_draw_trinexx_rock_head_and_body(k);
-        assert!(
-            !self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC),
-            "Trinexx death explosion checkpoint requires an active body"
-        );
-        let ai_state = self.sprite_slot_view(k).ai_state();
-        assert!((ai_state as i8).is_negative());
-        self.follower_link_state_mut().set_menu_block_flag(ai_state);
-        let delay = self.sprite_slot_view(k).delay_main();
-        assert!(
-            delay != 0 && delay < 0xe0 && delay & 1 == 0,
-            "Trinexx death explosion checkpoint requires an explosion frame"
-        );
-        if delay & 3 == 0 {
-            self.sprite_sfx_queue_sfx2_with_pan(k, 0x0c);
-        }
-        self.trinexx_death_explosion_position(k);
-        let mut info = crate::zelda_rtl::sprite::SpriteSpawnInfo::default();
-        self.sprite_spawn_dynamically_selected_prefix(k, 0x00, &mut info, spawned, progress);
-    }
-
-    pub(super) fn resume_trinexx_death_explosion_spawn(
-        &mut self,
-        k: usize,
-        spawned: usize,
-        progress: crate::SpriteDynamicSpawnProgress,
-    ) {
-        let mut info = crate::zelda_rtl::sprite::SpriteSpawnInfo::default();
-        self.sprite_spawn_dynamically_selected_from(k, &mut info, spawned, progress);
-        self.sprite_make_boss_death_explosion_after_spawn(spawned);
-        self.sprite_slot_view_mut(k).set_head_direction(255);
-    }
-
-    /// One step of Sprite_Sidenexx's state-2 neck-target loop ($1D:BA07).
-    /// Step `6 * i + 2 * pass + counted`: even steps compare segment `i`'s
-    /// cached byte (two type passes, then the radius pass) with its target
-    /// and step it by one; odd steps count that change in `$01`.
-    fn sidenexx_neck_target_steps(
-        &mut self,
-        k: usize,
-        continuation: &mut SidenexxNeckLoopContinuation,
-        from: u8,
-        to: u8,
-    ) {
-        assert!(from <= to && to <= SIDENEXX_NECK_TARGET_LOOP_STEPS);
-        let target_base = usize::from(self.sprite_slot_view(k).direction()) * 9;
-        let f_base = k * 9;
-        for step in from..to {
-            let i = usize::from(step / 6);
-            let pass = (step % 6) / 2;
-            if step % 2 == 0 {
-                let (value, wanted) = if pass < 2 {
-                    (
-                        self.cached_sprite_slot(f_base + i).type_byte(),
-                        TRINEXX_SIDE_HEAD_X_TARGETS[target_base + i],
-                    )
-                } else {
-                    (
-                        self.cached_sprite_slot(f_base + i).y_high(),
-                        TRINEXX_SIDE_HEAD_Y_TARGETS[target_base + i],
-                    )
-                };
-                continuation.pending_increment = value != wanted;
-                if value != wanted {
-                    let stepped =
-                        value.wrapping_add(if (value.wrapping_sub(wanted) as i8).is_negative() {
-                            1
-                        } else {
-                            0xff
-                        });
-                    if pass < 2 {
-                        self.cached_sprite_slot_mut(f_base + i)
-                            .set_type_byte(stepped);
-                    } else {
-                        self.cached_sprite_slot_mut(f_base + i).set_y_high(stepped);
-                    }
-                }
-            } else if continuation.pending_increment {
-                continuation.n = continuation.n.wrapping_add(1);
-                continuation.pending_increment = false;
-            }
-        }
-    }
-
-    fn sidenexx_neck_target_finish(
-        &mut self,
-        k: usize,
-        continuation: SidenexxNeckLoopContinuation,
-    ) {
-        if continuation.n == 0 {
-            self.sprite_slot_view_mut(k).set_ai_state(1);
-            let delay = self.get_random_number() & 15;
-            self.sprite_slot_view_mut(k).set_delay_main(delay);
-        }
-    }
-
-    /// Runs Sprite_Sidenexx up to neck-target `step` on the interrupted
-    /// host: the head draw, the pre-switch prefix and `step` loop steps.
-    /// Step 55 has also stored the idle state and owes its random delay.
-    pub(super) fn begin_sidenexx_neck_target_checkpoint(
-        &mut self,
-        k: usize,
-        step: u8,
-    ) -> SidenexxNeckLoopContinuation {
-        assert!(step <= SIDENEXX_NECK_TARGET_AI_STATE_STORED);
-        assert!(matches!(
-            self.sprite_slot_view(k).sprite_type(),
-            0xcc | 0xcd
-        ));
-        self.sidenexx_before_head_draw(k);
-        self.trinexx_head_draw(k);
-        assert!(
-            self.sidenexx_after_head_draw_prefix(k),
-            "Sidenexx neck-target checkpoint requires an active head"
-        );
-        assert_eq!(self.sprite_slot_view(k).ai_state(), 2);
-        let mut continuation = SidenexxNeckLoopContinuation::default();
-        self.sidenexx_neck_target_steps(
-            k,
-            &mut continuation,
-            0,
-            step.min(SIDENEXX_NECK_TARGET_LOOP_STEPS),
-        );
-        if step == SIDENEXX_NECK_TARGET_AI_STATE_STORED {
-            assert_eq!(continuation.n, 0);
-            self.sprite_slot_view_mut(k).set_ai_state(1);
-        }
-        continuation
-    }
-
-    pub(super) fn resume_sidenexx_neck_target(
-        &mut self,
-        k: usize,
-        step: u8,
-        mut continuation: SidenexxNeckLoopContinuation,
-    ) {
-        if step == SIDENEXX_NECK_TARGET_AI_STATE_STORED {
-            let delay = self.get_random_number() & 15;
-            self.sprite_slot_view_mut(k).set_delay_main(delay);
-            return;
-        }
-        self.sidenexx_neck_target_steps(
-            k,
-            &mut continuation,
-            step,
-            SIDENEXX_NECK_TARGET_LOOP_STEPS,
-        );
-        self.sidenexx_neck_target_finish(k, continuation);
-    }
-
     // void TrinexxHead_Draw(int k) {  // 9dbb70
     pub(super) fn trinexx_head_draw(&mut self, k: usize) {
-        // $1D:B8DA JSR $BB70: full head drawing; partial checkpoint entries stay unmarked.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x1dbb70));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x1dbb70); b.block(0x1dbb8c);
-        if let Some(mut draw) = self.begin_trinexx_head_draw(k) {
-            b.block(0x1dbb8f);
-            let count = self.sprite_slot_view(k).subtype2();
-            self.trinexx_head_draw_segments_body(k, &mut draw, count, true);
-            b.block(0x1dbc7f);
-            if self.game_state.frame.submodule == 0 { b.taken(0x1dbc81); }
-            else { b.block(0x1dbc83); }
-            self.finish_trinexx_head_draw(k);
-            b.block(0x1dbc8b);
-        }
-    }
-
-    pub(super) fn begin_sidenexx_head_draw_checkpoint(
-        &mut self,
-        k: usize,
-        segment: u8,
-    ) -> TrinexxHeadDrawContinuation {
-        assert!(matches!(
-            self.sprite_slot_view(k).sprite_type(),
-            0xcc | 0xcd
-        ));
-        assert_eq!(self.sprite_slot_view(k).e(), 0);
-        self.sidenexx_before_head_draw(k);
-        let mut draw = self
-            .begin_trinexx_head_draw(k)
-            .expect("Trinexx segment checkpoint requires visible head drawing");
-        self.trinexx_head_draw_segments(k, &mut draw, segment);
-        draw
-    }
-
-    pub(super) fn resume_sidenexx_head_draw(
-        &mut self,
-        k: usize,
-        mut draw: TrinexxHeadDrawContinuation,
-    ) {
-        if let Some((completed, x_delta, y_delta)) = draw.front_part.take() {
-            self.trinexx_head_first_part_stores(k, &draw, x_delta, y_delta, completed, 30);
-            draw.oam += 20;
-            draw.next_segment = 1;
-            self.temp_counter_mut().set(1);
-            self.sprite_workspace_mut().set_shared_scratch_a(20);
-        }
-        let count = self.sprite_slot_view(k).subtype2();
-        self.trinexx_head_draw_segments(k, &mut draw, count);
-        self.finish_trinexx_head_draw(k);
-        self.sidenexx_after_head_draw(k);
-    }
-
-    pub(super) fn begin_sidenexx_front_part_checkpoint(
-        &mut self,
-        k: usize,
-        completed: u8,
-    ) -> TrinexxHeadDrawContinuation {
-        assert!(completed <= 30);
-        let mut draw = self.begin_sidenexx_head_draw_checkpoint(k, 0);
-        let head = self.cached_sprite_slot(k * 9);
-        let angle = if k == 2 {
-            u16::from(head.type_byte())
-        } else {
-            0x100u16.wrapping_add(u16::from(0u8.wrapping_sub(head.type_byte())))
-        };
-        let radius = head.y_high();
-        let x_delta = trinexx_head_sin(angle, radius) as u8;
-        let y_delta = trinexx_head_sin(angle.wrapping_add(0x80), radius) as u8;
-        self.draw_scratch_position_mut()
-            .set_low_position(x_delta, y_delta);
-        self.trinexx_head_first_part_stores(k, &draw, x_delta, y_delta, 0, completed);
-        draw.front_part = Some((completed, x_delta, y_delta));
-        draw
-    }
-
-    fn trinexx_head_first_part_stores(
-        &mut self,
-        k: usize,
-        draw: &TrinexxHeadDrawContinuation,
-        x_delta: u8,
-        y_delta: u8,
-        from: u8,
-        end: u8,
-    ) {
-        assert!(from <= end && end <= 30);
-        for action in from..end {
-            if action < 25 {
-                let m = usize::from(action / 5);
-                let oam = draw.oam + m * 4;
-                match action % 5 {
-                    0 => {
-                        let x = draw.info_x.wrapping_add(u16::from(x_delta)) as u8;
-                        self.sprite_workspace_mut().set_current_sprite_x_low(x);
-                        self.oam_state_mut().set_entry_x(
-                            oam,
-                            x.wrapping_add(TRINEXX_HEAD_FRONT_PART_X_OFFSETS[m] as u8),
-                        );
-                    }
-                    1 => {
-                        let y = draw.info_y.wrapping_add(u16::from(y_delta)) as u8;
-                        self.sprite_workspace_mut().set_current_sprite_y_low(y);
-                        let y = y
-                            .wrapping_add(TRINEXX_HEAD_FRONT_PART_Y_OFFSETS[m] as u8)
-                            .wrapping_add(if m == 4 {
-                                self.sprite_slot_view(k).subtype()
-                            } else {
-                                0
-                            });
-                        self.oam_state_mut().set_entry_y(oam, y);
-                    }
-                    2 => self
-                        .oam_state_mut()
-                        .set_entry_char(oam, TRINEXX_HEAD_FRONT_PART_CHARS[m]),
-                    3 => self
-                        .oam_state_mut()
-                        .set_entry_flags(oam, draw.info_flags | TRINEXX_HEAD_FRONT_PART_FLAGS[m]),
-                    4 => self
-                        .oam_state_mut()
-                        .set_extended_byte((oam - OAM_BUF) / 4, 2),
-                    _ => unreachable!(),
-                }
-            } else if action == 25 {
-                // $1D:BCF0: the shared scratch byte advances past the five
-                // OAM entries before Sprite_SetX/SetY publish the position.
-                self.sprite_workspace_mut().set_shared_scratch_a(20);
-            } else {
-                let base_x = (u16::from(self.sprite_slot_view(k).b()) << 8)
-                    | u16::from(self.sprite_slot_view(k).a());
-                let base_y = (u16::from(self.sprite_slot_view(k).g()) << 8)
-                    | u16::from(self.sprite_slot_view(k).c());
-                let x = base_x.wrapping_add_signed(i16::from(x_delta as i8));
-                let y = base_y.wrapping_add_signed(i16::from(y_delta as i8));
-                match action {
-                    26 => self.sprite_slot_view_mut(k).set_x_low(x as u8),
-                    27 => self.sprite_slot_view_mut(k).set_x_high((x >> 8) as u8),
-                    28 => self.sprite_slot_view_mut(k).set_y_low(y as u8),
-                    29 => self.sprite_slot_view_mut(k).set_y_high((y >> 8) as u8),
-                    _ => unreachable!(),
-                }
-            }
-        }
-    }
-
-    pub(super) fn sidenexx_head_draw_setup(&mut self, k: usize) {
-        assert!(matches!(
-            self.sprite_slot_view(k).sprite_type(),
-            0xcc | 0xcd
-        ));
-        assert_eq!(self.sprite_slot_view(k).e(), 0);
-        self.sidenexx_before_head_draw(k);
-        self.publish_trinexx_head_position(k);
-    }
-
-    pub(super) fn sidenexx_after_head_draw_setup(&mut self, k: usize) {
-        if let Some(mut draw) = self.prepare_trinexx_head_draw(k) {
-            let count = self.sprite_slot_view(k).subtype2();
-            self.trinexx_head_draw_segments(k, &mut draw, count);
-            self.finish_trinexx_head_draw(k);
-        }
-        self.sidenexx_after_head_draw(k);
-    }
-
-    fn begin_trinexx_head_draw(&mut self, k: usize) -> Option<TrinexxHeadDrawContinuation> {
-        self.publish_trinexx_head_position(k);
-        self.prepare_trinexx_head_draw(k)
-    }
-
-    fn publish_trinexx_head_position(&mut self, k: usize) {
         {
             let value = self.sprite_slot_view(k).a();
             self.sprite_slot_view_mut(k).set_x_low(value);
@@ -1559,49 +1047,16 @@ impl ZeldaState {
             self.sprite_slot_view_mut(k).set_y_high(value);
         }
         self.sprite_get16_bit_coords(k);
-    }
 
-    fn prepare_trinexx_head_draw(&mut self, k: usize) -> Option<TrinexxHeadDrawContinuation> {
-        let (info_x, info_y, info_flags) = self.sprite_prep_oam_coord_or_double_ret_from(k, super::sprite::PrepOamCoordEntry::Bank1dDoubleRet)?;
+        let Some((info_x, info_y, info_flags)) = self.sprite_prep_oam_coord_or_double_ret(k) else {
+            return;
+        };
         self.temp_counter_mut().set(0);
         self.sprite_workspace_mut().set_shared_scratch_a(0);
-        Some(TrinexxHeadDrawContinuation {
-            info_x,
-            info_y,
-            info_flags,
-            oam: self.game_state.oam.current_pointer_usize(),
-            next_segment: 0,
-            front_part: None,
-        })
-    }
+        let mut oam = self.game_state.oam.current_pointer_usize();
+        let count = self.sprite_slot_view(k).subtype2();
 
-    fn trinexx_head_draw_segments(
-        &mut self,
-        k: usize,
-        draw: &mut TrinexxHeadDrawContinuation,
-        end: u8,
-    ) {
-        self.trinexx_head_draw_segments_body(k, draw, end, false);
-    }
-
-    fn trinexx_head_draw_segments_body(
-        &mut self, k: usize, draw: &mut TrinexxHeadDrawContinuation, end: u8, marked: bool,
-    ) {
-        let b = crate::cycle_ledger::blocks(marked && self.lag_free);
-        assert!(draw.next_segment <= end && end <= self.sprite_slot_view(k).subtype2());
-        let TrinexxHeadDrawContinuation {
-            info_x,
-            info_y,
-            info_flags,
-            mut oam,
-            next_segment,
-            ..
-        } = *draw;
-        for i in usize::from(next_segment)..usize::from(end) {
-            b.block(0x1dbb95);
-            if k == 2 { b.taken(0x1dbba0); b.block(0x1dbbb0); }
-            else { b.block(0x1dbba2); }
-            b.block(0x1dbbb7);
+        for i in 0..usize::from(count) {
             let j = i + k * 9;
             let cached_head = self.cached_sprite_slot(j);
             let angle = if k != 2 {
@@ -1609,17 +1064,6 @@ impl ZeldaState {
             } else {
                 u16::from(cached_head.type_byte())
             };
-            if super::sprite_main_draw::SHARED_SINE_LOOKUP_TABLE[usize::from(angle as u8)] >> 8 != 0 { b.taken(0x1dbbeb); }
-            else { b.block(0x1dbbed); }
-            b.block(0x1dbc00);
-            if angle & 0x100 == 0 { b.taken(0x1dbc02); } else { b.block(0x1dbc04); }
-            b.block(0x1dbc07);
-            if super::sprite_main_draw::SHARED_SINE_LOOKUP_TABLE[usize::from(angle.wrapping_add(0x80) as u8)] >> 8 != 0 { b.taken(0x1dbc13); }
-            else { b.block(0x1dbc15); }
-            b.block(0x1dbc28);
-            if angle.wrapping_add(0x80) & 0x100 == 0 { b.taken(0x1dbc2a); }
-            else { b.block(0x1dbc2c); }
-            b.block(0x1dbc2f);
             let radius = cached_head.y_high();
             let x_delta = trinexx_head_sin(angle, radius) as u8;
             let y_delta = trinexx_head_sin(angle.wrapping_add(0x80), radius) as u8;
@@ -1627,14 +1071,44 @@ impl ZeldaState {
                 .set_low_position(x_delta, y_delta);
 
             if i == 0 {
-                b.block(0x1dbc37);
-                let mut first = *draw;
-                first.oam = oam;
-                self.trinexx_head_first_part_stores(k, &first, x_delta, y_delta, 0, 30);
-                b.block(0x1dbc3a);
+                for m in 0..5 {
+                    let entry_oam = oam + m * 4;
+                    let x = info_x.wrapping_add(u16::from(x_delta)) as u8;
+                    self.sprite_workspace_mut().set_current_sprite_x_low(x);
+                    self.oam_state_mut().set_entry_x(
+                        entry_oam,
+                        x.wrapping_add(TRINEXX_HEAD_FRONT_PART_X_OFFSETS[m] as u8),
+                    );
+                    let y = info_y.wrapping_add(u16::from(y_delta)) as u8;
+                    self.sprite_workspace_mut().set_current_sprite_y_low(y);
+                    let y = y
+                        .wrapping_add(TRINEXX_HEAD_FRONT_PART_Y_OFFSETS[m] as u8)
+                        .wrapping_add(if m == 4 {
+                            self.sprite_slot_view(k).subtype()
+                        } else {
+                            0
+                        });
+                    self.oam_state_mut().set_entry_y(entry_oam, y);
+                    self.oam_state_mut()
+                        .set_entry_char(entry_oam, TRINEXX_HEAD_FRONT_PART_CHARS[m]);
+                    self.oam_state_mut().set_entry_flags(
+                        entry_oam,
+                        info_flags | TRINEXX_HEAD_FRONT_PART_FLAGS[m],
+                    );
+                    self.oam_state_mut()
+                        .set_extended_byte((entry_oam - OAM_BUF) / 4, 2);
+                }
+                self.sprite_workspace_mut().set_shared_scratch_a(20);
+                let base_x = (u16::from(self.sprite_slot_view(k).b()) << 8)
+                    | u16::from(self.sprite_slot_view(k).a());
+                let base_y = (u16::from(self.sprite_slot_view(k).g()) << 8)
+                    | u16::from(self.sprite_slot_view(k).c());
+                let x = base_x.wrapping_add_signed(i16::from(x_delta as i8));
+                let y = base_y.wrapping_add_signed(i16::from(y_delta as i8));
+                self.sprite_set_x(k, x);
+                self.sprite_set_y(k, y);
                 oam += 20;
             } else {
-                b.taken(0x1dbc35); b.block(0x1dbc3c);
                 let x = info_x.wrapping_add(u16::from(x_delta)) as u8;
                 let y = info_y.wrapping_add(u16::from(y_delta)) as u8;
                 self.sprite_workspace_mut().set_current_sprite_x_low(x);
@@ -1642,25 +1116,9 @@ impl ZeldaState {
                 self.set_oam_plain_at(oam, x, y, 8, info_flags, 2);
                 oam += 4;
             }
-            b.block(0x1dbc71);
-            if i + 1 == usize::from(end) { b.taken(0x1dbc7a); }
-            else { b.block(0x1dbc7c); }
         }
-        draw.oam = oam;
-        draw.next_segment = end;
-        self.temp_counter_mut().set(end);
-        self.sprite_workspace_mut()
-            .set_shared_scratch_a(if end == 0 { 0 } else { end * 4 + 16 });
-    }
-
-    fn finish_trinexx_head_draw(&mut self, k: usize) {
-        let subtype = self.sprite_slot_view(k).subtype2();
-        self.temp_counter_mut().set(subtype);
-        let scratch = self
-            .sprite_slot_view(k)
-            .subtype2()
-            .wrapping_mul(4)
-            .wrapping_add(16);
+        self.temp_counter_mut().set(count);
+        let scratch = count.wrapping_mul(4).wrapping_add(16);
         self.sprite_workspace_mut().set_shared_scratch_a(scratch);
         if self.game_state.frame.submodule != 0 {
             self.sprite_correct_oam_entries(k, 4, 2);
@@ -1697,12 +1155,12 @@ impl ZeldaState {
         let sprite_type = self.sprite_slot_view(k).sprite_type();
         assert!(matches!(sprite_type, 0xcc | 0xcd));
         assert_ne!(self.sprite_slot_view(k).e(), 0);
-        let _ = self.sprite_prep_oam_coord_or_double_ret_from(k, super::sprite::PrepOamCoordEntry::Long);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+        let _ = self.sprite_prep_oam_coord_or_double_ret(k);
+        if self.sprite_return_if_inactive(k) {
             return false;
         }
         if sprite_type == 0xcc {
-            self.sprite_move_xy(k, SpriteMoveEntry::Rom1DE95D);
+            self.sprite_move_xy(k);
             self.sprite_trinexx_fire_add_fire_garnish(k);
         } else {
             let old_xvel = self.sprite_slot_view(k).x_velocity();
@@ -1711,7 +1169,7 @@ impl ZeldaState {
                 .x_velocity()
                 .wrapping_add(self.sprite_slot_view(k).c());
             self.sprite_slot_view_mut(k).set_x_velocity(x_velocity);
-            self.sprite_move_xy(k, SpriteMoveEntry::Rom1DE95D);
+            self.sprite_move_xy(k);
             self.sprite_slot_view_mut(k).set_x_velocity(old_xvel);
             self.sprite_cd_spawn_garnish(k);
         }
@@ -1746,7 +1204,7 @@ impl ZeldaState {
                 }
             }
         }
-        self.sprite_check_tile_collision(k, SpriteTileCollisionEntry::Unpriced);
+        self.sprite_check_tile_collision(k);
     }
 
     // void Sprite_TrinexxFire_AddFireGarnish(int k) {  // 9dbdd6
@@ -1854,25 +1312,24 @@ impl ZeldaState {
     // }
     pub(super) fn vitreous_set_minions_forth(&mut self, k: usize) {
         // $1D:E5DA..E601: full activation self body, excluding RNG.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x1de5da));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x1de5da);
+
+
         self.sprite_slot_view_mut(k).increment_subtype2();
         if (self.sprite_slot_view(k).subtype2() & 63) == 0 {
-            b.block(0x1de5e4);
+
             let rand = self.get_random_number();
-            b.block(0x1de5e8);
+
             let j = VITREOUS_MINION_ACTIVATION_SLOTS[(rand & 15) as usize] as usize;
             if self.sprite_slot_view(j).ai_state() == 0 {
-                b.block(0x1de5f4);
+
                 self.sprite_slot_view_mut(j).set_ai_state(1);
                 self.set_sound_effect_1(0x15);
-                b.block(0x1de5fd);
+
             } else {
-                b.taken(0x1de5f2); b.block(0x1de5fe);
+
                 self.sprite_slot_view_mut(k).decrement_subtype2();
             }
-        } else { b.taken(0x1de5e2); b.block(0x1de5fd); }
+        }
     }
 
     // void Vitreous_Draw(int k) {  // 9de716
@@ -1888,40 +1345,37 @@ impl ZeldaState {
     pub(super) fn vitreous_draw(&mut self, k: usize) {
         // $1D:E716..E762: complete self caller. DrawMultiple's bank wrapper
         // and the large-shadow writer retain separate child ownership.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x1de716));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x1de716);
-        if self.sprite_slot_view(k).ai_state() != 2 { b.taken(0x1de731); }
+
+
+        if self.sprite_slot_view(k).ai_state() != 2 {  }
         else {
-            b.block(0x1de733);
-            if self.sprite_slot_view(k).state() != 9 { b.taken(0x1de73c); }
-            else { b.block(0x1de73e); }
+
+            if self.sprite_slot_view(k).state() != 9 {  }
         }
         if self.sprite_slot_view(k).ai_state() == 2 && self.sprite_slot_view(k).state() == 9 {
             self.oam_state_mut().set_current_pointer(0x800);
             self.oam_state_mut().set_current_extended_pointer(0xa20);
         }
-        b.block(0x1de748);
+
         let g = self.sprite_slot_view(k).graphics() as usize;
         let frames = VITREOUS_DRAW_FRAMES.get(g * 4..g * 4 + 4).unwrap_or(&[]);
         self.sprite_draw_multiple_bank1d(k, frames);
-        b.block(0x1de74f);
+
         if self.sprite_slot_view(k).ai_state() == 2 {
-            b.block(0x1de756);
+
             self.sprite_slot_view_mut(k)
                 .clear_object_priority_bits(0x0e);
             self.sprite_draw_large_shadow2(k);
-        } else { b.taken(0x1de754); }
-        b.block(0x1de762);
+        }
+
     }
 
     // void Sprite_BF_Lightning(int k) {  // 9de3ed
     pub(super) fn sprite_bf_lightning(&mut self, k: usize) {
         // $1D:E3ED..E474: self instructions only; drawing, inactive,
         // garnish allocation and RNG retain their existing child ownership.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x1de3ed));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x1de3ed);
+
+
         let j = (self.sprite_slot_view(k).a() & 7) as usize;
         let oam_flags = (self.sprite_slot_view(k).oam_flags() & 0xb1)
             | LIGHTNING_OAM_FLAGS_BY_PHASE[j]
@@ -1934,25 +1388,25 @@ impl ZeldaState {
                 0
             };
         if self.game_state.dungeon.room_tracking.room_index2() as u8 == 0x20 {
-            b.block(0x1de40e);
-        } else { b.taken(0x1de40c); }
-        b.block(0x1de411);
+
+        }
+
         self.sprite_slot_view_mut(k).set_graphics(graphics);
         // ROM $1D:E414 JSL $06:DBF0
-        self.sprite_draw_single_large(k, SpriteSingleLargeEntry::Rom06DBF0);
-        b.block(0x1de418);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+        self.sprite_draw_single_large(k);
+
+        if self.sprite_return_if_inactive(k) {
             return;
         }
-        b.block(0x1de41b);
+
         if self.sprite_slot_view(k).delay_main() != 0 {
-            b.taken(0x1de41e);
-            b.block(0x1de474);
+
+
             return;
         }
-        b.block(0x1de420);
+
         self.lightning_spawn_garnish(k);
-        b.block(0x1de423);
+
         self.sprite_slot_view_mut(k).set_delay_main(2);
         let y = self.sprite_get_y(k).wrapping_add(16);
         self.sprite_set_y(k, y);
@@ -1962,23 +1416,22 @@ impl ZeldaState {
             .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_v_copy2_low())
             >= 0xd0
         {
-            b.block(0x1de442);
+
             self.sprite_slot_view_mut(k).set_state(0);
             return;
         }
-        b.taken(0x1de440);
-        b.block(0x1de446);
+
+
         let rr = self.get_random_number() & 7;
-        b.block(0x1de44a);
+
         let xoff = LIGHTNING_RANDOM_X_OFFSETS
             [((self.sprite_slot_view(k).a() & 7) as usize) * 8 + rr as usize];
-        if sign8(xoff as u8) { b.block(0x1de45e); }
-        else { b.taken(0x1de45c); }
-        b.block(0x1de460);
+        if sign8(xoff as u8) {  }
+
         let x = self.sprite_get_x(k).wrapping_add_signed(i16::from(xoff));
         self.sprite_set_x(k, x);
         self.sprite_slot_view_mut(k).set_a(rr);
-        b.block(0x1de474);
+
     }
 
     // void Sprite_BD_Vitreous(int k) {  // 9de4c8
@@ -1986,12 +1439,9 @@ impl ZeldaState {
         if !self.vitreous_before_damage(k) {
             return;
         }
-        if self.sprite_main_cpu_boundary
-            == Some(SpriteMainCpuBoundary::VitreousDamagePending { slot: k as u8 })
-        {
-            return;
-        }
-        self.vitreous_after_damage_checkpoint(k);
+        self.sprite_check_damage_from_link(k);
+        self.sprite_check_damage_to_link(k);
+        self.vitreous_ai_after_damage(k);
     }
 
     pub(super) fn vitreous_before_damage(&mut self, k: usize) -> bool {
@@ -1999,31 +1449,11 @@ impl ZeldaState {
             self.sprite_slot_view_mut(k).set_graphics(3);
         }
         self.vitreous_draw(k);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+        if self.sprite_return_if_inactive(k) {
             return false;
         }
         self.vitreous_set_minions_forth(k);
         true
-    }
-
-    pub(super) fn vitreous_after_damage_checkpoint(&mut self, k: usize) {
-        self.sprite_check_damage_from_link(k, SpriteDamageFromEntry::Unpriced);
-        if self.sprite_main_cpu_boundary
-            == Some(SpriteMainCpuBoundary::VitreousPlayerDamagePending { slot: k as u8 })
-        {
-            return;
-        }
-        self.vitreous_after_player_damage_checkpoint(k);
-    }
-
-    pub(super) fn vitreous_after_player_damage_checkpoint(&mut self, k: usize) {
-        self.sprite_check_damage_to_link(k, SpriteDamageToEntry::Unpriced);
-        if self.sprite_main_cpu_boundary
-            == Some(SpriteMainCpuBoundary::VitreousAiPending { slot: k as u8 })
-        {
-            return;
-        }
-        self.vitreous_ai_after_damage(k);
     }
 
     pub(super) fn vitreous_ai_after_damage(&mut self, k: usize) {
@@ -2069,7 +1499,7 @@ impl ZeldaState {
             }
             2 => {
                 self.vitreous_animate(k, 0x8b);
-                if self.sprite_return_if_recoiling(k, SpriteRecoilEntry::Rom1DE8C5) {
+                if self.sprite_return_if_recoiling(k) {
                     return;
                 }
                 if self.sprite_slot_view(k).delay_main() != 0 {
@@ -2077,10 +1507,10 @@ impl ZeldaState {
                         [((self.sprite_slot_view(k).delay_main() & 2) >> 1) as usize]
                         as u8;
                     self.sprite_slot_view_mut(k).set_x_velocity(x_velocity);
-                    self.sprite_move_x(k, SpriteMoveEntry::Rom1DE95D);
+                    self.sprite_move_x(k);
                 } else {
-                    self.sprite_move_xyz(k, SpriteMoveEntry::Rom1DE95D);
-                    self.sprite_check_tile_collision(k, SpriteTileCollisionEntry::Unpriced);
+                    self.sprite_move_xyz(k);
+                    self.sprite_check_tile_collision(k);
                     {
                         let value = self.sprite_slot_view(k).z_velocity().wrapping_sub(2);
                         self.sprite_slot_view_mut(k).set_z_velocity(value);
@@ -2125,8 +1555,8 @@ impl ZeldaState {
         // $1D:C237[$BE-$BD] dispatches to $E773. The complete entry and
         // its BEQ/JMP state tails stay in the RTS-dispatch caller's owner.
         // Replaces the former 524-clock prefix; child bodies stay separate.
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x1de773);
+
+
         let j = ((self.sprite_slot_view(k).subtype2() >> 4) & 3) as usize;
         let cur_x = self
             .game_state
@@ -2143,35 +1573,34 @@ impl ZeldaState {
         self.sprite_workspace_mut().set_current_sprite_x(cur_x);
         self.sprite_workspace_mut().set_current_sprite_y(cur_y);
         // ROM $1D:E794 JSL $06:DBF0
-        self.sprite_draw_single_large(k, SpriteSingleLargeEntry::Rom06DBF0);
-        b.block(0x1de798);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+        self.sprite_draw_single_large(k);
+
+        if self.sprite_return_if_inactive(k) {
             return;
         }
-        b.block(0x1de79b);
+
         self.sprite_slot_view_mut(k).increment_subtype2();
         if self.sprite_slot_view(k).graphics() != 0 {
-            b.block(0x1de7a3);
+
             return;
         }
-        b.taken(0x1de7a1);
-        b.block(0x1de7a4);
+
+
         // ROM $1D:E7A4 JSL $06:F2AA
-        self.sprite_check_damage_from_link(k, SpriteDamageFromEntry::Rom06F2AA);
-        b.block(0x1de7a8);
+        self.sprite_check_damage_from_link(k);
+
         // $1D:E7A8 JSL $06:F121: complete body, caller opcode unchanged.
-        self.sprite_check_damage_to_link(k, SpriteDamageToEntry::Rom06F121);
-        b.block(0x1de7ac);
+        self.sprite_check_damage_to_link(k);
+
         if self.sprite_slot_view(k).f() == 14 {
-            b.block(0x1de7b3);
+
             self.sprite_slot_view_mut(k).set_f(5);
         }
-        else { b.taken(0x1de7b1); }
-        b.block(0x1de7b8);
+
         match self.sprite_slot_view(k).ai_state() {
             0 => {
-                b.taken(0x1de7bb);
-                b.block(0x1de7c4);
+
+
                 let link_x = self.game_state.player.follower_link.x();
                 let link_y = self.game_state.player.follower_link.y();
                 let mut sprite = self.sprite_slot_view_mut(k);
@@ -2181,75 +1610,69 @@ impl ZeldaState {
                 sprite.set_subtype((link_y >> 8) as u8);
             }
             1 => {
-                b.block(0x1de7bd);
-                b.taken(0x1de7bf);
-                b.block(0x1de7d9);
-                if self.sprite_return_if_recoiling(k, SpriteRecoilEntry::Rom1DE8C5) {
+
+
+                if self.sprite_return_if_recoiling(k) {
                     return;
                 }
-                b.block(0x1de7dc);
+
                 if (((k as u8) ^ self.game_state.frame.frame_counter) & 1) == 0 {
-                    b.block(0x1de7e3);
+
                     let x = ((self.sprite_slot_view(k).head_direction() as u16) << 8)
                         | self.sprite_slot_view(k).g() as u16;
                     let y = ((self.sprite_slot_view(k).subtype() as u16) << 8)
                         | self.sprite_slot_view(k).anim_clock() as u16;
                     // ROM $1D:E84A, $1D:E7F9
                     let pt = self.sprite_project_speed_towards_location_long_marked(k, x, y, 16);
-                    b.block(0x1de7fd);
+
                     self.sprite_slot_view_mut(k).set_x_velocity(pt.x);
                     self.sprite_slot_view_mut(k).set_y_velocity(pt.y);
                 }
-                else { b.taken(0x1de7e1); }
-                b.block(0x1de807);
-                self.sprite_move_xy(k, SpriteMoveEntry::Rom1DE95D);
-                b.block(0x1de80a);
+
+                self.sprite_move_xy(k);
+
                 let near_x = self.sprite_slot_view(k).g()
                     .wrapping_sub(self.sprite_slot_view(k).x_low()).wrapping_add(4) < 8;
-                if near_x { b.block(0x1de818); }
-                else { b.taken(0x1de816); }
+
                 let near_y = self.sprite_slot_view(k).anim_clock()
                     .wrapping_sub(self.sprite_slot_view(k).y_low()).wrapping_add(4) < 8;
-                if near_x && !near_y { b.taken(0x1de824); }
+
                 if near_x && near_y {
-                    b.block(0x1de826);
+
                     self.sprite_slot_view_mut(k).set_ai_state(2);
                 }
-                b.block(0x1de829);
+
             }
             2 => {
-                b.block(0x1de7bd);
-                b.block(0x1de7c1);
-                b.block(0x1de82a);
-                if self.sprite_return_if_recoiling(k, SpriteRecoilEntry::Rom1DE8C5) {
+
+
+                if self.sprite_return_if_recoiling(k) {
                     return;
                 }
-                b.block(0x1de82d);
+
                 if (((k as u8) ^ self.game_state.frame.frame_counter) & 1) == 0 {
-                    b.block(0x1de834);
+
                     let x = ((self.sprite_slot_view(k).b() as u16) << 8)
                         | self.sprite_slot_view(k).a() as u16;
                     let y = ((self.sprite_slot_view(k).direction() as u16) << 8)
                         | self.sprite_slot_view(k).c() as u16;
                     // ROM $1D:E84A, $1D:E7F9
                     let pt = self.sprite_project_speed_towards_location_long_marked(k, x, y, 16);
-                    b.block(0x1de84e);
+
                     self.sprite_slot_view_mut(k).set_x_velocity(pt.x);
                     self.sprite_slot_view_mut(k).set_y_velocity(pt.y);
                 }
-                else { b.taken(0x1de832); }
-                b.block(0x1de858);
-                self.sprite_move_xy(k, SpriteMoveEntry::Rom1DE95D);
-                b.block(0x1de85b);
+
+                self.sprite_move_xy(k);
+
                 let near_x = self.sprite_slot_view(k).a()
                     .wrapping_sub(self.sprite_slot_view(k).x_low()).wrapping_add(4) < 8;
-                if near_x { b.block(0x1de869); }
-                else { b.taken(0x1de867); }
+
                 let near_y = self.sprite_slot_view(k).c()
                     .wrapping_sub(self.sprite_slot_view(k).y_low()).wrapping_add(4) < 8;
-                if near_x && !near_y { b.taken(0x1de875); }
+
                 if near_x && near_y {
-                    b.block(0x1de877);
+
                     {
                         let value = self.sprite_slot_view(k).a();
                         self.sprite_slot_view_mut(k).set_x_low(value);
@@ -2268,7 +1691,7 @@ impl ZeldaState {
                     }
                     self.sprite_slot_view_mut(k).set_ai_state(0);
                 }
-                b.block(0x1de892);
+
             }
             _ => {}
         }
@@ -2519,7 +1942,7 @@ impl ZeldaState {
             self.sprite_slot_view_mut(k).set_x_velocity(1);
             self.sprite_slot_view_mut(k).set_y_velocity(1);
             // ROM $1E:C38C -> $1E:8B2E -> $06:E496
-            if self.sprite_check_tile_collision(k, SpriteTileCollisionEntry::Rom1E8B2E) != 0 {
+            if self.sprite_check_tile_collision(k) != 0 {
                 self.sprite_slot_view_mut(k).set_state(0);
                 return;
             }
@@ -2538,11 +1961,11 @@ impl ZeldaState {
                 .or_object_priority_bits(YELLOW_STALFOS_OBJECT_PRIORITY_BY_STATE[ai]);
         }
         self.yellow_stalfos_draw(k);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+        if self.sprite_return_if_inactive(k) {
             return;
         }
         if self.game_state.inventory.items.sword_type() >= 3 {
-            if self.sprite_return_if_recoiling(k, SpriteRecoilEntry::Rom1EFE9B) {
+            if self.sprite_return_if_recoiling(k) {
                 return;
             }
         } else if self.sprite_slot_view(k).ai_state() != 5
@@ -2558,7 +1981,7 @@ impl ZeldaState {
                 self.sprite_slot_view_mut(k).set_head_direction(2);
                 let bak0 = self.sprite_slot_view(k).z();
                 // ROM $1E:C404
-                self.sprite_move_z(k, SpriteMoveZEntry::Rom1EFF62);
+                self.sprite_move_z(k);
                 if (self.sprite_slot_view(k).z_velocity().wrapping_sub(192) as i8) >= 0 {
                     {
                         let value = self.sprite_slot_view(k).z_velocity().wrapping_sub(3);
@@ -2579,7 +2002,7 @@ impl ZeldaState {
             1 => {
                 self.sprite_slot_view_mut(k).set_ignore_projectile(0);
                 // $1E:C434 JSR $1E:C267: complete two-call body.
-                self.sprite_check_damage_to_and_from_link(k, SpriteDamageBothEntry::Rom1EC267);
+                self.sprite_check_damage_to_and_from_link(k);
                 let dir = self.sprite_direction_to_face_link(k);
                 self.sprite_slot_view_mut(k).set_head_direction(dir);
                 self.sprite_slot_view_mut(k).set_direction(dir);
@@ -2595,7 +2018,7 @@ impl ZeldaState {
             2 => {
                 self.sprite_slot_view_mut(k).set_ignore_projectile(0);
                 // $1E:C4BA JSR $1E:C267: complete two-call body.
-                self.sprite_check_damage_to_and_from_link(k, SpriteDamageBothEntry::Rom1EC267);
+                self.sprite_check_damage_to_and_from_link(k);
                 let j = self.sprite_slot_view(k).delay_main();
                 if j == 0 {
                     {
@@ -2622,7 +2045,7 @@ impl ZeldaState {
             3 => {
                 self.sprite_slot_view_mut(k).set_ignore_projectile(0);
                 // $1E:C4FE JSR $1E:C267: complete two-call body.
-                self.sprite_check_damage_to_and_from_link(k, SpriteDamageBothEntry::Rom1EC267);
+                self.sprite_check_damage_to_and_from_link(k);
                 if self.sprite_slot_view(k).delay_main() == 0 {
                     {
                         let value = self.sprite_slot_view(k).ai_state().wrapping_add(1);
@@ -2636,7 +2059,7 @@ impl ZeldaState {
                 self.sprite_slot_view_mut(k).set_head_direction(2);
                 let old_z = self.sprite_slot_view(k).z();
                 // ROM $1E:C404
-                self.sprite_move_z(k, SpriteMoveZEntry::Rom1EFF62);
+                self.sprite_move_z(k);
                 if (self.sprite_slot_view(k).z_velocity().wrapping_sub(64) as i8) < 0 {
                     {
                         let value = self.sprite_slot_view(k).z_velocity().wrapping_add(2);
@@ -2649,7 +2072,7 @@ impl ZeldaState {
             }
             5 => {
                 self.sprite_slot_view_mut(k).set_ignore_projectile(0);
-                self.sprite_check_damage_from_link(k, SpriteDamageFromEntry::Unpriced);
+                self.sprite_check_damage_from_link(k);
                 let j = self.sprite_slot_view(k).delay_main();
                 if j == 0 {
                     {
@@ -2772,11 +2195,11 @@ impl ZeldaState {
 
         let graphics = (self.game_state.frame.frame_counter >> 1) & 3;
         self.sprite_slot_view_mut(k).set_graphics(graphics);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+        if self.sprite_return_if_inactive(k) {
             return;
         }
         // ROM $1D:F080 JSL $06:F2AA
-        if self.sprite_check_damage_from_link(k, SpriteDamageFromEntry::Rom06F2AA) != 0
+        if self.sprite_check_damage_from_link(k) != 0
             && self.game_state.inventory.items.sword_type() < 2
         {
             self.sprite_slot_view_mut(k).set_hit_timer(0);
@@ -2823,7 +2246,7 @@ impl ZeldaState {
     /// The shadow draw updates the record it is given; these callers keep theirs.
     fn sprite_draw_shadow_for_small_bosses(&mut self, k: usize, info: &PrepOamCoordsRet) {
         let mut scratch = *info;
-        self.sprite_draw_shadow_custom(k, &mut scratch, 10, SpriteShadowEntry::Unpriced);
+        self.sprite_draw_shadow_custom(k, &mut scratch, 10);
     }
 
 }

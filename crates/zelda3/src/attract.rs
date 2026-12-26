@@ -49,14 +49,6 @@ impl ZeldaState {
 
     pub(super) fn attract_init_graphics(&mut self) {
         self.clear_attract_low_work_area();
-        if self.rom_startup_timing() {
-            self.attract_init_graphics_phase = 4;
-            return;
-        }
-        self.complete_attract_init_graphics();
-    }
-
-    pub(super) fn complete_attract_init_graphics(&mut self) {
         self.erase_tile_maps_normal();
         self.attract_load_bg3_gfx();
         self.set_overworld_palette_mode(4);
@@ -112,14 +104,6 @@ impl ZeldaState {
     }
 
     pub(super) fn attract_scene_world_map(&mut self) {
-        if self.rom_startup_timing() {
-            self.begin_attract_world_map_work();
-            return;
-        }
-        self.complete_attract_scene_world_map();
-    }
-
-    pub(super) fn complete_attract_scene_world_map(&mut self) {
         self.zelda_ppu_write(0x2107, 0x13);
         self.zelda_ppu_write(0x2108, 0x03);
         self.set_color_window_selection(0x80);
@@ -138,14 +122,6 @@ impl ZeldaState {
     }
 
     pub(super) fn attract_scene_throne_room(&mut self) {
-        if self.rom_startup_timing() {
-            self.begin_attract_throne_room_work();
-            return;
-        }
-        self.complete_attract_scene_throne_room();
-    }
-
-    pub(super) fn complete_attract_scene_throne_room(&mut self) {
         self.clear_hdma_enable_mask();
         self.set_color_window_selection(2);
         self.set_color_math_control(0x20);
@@ -177,14 +153,6 @@ impl ZeldaState {
     }
 
     pub(super) fn attract_prep_zelda_prison(&mut self) {
-        if self.rom_startup_timing() {
-            self.begin_attract_zelda_prison_work();
-            return;
-        }
-        self.complete_attract_prep_zelda_prison();
-    }
-
-    pub(super) fn complete_attract_prep_zelda_prison(&mut self) {
         self.set_color_window_selection(0);
         self.set_color_math_control(0);
 
@@ -218,14 +186,6 @@ impl ZeldaState {
     }
 
     pub(super) fn attract_prep_maiden_warp(&mut self) {
-        if self.rom_startup_timing() {
-            self.begin_attract_maiden_warp_work();
-            return;
-        }
-        self.complete_attract_prep_maiden_warp();
-    }
-
-    pub(super) fn complete_attract_prep_maiden_warp(&mut self) {
         let attract_bg2_vofs_backup = self.game_state.ending.attract_scene.bg2_vofs_backup();
         let attract_state = self.game_state.ending.attract_scene.state_word();
         self.dungeon_load_and_draw_entrance_room(0x75);
@@ -272,14 +232,6 @@ impl ZeldaState {
     }
 
     pub(super) fn attract_scene_end_of_story(&mut self) {
-        if self.rom_startup_timing() {
-            self.begin_attract_end_of_story_work();
-            return;
-        }
-        self.complete_attract_scene_end_of_story();
-    }
-
-    pub(super) fn complete_attract_scene_end_of_story(&mut self) {
         self.attract_setup_conclusion_hdma();
         self.death_func31();
     }
@@ -352,15 +304,7 @@ impl ZeldaState {
 
     pub(super) fn attract_control_map_zoom(&mut self) {
         let zoom = u16::from(self.mode7_zoom_timer());
-        if self.rom_startup_timing() {
-            self.attract_map_hdma_projection_before = Some(self.hdma_dynamic_table_bytes());
-        }
-        // The ROM loop starts at X=$01BE and stops after word 223. The final
-        // sixteen constants are outside the 224-line HDMA scanout.
-        for (i, value) in ATTRACT_MAP_ZOOM_HDMA_BASES[..ATTRACT_MAP_PROJECTION_WORDS]
-            .iter()
-            .enumerate()
-        {
+        for (i, value) in ATTRACT_MAP_ZOOM_HDMA_BASES.iter().enumerate() {
             self.set_spotlight_hdma_table_dynamic_entry(
                 i,
                 ((*value as u32 * zoom as u32) >> 8) as u16,
@@ -376,19 +320,6 @@ impl ZeldaState {
             }
         } else {
             self.attract_scene_mut().increment_state();
-            if self.rom_startup_timing() {
-                // Sequence 1 begins the map story on the fade-completion CPU
-                // slice. Its display publication still crosses later NMI
-                // boundaries, which is modeled separately by the renderer
-                // snapshot schedule.
-                if self.game_state.ending.attract_scene.sequence() == 1 {
-                    self.attract_enact_story();
-                } else {
-                    self.attract_first_story_render_delay = rom_attract_story_render_nmi_slices(
-                        self.game_state.ending.attract_scene.sequence(),
-                    );
-                }
-            }
         }
     }
 
@@ -431,17 +362,9 @@ impl ZeldaState {
             self.enable_force_blank();
             self.set_bg_mode(9);
             self.erase_tile_maps_normal();
-            if self.rom_startup_timing() {
-                self.begin_attract_world_map_exit_work();
-                return;
-            }
-            self.complete_attract_world_map_exit();
+            self.attract_scene_mut().increment_sequence();
+            self.attract_scene_mut().subtract_state(2);
         }
-    }
-
-    pub(super) fn complete_attract_world_map_exit(&mut self) {
-        self.attract_scene_mut().increment_sequence();
-        self.attract_scene_mut().subtract_state(2);
     }
 
     pub(super) fn attract_throne_room(&mut self) {
@@ -965,33 +888,13 @@ impl ZeldaState {
         poc: (u16, u16, u8),
         y_offset: u8,
     ) {
-        if self.lag_free {
-            // $05:C699 JSL $06:DC5C. Use the shared source-owned body once,
-            // including paused/carried/clipped exits and its selected shape.
-            // Generic shadow callers already enter DC66 and never enter here.
-            let mut info = super::sprite::PrepOamCoordsRet {
-                x: poc.0, y: poc.1, r4: 0, flags: poc.2,
-            };
-            self.sprite_draw_shadow_custom(k, &mut info, y_offset,
-                super::sprite::SpriteShadowEntry::Rom06DC5C);
-            return;
-        }
-        let y = self
-            .sprite_slot_view(k)
-            .y()
-            .wrapping_add(y_offset as u16)
-            .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_v_copy2());
-        if y.wrapping_add(0x10) >= 0x100 {
-            return;
-        }
-        let oam_offs = (self.sprite_slot_view(k).flags2() & 0x1f) as usize;
-        self.set_guard_oam(oam_offs, poc.0, y, 0x6c, (poc.2 & 0x30) | 8, 2);
-    }
-
-    fn set_guard_oam(&mut self, offset: usize, x: u16, y: u16, charnum: u8, flags: u8, big: u8) {
-        let oam_cur = self.game_state.oam.current_pointer_usize();
-        let index = (oam_cur - OAM_BUF) / 4 + offset;
-        self.set_oam_helper0_index(index, x, y, charnum, flags, big);
+        let mut info = super::sprite::PrepOamCoordsRet {
+            x: poc.0,
+            y: poc.1,
+            r4: 0,
+            flags: poc.2,
+        };
+        self.sprite_draw_shadow_custom(k, &mut info, y_offset);
     }
 
     pub(super) fn attract_dramatize_polka_dots(&mut self) {

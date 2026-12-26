@@ -13,8 +13,6 @@ members = [
     "crates/map-tools",
     "crates/zelda3-map",
     "crates/renderer",
-    "crates/parity",
-    "crates/rom-shadow-audit",
     "zelda3-bin",
 ]
 

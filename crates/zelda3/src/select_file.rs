@@ -7,7 +7,6 @@ mod select_file_shared;
 use select_file_shared::*;
 
 pub(super) const SELECT_FILE_CHECKERBOARD_TILE_COUNT: usize = 1024;
-const FILE_SELECT_GRAPHICS_LOW_WRAM: std::ops::Range<usize> = 0x0d00..0x1000;
 
 struct FileSelectNameRow {
     vram_word_address: u16,
@@ -86,69 +85,6 @@ fn kill_file_target_stripes() -> Vec<u8> {
     data
 }
 
-pub(super) fn native_file_select_data_byte(address: u32) -> Option<u8> {
-    match address {
-        0x0cd416..=0x0cd419 => Some(KILL_FILE_CHOOSE_TARGET_FAIRY_X_OFFSETS[(address-0x0cd416)as usize]),
-        0x0cd41a..=0x0cd41d => Some(KILL_FILE_CHOOSE_TARGET_FAIRY_Y_OFFSETS[(address-0x0cd41a)as usize]),
-        0x0cd41e..=0x0cd482 => Some(KILL_FILE_CHOOSE_TARGET_KILL_FILE_CONFIRM_STRIPE[(address-0x0cd41e)as usize]),
-        0x0cd483..=0x0cd484 => Some([0,12][(address-0x0cd483)as usize]),
-        0x0cd597..=0x0cd598 => Some(SELECT_FILE_FUNC16_FAIRY_Y_OFFSETS[(address-0x0cd597)as usize]),
-        0x0ce53f..=0x0ce63b => {
-            static STRIPES: std::sync::OnceLock<Vec<u8>>=std::sync::OnceLock::new();
-            STRIPES.get_or_init(kill_file_target_stripes).get((address-0x0ce53f)as usize).copied()
-        }
-        // Name-entry data shares the semantic menu tables. The source's
-        // disabled debug-save branch also reads an immutable ROM instruction.
-        0x0083f8..=0x0083f9 => Some([0x60,0xad][(address-0x0083f8)as usize]),
-        0x04f4c6..=0x04f501 => Some(NAME_FILE_INITIAL_SAVE[(address-0x04f4c6)as usize]),
-        0x0cd935..=0x0cd9b4 => Some(NAME_FILE_DO_THE_NAMING_NAME_PLAYER_CHAR_TILE_BY_CURSOR[(address-0x0cd935)as usize]),
-        0x0cd9b5..=0x0cda04 => {
-            let i=(address-0x0cd9b5)as usize;
-            Some(NAME_FILE_DO_THE_NAMING_NAME_PLAYER_VRAM_SETUP_WORDS[i/2].to_le_bytes()[i&1])
-        }
-        0x0cda05..=0x0cda0a => Some(NAME_FILE_CHECK_FOR_SCROLL_INPUT_Y_NAME_ENTRY_Y_SCROLL_STEPS[(address-0x0cda05)as usize]),
-        0x0cda0b..=0x0cda12 => {
-            let i=(address-0x0cda0b)as usize;Some(((i/2)as u16*32).to_le_bytes()[i&1])
-        }
-        0x0cda13..=0x0cda18 => Some(NAME_FILE_DO_THE_NAMING_NAME_PLAYER_X_OFFSETS[(address-0x0cda13)as usize]),
-        0x0cda19..=0x0cda4c => {
-            let i=(address-0x0cda19)as usize;Some(NAME_FILE_DO_THE_NAMING_NAME_PLAYER_CURSOR_X_DELTAS[i/2].to_le_bytes()[i&1])
-        }
-        0x0cdd24..=0x0cdd2f => {
-            let i=(address-0x0cdd24)as usize;Some(NAME_FILE_DRAW_SELECTED_CHARACTER_NAME_ENTRY_CHAR_VRAM_ADDRS[i/2].to_le_bytes()[i&1])
-        }
-        0x0ccd78..=0x0ccd7c => Some(FILE_SELECT_MAIN_FAIRY_Y_OFFSETS[(address-0x0ccd78)as usize]),
-        0x0cd630..=0x0cd63b => {
-            let i=(address-0x0cd630)as usize;
-            let offsets=if i<6 {SELECT_FILE_FUNC17_NAME_VRAM_OFFS}else{SELECT_FILE_FUNC17_HEALTH_VRAM_OFFS};
-            Some((offsets[(i%6)/2]as u16).to_le_bytes()[i&1])
-        }
-        0x0cd698 => Some(0x34),
-        0x0cd699..=0x0cd69b => Some(SELECT_FILE_FUNC5_DRAW_OAMS_Y_OFFSETS[(address-0x0cd699)as usize]),
-        0x0cd69c..=0x0cd69e => Some(SELECT_FILE_FUNC5_DRAW_OAMS_OAM_INDICES[(address-0x0cd69c)as usize]as u8),
-        0x0cd69f..=0x0cd6a2 => Some(SELECT_FILE_FUNC5_DRAW_OAMS_SWORD_CHARS[(address-0x0cd69f)as usize]),
-        0x0cd6a3..=0x0cd6a5 => Some(SELECT_FILE_FUNC5_DRAW_OAMS_SHIELD_CHARS[(address-0x0cd6a3)as usize]),
-        0x0cd6a6..=0x0cd6a8 => Some(SELECT_FILE_FUNC5_DRAW_OAMS_OAM_FLAGS[(address-0x0cd6a6)as usize]),
-        0x0cd6a9..=0x0cd6ab => Some(SELECT_FILE_FUNC5_DRAW_OAMS_OAM_FLAGS2[(address-0x0cd6a9)as usize]),
-        0x0cd6ac..=0x0cd6ae => Some(SELECT_FILE_FUNC5_DRAW_OAMS_OAM_FLAGS3[(address-0x0cd6ac)as usize]),
-        0x0cd7a3..=0x0cd7a4 => Some([0xa8,0xaa][(address-0x0cd7a3)as usize]),
-        0x0cd7cb..=0x0cd7d4 => Some(SELECT_FILE_FUNC6_DRAW_OAMS2_DIGIT_CHARS[(address-0x0cd7cb)as usize]),
-        0x0cd7d5..=0x0cd7d7 => Some(SELECT_FILE_FUNC6_DRAW_OAMS2_OAM_INDICES[(address-0x0cd7d5)as usize]as u8),
-        0x0cd7d8..=0x0cd7da => Some(SELECT_FILE_FUNC6_DRAW_OAMS2_X_OFFSETS[(address-0x0cd7d8)as usize]as u8),
-        0x0cce0f..=0x0cce16 => {
-            let i=(address-0x0cce0f) as usize;
-            Some(SELECT_FILE_FUNC1_BACKGROUND_CHECKERBOARD_TILES[i/2].to_le_bytes()[i&1])
-        }
-        0x0cce17..=0x0cce1a => Some([0x0f,0xce,0x13,0xce][(address-0x0cce17) as usize]),
-        0x0ce1c8..=0x0ce2a7 => Some(MODULE_ERASE_FILE_1_SELECT_FILE_GFX0[(address-0x0ce1c8) as usize]),
-        0x0ce359..=0x0ce455 => {
-            static NAMES: std::sync::OnceLock<Vec<u8>>=std::sync::OnceLock::new();
-            NAMES.get_or_init(file_select_name_stripes).get((address-0x0ce359) as usize).copied()
-        }
-        _=>None,
-    }
-}
-
 fn read_name_player_tab1_byte_word(tab: &[i16; 26], offs: usize) -> u16 {
     let lo = tab[offs / 2].to_le_bytes()[offs & 1] as u16;
     let hi = tab[offs.div_ceil(2)].to_le_bytes()[(offs + 1) & 1] as u16;
@@ -157,10 +93,6 @@ fn read_name_player_tab1_byte_word(tab: &[i16; 26], offs: usize) -> u16 {
 
 impl ZeldaState {
     pub(super) fn module01_file_select(&mut self) {
-        if self.try_native_file_select_entry() {
-            self.run_native_intro_clear_until_boundary();
-            return;
-        }
         self.set_bg3_h_copy2(0);
         self.set_bg3_v_copy2(0);
         match self.game_state.frame.submodule {
@@ -180,15 +112,6 @@ impl ZeldaState {
         self.clear_pending_polyhedral_update();
         self.set_music_control(11);
         self.increment_submodule();
-        if self.rom_startup_timing() {
-            self.game_execution_scheduler
-                .schedule_file_select_graphics();
-            return;
-        }
-        self.complete_module_select_file_0();
-    }
-
-    pub(super) fn complete_module_select_file_0(&mut self) {
         self.select_overworld_aux_palette_offset();
         self.set_palette_main_indoors(6);
         self.set_core_update_disable_flag(6);
@@ -208,141 +131,46 @@ impl ZeldaState {
         self.decompress_enemy_damage_subclasses();
     }
 
-    /// Publish a cumulative source prefix of the final low-WRAM clear in
-    /// `Intro_ValidateSram`. The ROM uses one descending 16-bit loop and, for
-    /// each word, clears the `$0d`, `$0e`, and `$0f` pages in that order.
-    /// This range aliases the live sprite arrays, so both the shared RAM image
-    /// and its native owner must adopt each host-visible generation.
-    pub(super) fn publish_file_select_graphics_low_wram_clear_progress(
-        &mut self,
-        progress: FileSelectGraphicsLowWramClearProgress,
-    ) {
-        assert_eq!(progress.word_offset & 1, 0);
-        assert!(progress.completed_page_stores <= 3);
-        assert_ne!(progress.completed_page_stores, 0);
-
-        let current = usize::from(progress.word_offset);
-        for word_offset in (current + 2..0x100).step_by(2) {
-            for page in 0..3 {
-                let address = FILE_SELECT_GRAPHICS_LOW_WRAM.start + page * 0x100 + word_offset;
-                self.ram[address..address + 2].fill(0);
-            }
-        }
-        for page in 0..usize::from(progress.completed_page_stores) {
-            let address = FILE_SELECT_GRAPHICS_LOW_WRAM.start + page * 0x100 + current;
-            self.ram[address..address + 2].fill(0);
-        }
-        self.game_state.sprites.sprite_slots = SpriteSlotsState::load_from_ram(&self.ram);
-    }
-
-    /// Publish completion of the same source clear.
-    pub(super) fn publish_file_select_graphics_low_wram_clear(&mut self) {
-        self.ram[FILE_SELECT_GRAPHICS_LOW_WRAM].fill(0);
-        self.game_state.sprites.sprite_slots = SpriteSlotsState::load_from_ram(&self.ram);
-    }
-
     pub(super) fn load_file_select_graphics(&mut self) {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x00e4e9));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        // $00:E4E9..E555: caller and inline font/2bpp copies only. Existing
-        // conversion and decompression children own their complete work.
-        b.block(0x00e4e9);
-        self.charge_file_select_sprite_decompression(0x5e);
         let data = self
             .decompressed_sprite_graphics_data(0x5e)
             .expect("file select sprite sheet 0x5e must decompress");
         self.copy_to_primary_decompression_buffer(&data);
-        b.block(0x00e503);
         self.do3_to_4_high_to_vram(0x5000, &data, crate::chr_source::CHR_KIND_SPRITE, 0x5e);
 
-        // Do3To4High returns M8/X8, including the second caller entry.
-        b.block(0x00e50a);
-        self.charge_file_select_sprite_decompression(0x5f);
         let data = self
             .decompressed_sprite_graphics_data(0x5f)
             .expect("file select sprite sheet 0x5f must decompress");
         self.copy_to_primary_decompression_buffer(&data);
-        b.block(0x00e50f);
         self.do3_to_4_high_to_vram(0x5400, &data, crate::chr_source::CHR_KIND_SPRITE, 0x5f);
 
-        b.block(0x00e516);
-        // $E52B..E535 is the inline 0x800-word font transfer, not a JSR.
-        for word in 0..0x800 {
-            b.block(0x00e52b);
-            if word + 1 != 0x800 { b.taken(0x00e535); }
-        }
-        // This shared data copy is inline $E52B..E535, already marked above;
-        // it does not execute the separate $E556 entry/setup/return.
-        crate::cycle_ledger::muted(|| self.transfer_font_to_vram());
+        self.transfer_font_to_vram();
 
-        b.block(0x00e537);
-        self.charge_file_select_sprite_decompression(0x6b);
         let data = self
             .decompressed_sprite_graphics_data(0x6b)
             .expect("file select sprite sheet 0x6b must decompress");
         self.copy_to_primary_decompression_buffer(&data);
-        b.block(0x00e541);
+
         for i in 0..0x300 {
-            b.block(0x00e546);
-            if i + 1 != 0x300 { b.taken(0x00e550); }
             self.ppu.vram[0x7800 + i] = read_word_from_slice(&data, i * 2);
         }
-        b.block(0x00e552);
     }
 
     pub(super) fn intro_validate_sram(&mut self) {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x028054));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        // $02:8054..8115: checksums, conditional backup/erase loops, low-WRAM
-        // clear and RTL. The actual SRAM checks choose the same ROM branches.
-        b.block(0x028054);
         for i in 0..3 {
-            b.block(0x028058);
-            for word in 0..0x280 {
-                b.block(0x028064);
-                if word + 1 != 0x280 { b.taken(0x02806f); }
-            }
-            b.block(0x028071);
             let slot = i * 0x500;
             let backup = slot + 0x0f00;
-            if Self::intro_check_cksum_slice(&self.sram[slot..slot + 0x500]) {
-                b.taken(0x028075);
-            } else {
-                b.block(0x028077);
-                for word in 0..0x280 {
-                    b.block(0x02807c);
-                    if word + 1 != 0x280 { b.taken(0x028087); }
-                }
-                b.block(0x028089);
+            if !Self::intro_check_cksum_slice(&self.sram[slot..slot + 0x500]) {
                 if Self::intro_check_cksum_slice(&self.sram[backup..backup + 0x500]) {
-                    b.block(0x02808f);
-                    for word in 0..0x80 {
-                        b.block(0x028092);
-                        if word + 1 != 0x80 { b.taken(0x0280c0); }
-                    }
                     let backup_data = self.sram[backup..backup + 0x500].to_vec();
                     self.sram[slot..slot + 0x500].copy_from_slice(&backup_data);
                 } else {
-                    b.taken(0x02808d);
-                    b.block(0x0280e0);
-                    for word in 0..0x80 {
-                        b.block(0x0280e4);
-                        if word + 1 != 0x80 { b.taken(0x028112); }
-                    }
-                    b.block(0x028114);
                     self.sram[slot..slot + 0x500].fill(0);
                     self.sram[backup..backup + 0x500].fill(0);
                 }
             }
-            b.block(0x0280c2);
-            if i != 2 { b.taken(0x0280cb); }
         }
-        b.block(0x0280cd);
-        for word in 0..0x80 {
-            b.block(0x0280d0);
-            if word + 1 != 0x80 { b.taken(0x0280db); }
-        }
-        b.block(0x0280dd);
+
         self.sprite_system_mut().clear_live_table_pages();
     }
 
@@ -361,11 +189,7 @@ impl ZeldaState {
 
     pub(super) fn file_select_erase_triforce(&mut self) {
         self.set_core_update_disable_flag(0x80);
-        if let Some(scanline) = self.pending_file_select_force_blank_output_scanline.take() {
-            self.enable_force_blank_during_active_scanout(scanline);
-        } else {
-            self.enable_force_blank();
-        }
+        self.enable_force_blank();
         self.erase_tile_maps_triforce();
         self.palette_load_for_file_select();
         self.increment_cgram_update_flag();
@@ -392,44 +216,24 @@ impl ZeldaState {
             t = t.wrapping_add(0x20);
         }
         self.write_vram_upload_absolute_byte(dst, 0xff);
-        if self.rom_startup_timing() {
-            self.schedule_pre_main_caller_continuation(
-                PreMainCallerContinuation::FileSelectCheckerboardUpload,
-            );
-        } else {
-            self.complete_file_select_checkerboard_upload();
-        }
-    }
-
-    pub(super) fn complete_file_select_checkerboard_upload(&mut self) {
-        self.finish_pre_main_caller_continuation(
-            PreMainCallerContinuation::FileSelectCheckerboardUpload,
-        );
         self.increment_submodule();
         self.set_bg_vram_load_mode(1);
     }
 
     pub(super) fn select_file_func1(&mut self) -> usize {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x0cce1b));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        // $0C:CE1B..CE52, M16/X16: header, actual checkerboard loop and RTS.
-        // Callers own their JSR; this body has no priced children or scalar.
-        b.block(0x0cce1b);
         let mut dst = self.game_state.display.vram_upload_buffer_base();
         self.write_vram_upload_absolute_word(dst, 0x0010);
         dst += 2;
         self.write_vram_upload_absolute_word(dst, 0xff07);
         dst += 2;
         for i in 0..SELECT_FILE_CHECKERBOARD_TILE_COUNT {
-            b.block(0x0cce2c);
-            if i + 1 != SELECT_FILE_CHECKERBOARD_TILE_COUNT { b.taken(0x0cce50); }
             self.write_vram_upload_absolute_word(
                 dst,
                 SELECT_FILE_FUNC1_BACKGROUND_CHECKERBOARD_TILES[((i & 0x20) >> 4) + (i & 1)],
             );
             dst += 2;
         }
-        b.block(0x0cce52);
+
         dst
     }
 
@@ -716,13 +520,6 @@ impl ZeldaState {
                 self.sram[base..base + 0x500].fill(0);
                 self.sram[base + 0x0f00..base + 0x1400].fill(0);
                 self.zelda_write_sram();
-                // C's SelectFile_Func16 performs both 0x500-byte clears and
-                // ZeldaWriteSram before ReturnToFileSelect. The pinned Snes9x
-                // trace enters KILLFile_HandleConfirmation at V=1, reaches
-                // ReturnToFileSelect at V=58, and reaches the following
-                // EnableForceBlank at V=1. Preserve that measured workload so
-                // output row 0 retires before the blank request takes effect.
-                self.pending_file_select_force_blank_output_scanline = Some(1);
             }
             self.return_to_file_select();
             self.set_subsubmodule(0);
@@ -1032,10 +829,6 @@ impl ZeldaState {
     }
 
     pub(super) fn module03_kill_file(&mut self) {
-        if self.try_native_file_select_entry() {
-            self.run_native_intro_clear_until_boundary();
-            return;
-        }
         match self.game_state.frame.submodule {
             0 => self.file_select_erase_triforce(),
             1 => self.module_erase_file_1(),
@@ -1155,10 +948,6 @@ impl ZeldaState {
     }
 
     pub(super) fn module04_name_file(&mut self) {
-        if self.try_native_file_select_entry() {
-            self.run_native_intro_clear_until_boundary();
-            return;
-        }
         match self.game_state.frame.submodule {
             0 => self.name_file_erase_save(),
             1 => self.module_name_player_1(),
@@ -1184,23 +973,6 @@ impl ZeldaState {
 
     pub(super) fn module_name_player_1(&mut self) {
         self.select_file_func1();
-        if self.rom_startup_timing() {
-            // The 65816 is still in SelectFile_Func1 when Snes9x reaches the
-            // next vblank (ROM PC 0x0cce3a on the clean route). Leave the NMI
-            // latch set and publish the fixed suffix only after that slice.
-            self.schedule_pre_main_caller_continuation(
-                PreMainCallerContinuation::NamePlayerTilemapUpload,
-            );
-            self.rom_load_partial_nmi_this_frame = true;
-            return;
-        }
-        self.complete_module_name_player_1();
-    }
-
-    pub(super) fn complete_module_name_player_1(&mut self) {
-        self.finish_pre_main_caller_continuation(
-            PreMainCallerContinuation::NamePlayerTilemapUpload,
-        );
         let dst = self.game_state.display.vram_upload_buffer_base()
             + 4
             + SELECT_FILE_CHECKERBOARD_TILE_COUNT * 2;
@@ -1457,5 +1229,81 @@ impl ZeldaState {
 }
 
 #[cfg(test)]
-#[path = "select_file_tests.rs"]
-mod tests;
+mod tests {
+    use super::*;
+
+    #[test]
+    fn name_stripes_match_expected_upload_bytes() {
+        const EXPECTED: [u8; 253] = [
+            0x61, 0x29, 0x00, 0x25, 0xe7, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18,
+            0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18,
+            0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18,
+            0x61, 0x49, 0x00, 0x25, 0xf7, 0x18, 0x91, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18,
+            0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18,
+            0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18,
+            0x61, 0xa9, 0x00, 0x25, 0xe8, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18,
+            0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18,
+            0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18,
+            0x61, 0xc9, 0x00, 0x25, 0xf8, 0x18, 0x91, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18,
+            0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18,
+            0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18,
+            0x62, 0x29, 0x00, 0x25, 0xe9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18,
+            0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18,
+            0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18,
+            0x62, 0x49, 0x00, 0x25, 0xf9, 0x18, 0x91, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18,
+            0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18,
+            0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18, 0xa9, 0x18,
+            0xff,
+        ];
+        assert_eq!(file_select_name_stripes(), EXPECTED);
+    }
+
+    #[test]
+    fn name_entry_vertical_scroll_down_from_top_row_matches_c() {
+        let mut state = ZeldaState::new();
+        state.set_select_file_name_row(0);
+        state.follower_link_state_mut().set_joypad1h_last(0x04);
+
+        state.name_file_check_for_scroll_input_y();
+
+        assert_eq!(state.game_state.messaging.select_file_menu.name_row(), 1);
+        assert_eq!(
+            state
+                .game_state
+                .messaging
+                .select_file_menu
+                .name_scroll_y_step(),
+            1
+        );
+        assert_eq!(state.game_state.messaging.select_file_menu.choice(1), 1);
+    }
+
+    #[test]
+    fn name_entry_vertical_scroll_down_released_settles_on_next_row() {
+        let mut state = ZeldaState::new();
+        state.set_select_file_name_row(0);
+        state.set_select_file_name_cursor_y(0x83);
+        state.follower_link_state_mut().set_joypad1h_last(0x04);
+
+        state.name_file_check_for_scroll_input_y();
+        state.follower_link_state_mut().set_joypad1h_last(0);
+
+        for _ in 0..9 {
+            state.name_file_do_the_naming();
+        }
+
+        assert_eq!(state.game_state.messaging.select_file_menu.name_row(), 1);
+        assert_eq!(
+            state.game_state.messaging.select_file_menu.name_cursor_y(),
+            0x93
+        );
+        assert_eq!(
+            state
+                .game_state
+                .messaging
+                .select_file_menu
+                .name_scroll_y_step(),
+            0
+        );
+    }
+}

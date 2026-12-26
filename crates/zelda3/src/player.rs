@@ -2,7 +2,6 @@
 // Methods ported from zelda3/src/player.c and included inside ZeldaState.
 
 use super::*;
-use super::ancilla::AncillaClass2Entry;
 
 #[path = "player/runtime.rs"]
 mod runtime;

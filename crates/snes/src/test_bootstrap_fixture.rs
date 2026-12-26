@@ -18,10 +18,7 @@ pub(crate) struct CpuApuAccess {
 
 impl CpuApuAccess {
     pub(crate) fn absolute_master_cycle(self) -> u64 {
-        crate::CpuFieldTiming::NON_INTERLACE_EVEN.master_cycles_at(
-            u64::from(self.frame),
-            crate::CpuRasterPosition::new(self.v_counter, self.cpu_cycle),
-        )
+        fixture_cpu_cycles_at(u64::from(self.frame), self.v_counter, self.cpu_cycle)
     }
 }
 
@@ -77,17 +74,20 @@ impl CpuTimingTransaction {
     }
 }
 
+const MASTER_CYCLES_PER_SCANLINE: u64 = 1_364;
+const SHORT_SCANLINE_END_CYCLE: u16 = 1_360;
+const NTSC_FIELD_MASTER_CYCLES: u64 = 262 * MASTER_CYCLES_PER_SCANLINE;
+
+fn field_start_master_cycles(field_index: u64) -> u64 {
+    field_index * NTSC_FIELD_MASTER_CYCLES - (field_index / 2) * 4
+}
+
 fn fixture_cpu_cycles_at(field_index: u64, scanline: u16, cpu_cycle: u16) -> u64 {
-    let timing = crate::CpuFieldTiming::NON_INTERLACE_EVEN;
-    let mut within_field =
-        u64::from(scanline) * u64::from(crate::MASTER_CYCLES_PER_SCANLINE) + u64::from(cpu_cycle);
-    // Snes9x may retain V240:H1360+ until a later AddCycles transaction drains
-    // the short-line HMax. Only a post-HMax V241+ coordinate has consumed the
-    // missing four physical clocks.
-    if timing.field_is_odd(field_index) && scanline > 240 {
+    let mut within_field = u64::from(scanline) * MASTER_CYCLES_PER_SCANLINE + u64::from(cpu_cycle);
+    if field_index & 1 != 0 && scanline > 240 {
         within_field -= 4;
     }
-    timing.field_start_master_cycles(field_index) + within_field
+    field_start_master_cycles(field_index) + within_field
 }
 
 pub(crate) fn records() -> Vec<Value> {
@@ -208,6 +208,7 @@ pub(crate) fn smp_instruction_boundaries(bootstrap: &Value) -> Vec<SmpInstructio
     boundaries
 }
 
+#[allow(dead_code)]
 pub(crate) fn cpu_timing_transactions_through_first_cc(
     bootstrap: &Value,
 ) -> Vec<CpuTimingTransaction> {
@@ -548,15 +549,14 @@ fn compact_fixture_sequences_reconstruct_declared_record_counts() {
 fn cpu_timing_decoder_preserves_pending_short_hmax_and_physical_field_rollover() {
     let fixture = records();
     let bootstrap = &fixture[2];
-    let timing = crate::CpuFieldTiming::NON_INTERLACE_EVEN;
     let mut pending_short_hmax = None;
     let mut field_rollover = None;
     visit_cpu_timing_transactions(bootstrap, |transaction| {
         if pending_short_hmax.is_none()
-            && timing.field_is_odd(transaction.start_field_index)
+            && transaction.start_field_index & 1 != 0
             && transaction.start_v_counter == 240
             && transaction.end_v_counter == 240
-            && transaction.end_cpu_cycle >= crate::SHORT_SCANLINE_END_CYCLE as u16
+            && transaction.end_cpu_cycle >= SHORT_SCANLINE_END_CYCLE
         {
             pending_short_hmax = Some(transaction);
         }

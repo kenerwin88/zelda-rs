@@ -9,9 +9,8 @@ use std::time::Duration;
 use std::time::Instant;
 
 use crate::image_output::decode_rgba_png;
-use platform::{NativeFrontend, NativeFrontendOptions};
+use platform::NativeFrontend;
 use renderer::{GpuFrame, RawScanlineFrame};
-use renderer::gpu_frame::RawScanlineRegs;
 use serde::Deserialize;
 use snes::ppu::PpuRenderFlags;
 use zelda3::ZeldaState;
@@ -44,9 +43,6 @@ const MAIN_MODULE_INDEX: usize = 0x10;
 
 #[derive(Clone)]
 pub struct LiveGpuFrameCapture {
-    comparison_frame: Option<u32>,
-    #[cfg(feature = "rom-timing")]
-    host_frame: u32,
     hardware_startup_transient: Option<renderer::gpu_frame::HardwareStartupTransient>,
     ppu: snes::ppu::PpuState,
     cgram: Vec<u16>,
@@ -113,88 +109,17 @@ pub(crate) struct ModernAssetGpuReadbackRenderer {
     validation_stats_nanos: u128,
 }
 
-/// Snes9x oracle video renderer which exercises the same native-window route
-/// as `cargo run`. The cold authority path presents before reading the shared
-/// production compositor target; cached development replay has a separate
-/// pipelined offscreen entry point.
-pub(crate) struct NativeWindowOracleRenderer {
-    frontend: NativeFrontend,
-    resources: renderer::ModernAssetFrameResources,
-    live_stats: renderer::ModernAssetLiveStats,
-    #[cfg(feature = "rom-timing")]
-    capture_nanos: u128,
-    render_nanos: u128,
-    readback_submit_nanos: u128,
-    #[cfg(feature = "rom-timing")]
-    readback_nanos: u128,
-    #[cfg(feature = "rom-timing")]
-    video_hash_nanos: u128,
-}
-
-/// Single-use handle for a cached-development frame whose GPU transfer is in
-/// flight. Cold live-Snes9x comparison continues to use immediate readback.
-pub(crate) struct QueuedGpuVideoDigest {
-    ticket: renderer::ModernGpuReadbackTicket,
-    debug_capture_path: Option<PathBuf>,
-}
-
-/// Live Snes9x comparisons present each compared frame to the native window
-/// unless `ZELDA3_COMPARE_OFFSCREEN=1` renders into the same modern GPU
-/// target without presenting. Measured on the f391181 window: presentation is
-/// not the bottleneck (the immediate readback wait is ~12 ms/frame either
-/// way), so this stays an operator convenience for headless runs.
-#[cfg(feature = "rom-timing")]
-fn compare_presents_window() -> bool {
-    std::env::var_os("ZELDA3_COMPARE_OFFSCREEN").is_none_or(|value| value == "0")
-}
-
-/// One line-register field as comparable words (see
-/// `LiveGpuFrameCapture::line_register_fields_differing`).
-fn line_register_field(line: &RawScanlineRegs, field: usize) -> [i32; 8] {
-    let mut words = [0; 8];
-    match field {
-        0 => words[0] = line.0.into(),
-        1 => words[0] = line.1.into(),
-        2 => words[0] = line.2.into(),
-        3 => words[0] = line.3.into(),
-        4 => words[0] = line.4.into(),
-        5..=8 => words[0] = line.5[field - 5].into(),
-        9..=12 => words[0] = line.6[field - 9].into(),
-        _ => words = line.7.map(i32::from),
-    }
-    words
-}
-
 impl LiveGpuFrameCapture {
     pub fn from_game(game: &mut ZeldaState) -> Self {
-        game.with_display_snapshot(|game| Self::from_current_game_with_probe_frame(game, None))
+        game.with_display_snapshot(Self::from_current_game)
     }
 
-    #[cfg(test)]
     fn from_current_game(game: &mut ZeldaState) -> Self {
-        Self::from_current_game_with_probe_frame(game, None)
-    }
-
-    pub(crate) fn from_game_at_comparison_frame(game: &mut ZeldaState, comparison_frame: u32) -> Self {
-        if game.lag_free() {
-            // A lag-free frame shows exactly what its own NMI wrote; the
-            // display snapshot composes generations for lagged host frames.
-            return Self::from_current_game_with_probe_frame(game, Some(comparison_frame));
-        }
-        game.with_display_snapshot(|game| {
-            Self::from_current_game_with_probe_frame(game, Some(comparison_frame))
-        })
-    }
-
-    fn from_current_game_with_probe_frame(
-        game: &mut ZeldaState,
-        comparison_frame: Option<u32>,
-    ) -> Self {
         let cgram = game.cgram_after_first_hdma_line();
         let debug_target_frame = zelda3::debug_env::var!("ZELDA3_DEBUG_DISPLAY_VRAM_FRAME")
             .ok()
             .and_then(|frame| frame.parse::<u32>().ok());
-        let probe_frame = comparison_frame.unwrap_or(game.frame_ctr_dbg);
+        let probe_frame = game.frame_ctr_dbg;
         let debug_this_frame = debug_target_frame.is_none_or(|frame| frame == probe_frame);
         // Capture-point audit (see also the commit-point audit in `commit_palette_provenance_cgram`):
         // the modern renderer substitutes the mirror's committed CGRAM image for the live PPU CGRAM,
@@ -261,7 +186,7 @@ impl LiveGpuFrameCapture {
         let ppu = game.ppu.clone();
         if debug_target_frame.is_some_and(|frame| frame == probe_frame) {
             eprintln!(
-                "renderer_vram_frame comparison={comparison_frame:?} host={} hud={:04x}/{:04x}/{:04x}/{:04x}",
+                "renderer_vram_frame host={} hud={:04x}/{:04x}/{:04x}/{:04x}",
                 game.frame_ctr_dbg,
                 ppu.vram[0x60b9],
                 ppu.vram[0x60ba],
@@ -444,18 +369,7 @@ impl LiveGpuFrameCapture {
         let player_indoors = game.wram_image()[PLAYER_IS_INDOORS];
         let cgram_provenance = game.cgram_provenance_snapshot();
         Self {
-            comparison_frame,
-            #[cfg(feature = "rom-timing")]
-            host_frame: game.frame_ctr_dbg,
-            // The host-timed boot material is not a logical-iteration
-            // surface. Lag-free bootstrap and NMI own its actual VRAM/OAM.
-            hardware_startup_transient: (!game.lag_free()).then(|| snes9x_boot_material(
-                game.frame_ctr_dbg,
-                game.wram_image()[MAIN_MODULE_INDEX],
-                game.wram_image()[MAIN_MODULE_INDEX + 1],
-                game.wram_image()[MAIN_MODULE_INDEX + 2],
-                game.ppu.brightness,
-            )).flatten(),
+            hardware_startup_transient: None,
             ppu,
             cgram,
             raw_scanlines,
@@ -472,109 +386,6 @@ impl LiveGpuFrameCapture {
             player_indoors,
             cgram_provenance,
         }
-    }
-
-    /// Exact PPU generation captured by the native-window renderer.
-    ///
-    /// Parity diagnostics must inspect this receipt instead of invoking
-    /// `with_display_snapshot` a second time after presentation: display
-    /// history can legitimately advance as the first capture retires.
-    pub(crate) fn presented_ppu(&self) -> &snes::ppu::PpuState {
-        &self.ppu
-    }
-
-    /// Per-scanline register image consumed by the same rendered frame.
-    pub(crate) fn presented_scanlines(&self) -> &RawScanlineFrame {
-        &self.raw_scanlines
-    }
-
-    #[cfg(feature = "rom-timing")]
-    pub(crate) fn comparison_frame(&self) -> Option<u32> {
-        self.comparison_frame
-    }
-
-    /// The line-register fields (bit per field: windows and main-screen
-    /// layers 0-4, BG H scroll 5-8, BG V scroll 9-12, Mode 7 matrix 13) in
-    /// which `lines` differs from this frame's own on some line.
-    pub(crate) fn line_register_fields_differing(&self, lines: &RawScanlineFrame) -> u16 {
-        lines
-            .iter()
-            .zip(self.raw_scanlines.iter())
-            .map(|(alternate, own)| {
-                (0..14).filter(|&field| line_register_field(alternate, field) != line_register_field(own, field)).fold(0, |mask, field| mask | 1 << field)
-            })
-            .fold(0, |mask, line| mask | line)
-    }
-
-    /// This frame drawn with the `fields` (see `line_register_fields_differing`)
-    /// taken from `lines`: the registers an HDMA table writes when `lines` is
-    /// a channel setup reading other table contents.
-    pub(crate) fn with_line_register_fields(&self, lines: &RawScanlineFrame, fields: u16) -> Self {
-        let mut capture = self.clone();
-        for (line, alternate) in capture.raw_scanlines.iter_mut().zip(lines.iter()) {
-            for field in (0..14).filter(|field| fields & 1 << field != 0) {
-                match field {
-                    0 => line.0 = alternate.0,
-                    1 => line.1 = alternate.1,
-                    2 => line.2 = alternate.2,
-                    3 => line.3 = alternate.3,
-                    4 => line.4 = alternate.4,
-                    5..=8 => line.5[field - 5] = alternate.5[field - 5],
-                    9..=12 => line.6[field - 9] = alternate.6[field - 9],
-                    _ => line.7 = alternate.7,
-                }
-            }
-        }
-        capture
-    }
-
-    /// This frame drawn with `other`'s HDMA-written line registers: the
-    /// picture when main rewrites an HDMA table for the next frame before the
-    /// beam reaches the lower lines. Only registers that vary down `other`'s
-    /// frame (windows, main-screen layers, scroll, the Mode 7 matrix) are taken, so a register
-    /// written once per frame keeps this frame's value.
-    pub(crate) fn with_line_registers_from(&self, other: &Self) -> Self {
-        fn varies<T: PartialEq>(lines: &RawScanlineFrame, field: impl Fn(&RawScanlineRegs) -> T) -> bool {
-            let first = field(&lines[0]);
-            lines.iter().any(|line| field(line) != first)
-        }
-        let next = &other.raw_scanlines;
-        let windows = [
-            varies(next, |line| line.0),
-            varies(next, |line| line.1),
-            varies(next, |line| line.2),
-            varies(next, |line| line.3),
-            varies(next, |line| line.4),
-        ];
-        let h_scroll: [bool; 4] = std::array::from_fn(|bg| varies(next, |line| line.5[bg]));
-        let v_scroll: [bool; 4] = std::array::from_fn(|bg| varies(next, |line| line.6[bg]));
-        let matrix = varies(next, |line| line.7);
-        let mut capture = self.clone();
-        for (line, next) in capture.raw_scanlines.iter_mut().zip(next.iter()) {
-            let mut bytes = [&mut line.0, &mut line.1, &mut line.2, &mut line.3, &mut line.4];
-            for (index, byte) in bytes.iter_mut().enumerate() {
-                if windows[index] {
-                    **byte = [next.0, next.1, next.2, next.3, next.4][index];
-                }
-            }
-            for bg in 0..4 {
-                if h_scroll[bg] {
-                    line.5[bg] = next.5[bg];
-                }
-                if v_scroll[bg] {
-                    line.6[bg] = next.6[bg];
-                }
-            }
-            if matrix {
-                line.7 = next.7;
-            }
-        }
-        capture
-    }
-
-    #[cfg(feature = "rom-timing")]
-    pub(crate) fn host_frame(&self) -> u32 {
-        self.host_frame
     }
 
     pub fn capture_input(&self) -> renderer::GpuFrameCaptureInput<'_> {
@@ -651,93 +462,6 @@ impl LiveGpuFrameCapture {
             player_indoors: self.player_indoors,
         }
     }
-}
-
-/// Model the reset-only material surface observed from Snes9x. It deliberately
-/// has no PPU input: the residue is reset-stack state, while the Nintendo card
-/// is a promoted PNG asset with no authored SNES source state in Rust yet.
-fn snes9x_boot_material(
-    game_frame: u32,
-    main_module: u8,
-    submodule: u8,
-    subsubmodule: u8,
-    brightness: u8,
-) -> Option<renderer::gpu_frame::HardwareStartupTransient> {
-    // The ROM's boot card is its own intro state, not a host-frame schedule:
-    // Snes9x shows it from intro substep 2 through 0x19, and substep 0x1a
-    // enters forced blank. This is the semantic publication boundary for the
-    // PNG material promoted from the ROM-owned DMA surface.
-    let nintendo_presents_visible = (84..=180).contains(&game_frame)
-        && submodule == 1
-        // The port's live substep is sampled on a different phase from the
-        // displayed ROM substep, so it is intentionally not used to shorten
-        // this Snes9x-observed publication interval yet.
-        && subsubmodule <= 0x19;
-    if main_module != 0 || (game_frame != 83 && !nintendo_presents_visible) {
-        return None;
-    }
-    const POWER_ON_RGBA: [u8; 4] = [0xad, 0x52, 0xad, 0xff];
-    const STACK_CORNER_RESIDUE: [usize; 4] = [0, 8, 15, 23];
-    let mut rgba = [[0u8; 4]; 64];
-    if game_frame == 83 {
-        for pixel in STACK_CORNER_RESIDUE {
-            rgba[pixel] = POWER_ON_RGBA;
-        }
-    }
-    Some(renderer::gpu_frame::HardwareStartupTransient {
-        rgba,
-        origins: [(0, 0), (85, 85)],
-        direct_pixels: if nintendo_presents_visible {
-            nintendo_presents_asset_pixels()
-                .iter()
-                .copied()
-                .map(|mut pixel| {
-                    pixel.rgba = scale_boot_asset_brightness(pixel.rgba, brightness);
-                    pixel
-                })
-                .collect()
-        } else {
-            Vec::new()
-        },
-    })
-}
-
-fn scale_boot_asset_brightness(rgba: [u8; 4], brightness: u8) -> [u8; 4] {
-    let scale = |channel: u8| {
-        let c5 = u32::from(channel) >> 3;
-        let scaled5 = (c5 * u32::from(brightness.min(15)) + 7) / 15;
-        ((scaled5 << 3) | (scaled5 >> 2)) as u8
-    };
-    [scale(rgba[0]), scale(rgba[1]), scale(rgba[2]), rgba[3]]
-}
-
-fn nintendo_presents_asset_pixels() -> &'static [renderer::gpu_frame::HardwareStartupDirectPixel] {
-    static PIXELS: OnceLock<Vec<renderer::gpu_frame::HardwareStartupDirectPixel>> = OnceLock::new();
-    PIXELS.get_or_init(|| {
-        let path =
-            Path::new(env!("CARGO_MANIFEST_DIR")).join("../assets/boot/nintendo_presents.png");
-        let (rgba, width, height) = decode_rgba_png(&path).unwrap_or_else(|| {
-            panic!(
-                "required boot PNG asset failed to decode: {}",
-                path.display()
-            )
-        });
-        assert_eq!(
-            (width, height),
-            (56, 16),
-            "boot PNG asset has unexpected dimensions"
-        );
-        rgba.chunks_exact(4)
-            .enumerate()
-            .filter_map(|(index, rgba)| {
-                (rgba[3] != 0).then_some(renderer::gpu_frame::HardwareStartupDirectPixel {
-                    screen_x: 96 + (index % width as usize) as i16,
-                    screen_y: 104 + (index / width as usize) as i16,
-                    rgba: [rgba[0], rgba[1], rgba[2], rgba[3]],
-                })
-            })
-            .collect()
-    })
 }
 
 /// Native play has one authoritative visual path: the PNG/asset GPU compositor.
@@ -866,608 +590,6 @@ impl ModernAssetGpuReadbackRenderer {
             self.validation_stats_nanos / 1_000_000,
         )
     }
-}
-
-impl NativeWindowOracleRenderer {
-    pub(crate) fn load_from_env() -> Result<Self, String> {
-        if std::env::var_os("ZELDA3_COMPARE_VIDEO_CPU").is_some() {
-            return Err(
-                "ZELDA3_COMPARE_VIDEO_CPU is no longer supported: Snes9x video comparison requires the native window renderer"
-                    .to_string(),
-            );
-        }
-        let repo_root = repo_root();
-        let (resources, _live_mode) =
-            renderer::ModernAssetFrameResources::load_live_gpu_from_env(&repo_root)?;
-        let frontend = NativeFrontend::new_with_options(
-            256,
-            224,
-            NativeFrontendOptions {
-                scale: 1,
-                enable_audio: false,
-                fullscreen: false,
-                frame_pacing: false,
-            },
-        )?;
-        Ok(Self {
-            frontend,
-            resources,
-            live_stats: renderer::ModernAssetLiveStats::from_env(),
-            #[cfg(feature = "rom-timing")]
-            capture_nanos: 0,
-            render_nanos: 0,
-            readback_submit_nanos: 0,
-            #[cfg(feature = "rom-timing")]
-            readback_nanos: 0,
-            #[cfg(feature = "rom-timing")]
-            video_hash_nanos: 0,
-        })
-    }
-
-    #[cfg(feature = "rom-timing")]
-    pub(crate) fn timing_millis(&self) -> (u128, u128, u128, u128, u128, u128, u128, u128, u128) {
-        let (source_extract, compositor_submit, history_submit, surface_present) =
-            self.frontend.modern_source_gpu_timing_millis();
-        (
-            self.capture_nanos / 1_000_000,
-            self.render_nanos / 1_000_000,
-            self.readback_submit_nanos / 1_000_000,
-            self.readback_nanos / 1_000_000,
-            self.video_hash_nanos / 1_000_000,
-            source_extract,
-            compositor_submit,
-            history_submit,
-            surface_present,
-        )
-    }
-
-    /// Render a captured frame offscreen and queue its transfer. Keeping the
-    /// renderer-owned pipeline depth in flight overlaps game execution and GPU
-    /// work; no full-frame CPU allocation is made on the success path. The
-    /// capture is taken by the simulation thread, so this runs on the thread
-    /// that owns the native frontend.
-    pub(crate) fn queue_capture_video_digest(
-        &mut self,
-        capture: LiveGpuFrameCapture,
-    ) -> Result<QueuedGpuVideoDigest, String> {
-        if std::env::var_os("ZELDA3_DEBUG_DISPLAY_VRAM_PIXEL").is_some() {
-            return Err(
-                "pipelined cached readback is incompatible with per-pixel GPU diagnostics"
-                    .to_string(),
-            );
-        }
-        let timing_enabled = std::env::var_os("ZELDA3_SNES9X_TIMING").is_some();
-        let render_started = Instant::now();
-        let debug_capture_path = std::env::var_os("ZELDA3_CACHED_AV_CAPTURE_DIR")
-            .zip(capture.comparison_frame)
-            .filter(|(_, frame)| {
-                std::env::var("ZELDA3_CACHED_AV_CAPTURE_FRAMES")
-                    .is_ok_and(|frames| frames.split(',').any(|value| value.parse() == Ok(*frame)))
-            })
-            .map(|(dir, frame)| {
-                let dir = PathBuf::from(dir);
-                fs::create_dir_all(&dir).map_err(|error| error.to_string())?;
-                let gpu = capture.gpu_frame();
-                if let Some((x, y)) = std::env::var("ZELDA3_CACHED_AV_CAPTURE_PIXEL").ok()
-                    .and_then(|pixel| pixel.split_once(',').and_then(|(x, y)| Some((x.parse().ok()?, y.parse().ok()?)))) {
-                    for line in trace_modern_asset_capture_pixel(&capture, self.resources.source_atlas(), self.resources.variant_atlas(), x, y)? {
-                        eprintln!("cached_capture frame={frame} {line}");
-                    }
-                    if let Some(atlas) = self.resources.source_atlas() {
-                        let source_table = renderer::source_table_from_entries(capture.source_entries());
-                        let software = renderer::modern_extract::render_modern_frame_full_scaled_from_sources(
-                            &gpu, &source_table, atlas,
-                            &renderer::modern_hd_overrides::HdOverrideCtx::disabled(), 1,
-                        );
-                        let fresh_gpu = renderer::ModernGpuHeadless::new()
-                            .render_rgba_from_sources(&gpu, &source_table, atlas);
-                        let raw = renderer::modern_extract::render_modern_frame_full_from_vram(&gpu);
-                        let offset = (y as usize * 256 + x as usize) * 4;
-                        eprintln!("cached_capture frame={frame} software_pixel={:?} fresh_gpu_pixel={:?} raw_pixel={:?}",
-                            &software[offset..offset + 4], &fresh_gpu[offset..offset + 4], &raw[offset..offset + 4]);
-                    }
-                }
-                let ppu = serde_json::json!({
-                    "frame": frame,
-                    "vram": gpu.vram,
-                    "bg_vram": gpu.bg_vram,
-                    "obj_vram": gpu.obj_vram,
-                    "cgram": gpu.cgram,
-                    "oam": gpu.oam,
-                    "mode": gpu.mode,
-                    "bg": gpu.bg.map(|bg| serde_json::json!({"h_scroll":bg.h_scroll,"v_scroll":bg.v_scroll,"tilemap_wider":bg.tilemap_wider,"tilemap_higher":bg.tilemap_higher,"tilemap_adr":bg.tilemap_adr,"tile_adr":bg.tile_adr})),
-                    "screen_enabled": gpu.screen_enabled,
-                    "brightness": gpu.brightness,
-                    "math_enabled": gpu.math_enabled,
-                    "subtract_color": gpu.subtract_color,
-                    "half_color": gpu.half_color,
-                    "add_subscreen": gpu.add_subscreen,
-                    "fixed_color": [gpu.fixed_color_r, gpu.fixed_color_g, gpu.fixed_color_b],
-                    "clip_mode": gpu.clip_mode,
-                    "prevent_math_mode": gpu.prevent_math_mode,
-                    "windowsel": gpu.windowsel,
-                    "screen_windowed": gpu.screen_windowed,
-                    "raw_scanlines": capture.raw_scanlines.as_slice(),
-                    "source_entries": format!("{:?}", capture.source_entries),
-                    "palette_provenance": format!("{:?}", capture.cgram_provenance),
-                });
-                fs::write(dir.join(format!("ppu-{frame}.json")), ppu.to_string())
-                    .map_err(|error| error.to_string())?;
-                Ok::<_, String>(dir.join(format!("frame-{frame}.png")))
-            })
-            .transpose()?;
-        let report = self
-            .frontend
-            .render_modern_asset_live_frame_offscreen_from_entries(
-                capture.modern_asset_present_input(&self.resources, &mut self.live_stats),
-            )
-            .map_err(|error| format!("native offscreen renderer failed: {error:?}"))?;
-        if timing_enabled {
-            self.render_nanos += render_started.elapsed().as_nanos();
-        }
-        if let Some(reason) = report.failure_line() {
-            return Err(format!(
-                "native offscreen renderer rejected frame: {reason}"
-            ));
-        }
-        let submit_started = Instant::now();
-        let ticket = self.frontend.queue_modern_gpu_target_readback()?;
-        if timing_enabled {
-            self.readback_submit_nanos += submit_started.elapsed().as_nanos();
-        }
-        Ok(QueuedGpuVideoDigest { ticket, debug_capture_path })
-    }
-
-    /// Account capture time spent on another thread in this renderer's timing.
-    #[cfg(feature = "rom-timing")]
-    pub(crate) fn add_capture_nanos(&mut self, nanos: u128) {
-        self.capture_nanos += nanos;
-    }
-
-    #[cfg(feature = "rom-timing")]
-    pub(crate) fn finish_game_video_digest(
-        &mut self,
-        queued: QueuedGpuVideoDigest,
-    ) -> Result<parity::digest::VideoDigest, String> {
-        let timing_enabled = std::env::var_os("ZELDA3_SNES9X_TIMING").is_some();
-        let readback_started = Instant::now();
-        let (digest, video_hash_nanos, debug_rgba) =
-            self.frontend
-                .finish_modern_gpu_target_readback(queued.ticket, |readback| {
-                    let hash_started = Instant::now();
-                    let mut digest = parity::hash::Sha256Digest::new();
-                    digest.update_rgb_from_rgba(readback.rows());
-                    (
-                        parity::digest::VideoDigest {
-                            width: readback.width(),
-                            height: readback.height(),
-                            sha256: digest.finish(),
-                        },
-                        hash_started.elapsed().as_nanos(),
-                        queued.debug_capture_path.as_ref().map(|_| {
-                            readback.rows().flat_map(|row| row.iter().copied()).collect::<Vec<_>>()
-                        }),
-                    )
-                })?;
-        if let Some((path, rgba)) = queued.debug_capture_path.zip(debug_rgba) {
-            crate::image_output::write_rgba_frame_png(&path, &rgba, digest.width, digest.height)
-                .map_err(|error| error.to_string())?;
-        }
-        if timing_enabled {
-            let finish_nanos = readback_started.elapsed().as_nanos();
-            self.video_hash_nanos += video_hash_nanos;
-            self.readback_nanos += finish_nanos.saturating_sub(video_hash_nanos);
-        }
-        Ok(digest)
-    }
-
-    /// `finish_game_video_digest` that also returns the frame's packed RGBA
-    /// rows (no timing).
-    pub(crate) fn finish_game_video_digest_with_rgba(
-        &mut self,
-        queued: QueuedGpuVideoDigest,
-    ) -> Result<(parity::digest::VideoDigest, Vec<u8>), String> {
-        let (digest, rgba) = self.frontend.finish_modern_gpu_target_readback(queued.ticket, |readback| {
-            let mut digest = parity::hash::Sha256Digest::new();
-            digest.update_rgb_from_rgba(readback.rows());
-            (
-                parity::digest::VideoDigest {
-                    width: readback.width(),
-                    height: readback.height(),
-                    sha256: digest.finish(),
-                },
-                readback.rows().flat_map(|row| row.iter().copied()).collect::<Vec<u8>>(),
-            )
-        })?;
-        if let Some(path) = queued.debug_capture_path {
-            crate::image_output::write_rgba_frame_png(&path, &rgba, digest.width, digest.height)
-                .map_err(|error| error.to_string())?;
-        }
-        Ok((digest, rgba))
-    }
-
-    #[cfg(feature = "rom-timing")]
-    pub(crate) fn render_game_rgba_with_capture(
-        &mut self,
-        game: &mut ZeldaState,
-        comparison_frame: u32,
-    ) -> Result<(GpuRgbaReadbackFrame, LiveGpuFrameCapture), String> {
-        let timing_enabled = std::env::var_os("ZELDA3_SNES9X_TIMING").is_some();
-        let capture_started = Instant::now();
-        let capture = LiveGpuFrameCapture::from_game_at_comparison_frame(game, comparison_frame);
-        if timing_enabled {
-            self.capture_nanos += capture_started.elapsed().as_nanos();
-        }
-        let debug_vram_frame = std::env::var("ZELDA3_DEBUG_DISPLAY_VRAM_FRAME")
-            .ok()
-            .and_then(|frame| frame.parse::<u32>().ok());
-        if debug_vram_frame.is_none_or(|frame| frame == comparison_frame) {
-            if let Ok(pixel) = std::env::var("ZELDA3_DEBUG_DISPLAY_VRAM_PIXEL") {
-                if let Some((x, y)) = pixel
-                    .split_once(',')
-                    .and_then(|(x, y)| Some((x.parse::<i16>().ok()?, y.parse::<i16>().ok()?)))
-                {
-                    for line in trace_modern_asset_capture_pixel(
-                        &capture,
-                        self.resources.source_atlas(),
-                        self.resources.variant_atlas(),
-                        x,
-                        y,
-                    )? {
-                        eprintln!("renderer_input_{line}");
-                    }
-                    if let Some(atlas) = self.resources.source_atlas() {
-                        let gpu_frame = capture.gpu_frame();
-                        let src_table =
-                            renderer::source_table_from_entries(capture.source_entries());
-                        let software =
-                            renderer::modern_extract::render_modern_frame_full_scaled_from_sources(
-                                &gpu_frame,
-                                &src_table,
-                                atlas,
-                                &renderer::modern_hd_overrides::HdOverrideCtx::disabled(),
-                                1,
-                            );
-                        let offset = (y as usize * 256 + x as usize) * 4;
-                        let headless_pixel = self
-                            .resources
-                            .variant_headless()
-                            .and_then(|headless| {
-                                headless
-                                    .render_live_gpu_rgba_from_sources(
-                                        &gpu_frame,
-                                        &src_table,
-                                        atlas,
-                                        "palette_dung_bg_main",
-                                        "palette_main_spr",
-                                    )
-                                    .ok()
-                            })
-                            .map(|(rgba, _)| rgba[offset..offset + 4].to_vec());
-                        let fresh_gpu = renderer::ModernGpuHeadless::new()
-                            .render_rgba_from_sources(&gpu_frame, &src_table, atlas);
-                        eprintln!(
-                            "renderer_input_registers screen={:02x?} windowed={:02x?} brightness={} math={:02x} subtract={} half={} add_subscreen={} fixed={:02x}/{:02x}/{:02x} clip={} prevent={} windowsel={:08x} software_pixel={:02x?} headless_gpu_pixel={headless_pixel:02x?} fresh_gpu_pixel={:02x?}",
-                            gpu_frame.screen_enabled,
-                            gpu_frame.screen_windowed,
-                            gpu_frame.brightness,
-                            gpu_frame.math_enabled,
-                            gpu_frame.subtract_color,
-                            gpu_frame.half_color,
-                            gpu_frame.add_subscreen,
-                            gpu_frame.fixed_color_r,
-                            gpu_frame.fixed_color_g,
-                            gpu_frame.fixed_color_b,
-                            gpu_frame.clip_mode,
-                            gpu_frame.prevent_math_mode,
-                            gpu_frame.windowsel,
-                            &software[offset..offset + 4],
-                            &fresh_gpu[offset..offset + 4],
-                        );
-                        eprintln!(
-                            "renderer_input_vwf_runs count={} message={:?} origin={:?} runs={:?}",
-                            capture.bg3_vwf_glyph_runs.len(),
-                            capture.dialogue_message_id,
-                            capture.dialogue_layout_origin_tile_number,
-                            capture.bg3_vwf_glyph_runs,
-                        );
-                    }
-                }
-            }
-        }
-        let render_started = Instant::now();
-        // ZELDA3_COMPARE_OFFSCREEN=1 renders into the same modern GPU target
-        // without presenting (headless operation); see compare_presents_window.
-        let report = if compare_presents_window() {
-            self.frontend.present_modern_asset_live_frame_from_entries(
-                capture.modern_asset_present_input(&self.resources, &mut self.live_stats),
-            )
-        } else {
-            self.frontend
-                .render_modern_asset_live_frame_offscreen_from_entries(
-                    capture.modern_asset_present_input(&self.resources, &mut self.live_stats),
-                )
-                .map_err(|error| format!("native offscreen renderer failed: {error:?}"))?
-        };
-        if timing_enabled {
-            self.render_nanos += render_started.elapsed().as_nanos();
-        }
-        if let Some(reason) = report.failure_line() {
-            return Err(format!("native window renderer rejected frame: {reason}"));
-        }
-        drop(report);
-        let readback_started = Instant::now();
-        let frame = self.frontend.read_modern_gpu_target_rgba().ok_or_else(|| {
-            "native window renderer did not produce a modern GPU target".to_string()
-        })?;
-        if timing_enabled {
-            self.readback_nanos += readback_started.elapsed().as_nanos();
-        }
-        if debug_vram_frame.is_none_or(|target| target == comparison_frame) {
-            if let Ok(pixel) = std::env::var("ZELDA3_DEBUG_DISPLAY_VRAM_PIXEL") {
-                if let Some((x, y)) = pixel
-                    .split_once(',')
-                    .and_then(|(x, y)| Some((x.parse::<u32>().ok()?, y.parse::<u32>().ok()?)))
-                {
-                    if let Some((main, sub)) = self.frontend.read_modern_gpu_screen_pixel(x, y) {
-                        let offset = (y as usize * 256 + x as usize) * 4;
-                        eprintln!(
-                            "renderer_production_pixel comparison={comparison_frame} host={} xy={x},{y} main={main:08x} sub={sub:08x} output={:02x?}",
-                            game.frame_ctr_dbg,
-                            &frame[offset..offset + 4],
-                        );
-                    }
-                }
-            }
-        }
-        Ok((GpuRgbaReadbackFrame::from_rgba(frame), capture))
-    }
-
-    #[cfg(feature = "rom-timing")]
-    pub(crate) fn trace_game_pixel(
-        &self,
-        game: &mut ZeldaState,
-        x: i16,
-        y: i16,
-    ) -> Result<Vec<String>, String> {
-        let capture = capture_gpu_frame_from_game(game);
-        trace_modern_asset_capture_pixel(
-            &capture,
-            self.resources.source_atlas(),
-            self.resources.variant_atlas(),
-            x,
-            y,
-        )
-    }
-}
-
-fn trace_modern_asset_capture_pixel(
-    capture: &LiveGpuFrameCapture,
-    source_atlas: Option<&renderer::modern_source_atlas::ModernSourceAtlas>,
-    variant_atlas: Option<&renderer::modern_variant_atlas::ModernVariantAtlas>,
-    x: i16,
-    y: i16,
-) -> Result<Vec<String>, String> {
-    let source_atlas =
-        source_atlas.ok_or_else(|| "pixel trace requires the source atlas".to_string())?;
-    let frame = capture.gpu_frame();
-    let source_table = renderer::source_table_from_entries(capture.source_entries());
-    let assets = renderer::modern_extract::extract_asset_resolved_modern_frame_from_sources(
-        &frame,
-        &source_table,
-        source_atlas,
-    );
-    let mut output = trace_raw_obj_pixel_candidates(&frame, x, y);
-    output.extend(trace_raw_vram_bg_pixel_candidates(&frame, x, y));
-    for layer in assets.frame.bg_layers.iter().take(3) {
-        for (packet, instance) in layer.index_tiles.iter().enumerate() {
-            let local_x = i32::from(x) - i32::from(instance.screen_x);
-            let local_y = i32::from(y) - i32::from(instance.screen_y);
-            if !(0..8).contains(&local_x) || !(0..8).contains(&local_y) {
-                continue;
-            }
-            let Some(cell) = assets.bg_cells.get(instance.cell_id as usize) else {
-                continue;
-            };
-            let index = cell.indices[local_y as usize * 8 + local_x as usize];
-            output.push(format!(
-                "surface=bg_base packet={packet} layer={} cell={} screen=({}, {}) local=({local_x}, {local_y}) palette_row={} priority={} index={index} source_key={:016x}",
-                layer.index,
-                instance.cell_id,
-                instance.screen_x,
-                instance.screen_y,
-                instance.palette,
-                u8::from(instance.priority),
-                cell.source_key,
-            ));
-        }
-    }
-    for (packet, instance) in assets.frame.index_sprites.iter().enumerate() {
-        let local_x = i32::from(x) - i32::from(instance.screen_x);
-        let local_y = i32::from(y) - i32::from(instance.screen_y);
-        if !(0..8).contains(&local_x) || !(0..8).contains(&local_y) {
-            continue;
-        }
-        let source_x = if instance.hflip { 7 - local_x } else { local_x };
-        let source_y = if instance.vflip { 7 - local_y } else { local_y };
-        let row_visible = instance.row_mask & (1 << local_y) != 0;
-        let Some(cell) = assets.sprite_cells.get(instance.cell_id as usize) else {
-            continue;
-        };
-        let index = cell.indices[source_y as usize * 8 + source_x as usize];
-        output.push(format!(
-            "surface=sprite_base packet={packet} cell={} screen=({}, {}) local=({local_x}, {local_y}) source=({source_x}, {source_y}) palette_row={} priority={} row_mask={:02x} row_visible={row_visible} index={index} source_key={:016x}",
-            instance.cell_id,
-            instance.screen_x,
-            instance.screen_y,
-            instance.palette,
-            instance.priority,
-            instance.row_mask,
-            cell.source_key,
-        ));
-    }
-    if let Some(variant_atlas) = variant_atlas {
-        let scene =
-            renderer::ModernAssetFrameScene::from_player_indoors_flag(capture.player_indoors());
-        let plan = renderer::modern_variant_draw::compile_variant_draws(
-            &assets.frame,
-            &assets.bg_cells,
-            &assets.sprite_cells,
-            variant_atlas,
-            scene.bg_palette_name(),
-            scene.sprite_palette_name(),
-        );
-        let traces = renderer::modern_variant_draw::trace_variant_plan_pixel(
-            &assets.frame,
-            variant_atlas,
-            &plan,
-            x,
-            y,
-        );
-        output.push(format!(
-            "variant_render_plan live_path={} retain_history={} blank_lines={} blank_from={:?} forced_blank={} stats={:?}",
-            renderer::modern_gpu::live_variant_render_path_name(&plan.stats),
-            assets.frame.retain_active_display_history,
-            assets.frame.forced_blank_scanlines,
-            assets.frame.forced_blank_from_scanline,
-            assets.frame.forced_blank,
-            plan.stats,
-        ));
-        output.extend(traces.iter().map(|trace| {
-            let mut description = trace.describe();
-            if trace.surface == renderer::modern_variant_draw::VariantDrawSurface::Bg {
-                let runtime_material = plan
-                    .bg
-                    .get(trace.packet_index)
-                    .map(|packet| {
-                        renderer::modern_gpu::bg_effect_runtime_material_name(&assets.frame, packet)
-                    })
-                    .unwrap_or("missing_packet");
-                description.push_str(" runtime_material=");
-                description.push_str(runtime_material);
-            }
-            description
-        }));
-    }
-    if output.is_empty() {
-        return Ok(vec!["semantic pixel hits=0".to_string()]);
-    }
-    Ok(output)
-}
-
-fn trace_raw_vram_bg_pixel_candidates(frame: &GpuFrame<'_>, x: i16, y: i16) -> Vec<String> {
-    let (raw_frame, raw_cells) = renderer::modern_extract::extract_modern_frame_from_vram(frame);
-    let mut output = Vec::new();
-    for (layer_index, layer) in raw_frame.bg_layers.iter().enumerate().take(3) {
-        for (packet, instance) in layer.index_tiles.iter().enumerate() {
-            let local_x = i32::from(x) - i32::from(instance.screen_x);
-            let local_y = i32::from(y) - i32::from(instance.screen_y);
-            if !(0..8).contains(&local_x) || !(0..8).contains(&local_y) {
-                continue;
-            }
-            let Some(cell) = raw_cells.get(instance.cell_id as usize) else {
-                continue;
-            };
-            let index = cell.indices[local_y as usize * 8 + local_x as usize];
-            output.push(format!(
-                "surface=raw_vram_bg packet={packet} layer={layer_index} cell={} screen=({}, {}) local=({local_x}, {local_y}) palette_row={} priority={} index={index} source_key={:016x}",
-                instance.cell_id,
-                instance.screen_x,
-                instance.screen_y,
-                instance.palette,
-                u8::from(instance.priority),
-                cell.source_key,
-            ));
-        }
-    }
-    output
-}
-
-fn trace_raw_obj_pixel_candidates(frame: &GpuFrame<'_>, x: i16, y: i16) -> Vec<String> {
-    const SPRITE_SIZES: [[i32; 2]; 8] = [
-        [8, 16],
-        [8, 32],
-        [8, 64],
-        [16, 32],
-        [16, 64],
-        [32, 64],
-        [16, 32],
-        [16, 32],
-    ];
-    let mut output = Vec::new();
-    for sprite in 0..128usize {
-        let idx = sprite * 2;
-        let oam0 = frame.oam.get(idx).copied().unwrap_or(0);
-        let y_byte = i32::from((oam0 >> 8) as u8);
-        if y_byte == 0xf0 {
-            continue;
-        }
-        let hi_word = frame.oam.get(0x100 + idx / 16).copied().unwrap_or(0);
-        let hi_bits = i32::from(hi_word >> (idx % 16));
-        let size = SPRITE_SIZES[usize::from(frame.obj.obj_size & 7)]
-            [usize::from(((hi_bits >> 1) & 1) as u8)];
-        let mut sprite_x = i32::from((oam0 & 0xff) as u8) + (hi_bits & 1) * 256;
-        if sprite_x >= 256 {
-            sprite_x -= 512;
-        }
-        let top_y = ((y_byte + 1) & 0xff) - 1;
-        let oam1 = frame.oam.get(idx + 1).copied().unwrap_or(0);
-        let hflip = oam1 & 0x4000 != 0;
-        let vflip = oam1 & 0x8000 != 0;
-        let tiles_per_side = size / 8;
-        for sty in 0..tiles_per_side {
-            for stx in 0..tiles_per_side {
-                let screen_x = sprite_x + stx * 8;
-                let unwrapped_y = top_y + sty * 8;
-                let screen_y = if unwrapped_y >= 224 {
-                    unwrapped_y - 256
-                } else {
-                    unwrapped_y
-                };
-                let local_x = i32::from(x) - screen_x;
-                let local_y = i32::from(y) - screen_y;
-                if !(0..8).contains(&local_x) || !(0..8).contains(&local_y) {
-                    continue;
-                }
-                let src_col = if hflip { tiles_per_side - 1 - stx } else { stx };
-                let src_row = if vflip { tiles_per_side - 1 - sty } else { sty };
-                let used_tile = (((i32::from((oam1 & 0xff) as u8) >> 4) + src_row) << 4)
-                    | ((i32::from((oam1 & 0x0f) as u8) + src_col) & 0x0f);
-                let bank_base = if oam1 & 0x0100 != 0 {
-                    frame.obj.tile_adr2
-                } else {
-                    frame.obj.tile_adr1
-                };
-                let slot = usize::from(bank_base) / 16 + used_tile as usize;
-                let indices = renderer::modern_extract::decode_snes_4bpp_tile_indices(
-                    frame.obj_vram(),
-                    slot * 16,
-                    0,
-                );
-                let source_x = if hflip { 7 - local_x } else { local_x };
-                let source_y = if vflip { 7 - local_y } else { local_y };
-                let tile_base = slot * 16;
-                let w01 = frame
-                    .obj_vram()
-                    .get(tile_base + source_y as usize)
-                    .copied()
-                    .unwrap_or(0);
-                let w23 = frame
-                    .obj_vram()
-                    .get(tile_base + 8 + source_y as usize)
-                    .copied()
-                    .unwrap_or(0);
-                let palette = (oam1 >> 9) & 7;
-                let priority = (oam1 >> 12) & 3;
-                output.push(format!(
-                    "surface=sprite_raw sprite={sprite} tile={used_tile:03x} slot={slot:04x} screen=({screen_x}, {screen_y}) local=({local_x}, {local_y}) source=({source_x}, {source_y}) words={w01:04x}/{w23:04x} palette_row={palette} priority={priority} index={} latch={}",
-                    indices[source_y as usize * 8 + source_x as usize],
-                    frame.obj_vram.is_some(),
-                ));
-            }
-        }
-    }
-    output
 }
 
 fn repo_root() -> PathBuf {
@@ -2391,17 +1513,11 @@ mod tests {
     const MESSAGING_MODULE: usize = 0x1cd8;
 
     #[test]
-    fn lag_free_capture_uses_ppu_without_host_boot_material() {
+    fn capture_uses_ppu_without_host_boot_material() {
         let mut game = ZeldaState::new();
         game.frame_ctr_dbg = 83;
-        let host_capture = LiveGpuFrameCapture::from_game_at_comparison_frame(&mut game, 16);
-        assert!(host_capture.hardware_startup_transient.is_some());
-        game.set_lag_free(true);
-        let logical_capture = LiveGpuFrameCapture::from_game_at_comparison_frame(&mut game, 16);
+        let logical_capture = LiveGpuFrameCapture::from_game(&mut game);
         assert!(logical_capture.hardware_startup_transient.is_none());
-        assert_eq!(logical_capture.ppu.vram, host_capture.ppu.vram);
-        assert_eq!(logical_capture.ppu.oam, host_capture.ppu.oam);
-        assert_eq!(logical_capture.ppu.cgram, host_capture.ppu.cgram);
     }
 
     #[test]
@@ -2485,9 +1601,6 @@ mod tests {
             scanline.6[2] = 0;
         }
         let capture = LiveGpuFrameCapture {
-            comparison_frame: None,
-            #[cfg(feature = "rom-timing")]
-            host_frame: 0,
             hardware_startup_transient: None,
             ppu,
             cgram: vec![0u16; 256],
@@ -2559,9 +1672,6 @@ mod tests {
             scanline.6[2] = 0;
         }
         let capture = LiveGpuFrameCapture {
-            comparison_frame: None,
-            #[cfg(feature = "rom-timing")]
-            host_frame: 0,
             hardware_startup_transient: None,
             ppu,
             cgram: vec![0u16; 256],
@@ -2614,9 +1724,6 @@ mod tests {
         indices[8] = 3;
         encode_2bpp_tile(&mut ppu.vram, 0x1000, 999, &indices);
         let capture = LiveGpuFrameCapture {
-            comparison_frame: None,
-            #[cfg(feature = "rom-timing")]
-            host_frame: 0,
             hardware_startup_transient: None,
             ppu,
             cgram: vec![0u16; 256],
@@ -2721,9 +1828,6 @@ mod tests {
 
     fn test_bg3_capture(ppu: snes::ppu::PpuState) -> LiveGpuFrameCapture {
         LiveGpuFrameCapture {
-            comparison_frame: None,
-            #[cfg(feature = "rom-timing")]
-            host_frame: 0,
             hardware_startup_transient: None,
             ppu,
             cgram: vec![0u16; 256],
@@ -2862,9 +1966,6 @@ mod tests {
         let mut cgram = vec![0u16; 256];
         cgram[1] = 0x7fff;
         let capture = LiveGpuFrameCapture {
-            comparison_frame: None,
-            #[cfg(feature = "rom-timing")]
-            host_frame: 0,
             hardware_startup_transient: None,
             ppu,
             cgram,

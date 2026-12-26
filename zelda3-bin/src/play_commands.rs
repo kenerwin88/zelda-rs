@@ -14,7 +14,7 @@ use crate::input_script::InputScript;
 use crate::live_input_recording::LiveInputRecording;
 use crate::{
     apply_sram_to_game_or_exit, captured_panic_from, developer_destinations,
-    install_crash_panic_hook, load_default_play_state, load_play_state, play_renderer,
+    install_crash_panic_hook, play_renderer,
     read_file_or_exit, select_run_what, write_play_crash_report, TRACE_FILTERED_JOYPAD_H,
     TRACE_FILTERED_JOYPAD_L, TRACE_JOYPAD1H_LAST, TRACE_JOYPAD1L_LAST, TRACE_MAIN_MODULE_INDEX,
     TRACE_SELECTFILE_ARR2_1, TRACE_SELECTFILE_VAR10, TRACE_SELECTFILE_VAR11, TRACE_SELECTFILE_VAR3,
@@ -27,14 +27,8 @@ struct FrontendSmokeOptions {
     frames: u32,
     frame_pacing: bool,
     require_audio: bool,
-    /// The cartridge's frame-exact schedule instead of the shipped lagless game.
-    /// Implied by `--rom`.
-    rom_timing: bool,
-    rom_path: Option<String>,
     input_script: InputScript,
     load_sram: Option<String>,
-    replay_save: Option<String>,
-    replay_start_frame: u32,
 }
 
 fn parse_frontend_smoke_options(args: &[String]) -> Result<FrontendSmokeOptions, String> {
@@ -42,28 +36,16 @@ fn parse_frontend_smoke_options(args: &[String]) -> Result<FrontendSmokeOptions,
     let mut frames_set = false;
     let mut frame_pacing = true;
     let mut require_audio = false;
-    let mut rom_timing = false;
-    let mut rom_path = None;
     let mut input_script = InputScript::default();
     let mut load_sram = None;
-    let mut replay_save = None;
-    let mut replay_start_frame = 0;
     let mut i = 0usize;
     while i < args.len() {
         match args[i].as_str() {
             "--no-frame-pacing" => frame_pacing = false,
             "--require-audio" => require_audio = true,
-            "--rom-timing" => rom_timing = true,
-            "--rom" => {
-                let value = args.get(i + 1).ok_or_else(|| {
-                    "usage: zelda3 --frontend-smoke [frames] [--no-frame-pacing] [--rom-timing] [--rom path] [--input-script path] [--load-sram path]; --rom requires a path".to_string()
-                })?;
-                rom_path = Some(value.clone());
-                i += 1;
-            }
             "--input-script" => {
                 let value = args.get(i + 1).ok_or_else(|| {
-                    "usage: zelda3 --frontend-smoke [frames] [--no-frame-pacing] [--rom-timing] [--rom path] [--input-script path] [--load-sram path]; --input-script requires a path".to_string()
+                    "usage: zelda3 --frontend-smoke [frames] [--no-frame-pacing] [--input-script path] [--load-sram path]; --input-script requires a path".to_string()
                 })?;
                 input_script = InputScript::from_path(Path::new(value))
                     .map_err(|err| format!("failed to parse input script {value}: {err}"))?;
@@ -71,61 +53,38 @@ fn parse_frontend_smoke_options(args: &[String]) -> Result<FrontendSmokeOptions,
             }
             "--load-sram" => {
                 let value = args.get(i + 1).ok_or_else(|| {
-                    "usage: zelda3 --frontend-smoke [frames] [--no-frame-pacing] [--rom-timing] [--rom path] [--input-script path] [--load-sram path]; --load-sram requires a path".to_string()
+                    "usage: zelda3 --frontend-smoke [frames] [--no-frame-pacing] [--input-script path] [--load-sram path]; --load-sram requires a path".to_string()
                 })?;
                 load_sram = Some(value.clone());
                 i += 1;
             }
-            "--replay-save" => {
-                let value = args.get(i + 1).ok_or_else(|| {
-                    "usage: zelda3 --frontend-smoke [frames] [--no-frame-pacing] [--rom-timing] [--rom path] [--input-script path] [--load-sram path] [--replay-save path] [--replay-start-frame n]; --replay-save requires a path".to_string()
-                })?;
-                replay_save = Some(value.clone());
-                i += 1;
-            }
-            "--replay-start-frame" => {
-                let value = args.get(i + 1).ok_or_else(|| {
-                    "usage: zelda3 --frontend-smoke [frames] [--no-frame-pacing] [--rom-timing] [--rom path] [--input-script path] [--load-sram path] [--replay-save path] [--replay-start-frame n]; --replay-start-frame requires a frame".to_string()
-                })?;
-                replay_start_frame = value.parse().map_err(|_| {
-                    format!("--frontend-smoke invalid --replay-start-frame={value:?}")
-                })?;
-                i += 1;
-            }
             value if value.starts_with("--") => {
                 return Err(format!(
-                    "usage: zelda3 --frontend-smoke [frames] [--no-frame-pacing] [--rom-timing] [--rom path] [--input-script path] [--load-sram path]; unknown option {value:?}"
+                    "usage: zelda3 --frontend-smoke [frames] [--no-frame-pacing] [--input-script path] [--load-sram path]; unknown option {value:?}"
                 ));
             }
             value if !frames_set => {
                 frames = value.parse().map_err(|_| {
                     format!(
-                        "usage: zelda3 --frontend-smoke [frames] [--no-frame-pacing] [--rom-timing] [--rom path] [--input-script path] [--load-sram path]; invalid frames={value:?}"
+                        "usage: zelda3 --frontend-smoke [frames] [--no-frame-pacing] [--input-script path] [--load-sram path]; invalid frames={value:?}"
                     )
                 })?;
                 frames_set = true;
             }
             value => {
                 return Err(format!(
-                    "usage: zelda3 --frontend-smoke [frames] [--no-frame-pacing] [--rom-timing] [--rom path] [--input-script path] [--load-sram path]; unknown option {value:?}"
+                    "usage: zelda3 --frontend-smoke [frames] [--no-frame-pacing] [--input-script path] [--load-sram path]; unknown option {value:?}"
                 ));
             }
         }
         i += 1;
     }
-    if !cfg!(feature = "rom-timing") && (rom_timing || rom_path.is_some()) {
-        return Err("frontend cartridge play requires the rom-timing Cargo feature".into());
-    }
     Ok(FrontendSmokeOptions {
         frames,
         frame_pacing,
         require_audio,
-        rom_timing,
-        rom_path,
         input_script,
         load_sram,
-        replay_save,
-        replay_start_frame,
     })
 }
 
@@ -134,50 +93,10 @@ pub(crate) fn run_frontend_smoke(args: &[String]) {
         eprintln!("{message}");
         process::exit(2);
     });
-    if options.replay_save.is_some() && options.rom_path.is_none() {
-        eprintln!("--frontend-smoke --replay-save requires --rom");
-        process::exit(2);
-    }
-    if options.replay_start_frame != 0 && options.replay_save.is_none() {
-        eprintln!("--frontend-smoke --replay-start-frame requires --replay-save");
-        process::exit(2);
-    }
-    let mut game = match options.rom_path.as_deref() {
-        Some(rom_path) => load_play_state(rom_path),
-        None if options.rom_timing => load_default_play_state(),
-        None => {
-            let mut game = crate::load_romless_play_state();
-            game.set_lag_free(true);
-            game
-        }
-    };
+    let mut game = crate::load_romless_play_state();
     if let Some(path) = options.load_sram.as_deref() {
         let sram = read_file_or_exit(Path::new(path), "SRAM");
         apply_sram_to_game_or_exit(&mut game, Path::new(path), &sram);
-    }
-    if let Some(path) = options.replay_save.as_deref() {
-        if let Err(error) = game.replay_save_file(Path::new(path)) {
-            eprintln!("failed to load frontend-smoke replay {path}: {error}");
-            process::exit(1);
-        }
-        let mut completed = 0;
-        while completed < options.replay_start_frame && game.state_recorder.replay_mode {
-            game.zelda_run_frame(0);
-            game.zelda_discard_unused_audio_frames();
-            completed += 1;
-        }
-        if completed != options.replay_start_frame {
-            eprintln!(
-                "frontend-smoke replay ended at frame={completed}, expected={}",
-                options.replay_start_frame
-            );
-            process::exit(1);
-        }
-        if !options.input_script.is_empty() {
-            let mut state_recorder = std::mem::take(&mut game.state_recorder);
-            ZeldaState::state_recorder_stop_replay(&mut state_recorder);
-            game.state_recorder = state_recorder;
-        }
     }
     let width = 256u32;
     let height = 224u32;
@@ -264,30 +183,15 @@ pub(crate) fn run_frontend_smoke(args: &[String]) {
     }
 }
 
-/// The shipped game: lagless, every frame one complete main-loop iteration,
-/// from the embedded asset pack (the cartridge image is not needed).
+/// The shipped game: pure modern native Rust from the embedded asset pack.
 pub(crate) fn run_play() {
-    let mut game = crate::load_romless_play_state();
-    game.set_lag_free(true);
+    let game = crate::load_romless_play_state();
     run_play_with_state(game, None);
 }
 
 pub(crate) fn run_record_lagless(dir: &Path) {
-    let mut game = crate::load_romless_play_state();
-    game.set_lag_free(true);
+    let game = crate::load_romless_play_state();
     run_play_with_state(game, Some(dir));
-}
-
-/// `--rom-timing`: the cartridge's frame-exact schedule, lag frames included.
-/// This is the Snes9x parity oracle's timing, not the shipped game. With a
-/// ROM the cycle-exact timing plans execute it; without one the game runs on
-/// their unmeasured schedules.
-#[cfg(feature = "rom-timing")]
-pub(crate) fn run_rom_timing_play(rom_path: Option<&str>) {
-    run_play_with_state(match rom_path {
-        Some(rom_path) => load_play_state(rom_path),
-        None => crate::load_romless_play_state(),
-    }, None);
 }
 
 fn run_play_with_state(mut game: ZeldaState, record_dir: Option<&Path>) {
@@ -378,8 +282,7 @@ fn run_play_with_state(mut game: ZeldaState, record_dir: Option<&Path>) {
                                 process::exit(2);
                             }
                             match load_developer_destination(id) {
-                                Ok((mut next_game, next_frame)) => {
-                                    next_game.set_lag_free(game.lag_free());
+                                Ok((next_game, next_frame)) => {
                                     game = next_game;
                                     host_frame = next_frame;
                                     game_started = true;
@@ -529,11 +432,8 @@ mod host_menu_play_tests {
         assert_eq!(options.frames, 2);
         assert!(options.frame_pacing);
         assert!(!options.require_audio);
-        assert!(options.rom_path.is_none());
         assert!(options.input_script.is_empty());
         assert!(options.load_sram.is_none());
-        assert!(options.replay_save.is_none());
-        assert_eq!(options.replay_start_frame, 0);
     }
 
     #[test]
@@ -547,7 +447,6 @@ mod host_menu_play_tests {
         assert_eq!(options.frames, 600);
         assert!(!options.frame_pacing);
         assert!(options.require_audio);
-        assert!(options.rom_path.is_none());
         assert!(options.input_script.is_empty());
         assert!(options.load_sram.is_none());
     }
@@ -556,14 +455,11 @@ mod host_menu_play_tests {
     fn frontend_smoke_accepts_live_scripted_paths() {
         let args = vec![
             "120".to_string(),
-            "--rom".to_string(),
-            "saves/zelda3.sfc".to_string(),
             "--load-sram".to_string(),
             "scripts/inputs/tas-us-full-completion-smv.sram".to_string(),
         ];
         let options = parse_frontend_smoke_options(&args).unwrap();
         assert_eq!(options.frames, 120);
-        assert_eq!(options.rom_path.as_deref(), Some("saves/zelda3.sfc"));
         assert!(options.input_script.is_empty());
         assert_eq!(
             options.load_sram.as_deref(),
@@ -572,31 +468,12 @@ mod host_menu_play_tests {
     }
 
     #[test]
-    fn frontend_smoke_accepts_replay_fast_forward_for_live_render_regressions() {
-        let args = vec![
-            "250".to_string(),
-            "--rom".to_string(),
-            "saves/zelda3.sfc".to_string(),
-            "--replay-save".to_string(),
-            "saves/zelda3-combined-route.sav".to_string(),
-            "--replay-start-frame".to_string(),
-            "900".to_string(),
-        ];
-        let options = parse_frontend_smoke_options(&args).unwrap();
-        assert_eq!(
-            options.replay_save.as_deref(),
-            Some("saves/zelda3-combined-route.sav")
-        );
-        assert_eq!(options.replay_start_frame, 900);
-    }
-
-    #[test]
     fn frontend_smoke_rejects_unknown_options() {
         let args = vec!["--fast".to_string()];
         let error = parse_frontend_smoke_options(&args).unwrap_err();
         assert_eq!(
             error,
-            "usage: zelda3 --frontend-smoke [frames] [--no-frame-pacing] [--rom-timing] [--rom path] [--input-script path] [--load-sram path]; unknown option \"--fast\""
+            "usage: zelda3 --frontend-smoke [frames] [--no-frame-pacing] [--input-script path] [--load-sram path]; unknown option \"--fast\""
         );
     }
 }

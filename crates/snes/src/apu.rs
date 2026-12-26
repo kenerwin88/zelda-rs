@@ -1242,12 +1242,6 @@ impl ApuState {
         Self::default()
     }
 
-    pub(crate) fn has_transient_snes9x_debug_state(&self) -> bool {
-        self.debug_dsp_write_trace.is_some()
-            || self.debug_spc_instruction_trace.is_some()
-            || self.debug_spc_bus_trace.is_some()
-    }
-
     pub fn reset(&mut self) {
         self.rom_readable = true;
         self.spc_reset();

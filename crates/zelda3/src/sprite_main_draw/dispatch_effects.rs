@@ -1,6 +1,5 @@
 //! Active-sprite dispatch and shared shadow, projectile, and dust effects.
 
-use crate::zelda_rtl::sprite::SpriteInactiveEntry;
 use super::*;
 use crate::types::sign8;
 
@@ -15,17 +14,16 @@ impl ZeldaState {
     //   Sprite_Get16BitCoords(k);
     // }
     pub(in crate::zelda_rtl) fn sprite_draw_big_shadow(&mut self, k: usize, anim: i32) {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x1dd1a8));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x1dd1a8); b.block(0x1dd1bf);
+
+
         self.sprite_draw_big_shadow_body(k, anim, true, true);
     }
 
-    fn sprite_draw_big_shadow_body(&mut self, k: usize, anim: i32, marked: bool, entry_children: bool) {
-        let b = crate::cycle_ledger::blocks(marked && self.lag_free);
+    fn sprite_draw_big_shadow_body(&mut self, k: usize, anim: i32, _marked: bool, _entry_children: bool) {
+
         // Both entries execute the same bank-local DrawMultiple and
         // coordinate wrappers; their children keep separate scopes.
-        let children = crate::cycle_ledger::blocks(entry_children && self.lag_free);
+
         let cur_y = self.game_state.sprites.workspace.current_sprite_y();
         let z = self.sprite_slot_view(k).z() as u16;
         self.sprite_workspace_mut()
@@ -37,14 +35,8 @@ impl ZeldaState {
         self.oam_state_mut()
             .set_current_extended_pointer(ext.wrapping_add(4));
         let base = (anim as usize) * 3;
-        { let _far = (entry_children && self.lag_free).then(|| crate::cycle_ledger::routine(0x1d8549)); children.block(0x1d8549); }
         self.sprite_draw_multiple(k, &LARGE_SHADOW_DRAW_FRAMES[base..base + 3]);
-        { let _far = (entry_children && self.lag_free).then(|| crate::cycle_ledger::routine(0x1d8549)); children.block(0x1d854d); }
-        b.block(0x1dd1f7);
-        { let _coords = (entry_children && self.lag_free).then(|| crate::cycle_ledger::routine(0x0684bd)); children.block(0x0684bd); }
         self.sprite_get16_bit_coords(k);
-        { let _coords = (entry_children && self.lag_free).then(|| crate::cycle_ledger::routine(0x0684bd)); children.block(0x0684c0); }
-        b.block(0x1dd1fb);
     }
 
     // void SpriteActive_Main(int k) {  // 869271
@@ -53,11 +45,8 @@ impl ZeldaState {
             // $06:9271 RTS-dispatches through BFEA. Restore the two real
             // call frames; these 844 clocks were already charged together
             // by charge_sprite_active_main_dispatch, not missing work.
-            crate::cycle_ledger::charge(260 + 62 + 42);
-            let _long = crate::cycle_ledger::routine(0x05_b5c3);
-            crate::cycle_ledger::charge(190);
-            let _main = crate::cycle_ledger::routine(0x05_b5d3);
-            crate::cycle_ledger::charge(290);
+
+
             return self.sprite_active_main_dispatch(k);
         }
         self.charge_sprite_active_main_dispatch(k);
@@ -67,16 +56,13 @@ impl ZeldaState {
         // (PHB PHK PLB JSR ... PLB RTL, 190). Their SpriteActive3/4_Main
         // ($1E:8B19 / $1D:C222) is a second RTS dispatch (290) whose handler
         // runs inside its frame, so the handler charges into that scope.
-        let (long, main) = match self.sprite_slot_view(k).sprite_type() {
+        let (_long, _main) = match self.sprite_slot_view(k).sprite_type() {
             0x79..=0xbc => (0x1e_8b11, 0x1e_8b19),
             0xbd..=0xd7 => (0x1d_c21a, 0x1d_c222),
             _ => return self.sprite_active_main_dispatch(k),
         };
-        crate::cycle_ledger::charge(104);
-        let _long = crate::cycle_ledger::routine(long);
-        crate::cycle_ledger::charge(190);
-        let _main = crate::cycle_ledger::routine(main);
-        crate::cycle_ledger::charge(290);
+
+
         self.sprite_active_main_dispatch(k);
     }
 
@@ -94,9 +80,9 @@ impl ZeldaState {
         // DEC PHA SEP RTS, 290); all of it charges into the open scope. The
         // other trampolines at $06:BFEF/BFF4/BFFE/C003/C008/D04A are not
         // charged here.
-        crate::cycle_ledger::charge(260);
+
         if (0x41..=0x70).contains(&self.sprite_slot_view(k).sprite_type()) {
-            crate::cycle_ledger::charge(62 + 190 + 290 + 42);
+
         }
     }
 
@@ -105,7 +91,7 @@ impl ZeldaState {
     /// SpritePrep_TrooperAndArcherSoldier and the $06:8526 wrapper): a JSR
     /// target, so the scope encloses the dispatch and the handler.
     pub(in crate::zelda_rtl) fn sprite_active_main_jsr(&mut self, k: usize) {
-        let _scope = crate::cycle_ledger::routine(0x06_9271);
+
         self.sprite_active_main(k);
     }
 
@@ -113,15 +99,12 @@ impl ZeldaState {
     /// $06:9271 PLB RTL, 190) used from other banks (SpriteModule_Burn's
     /// bounce, SpriteExplode_SpawnEA, the credits sprite draws).
     pub(in crate::zelda_rtl) fn sprite_active_main_long(&mut self, k: usize) {
-        let _scope = crate::cycle_ledger::routine(0x06_8526);
-        crate::cycle_ledger::charge(190);
+
+
         self.sprite_active_main_jsr(k);
     }
 
     pub(super) fn sprite_active_main_dispatch(&mut self, k: usize) {
-        // A handler that charges nothing is not annotated yet: the ledger
-        // prefix it ran in is incomplete (see `cycle_ledger::probe_annotation`).
-        let _probe = crate::cycle_ledger::probe_annotation();
         match self.sprite_slot_view(k).sprite_type() {
             0x00 => self.sprite_00_raven_bounce(k),
             0x01 => self.sprite_01_vulture_bounce(k),
@@ -166,14 +149,14 @@ impl ZeldaState {
             0x28 => self.sprite_28_dark_world_hint_npc(k),
             0x29 => self.sprite_human_multi_1(k),
             0x2a => {
-                crate::cycle_ledger::blocks(self.lag_free).block(0x06c0bc);
+
                 {
-                    let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x0dc4a5));
-                    crate::cycle_ledger::blocks(self.lag_free).block(0x0dc4a5);
+
+
                     self.sprite_sweeping_lady(k);
-                    crate::cycle_ledger::blocks(self.lag_free).block(0x0dc4ab);
+
                 }
-                crate::cycle_ledger::blocks(self.lag_free).block(0x06c0c0);
+
             }
             0x2b => self.sprite_2_b_hobo(k),
             0x2c => self.sprite_lumberjacks(k),
@@ -192,20 +175,20 @@ impl ZeldaState {
             0x39 => self.sprite_39_locksmith(k),
             0x3a => self.sprite_3_a_magic_bat(k),
             0x3b => {
-                let b = crate::cycle_ledger::blocks(self.lag_free);
-                b.block(0x06c049);
+
+
                 {
-                let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x05fbef));
-                b.block(0x05fbef);
+
+
                 self.sprite_dash_item(k);
-                b.block(0x05fbf5);
+
                 }
-                b.block(0x06c04d);
+
             }
             0x3c => {
-                crate::cycle_ledger::blocks(self.lag_free).block(0x06c04e);
+
                 self.sprite_kakariko_boy(k);
-                crate::cycle_ledger::blocks(self.lag_free).block(0x06c052);
+
             }
             0x3d => self.sprite_old_snitch_lady(k),
             0x3e => self.sprite_17_hoarder(k),
@@ -263,9 +246,9 @@ impl ZeldaState {
             0x72 => self.sprite_72_fairy_pond(k),
             0x73 => self.sprite_73_uncle_and_priest(k),
             0x74 => {
-                crate::cycle_ledger::blocks(self.lag_free).block(0x06c058);
+
                 self.sprite_running_boy(k);
-                crate::cycle_ledger::blocks(self.lag_free).block(0x06c05c);
+
             }
             0x75 => self.sprite_bottle_vendor(k),
             0x76 => self.sprite_76_zelda(k),
@@ -412,7 +395,7 @@ impl ZeldaState {
     // void Sprite_DustCloud(int k) {  // 85f2b2
     pub(super) fn sprite_dust_cloud(&mut self, k: usize) {
         self.dust_cloud_draw(k);
-        if self.sprite_return_if_inactive(k, SpriteInactiveEntry::Rom06D9EC) {
+        if self.sprite_return_if_inactive(k) {
             return;
         }
         if self.sprite_slot_view(k).delay_main() != 0 {
@@ -437,13 +420,12 @@ impl ZeldaState {
     // }
     pub(in crate::zelda_rtl) fn sprite_draw_large_shadow2(&mut self, k: usize) {
         // $1D:D1A3, $1D:E75E and $1E:AFFD JSL D1AF (bank wrapper included).
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x1dd1af));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x1dd1af);
+
+
         let z = self.sprite_slot_view(k).z() >> 3;
-        if z < 4 { b.taken(0x1dd1bb); } else { b.block(0x1dd1bd); }
+
         let z = z.min(4);
-        b.block(0x1dd1bf);
+
         self.sprite_draw_big_shadow_body(k, z as i32, true, true);
     }
 

@@ -7,22 +7,6 @@ use super::*;
 impl ZeldaState {
     /// Preserve each native bus store, including the first byte's intermediate
     /// latch value. A later IRQ or an NMI overrun cannot rewrite earlier rows.
-    pub(super) fn native_bg3_scroll_write(&mut self, at: u64, address: u16, value: u8) {
-        let initial = [self.ppu.bg_layer[2].h_scroll, self.ppu.bg_layer[2].v_scroll];
-        self.zelda_ppu_write(u32::from(address), value);
-        let after = [self.ppu.bg_layer[2].h_scroll, self.ppu.bg_layer[2].v_scroll];
-        self.native_bg3_scroll_scanout.get_or_insert_with(|| NativeBg3ScrollScanout {
-            initial, writes: Vec::new(),
-        }).writes.push((at, after));
-    }
-
-    /// Materialize the hardware HDMA enable register for an isolated ROM run.
-    ///
-    /// The translated game owns the C `HDMAEN_copy` value in native display
-    /// state, while `DmaState` retains the channel descriptors configured by
-    /// `HdmaSetup`. Render-time HDMA already combines those two owners. ROM CPU
-    /// timing shadows must do the same or they omit each enabled scanline's bus
-    /// stall even though the C code and Snes9x both execute the transfer.
     pub(super) fn dma_with_native_hdma_enable(&self) -> DmaState {
         let mut dma = self.dma.clone();
         for (index, channel) in dma.channel.iter_mut().enumerate() {
@@ -285,13 +269,6 @@ impl ZeldaState {
 
     pub fn hdma_dynamic_table_bytes(&self) -> Vec<u8> {
         SpotlightHdmaState::dynamic_table_bytes(&self.ram)
-    }
-
-    pub(super) fn publish_bg_scroll_for_following_scanout(
-        &mut self,
-        scroll: BgScrollRegisterScanout,
-    ) {
-        scroll.publish_to(&mut self.ppu);
     }
 
     pub(super) fn simple_hdma_get_ptr(&self, p: u32) -> Option<Vec<u8>> {
@@ -586,124 +563,6 @@ impl ZeldaState {
         self.ppu.m7_matrix = saved_m7_matrix;
         self.ppu.m7_prev = saved_m7_prev;
 
-        if let (Some(cpu), Some(ppu)) = (&self.native_startup_cpu, &mut self.native_ppu) {
-            if cpu.startup.owns_cpu_clock() {
-                let rows=ppu.window_scanlines(&cpu.timeline);
-                if nmi::debug_frame_selection_env_matches("ZELDA3_DEBUG_NATIVE_WINDOW_SCANOUT",self.frame_ctr_dbg) {
-                    eprintln!("native-window-scanout host={} field={} raster={:?} available={} module={}/{} radius={}",
-                        self.frame_ctr_dbg,cpu.timeline.field_index(),cpu.timeline.raster_position(),rows.is_some(),
-                        self.game_state.frame.main_module,self.game_state.frame.submodule,
-                        self.game_state.display.spotlight_hdma.window_radius());
-                    if let Some(rows)=rows {eprintln!("native-window-rows host={} rows={rows:?}",self.frame_ctr_dbg);}
-                    eprintln!("native-scanout-oam host={} words={:?}",self.frame_ctr_dbg,self.ppu.oam);
-                    eprintln!("native-scanout-cgram host={} colors={:?}",self.frame_ctr_dbg,self.ppu.cgram);
-                    eprintln!("native-scanout-vram host={} words={:?}",self.frame_ctr_dbg,self.ppu.vram);
-                    eprintln!("native-scanout-registers host={} windowed={:?} windowsel={} enabled={:?}",
-                        self.frame_ctr_dbg,self.ppu.screen_windowed,self.ppu.windowsel,self.ppu.screen_enabled);
-                }
-                if let Some(rows) = rows {
-                    for (line, &[left1, right1, left2, right2]) in result.iter_mut().zip(rows) {
-                        (line.0, line.1, line.2, line.3) = (left1, right1, left2, right2);
-                    }
-                }
-            }
-        }
-
-        if let Some(history) = self.native_bg3_scroll_scanout.as_ref() {
-            let clock = &self.native_startup_cpu.as_ref().expect("native scroll retains its CPU clock").timeline;
-            let mut writes = history.writes.iter().peekable();
-            let mut scroll = history.initial;
-            for (row, line) in result.iter_mut().enumerate() {
-                let render_at = clock.master_cycles_at_raster(clock.field_index(),
-                    snes::CpuRasterPosition::new(row as u16 + 1, snes::cpu_timeline::SNES9X_RENDER_CYCLE as u16));
-                // Absolute-store operand cycles have already drained a render
-                // event at this timestamp before the bus store takes place.
-                while writes.peek().is_some_and(|(at, _)| *at < render_at) {
-                    scroll = writes.next().unwrap().1;
-                }
-                line.5[2] = scroll[0];
-                line.6[2] = scroll[1];
-            }
-        }
-
-        if let Some(authority) = self.active_presented_bg_scroll.as_ref() {
-            let mut mismatched_scanline_layers = 0;
-            let mut first_mismatch = None;
-            for (line, (native, authority)) in
-                result.iter_mut().zip(authority.scanlines()).enumerate()
-            {
-                for (layer, expected) in authority.iter().enumerate() {
-                    if [native.5[layer], native.6[layer]] != *expected {
-                        mismatched_scanline_layers += 1;
-                        first_mismatch.get_or_insert((line as u16, layer as u8));
-                    }
-                    native.5[layer] = expected[0];
-                    native.6[layer] = expected[1];
-                }
-            }
-            self.original_timing_bg_scroll_shadow_result =
-                Some(crate::OriginalTimingBgScrollShadowResult {
-                    compared_scanline_layers: crate::PresentedBgScroll::VISIBLE_LINES
-                        * crate::PresentedBgScroll::LAYER_COUNT,
-                    mismatched_scanline_layers,
-                    first_mismatch,
-                });
-        }
-
-        if let Some(authority) = self.active_presented_mode7_transform.as_ref() {
-            let mut mismatched_scanline_fields = 0;
-            let mut first_mismatch = None;
-            for (line, (native, authority)) in
-                result.iter_mut().zip(authority.scanlines()).enumerate()
-            {
-                for (field, expected) in authority.iter().enumerate() {
-                    if native.7[field] != *expected {
-                        mismatched_scanline_fields += 1;
-                        first_mismatch.get_or_insert((line as u16, field as u8));
-                    }
-                }
-                native.7 = *authority;
-            }
-            self.original_timing_mode7_transform_shadow_result =
-                Some(crate::OriginalTimingMode7TransformShadowResult {
-                    compared_scanline_fields: crate::PresentedMode7Transform::VISIBLE_LINES
-                        * crate::PresentedMode7Transform::FIELD_COUNT,
-                    mismatched_scanline_fields,
-                    first_mismatch,
-                });
-        }
-
-        if let Some(authority) = self.active_presented_window_mask.as_ref() {
-            let mut mismatched_scanline_windows = 0;
-            let mut first_mismatch = None;
-            for (line, (native, authority)) in
-                result.iter_mut().zip(authority.scanlines()).enumerate()
-            {
-                let native_windows = [[native.0, native.1], [native.2, native.3]];
-                for window in 0..crate::PresentedWindowMask::WINDOW_COUNT {
-                    if native_windows[window] != authority[window] {
-                        mismatched_scanline_windows += 1;
-                        first_mismatch.get_or_insert((line as u16, window as u8));
-                    }
-                }
-                native.0 = authority[0][0];
-                native.1 = authority[0][1];
-                native.2 = authority[1][0];
-                native.3 = authority[1][1];
-            }
-            let mismatched_screen_masks = self
-                .original_timing_window_mask_shadow_result
-                .map_or(0, |shadow| shadow.mismatched_screen_masks);
-            self.original_timing_window_mask_shadow_result =
-                Some(crate::OriginalTimingWindowMaskShadowResult {
-                    compared_scanline_windows: crate::PresentedWindowMask::VISIBLE_LINES
-                        * crate::PresentedWindowMask::WINDOW_COUNT,
-                    mismatched_scanline_windows,
-                    mismatched_screen_masks,
-                    first_mismatch,
-                });
-        }
-
         result
     }
 
@@ -725,15 +584,8 @@ impl ZeldaState {
     }
 
     pub(super) fn hdma_retarget_channel7_window(&mut self) {
-        if self.lag_free {
-            // $02:B260..B265 and $02:9D5D..9D62 write only DMAP7/BBAD7.
-            // A1T7/A1B7/DASB7 and the live descriptor cursor keep their owner.
-            crate::cycle_ledger::note_hdma_program_write();
-            self.dma.write_register(0x4370, 0x41);
-            self.dma.write_register(0x4371, 0x26);
-        } else {
-            self.hdma_setup(0, 0xf2fb, 0x41, 0, 0x26, 0);
-        }
+        self.dma.write_register(0x4370, 0x41);
+        self.dma.write_register(0x4371, 0x26);
     }
 
     pub(super) fn hdma_setup(
@@ -745,7 +597,6 @@ impl ZeldaState {
         reg7: u8,
         indirect_bank: u8,
     ) {
-        crate::cycle_ledger::note_hdma_program_write();
         if addr6 != 0 {
             let ch = &mut self.dma.channel[6];
             ch.mode = transfer_unit & 7;

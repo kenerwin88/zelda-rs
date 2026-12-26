@@ -1,32 +1,6 @@
 use super::*;
 
 #[test]
-fn sound_fix1_pond_1b_rearm_survives_queue_once() {
-    // Iteration 167310: $06:C621..C626 (also $06:C847..C84C)
-    // writes $012C=$1B and clears $0133. $00:80EE must accept it again.
-    let mut state = ZeldaState::new();
-    state.set_lag_free(true);
-    state.set_current_music_control(0x1b);
-    state.set_last_music_control(0x1b);
-    state.set_music_control(0x1b);
-    state.interrupt_nmi_audio_parts();
-    state.zelda_push_apu_state();
-    state.zelda_pop_apu_state();
-    assert!(!state.audio.modern.queue.music_request_input);
-
-    state.set_last_music_control(0);
-    state.interrupt_nmi_audio_parts();
-    assert_eq!(state.game_state.system_signals.last_music_control(), 0x1b);
-    state.zelda_push_apu_state();
-    state.zelda_pop_apu_state();
-    assert!(state.audio.modern.queue.music_request_input);
-    assert_eq!(state.zelda_engine_audio_commands().legacy_ports()[0], 0x1b);
-    state.zelda_push_apu_state();
-    state.zelda_pop_apu_state();
-    assert!(!state.audio.modern.queue.music_request_input);
-}
-
-#[test]
 fn vwf_click_boundary_marker_stays_aligned_two_batches_after_the_glyph() {
     let mut queue = ModernAudioCommandQueue::default();
     queue.vwf_glyph_tone_crossed_vblank_deferred[2] = 1;
@@ -624,26 +598,6 @@ fn gameplay_sound_latch_becomes_a_typed_nmi_command() {
     }));
 }
 
-#[test]
-#[cfg(feature = "rom-timing")]
-fn rom_startup_audio_stays_silent_until_the_boot_chime_keyon() {
-    let mut state = ZeldaState::new();
-    state.set_rom_startup_timing(true);
-    let mut audio = vec![0i16; 534 * 2];
-    let mut first_nonzero = None;
-
-    for frame in 0..=90 {
-        state.zelda_run_frame(0);
-        state.zelda_render_audio(&mut audio, 534, 2);
-        if first_nonzero.is_none() {
-            first_nonzero = audio
-                .chunks_exact(2)
-                .position(|sample| sample != [0, 0])
-                .map(|offset| (frame, offset));
-        }
-    }
-    assert_eq!(first_nonzero, Some((84, 361)));
-}
 
 #[test]
 fn typed_engine_command_latches_preserve_last_write_wins() {
@@ -1095,26 +1049,3 @@ fn lagless_playback_resampling_keeps_boundary_history() {
     }
 }
 
-#[test]
-fn lagless_audio_snapshot_keeps_fractional_clock_and_output_history() {
-    let mut state = ZeldaState::new();
-    let assets = std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../zelda3_assets.dat")).unwrap();
-    state.set_assets(&assets).unwrap();
-    state.set_lag_free(true);
-    let mut audio = vec![0; 735 * 2];
-    for _ in 0..7 { state.zelda_render_audio(&mut audio, 735, 2); }
-    let snapshot = state.zelda_audio_snapshot_bytes();
-    let mut resumed = ZeldaState::new();
-    resumed.set_lag_free(true);
-    resumed.zelda_audio_restore_from_bytes(&snapshot).unwrap();
-    for _ in 0..20 {
-        let mut other = vec![0; 735 * 2];
-        state.zelda_render_audio(&mut audio, 735, 2);
-        resumed.zelda_render_audio(&mut other, 735, 2);
-        assert_eq!(audio, other);
-        assert_eq!(state.audio.modern.lagless_sample_clock.last_window(),
-            resumed.audio.modern.lagless_sample_clock.last_window());
-        assert_eq!(state.audio.modern.lagless_output_tail, resumed.audio.modern.lagless_output_tail);
-    }
-}

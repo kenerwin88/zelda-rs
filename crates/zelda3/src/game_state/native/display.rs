@@ -3553,7 +3553,6 @@ impl DisplayState {
     }
 
     pub(crate) fn set_hdma_enable_mask(&mut self, value: u8) {
-        if self.hdma_enable_mask != value { crate::cycle_ledger::note_hdma_program_write(); }
         self.hdma_enable_mask = value;
     }
 
@@ -3824,11 +3823,6 @@ impl DisplayState {
         self.bg_tile_animation_countdown = value;
     }
 
-    #[cfg(feature = "rom-timing")]
-    pub(crate) fn decrement_bg_tile_animation_countdown(&mut self) -> u16 {
-        self.bg_tile_animation_countdown = self.bg_tile_animation_countdown.wrapping_sub(1);
-        self.bg_tile_animation_countdown
-    }
 
     pub(crate) fn set_message_dma_destination_address(&mut self, value: u16) {
         self.message_dma_destination_address = value;
@@ -5447,13 +5441,6 @@ impl<'a> NativeDisplayStateBridgeMut<'a> {
         self.debug_assert_bg_tile_animation_countdown_matches_ram();
     }
 
-    #[cfg(feature = "rom-timing")]
-    pub(crate) fn decrement_bg_tile_animation_countdown(&mut self) -> u16 {
-        let next = self.display.decrement_bg_tile_animation_countdown();
-        write_le_u16(self.ram, BG_TILE_ANIMATION_COUNTDOWN, next);
-        self.debug_assert_bg_tile_animation_countdown_matches_ram();
-        next
-    }
 
     pub(crate) fn set_message_dma_destination_address(&mut self, value: u16) {
         self.display.set_message_dma_destination_address(value);

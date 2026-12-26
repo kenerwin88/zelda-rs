@@ -3,70 +3,9 @@
 use super::*;
 use crate::types::{abs16, sign16, sign8};
 
-#[cfg(test)]
-#[path = "tagalong_prefix37_tests.rs"]
-mod prefix37_tests;
-
 const OAM_BUF_TAGALONG: usize = 0x0800;
 const FEATURES0_MISC_BUG_FIXES_TAGALONG: u32 = 4096;
 const FEATURES0_TURN_WHILE_DASHING_TAGALONG: u32 = 4;
-
-/// Native locals after the follower's animation/palette selection and optional
-/// splash sprites, before its two body sprites are published.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub(crate) struct FollowerBodyDrawContinuation {
-    oam: u16,
-    scrollx: u16,
-    scrolly: u16,
-    frame: u8,
-    indicator: u8,
-    pal: u8,
-    priority: u8,
-    head_prefix_cycles: u16,
-}
-
-/// Progress through the straight-line entry of the shared coordinate helper,
-/// up to its first clipping branch. Only its X word can have been published.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub(crate) struct FollowerCoordinatePrefix {
-    cycles: u16,
-    x_written: bool,
-}
-
-pub(super) fn follower_coordinate_entry_prefix(pc: u32) -> Option<FollowerCoordinatePrefix> {
-    let mut cycles = 0;
-    let mut x_written = false;
-    for (offset, cost) in [(0xabf9, 22), (0xabfb, 32), (0xabfd, 54),
-        (0xabff, 14), (0xac00, 14), (0xac01, 24), (0xac04, 24), (0xac07, 16)] {
-        if pc == (0x09_0000 | offset) {
-            return Some(FollowerCoordinatePrefix { cycles, x_written });
-        }
-        cycles += cost;
-        x_written |= offset == 0xabfd;
-    }
-    None
-}
-
-/// The straight-line head-coordinate selector has only register/stack and
-/// direct-page scratch writes. No OAM or DMA publication precedes AB62's JSR.
-/// This cursor carries control progress, never source coordinates or values.
-pub(super) fn follower_body_head_prefix_cycles(pc: u32) -> Option<u16> {
-    let instructions = [
-        (0xab34, 22), (0xab36, 30), (0xab37, 32), (0xab39, 24),
-        (0xab3c, 14), (0xab3d, 14), (0xab3e, 14), (0xab3f, 14),
-        (0xab40, 48), (0xab44, 24), (0xab47, 14), (0xab48, 14),
-        (0xab49, 14), (0xab4a, 14), (0xab4b, 46), (0xab4e, 14),
-        (0xab4f, 46), (0xab52, 14), (0xab53, 32), (0xab55, 32),
-        (0xab57, 46), (0xab5a, 14), (0xab5b, 32), (0xab5d, 32),
-        (0xab5f, 36), (0xab60, 22), (0xab62, 46),
-    ];
-    let mut cycles = 0;
-    for (offset, cost) in instructions {
-        if pc == (0x09_0000 | offset) { return Some(cycles); }
-        cycles += cost;
-    }
-    None
-}
 
 const TAGALONG_SLOWDOWN_INDICATOR_BY_FOLLOWER: [u8; 15] =
     [0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
@@ -675,23 +614,23 @@ impl ZeldaState {
 
     pub(super) fn follower_validate_message_freedom(&self) -> bool {
         // $07:F46F checks handler 0, 4, 17 before the complete item/action OR chain.
-        let _scope = crate::cycle_ledger::routine(0x07_f46f);
+
         let handler = self.game_state.player.follower_link.handler_state();
         let allowed = self
             .game_state
             .player
             .follower_link
             .can_open_follower_message();
-        let guard = match handler {
+        let _guard = match handler {
             0 => 62,
             4 => 94,
             17 => 120,
             _ => {
-                crate::cycle_ledger::charge(184);
+
                 return false;
             }
         };
-        crate::cycle_ledger::charge(guard + 338 + if allowed { 0 } else { 6 });
+
         allowed
     }
 
@@ -828,16 +767,16 @@ impl ZeldaState {
         // Cycle ledger: Follower_Main $09:9FC4 (m8 x8, JSR target of the
         // Tagalong_Main_ wrapper). $09:9FC4-9FC8 LDA long $7ef3cc : BNE
         // (56): no follower falls into $09:9FCA RTS (42).
-        let _scope = crate::cycle_ledger::routine(0x09_9fc4);
+
         if self.game_state.sprites.follower_runtime.indicator() == 0 {
-            crate::cycle_ledger::charge(56 + 42);
+
             return;
         }
         // BNE taken (+6), $09:9FCB-9FCD CMP #$0e : BNE (32): the trigger
         // follower falls into $09:9FCF BRL Follower_HandleTrigger (30; the
         // handler is a branch target and is not priced here).
         if self.game_state.sprites.follower_runtime.indicator() == 0x0e {
-            crate::cycle_ledger::charge(56 + 6 + 32 + 30);
+
             self.follower_handle_trigger();
             return;
         }
@@ -850,26 +789,20 @@ impl ZeldaState {
         // $09:9FD4-9FDB LDA long CMP $9fb5,y BEQ (88, +6 on the match) and
         // $09:9FDD-9FDE DEY : BPL (30, +6 taken) per miss; three misses end
         // with $09:9FE0 BRL Follower_NoTimedMessage (30).
-        crate::cycle_ledger::charge(56 + 6 + 32 + 6 + 16);
-        crate::cycle_ledger::charge(if j >= 0 {
-            (2 - j as u64) * (88 + 30 + 6) + 88 + 6
-        } else {
-            3 * 88 + 3 * 30 + 2 * 6 + 30
-        });
+
+
         if j >= 0 {
             // $09:9FE3-9FE5 LDA $11 : BNE Tagalong_5_14 (40, +6 taken); then
             // $09:9FE7-9FE9 CPY #$02 : BNE (32, +6 taken for j != 2) and for
             // j == 2 $09:9FEB-9FEF LDA $8a AND #$40 BNE Tagalong_5_14 (56,
             // +6 taken).
             if self.game_state.frame.submodule != 0 {
-                crate::cycle_ledger::charge(40 + 6);
+
             } else if j == 2 {
-                crate::cycle_ledger::charge(40 + 32 + 56);
+
                 if self.game_state.world.location.overworld_screen_index() & 0x40 != 0 {
-                    crate::cycle_ledger::charge(6);
+
                 }
-            } else {
-                crate::cycle_ledger::charge(40 + 32 + 6);
             }
         }
         if j >= 0
@@ -884,26 +817,24 @@ impl ZeldaState {
             // (+6) into $09:A008-A023 (382, JSL Main_ShowTextMessage
             // included).
             if sign16(timer) {
-                crate::cycle_ledger::charge(100 + 100);
+
                 if !self.follower_validate_message_freedom() {
-                    crate::cycle_ledger::charge(86);
+
                     self.clear_shared_message_timer();
                 } else {
-                    crate::cycle_ledger::charge(6 + 382);
+
                     let j = j as usize;
                     self.start_shared_message_timer(TAGALONG_MESSAGE_TIMERS[j]);
                     self.dialogue_message_index_mut().set_value(TAGALONG_MSG[j]);
                     self.tagalong_main_show_text_message();
                 }
-            } else {
-                crate::cycle_ledger::charge(100 + 6);
             }
         }
         if j >= 0 {
             // Tagalong_5_14 $09:A024-A028 SEP CPY #$00 BNE (54): j == 0 falls
             // into $09:A02A RTS (42), else the BNE is taken (+6) into
             // Follower_NoTimedMessage.
-            crate::cycle_ledger::charge(if j != 0 { 54 + 6 } else { 54 + 42 });
+
         }
         if j != 0 {
             self.follower_no_timed_message();
@@ -917,21 +848,19 @@ impl ZeldaState {
         // $09:A0DE BRL Follower_NotFollowing (60; NotFollowing itself is not
         // priced here).
         if self.game_state.sprites.follower_runtime.dropped() != 0 {
-            crate::cycle_ledger::charge(78 + 30 + 30);
+
             self.follower_not_following();
             return;
         }
         // BEQ taken (+6), $09:A036-A03C LDA long CMP #$0c BNE (72).
-        crate::cycle_ledger::charge(78 + 6 + 72);
+
         if self.game_state.sprites.follower_runtime.indicator() == 12 {
             // $09:A03E-A040 LDA $4d : BNE (40): an auxiliary state takes the
             // BNE (+6) into $09:A04C BRL Follower_CheckGameMode (30); else
             // $09:A042 BRA (22) into the drop-condition chain, which is not
             // priced (the translation evaluates it in a different order).
             if self.game_state.player.follower_link.has_auxiliary_state() {
-                crate::cycle_ledger::charge(40 + 6 + 30);
-            } else {
-                crate::cycle_ledger::charge(40 + 22);
+
             }
             if !self.game_state.player.follower_link.has_auxiliary_state()
                 && self.follower_can_drop()
@@ -944,13 +873,11 @@ impl ZeldaState {
             // + 6), $09:A04F-A053 LDA $4d CMP #$02 BEQ (56, +6 taken) and
             // $09:A055-A059 LDA $5b CMP #$02 BEQ (56, +6 taken) into the
             // drop; otherwise the drop-condition chain (not priced).
-            crate::cycle_ledger::charge(6 + 72 + 6);
+
             if self.game_state.player.follower_link.auxiliary_state() == 2 {
-                crate::cycle_ledger::charge(56 + 6);
+
             } else if self.game_state.player.follower_link.near_pit_state_is(2) {
-                crate::cycle_ledger::charge(56 + 56 + 6);
-            } else {
-                crate::cycle_ledger::charge(56 + 56);
+
             }
             if self.game_state.player.follower_link.auxiliary_state() == 2
                 || self.game_state.player.follower_link.near_pit_state_is(2)
@@ -965,7 +892,7 @@ impl ZeldaState {
         } else {
             // BNE taken (+6), $09:A044-A04A not taken (72), $09:A04C BRL
             // Follower_CheckGameMode (30).
-            crate::cycle_ledger::charge(6 + 72 + 30);
+
         }
         self.follower_check_game_mode();
     }
@@ -1002,18 +929,11 @@ impl ZeldaState {
         // $09:A0A8-A0DA (552) and $09:A0DE BRL Follower_NotFollowing (30).
         if self.game_state.sprites.follower_runtime.indicator() == 13 {
             if self.game_state.world.location.indoor_flag() != 0 {
-                crate::cycle_ledger::charge(72 + 40 + 6);
+
             } else {
-                let handler = self.game_state.player.follower_link.handler_state();
-                crate::cycle_ledger::charge(match handler {
-                    0x08 => 72 + 40 + 56 + 6,
-                    0x09 => 72 + 40 + 56 + 32 + 6,
-                    0x0a => 72 + 40 + 56 + 32 + 32 + 6,
-                    _ => 72 + 40 + 56 + 32 + 32 + 96,
-                });
+                let _handler = self.game_state.player.follower_link.handler_state();
+
             }
-        } else {
-            crate::cycle_ledger::charge(72 + 6);
         }
         if self.game_state.sprites.follower_runtime.indicator() == 13
             && self.game_state.world.location.indoor_flag() == 0
@@ -1025,7 +945,7 @@ impl ZeldaState {
             self.set_super_bomb_indicator_timer(3);
             self.set_super_bomb_indicator_counter(0xbb);
         }
-        crate::cycle_ledger::charge(552 + 30);
+
         self.follower_state_mut().set_dropped(128);
         self.follower_state_mut().set_reacquire_timer_low(64);
         let k = self.game_state.sprites.follower_runtime.data_index() as usize;
@@ -1052,7 +972,7 @@ impl ZeldaState {
             let main = self.game_state.frame.main_module;
             let sub = self.game_state.frame.submodule;
             let link = self.game_state.player.follower_link;
-            let cost = if link.is_immobilized() {
+            let _cost = if link.is_immobilized() {
                 70 + 6 + 30
             } else if sub == 10 {
                 70 + 80 + 6 + 30
@@ -1073,9 +993,9 @@ impl ZeldaState {
             } else {
                 70 + 80 + 32 + 6 + 32 + 6
             };
-            crate::cycle_ledger::charge(cost);
+
             if self.tagalong_is_following() {
-                crate::cycle_ledger::charge(if link.is_moving() { 64 } else { 64 + 6 });
+
             }
         }
         if self.tagalong_is_following() && self.game_state.player.follower_link.is_moving() {
@@ -1089,15 +1009,8 @@ impl ZeldaState {
             // 20, else $09:A115 LDX #$00 16); $09:A117-A11E STX LDA $24 CMP
             // #$f0 BCC (88, +6 taken below $f0, else $09:A120 LDA #$00 16);
             // $09:A122-A161 (798, its final BNE taken +6 unless swimming).
-            crate::cycle_ledger::charge(if k == 20 { 78 + 16 } else { 78 + 6 });
-            crate::cycle_ledger::charge(
-                if self.game_state.player.follower_link.z_low() >= 0xf0 {
-                    88 + 16
-                } else {
-                    88 + 6
-                },
-            );
-            crate::cycle_ledger::charge(798);
+
+
             if k == 20 {
                 k = 0;
             }
@@ -1116,18 +1029,12 @@ impl ZeldaState {
             // BEQ (32, +6 taken for ripples) or $09:A183 LDY #$40 (16), then
             // $09:A185-A189 TYA ORA STA (84).
             if link.is_swimming() {
-                crate::cycle_ledger::charge(38 + 84);
+
                 layerbits |= 0x20;
             } else {
-                crate::cycle_ledger::charge(6 + 32);
+
                 if link.is_hookshot() {
-                    crate::cycle_ledger::charge(if link.has_hookshot_interlock() {
-                        48 + 86
-                    } else {
-                        48 + 6
-                    });
-                } else {
-                    crate::cycle_ledger::charge(6);
+
                 }
                 if link.is_hookshot()
                     && self
@@ -1143,11 +1050,7 @@ impl ZeldaState {
                     .player
                     .follower_link
                     .water_ripple_or_grass_state();
-                crate::cycle_ledger::charge(match surface_effect {
-                    0 => 64 + 6,
-                    1 => 64 + 32 + 6 + 84,
-                    _ => 64 + 32 + 16 + 84,
-                });
+
                 if surface_effect != 0 {
                     layerbits |= if surface_effect == 1 { 0x80 } else { 0x40 };
                 }
@@ -1159,7 +1062,7 @@ impl ZeldaState {
         }
         // $09:A18C-A193 LDA long DEC ASL TAX JMP (abs,x) (128): the
         // per-follower handler runs inside Follower_Main's scope (unpriced).
-        crate::cycle_ledger::charge(128);
+
         match self.game_state.sprites.follower_runtime.indicator() {
             2 | 4 => self.follower_old_man(),
             3 | 11 => self.follower_old_man_unused(),
@@ -1169,48 +1072,18 @@ impl ZeldaState {
     }
 
     pub(super) fn follower_basic_mover(&mut self) {
-        // A197-A1B6 repeats the game-mode gate before movement; a held
-        // follower branches through A1B8 and A2AE to the draw tail.
-        let main = self.game_state.frame.main_module;
-        let sub = self.game_state.frame.submodule;
-        let mut gate_cost = 48;
-        if self.game_state.player.follower_link.is_immobilized() { gate_cost += 6; }
-        else {
-            gate_cost += 80;
-            if sub == 10 { gate_cost += 6; }
-            else {
-                gate_cost += 32;
-                if main != 9 { gate_cost += 6; }
-                else { gate_cost += 32 + if sub == 0x23 { 6 } else { 0 }; }
-                if main != 9 || sub != 0x23 {
-                    gate_cost += 32;
-                    if main != 14 { gate_cost += 6; }
-                    else {
-                        gate_cost += 32;
-                        if sub == 1 { gate_cost += 6; }
-                        else { gate_cost += 32 + if sub != 2 { 6 } else { 0 }; }
-                    }
-                }
-            }
-        }
-        crate::cycle_ledger::charge(gate_cost);
         if !self.tagalong_is_following() {
-            crate::cycle_ledger::charge(60); // A1B8/A2AE BRL pair.
             self.tagalong_draw();
             return;
         }
-        crate::cycle_ledger::charge(46); // $09:A1BB JSR Follower_HandleTrigger.
         self.follower_handle_trigger();
         // $A1BE-A1CD: the Kiki checks short-circuit in source order.
         let indicator = self.game_state.sprites.follower_runtime.indicator();
-        crate::cycle_ledger::charge(72);
+
         if indicator != 10 {
-            crate::cycle_ledger::charge(6);
+
         } else if !self.game_state.player.follower_link.has_auxiliary_state() {
-            crate::cycle_ledger::charge(40 + 6);
-        } else {
-            crate::cycle_ledger::charge(40 + 48
-                + if self.game_state.player.follower_link.blink_countdown() == 0 { 6 } else { 0 });
+
         }
         if self.game_state.sprites.follower_runtime.indicator() == 10
             && self.game_state.player.follower_link.has_auxiliary_state()
@@ -1232,32 +1105,30 @@ impl ZeldaState {
                     .data_index()
                     .wrapping_add(1)
             };
-            crate::cycle_ledger::charge(78 + if k == 0 { 16 } else { 6 } + 160);
+
             self.kiki_spawn_handler_b(k as usize);
             self.follower_state_mut().set_indicator(0);
             return;
         }
         // $A1E4-A204: maiden room/flag checks precede the trigger callee.
-        crate::cycle_ledger::charge(72);
+
         if indicator != 6 {
-            crate::cycle_ledger::charge(6);
+
         } else if self.game_state.world.location.dungeon_room() != 0xac {
-            crate::cycle_ledger::charge(94 + 6);
+
         } else if self.saved_room_flags(101) & 0x100 == 0 {
-            crate::cycle_ledger::charge(94 + 88 + 6);
-        } else {
-            crate::cycle_ledger::charge(94 + 88 + 100);
+
         }
         if self.game_state.sprites.follower_runtime.indicator() == 6
             && self.game_state.world.location.dungeon_room() == 0x0ac
             && self.saved_room_flags(101) & 0x100 != 0
             && {
                 let triggered = self.follower_check_blind_trigger();
-                if !triggered { crate::cycle_ledger::charge(6); }
+
                 triggered
             }
         {
-            crate::cycle_ledger::charge(614); // $A206-A239, excluding the spawn callee.
+             // $A206-A239, excluding the spawn callee.
             let k = self.game_state.sprites.follower_runtime.data_index() as usize;
             let x = self.tagalong_x(k);
             let y = self.tagalong_y(k);
@@ -1271,19 +1142,16 @@ impl ZeldaState {
             self.set_music_control(21);
             return;
         }
-        crate::cycle_ledger::charge(94); // $A23A-A241 SEP/LDY/LDA/BNE.
+         // $A23A-A241 SEP/LDY/LDA/BNE.
         if self
             .game_state
             .sprites
             .follower_runtime
             .hookshot_interlock_is_clear()
         {
-            crate::cycle_ledger::charge(32); // $A243 CPY/BNE.
+             // $A243 CPY/BNE.
             if !self.game_state.player.follower_link.is_hookshot() {
-                crate::cycle_ledger::charge(6);
-            } else {
-                crate::cycle_ledger::charge(48
-                    + if self.game_state.player.follower_link.has_hookshot_interlock() { 0 } else { 6 });
+
             }
             if self.game_state.player.follower_link.is_hookshot()
                 && self
@@ -1292,23 +1160,23 @@ impl ZeldaState {
                     .follower_link
                     .has_hookshot_interlock()
             {
-                crate::cycle_ledger::charge(70); // $A24C-A251 set interlock/BRA.
+                 // $A24C-A251 set interlock/BRA.
                 self.follower_state_mut().set_hookshot_interlock();
                 self.advance_follower_tail();
-                crate::cycle_ledger::charge(30); // $A2AE BRL draw.
+                 // $A2AE BRL draw.
                 self.tagalong_draw();
                 return;
             }
         } else {
-            crate::cycle_ledger::charge(6 + 32); // Taken BNE; $A253 CPY/BEQ.
+             // Taken BNE; $A253 CPY/BEQ.
             if self.game_state.player.follower_link.is_hookshot() {
-                crate::cycle_ledger::charge(6);
+
                 self.advance_follower_tail();
-                crate::cycle_ledger::charge(30);
+
                 self.tagalong_draw();
                 return;
             }
-            crate::cycle_ledger::charge(80); // $A257-A25D release-index comparison.
+             // $A257-A25D release-index comparison.
             if self
                 .game_state
                 .sprites
@@ -1316,28 +1184,28 @@ impl ZeldaState {
                 .hookshot_release_tail_index()
                 != self.game_state.sprites.follower_runtime.data_index()
             {
-                crate::cycle_ledger::charge(6);
+
                 self.advance_follower_data_index();
-                crate::cycle_ledger::charge(30);
+
                 self.tagalong_draw();
                 return;
             }
-            crate::cycle_ledger::charge(32); // $A25F STZ interlock.
+             // $A25F STZ interlock.
             self.follower_state_mut().clear_hookshot_interlock();
         }
         let k = self.game_state.sprites.follower_runtime.data_index() as usize;
-        let z = self.tagalong_slot(k).z();
-        crate::cycle_ledger::charge(80 + if z == 0 { 6 } else { 16 + if sign8(z) { 6 } else { 0 } });
+        let _z = self.tagalong_slot(k).z();
+
         if self.tagalong_slot(k).is_above_ground() {
-            crate::cycle_ledger::charge(80); // $A26C-A272 tail-index comparison.
+             // $A26C-A272 tail-index comparison.
             if self.game_state.sprites.follower_runtime.tail_write_index() != k as u8 {
-                crate::cycle_ledger::charge(6);
+
                 self.advance_follower_data_index();
-                crate::cycle_ledger::charge(30);
+
                 self.tagalong_draw();
                 return;
             }
-            crate::cycle_ledger::charge(286); // $A274-A288 reset height/position.
+             // $A274-A288 reset height/position.
             let link = self.game_state.player.follower_link;
             let y = link.y();
             let x = link.x();
@@ -1345,18 +1213,16 @@ impl ZeldaState {
             follower.set_z(0);
             follower.set_position(x, y);
         }
-        crate::cycle_ledger::charge(64); // $A28B-A28F velocity test.
+         // $A28B-A28F velocity test.
         if self.game_state.player.follower_link.is_moving() {
             self.advance_follower_tail();
-        } else {
-            crate::cycle_ledger::charge(6);
         }
-        crate::cycle_ledger::charge(30); // $A2AE BRL draw.
+         // $A2AE BRL draw.
         self.tagalong_draw();
     }
 
     fn advance_follower_tail(&mut self) {
-        crate::cycle_ledger::charge(78); // $A291-A297 subtract lag/BPL.
+         // $A291-A297 subtract lag/BPL.
         let mut t = self
             .game_state
             .sprites
@@ -1364,23 +1230,19 @@ impl ZeldaState {
             .tail_write_index()
             .wrapping_sub(15);
         if sign8(t) {
-            crate::cycle_ledger::charge(30); // CLC/ADC #20.
+             // CLC/ADC #20.
             t = t.wrapping_add(20);
-        } else {
-            crate::cycle_ledger::charge(6);
         }
-        crate::cycle_ledger::charge(48); // $A29C CMP/BNE.
+         // $A29C CMP/BNE.
         if t == self.game_state.sprites.follower_runtime.data_index() {
             self.advance_follower_data_index();
-        } else {
-            crate::cycle_ledger::charge(6);
         }
     }
 
     fn advance_follower_data_index(&mut self) {
         // $A2A1-A2AB LDX/INX/CPX/BNE, optional LDX #0, STX.
-        let wraps = self.game_state.sprites.follower_runtime.data_index().wrapping_add(1) == 20;
-        crate::cycle_ledger::charge(78 + if wraps { 16 } else { 6 } + 32);
+        let _wraps = self.game_state.sprites.follower_runtime.data_index().wrapping_add(1) == 20;
+
         self.follower_state_mut().advance_data_index_wrapping_at_20();
     }
 
@@ -1585,56 +1447,55 @@ impl ZeldaState {
     pub(super) fn follower_handle_trigger(&mut self) {
         // Price only the room search and trigger scan, not the message /
         // sprite handoff suffix at A657..A6C9 or CheckForTrigger's body.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x09a59e));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x09a59e);
+
+
         // Every path rejoins this one shared SEP/RTS after its children.
-        b.block(0x09a6ca);
+
         if self.game_state.frame.submodule != 0 {
-            if !self.lag_free { crate::cycle_ledger::charge(140); }
-            b.taken(0x09a5a0); b.block(0x09a5cd);
+
+
             return;
         }
-        b.block(0x09a5a2);
+
         let (infos, start, end) = if self.game_state.world.location.is_indoors() {
-            b.block(0x09a5ae);
+
             let room = self.game_state.world.location.dungeon_room();
             let mut found = None;
             for j in (0..TAGALONG_INDOOR_ROOMS.len()).rev() {
-                b.block(0x09a5b4);
+
                 if TAGALONG_INDOOR_ROOMS[j] == room {
-                    b.taken(0x09a5b7); found = Some(j); break;
+                     found = Some(j); break;
                 }
-                b.block(0x09a5b9);
-                if j != 0 { b.taken(0x09a5bb); }
+
+
             }
             let Some(j) = found else {
-                b.block(0x09a5bd); b.block(0x09a5cd);
+
                 return;
             };
-            b.block(0x09a5d0);
+
             (
                 &TAGALONG_INDOOR_INFOS[..],
                 TAGALONG_INDOOR_OFFSETS[j] as usize,
                 TAGALONG_INDOOR_OFFSETS[j + 1] as usize,
             )
         } else {
-            b.taken(0x09a5ac); b.block(0x09a5bf);
+
             let screen = self.game_state.world.location.overworld_screen();
             let mut found = None;
             for j in (0..TAGALONG_OUTDOOR_ROOMS.len()).rev() {
-                b.block(0x09a5c4);
+
                 if TAGALONG_OUTDOOR_ROOMS[j] == screen {
-                    b.taken(0x09a5c7); found = Some(j); break;
+                     found = Some(j); break;
                 }
-                b.block(0x09a5c9);
-                if j != 0 { b.taken(0x09a5cb); }
+
+
             }
             let Some(j) = found else {
-                b.block(0x09a5cd);
+
                 return;
             };
-            b.block(0x09a614);
+
             (
                 &TAGALONG_OUTDOOR_INFOS[..],
                 TAGALONG_OUTDOOR_OFFSETS[j] as usize,
@@ -1657,19 +1518,18 @@ impl ZeldaState {
                 .data_index()
                 .wrapping_add(1)
         };
-        let indoor = self.game_state.world.location.is_indoors();
-        for (index, info) in infos[start..end].iter().enumerate() {
-            b.block(if indoor {0x09a5d9} else {0x09a61d});
+        let _indoor = self.game_state.world.location.is_indoors();
+        for (_index, info) in infos[start..end].iter().enumerate() {
+
             let same = info.tagalong == self.game_state.sprites.follower_runtime.indicator();
             let hit = if same {
-                b.block(if indoor {0x09a5e9} else {0x09a62d});
+
                 let hit = self.follower_check_for_trigger(info);
-                b.block(if indoor {0x09a602} else {0x09a646});
-                if hit { b.taken(if indoor {0x09a602} else {0x09a646}); }
-                else { b.block(if indoor {0x09a604} else {0x09a648}); }
+
+
                 hit
             } else {
-                b.taken(if indoor {0x09a5e7} else {0x09a62b}); false
+                 false
             };
             if hit {
                 if info.bit & self.game_state.sprites.follower_runtime.event_flags() != 0 {
@@ -1677,7 +1537,6 @@ impl ZeldaState {
                 }
                 self.follower_state_mut().or_event_flags(info.bit);
                 self.dialogue_message_index_mut().set_value(info.msg);
-                self.stage_rescue_follower_message_obj_scanout(info.bit, info.msg);
                 if info.msg == 0xffff {
                     if info.bit & 3 == 0 {
                         self.kiki_revert_to_sprite(st as usize);
@@ -1697,18 +1556,16 @@ impl ZeldaState {
                 self.tagalong_main_show_text_message();
                 return;
             }
-            b.block(if indoor {0x09a606} else {0x09a64a});
-            if start + index + 1 != end {
-                b.taken(if indoor {0x09a60f} else {0x09a653});
-            }
+
+
         }
-        b.block(if indoor {0x09a611} else {0x09a655});
+
     }
 
     pub(super) fn tagalong_draw(&mut self) {
         // $09:A907 is reached by a jump from Follower_Main: retain that
         // scope. A907-A90A tests visibility; A90C is the hidden return.
-        crate::cycle_ledger::charge(48);
+
         if self
             .game_state
             .sprites
@@ -1716,17 +1573,15 @@ impl ZeldaState {
             .appearance_none_flag()
             != 0
         {
-            crate::cycle_ledger::charge(42);
+
             return;
         }
-        crate::cycle_ledger::charge(6 + 124); // A90D-A915 after BEQ.
+         // A90D-A915 after BEQ.
         let current_follower =
             self.tagalong_slot(self.game_state.sprites.follower_runtime.data_index() as usize);
-        crate::cycle_ledger::charge(if current_follower.z() == 0 { 6 } else {
-            40 + if self.game_state.world.location.is_indoors() { 6 } else { 38 }
-        }); // A917-A91D, or A915 taken.
+         // A917-A91D, or A915 taken.
         if current_follower.z() == 0 || self.game_state.world.location.is_indoors() {
-            crate::cycle_ledger::charge(56 + if self.game_state.frame.submodule == 14 { 78 } else { 6 + 76 });
+
         } // A91F-A932 priority selection.
         let priority = if current_follower.z() != 0 && !self.game_state.world.location.is_indoors()
         {
@@ -1748,7 +1603,7 @@ impl ZeldaState {
         };
         // A933-A955 publishes priority, selects the ring-buffer slot,
         // loads its coordinates and branches into animation.
-        crate::cycle_ledger::charge(96 + if sign8(self.game_state.sprites.follower_runtime.data_index()) { 16 } else { 6 } + 278);
+
         let x = self.tagalong_x(k);
         let y = self.tagalong_y(k);
         let a = self.tagalong_slot(k).layer_bits();
@@ -1756,27 +1611,12 @@ impl ZeldaState {
     }
 
     #[rustfmt::skip]
-    fn set_oam_follower_at(&mut self, oam: usize, x: u16, y: u16, charnum: u8, flags: u8, big: u8) {
-        self.set_oam_follower_after_coordinate_prefix(oam, x, y, charnum, flags, big,
-            FollowerCoordinatePrefix::default());
-    }
-
-    #[rustfmt::skip]
-    fn set_oam_follower_after_coordinate_prefix(&mut self, oam: usize, x: u16, y: u16,
-        charnum: u8, flags: u8, mut big: u8, prefix: FollowerCoordinatePrefix) {
-        // The coordinate part is JSR FollowerDraw_CalculateOamCoords:
-        // ABF9-AC07 (200), AC09-AC1B (252) only when X fits,
-        // AC1D-AC20 clipping (78), then AC22-AC25 (78).
-        crate::cycle_ledger::charge_routine(0x09_abf9, 200 + if x.wrapping_add(0x80) >= 0x180 {
-            6 + 78
-        } else { 252 + if y.wrapping_add(0x10) < 0x100 { 6 } else { 78 } } + 78 - u64::from(prefix.cycles));
+    fn set_oam_follower_at(&mut self, oam: usize, x: u16, y: u16, charnum: u8, flags: u8, mut big: u8) {
         let visible = x.wrapping_add(0x80) < 0x180 && {
             big |= ((x >> 8) & 1) as u8;
             y.wrapping_add(0x10) < 0x100
         };
-        if !prefix.x_written {
-            self.oam_state_mut().set_entry_x(oam, x as u8);
-        }
+        self.oam_state_mut().set_entry_x(oam, x as u8);
         self.oam_state_mut().set_entry_y(oam, if visible { y as u8 } else { 0xf0 });
         self.oam_state_mut().set_entry_char_flags(oam, u16::from_le_bytes([charnum, flags]));
         self.oam_state_mut()
@@ -1784,80 +1624,7 @@ impl ZeldaState {
     }
 
     pub(super) fn follower_animate_movement_preserved(&mut self, ain: u8, xin: u16, yin: u16) {
-        if let Some(SpriteMainCpuBoundary::FollowerAnimationSelection { inputs: None }) =
-            self.sprite_main_cpu_boundary {
-            // The selector touches only CPU/direct-page temporaries. Its
-            // native expression can remain pending, but its caller's inputs
-            // must survive and OAM allocation must not run ahead of it.
-            self.sprite_main_cpu_boundary.take();
-            let slices = std::mem::take(&mut self.sprite_main_cpu_nmi_slices);
-            let caller = std::mem::take(&mut self.sprite_main_cpu_caller);
-            self.schedule_sprite_main_cpu_continuation(
-                SpriteMainCpuBoundary::FollowerAnimationSelection {
-                    inputs: Some((ain, xin, yin)),
-                }, slices, caller);
-            return;
-        }
         let indicator = self.game_state.sprites.follower_runtime.indicator();
-        let submodule = self.game_state.frame.submodule;
-        let main_module = self.game_state.frame.main_module;
-        // A959-A96A then the A96C-A9FF animation selector. Price the
-        // original short-circuit order, which the translation combines.
-        let mut pose_cost = 202;
-        let swimming = ain & 0x20 != 0 && matches!(indicator, 1 | 6);
-        if ain & 0x20 == 0 { pose_cost += 6; }
-        else { pose_cost += 88 + if indicator == 6 { 6 } else { 32 + if indicator != 1 { 6 } else { 0 } }; }
-        if swimming {
-            let accelerating = (0..4).any(|i| self.game_state.player.swim_acceleration.acceleration(i) != 0);
-            pose_cost += 160 + if accelerating { 76 } else { 6 + 90 };
-        } else {
-            pose_cost += if submodule == 14 { 56 + 6 } else if submodule == 8 { 56 + 32 + 6 } else { 56 + 32 + 32 + if submodule == 16 { 6 } else { 0 } };
-            if matches!(submodule, 8 | 14 | 16) {
-                pose_cost += 48 + if self.game_state.player.follower_link.is_running() { 62 } else { 6 + 54 };
-            } else {
-                pose_cost += 72;
-                if indicator == 11 { pose_cost += 6 + 54; }
-                else {
-                    pose_cost += 32 + if indicator == 13 { 6 } else { 32 + if indicator != 12 { 6 } else { 0 } };
-                    let mut stationary = false;
-                    if matches!(indicator, 12 | 13) {
-                        pose_cost += 56;
-                        if self.game_state.sprites.follower_runtime.dropped() != 0 { pose_cost += 6; stationary = true; }
-                    }
-                    if !stationary {
-                        pose_cost += 48;
-                        if self.game_state.player.follower_link.is_immobilized() { pose_cost += 6; stationary = true; }
-                    }
-                    if !stationary {
-                        pose_cost += 56;
-                        if submodule == 10 { pose_cost += 6; stationary = true; }
-                    }
-                    if !stationary {
-                        pose_cost += 56;
-                        if main_module != 9 { pose_cost += 6; }
-                        else { pose_cost += 56; if submodule == 0x23 { pose_cost += 6; stationary = true; } }
-                    }
-                    if !stationary {
-                        pose_cost += 56;
-                        if main_module != 14 { pose_cost += 6; }
-                        else {
-                            pose_cost += 56;
-                            if submodule == 1 { pose_cost += 6; stationary = true; }
-                            else { pose_cost += 32; if submodule == 2 { pose_cost += 6; stationary = true; } }
-                        }
-                    }
-                    if !stationary {
-                        pose_cost += 64;
-                        if self.game_state.player.follower_link.is_moving() { pose_cost += 6; }
-                        else { stationary = true; }
-                    }
-                    pose_cost += if stationary { 62 } else {
-                        48 + if self.game_state.player.follower_link.is_running() { 62 } else { 6 + 54 }
-                    };
-                }
-            }
-        }
-        crate::cycle_ledger::charge(pose_cost);
         let mut yt = 0;
         let av;
         let mut sc = 0;
@@ -1904,9 +1671,7 @@ impl ZeldaState {
         let frame = (ain & 3).wrapping_add(av).wrapping_add(yt) as usize;
         let link_y = self.game_state.player.follower_link.y();
         // AA00-AA2B: animation index and Y-sorted OAM allocation.
-        crate::cycle_ledger::charge(332 + if link_y == yin {
-            6 + 72 + if ain & 3 == 0 { 62 } else { 6 + 40 }
-        } else if link_y > yin { 16 + 6 + 40 } else { 16 + 22 + 62 });
+
         let spr_offs = if (link_y == yin && (ain & 3) == 0) || link_y < yin {
             TAGALONG_DRAW_SPR_OFFS0[self.game_state.oam.sprite_sorting_offset_index()] >> 2
         } else {
@@ -1921,24 +1686,17 @@ impl ZeldaState {
         let scrollx = xin.wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_h_copy2());
         let mut skip_first_sprites = false;
         let mut sk_index = 0usize;
-        // AA2E-AA64 coordinate projection and optional splash dispatch.
-        crate::cycle_ledger::charge(580 + if indicator == 1 { 6 } else {
-            32 + if indicator == 6 { 6 } else { 56 + if ain & 0x20 == 0 { 6 } else { 22 } }
-        });
-        let tick_cost = 56 + if self.game_state.frame.frame_counter & 7 != 0 { 6 } else {
-            78 + if self.game_state.sprites.follower_runtime.draw_anim_frame().wrapping_add(1) == 3 { 16 } else { 6 } + 32
-        }; // AA7F-AA8F animation tick.
         if self.game_state.sprites.follower_runtime.indicator() == 1
             || self.game_state.sprites.follower_runtime.indicator() == 6
             || (ain & 0x20) == 0
         {
-            crate::cycle_ledger::charge(56); // AA66-AA6A.
+             // AA66-AA6A.
             if ain & 0xc0 == 0 {
-                crate::cycle_ledger::charge(30); // AA6C BRL.
+                 // AA6C BRL.
                 skip_first_sprites = true;
             } else if (ain & 0x80) == 0 {
-                crate::cycle_ledger::charge(6 + 56 + 56); // AA6F-AA79.
-                crate::cycle_ledger::charge(if sc != 0 { 38 + 32 } else { 6 + tick_cost });
+                 // AA6F-AA79.
+
                 sk_index += 12;
                 if sc != 0 {
                     self.follower_state_mut().clear_draw_anim_frame();
@@ -1947,19 +1705,19 @@ impl ZeldaState {
                         .increment_and_cycle_draw_anim_frame();
                 }
             } else {
-                crate::cycle_ledger::charge(6 + 56 + 6 + tick_cost);
+
                 if self.game_state.frame.frame_counter & 7 == 0 {
                     self.follower_state_mut().increment_and_cycle_draw_anim_frame();
                 }
             }
         } else {
-            crate::cycle_ledger::charge(tick_cost);
+
             if self.game_state.frame.frame_counter & 7 == 0 {
                 self.follower_state_mut().increment_and_cycle_draw_anim_frame();
             }
         }
         if !skip_first_sprites {
-            crate::cycle_ledger::charge(1474); // AA92-AAF9; coordinate callees below.
+             // AA92-AAF9; coordinate callees below.
             sk_index += self.game_state.sprites.follower_runtime.draw_anim_frame() as usize * 4;
             self.set_oam_follower_at(
                 oam,
@@ -1982,13 +1740,12 @@ impl ZeldaState {
         let mut pal =
             TAGALONG_DRAW_PALS[self.game_state.sprites.follower_runtime.indicator() as usize];
         // AAFA-AB0E palette selector, including its 8-bit table page crossing.
-        crate::cycle_ledger::charge(118 + if indicator >= 7 { 6 } else { 0 }
-            + if pal != 7 { 6 } else { 62 + if self.game_state.sprites.follower_runtime.palette_swap_flag() == 0 { 6 } else { 16 } + 14 });
+
         if pal == 7 && self.game_state.sprites.follower_runtime.palette_swap_flag() != 0 {
             pal = 0;
         }
         if self.game_state.sprites.follower_runtime.indicator() == 13 {
-            crate::cycle_ledger::charge(110 + 64 + if self.hud_state().super_bomb_indicator_timer() == 1 { 78 } else { 6 }); // AB0F-AB26.
+             // AB0F-AB26.
             let colorful = if self
                 .game_state
                 .enhanced_features
@@ -2001,100 +1758,37 @@ impl ZeldaState {
             if colorful {
                 pal = self.game_state.frame.frame_counter & 7;
             }
-        } else {
-            crate::cycle_ledger::charge(110 + 6);
         }
-        crate::cycle_ledger::charge(72 + if indicator == 13 { 6 } else { 32 + if indicator == 12 { 6 } else { 0 } }); // AB28-AB32.
-        let mut continuation = FollowerBodyDrawContinuation {
-            oam: oam as u16, scrollx, scrolly, frame: frame as u8, indicator, pal,
-            priority: (self.game_state.oam.priority_word() >> 8) as u8,
-            head_prefix_cycles: 0,
-        };
-        if let Some(SpriteMainCpuBoundary::FollowerHeadCoordinates { prefix, continuation: None }) =
-            self.sprite_main_cpu_boundary {
-            assert!(!matches!(indicator, 12 | 13), "head draw is skipped by this follower");
-            continuation.head_prefix_cycles = follower_body_head_prefix_cycles(0x09_ab62).unwrap() + 46;
-            crate::cycle_ledger::charge(u64::from(continuation.head_prefix_cycles));
-            crate::cycle_ledger::charge_routine(0x09_abf9, u64::from(prefix.cycles));
-            if prefix.x_written {
-                let sprd = TAGALONG_DRAW_SPR_XY[frame + (TAGALONG_DRAW_OFFS[usize::from(indicator)] >> 3) as usize];
-                let x = scrollx.wrapping_add(sprd.x1 as i16 as u16);
-                // ABFD stores a word: the next byte temporarily holds X high
-                // until the remaining helper publishes/clips Y.
-                self.oam_state_mut().set_entry_xy(oam, x as u8, (x >> 8) as u8);
-            }
-            self.sprite_main_cpu_boundary.take();
-            let slices = std::mem::take(&mut self.sprite_main_cpu_nmi_slices);
-            let caller = std::mem::take(&mut self.sprite_main_cpu_caller);
-            self.schedule_sprite_main_cpu_continuation(SpriteMainCpuBoundary::FollowerHeadCoordinates {
-                prefix, continuation: Some(continuation),
-            }, slices, caller);
-            return;
-        }
-        if let Some(SpriteMainCpuBoundary::FollowerBodyDraw {
-            head_prefix_cycles, continuation: None,
-        }) = self.sprite_main_cpu_boundary {
-            assert!(!matches!(indicator, 12 | 13), "head selector is skipped by this follower");
-            continuation.head_prefix_cycles = head_prefix_cycles;
-            crate::cycle_ledger::charge(u64::from(head_prefix_cycles));
-            self.sprite_main_cpu_boundary.take();
-            let slices = std::mem::take(&mut self.sprite_main_cpu_nmi_slices);
-            let caller = std::mem::take(&mut self.sprite_main_cpu_caller);
-            self.schedule_sprite_main_cpu_continuation(SpriteMainCpuBoundary::FollowerBodyDraw {
-                head_prefix_cycles, continuation: Some(continuation),
-            }, slices, caller);
-            return;
-        }
-        self.complete_follower_body_draw(continuation);
-    }
-
-    pub(super) fn complete_follower_body_draw(&mut self, work: FollowerBodyDrawContinuation) {
-        self.complete_follower_body_draw_after_coordinate_prefix(work, FollowerCoordinatePrefix::default());
-    }
-
-    pub(super) fn complete_follower_body_draw_after_coordinate_prefix(
-        &mut self, work: FollowerBodyDrawContinuation, prefix: FollowerCoordinatePrefix,
-    ) {
-        let FollowerBodyDrawContinuation {
-            oam, scrollx, scrolly, frame, indicator, pal, priority, head_prefix_cycles,
-        } = work;
-        let mut oam = usize::from(oam);
-        let frame = usize::from(frame);
-        let sprd = TAGALONG_DRAW_SPR_XY[frame + (TAGALONG_DRAW_OFFS[usize::from(indicator)] >> 3) as usize];
+        let priority = (self.game_state.oam.priority_word() >> 8) as u8;
+        let sprd = TAGALONG_DRAW_SPR_XY
+            [frame + (TAGALONG_DRAW_OFFS[usize::from(indicator)] >> 3) as usize];
         let sprf = TAGALONG_DMA_AND_FLAGS[frame];
         if !matches!(indicator, 12 | 13) {
-            // AB34-AB91, less the register/scratch selector already retired.
-            crate::cycle_ledger::charge(1312 - u64::from(head_prefix_cycles));
-            self.set_oam_follower_after_coordinate_prefix(
+            self.set_oam_follower_at(
                 oam,
                 scrollx.wrapping_add(sprd.x1 as i16 as u16),
                 scrolly.wrapping_add(sprd.y1 as i16 as u16),
                 0x20,
                 (sprf.flags & 0xf0) | (pal << 1) | priority,
                 2,
-                prefix,
             );
             oam += 4;
             self.set_sprite_dma_head_pointer(sprf.dma6);
         }
-        crate::cycle_ledger::charge(1454); // AB92-ABF8, body and saved-register return.
         self.set_oam_follower_at(
             oam,
             scrollx.wrapping_add(sprd.x2 as i16 as u16),
             scrolly.wrapping_add(sprd.y2 as i16 as u16).wrapping_add(8),
             0x22,
-            ((sprf.flags & 0x0f) << 4)
-                | (pal << 1)
-                | priority,
+            ((sprf.flags & 0x0f) << 4) | (pal << 1) | priority,
             2,
         );
         self.set_sprite_dma_body_pointer(sprf.dma7);
     }
 
     pub(super) fn follower_check_for_trigger(&self, info: &TagalongMessageInfo) -> bool {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x09ac26));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x09ac26);
+
+
         let link = self.game_state.player.follower_link;
         let mut x = link
             .x()
@@ -2105,22 +1799,22 @@ impl ZeldaState {
             .wrapping_add(12)
             .wrapping_sub(info.y.wrapping_add(8));
         if sign16(y) {
-            b.block(0x09ac46);
+
             y = 0u16.wrapping_sub(y);
-        } else { b.taken(0x09ac44); }
-        b.block(0x09ac4a);
-        if y >= 28 {
-            b.taken(0x09ac4d); b.block(0x09ac67); return false;
         }
-        b.block(0x09ac4f);
+
+        if y >= 28 {
+              return false;
+        }
+
         if sign16(x) {
-            b.block(0x09ac5a);
+
             x = 0u16.wrapping_sub(x);
-        } else { b.taken(0x09ac58); }
-        b.block(0x09ac5e);
+        }
+
         if x >= 24 {
-            b.taken(0x09ac61); b.block(0x09ac67); false
-        } else { b.block(0x09ac63); true }
+              false
+        } else {  true }
     }
 
     pub(super) fn follower_disable(&mut self) {
@@ -2300,229 +1994,6 @@ impl ZeldaState {
 
 }
 
-#[cfg(test)]
-mod drawing_cycle_tests {
-    use super::*;
-    use crate::rom_cpu_timing::{RomCpuCheckpoint, RomCpuTimingRun};
-
-    #[test]
-    fn follower_transition_movement_matches_source_work_and_state() {
-        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../saves/zelda3.sfc");
-        let rom = std::fs::read(path).expect("development ROM for follower movement validation");
-        for indicator in [1, 6, 10] {
-            for variant in 0..96u8 {
-                let mut state = ZeldaState::new();
-                state.write_wram_byte(0x10, 7);
-                state.write_wram_byte(0x11, 2); // Trigger returns while the room transition owns execution.
-                state.ram[0xf3cc] = indicator;
-                state.ram[0x2f9] = 1; // Hidden draw isolates the movement and return path.
-                let index = if variant & 1 != 0 { 19 } else { 0 };
-                state.ram[0x2cf] = index;
-                state.ram[0x2d3] = [index, (index + 15) % 20, 16][usize::from(variant / 32)];
-                state.ram[0x2d0] = (variant >> 1) & 1;
-                state.ram[0x2d1] = if variant & 4 != 0 { index } else { 10 };
-                state.ram[0x5d] = if variant & 8 != 0 { 19 } else { 0 };
-                state.ram[0x37e] = (variant >> 2) & 1;
-                state.ram[0x30] = (variant >> 4) & 1;
-                state.ram[0x1a50 + usize::from(index)] = [0, 4, 0xff][usize::from(variant / 32)];
-                state.ram[0x20..0x24].copy_from_slice(&[0x34, 0x12, 0x78, 0x56]);
-                state.sync_native_game_state_from_ram();
-                let checkpoint = RomCpuCheckpoint {
-                    entry_pc: 0x09_a197, stop_pc: 0x09_8000, a: 0, x: 0, y: 0,
-                    sp: 0x01fd, dp: 0, db: 9, carry: false, zero: false,
-                    overflow: false, negative: false, interrupt_disable: true,
-                    decimal: false, accumulator_is_8_bit: true, index_is_8_bit: true,
-                    emulation: false, waiting: false, stack_address: 0x01fe,
-                    stack_bytes: &[0xff, 0x7f],
-                };
-                let mut cpu = RomCpuTimingRun::new(&rom, &state.wram_image(), &state.sram,
-                    &state.ppu, &state.dma, [0; 4], checkpoint).unwrap();
-                let mut expected = 0u64;
-                for _ in 0..1_000 {
-                    if cpu.is_complete() { break; }
-                    expected += u64::from(cpu.step().master_cycles);
-                }
-                assert!(cpu.is_complete());
-                let before = crate::cycle_ledger::master();
-                state.follower_basic_mover();
-                assert_eq!(crate::cycle_ledger::master() - before, expected,
-                    "indicator={indicator} variant={variant}");
-                for address in (0x2cf..0x2d4).chain(0x1a00..0x1a78) {
-                    assert_eq!(state.ram[address], cpu.ram_byte(address),
-                        "indicator={indicator} variant={variant} address={address:04x}");
-                }
-            }
-        }
-    }
-
-    #[test]
-    fn follower_head_selector_cursor_matches_each_rom_instruction() {
-        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../saves/zelda3.sfc");
-        let rom = std::fs::read(path).expect("development ROM for follower cursor validation");
-        for indicator in [1, 3, 6] {
-            for frame in 0..16 {
-                let mut state = ZeldaState::new();
-                state.ram[0x04] = frame;
-                state.ram[0xf3cc] = indicator;
-                let checkpoint = RomCpuCheckpoint {
-                    entry_pc: 0x09_ab34, stop_pc: 0x09_ab62, a: 0, x: 0, y: 0,
-                    sp: 0x01fd, dp: 0, db: 9, carry: false, zero: false,
-                    overflow: false, negative: false, interrupt_disable: true,
-                    decimal: false, accumulator_is_8_bit: true, index_is_8_bit: true,
-                    emulation: false, waiting: false, stack_address: 0x01fe,
-                    stack_bytes: &[0xff, 0x7f],
-                };
-                let mut cpu = RomCpuTimingRun::new(&rom, &state.wram_image(), &state.sram,
-                    &state.ppu, &state.dma, [0; 4], checkpoint).unwrap();
-                let mut cycles = 0;
-                for _ in 0..32 {
-                    assert_eq!(follower_body_head_prefix_cycles(cpu.pc()), Some(cycles));
-                    if cpu.is_complete() { break; }
-                    cycles += cpu.step().master_cycles as u16;
-                }
-                assert!(cpu.is_complete());
-            }
-        }
-        assert_eq!(follower_body_head_prefix_cycles(0x09_ab56), None);
-        assert_eq!(follower_body_head_prefix_cycles(0x09_ab65), None);
-    }
-
-    #[test]
-    fn follower_body_suspends_sprite_main_prefix_and_resumes_native_locals() {
-        let mut boundaries = vec![SpriteMainCpuBoundary::FollowerBodyDraw {
-            head_prefix_cycles: follower_body_head_prefix_cycles(0x09_ab55).unwrap(),
-            continuation: None,
-        }, SpriteMainCpuBoundary::FollowerAnimationSelection { inputs: None }];
-        for pc in [0x09_abf9, 0x09_abfb, 0x09_abfd, 0x09_abff,
-            0x09_ac00, 0x09_ac01, 0x09_ac04, 0x09_ac07] {
-            boundaries.push(SpriteMainCpuBoundary::FollowerHeadCoordinates {
-                prefix: follower_coordinate_entry_prefix(pc).unwrap(), continuation: None,
-            });
-        }
-        for (layer, boundary) in [0, 0x40, 0x80].into_iter()
-            .flat_map(|layer| boundaries.iter().copied().map(move |boundary| (layer, boundary))) {
-            let mut staged = ZeldaState::new();
-            staged.set_main_module(7);
-            staged.set_submodule(2);
-            staged.set_indoor_flag(1);
-            staged.follower_state_mut().set_indicator(1);
-            staged.follower_state_mut().set_data_index(0);
-            staged.tagalong_slot_mut(0).set_position(40, 50);
-            staged.tagalong_slot_mut(0).set_layer_bits(layer);
-            staged.ram[0x47] = 5;
-            staged.sync_native_game_state_from_ram();
-            let mut eager = staged.clone();
-            let start = crate::cycle_ledger::master();
-            eager.sprite_main();
-            let eager_cycles = crate::cycle_ledger::master() - start;
-            staged.arm_sprite_main_cpu_continuation(boundary, 1, SpriteMainCpuCaller::DungeonModule07Live {
-                boundary: OriginalTimingBoundary::NmiAccepted,
-            });
-            let start = crate::cycle_ledger::master();
-            staged.sprite_main();
-            assert_eq!(staged.game_state.sprite_battle.damaging_enemies_timer(), 5,
-                "the Sprite_Main suffix after the follower is still pending");
-            assert_ne!(staged.game_state.oam, eager.game_state.oam,
-                "body OAM must remain uncommitted at the head selector");
-            let Some(GameWorkContinuation::FinishSpriteMain { boundary, .. }) =
-                staged.game_execution_scheduler.take_after_current_trailing_nmi() else {
-                panic!("follower draw must preserve its Sprite_Main caller");
-            };
-            if let SpriteMainCpuBoundary::FollowerHeadCoordinates {
-                prefix, continuation: Some(work),
-            } = boundary {
-                if prefix.x_written {
-                    let sprd = TAGALONG_DRAW_SPR_XY[usize::from(work.frame)
-                        + (TAGALONG_DRAW_OFFS[usize::from(work.indicator)] >> 3) as usize];
-                    let x = work.scrollx.wrapping_add(sprd.x1 as i16 as u16);
-                    assert_eq!(&staged.ram[usize::from(work.oam)..usize::from(work.oam) + 2],
-                        &x.to_le_bytes(), "the suspended head exposes X low and X high");
-                }
-            }
-            // Checkpoint serialization retains the native locals and appended
-            // enum variant without a separate unowned payload.
-            let encoded = bincode::serialize(&boundary).unwrap();
-            let boundary = bincode::deserialize(&encoded).unwrap();
-            staged.complete_sprite_main_after_cpu_boundary(boundary);
-            assert_eq!(crate::cycle_ledger::master() - start, eager_cycles);
-            assert_eq!(*staged.wram_image(), *eager.wram_image());
-            assert_eq!(staged.game_state, eager.game_state);
-        }
-    }
-
-    #[test]
-    fn follower_return_does_not_stop_refining_an_existing_sprite_main_owner() {
-        let mut state = ZeldaState::new();
-        state.set_main_module(7);
-        state.set_submodule(2);
-        state.set_indoor_flag(1);
-        state.ram[0x47] = 5;
-        state.sync_native_game_state_from_ram();
-        state.schedule_sprite_main_cpu_continuation(SpriteMainCpuBoundary::BeforeFirstSlot,
-            1, SpriteMainCpuCaller::DungeonModule07Live {
-                boundary: OriginalTimingBoundary::NmiAccepted,
-            });
-        let owner = state.game_execution_scheduler.current_work();
-        state.advance_sprite_main_before_first_slot_to_after_slot(15);
-        assert_eq!(state.game_state.sprite_battle.damaging_enemies_timer(), 4);
-        assert_eq!(state.game_execution_scheduler.current_work(), owner);
-    }
-
-    #[test]
-    fn follower_drawing_cycle_charges_match_rom() {
-        let rom_path = std::env::var_os("ZELDA3_ROM").map(std::path::PathBuf::from)
-            .unwrap_or_else(|| std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../saves/zelda3.sfc"));
-        let Ok(mut rom) = std::fs::read(rom_path) else {
-            eprintln!("follower cycle reference skipped: no development ROM");
-            return;
-        };
-        if rom.len() % 0x400 == 0x200 { rom.drain(..0x200); }
-        for indicator in [1, 3, 6, 12, 13] {
-            for layer in [0, 1, 2, 3, 0x20, 0x40, 0x80] {
-                for submodule in [0, 1, 2, 8, 10, 14, 16, 0x23] {
-                for main in [7, 9, 14] {
-                for variant in 0..10 {
-                    for (x, y) in [(40u16, 50u16), (255, 250), (511, 0xfff0)] {
-                        let mut state = ZeldaState::new();
-                        state.set_main_module(main);
-                        state.set_submodule(submodule);
-                        state.follower_state_mut().set_indicator(indicator);
-                        state.follower_state_mut().set_data_index(0);
-                        state.tagalong_slot_mut(0).set_position(x, y);
-                        state.tagalong_slot_mut(0).set_layer_bits(layer);
-                        state.game_state.write_to_ram(&mut state.ram);
-                        let (address, value) = [(0x1a, 0), (0x30, 1), (0x372, 1), (0x2e4, 1), (0xf3d3, 1), (0x33c, 1), (0x1a50, 4), (0x2f9, 1), (0xabd, 1), (0x1a, 7)][variant];
-                        state.write_wram_byte(address, value);
-                        state.sync_native_game_state_from_ram();
-                        let checkpoint = RomCpuCheckpoint {
-                            entry_pc: 0x09_a907, stop_pc: 0x09_8000, a: 0, x: 0, y: 0,
-                            sp: 0x01fd, dp: 0, db: 9, carry: false, zero: false,
-                            overflow: false, negative: false, interrupt_disable: true,
-                            decimal: false, accumulator_is_8_bit: true, index_is_8_bit: true,
-                            emulation: false, waiting: false, stack_address: 0x01fe,
-                            stack_bytes: &[0xff, 0x7f],
-                        };
-                        let mut cpu = RomCpuTimingRun::new(&rom, &state.wram_image(), &state.sram,
-                            &state.ppu, &state.dma, [0; 4], checkpoint).unwrap();
-                        let mut expected = 0u64;
-                        for _ in 0..10_000 {
-                            if cpu.is_complete() { break; }
-                            expected += u64::from(cpu.step().master_cycles);
-                        }
-                        assert!(cpu.is_complete());
-                        let before = crate::cycle_ledger::master();
-                        state.tagalong_draw();
-                        assert_eq!(crate::cycle_ledger::master() - before, expected,
-                            "indicator={indicator} layer={layer:02x} main={main} submodule={submodule} variant={variant} x={x} y={y}");
-                    }
-                }
-                }
-                }
-            }
-        }
-    }
-}
-
 impl ZeldaState {
     pub(crate) fn native_follower_table_byte(address: u32) -> Option<u8> {
         let offset = address.checked_sub(0x099fb5)? as usize;
@@ -2533,29 +2004,6 @@ impl ZeldaState {
             }
             9..=14 => Some(TAGALONG_MSG[(offset - 9) / 2].to_le_bytes()[(offset - 9) & 1]),
             _ => None,
-        }
-    }
-}
-
-impl ZeldaState {
-    pub(super) fn finish_native_follower(
-        &mut self,
-        tail: crate::cycle_models::dungeon_follower::FollowerTail,
-    ) {
-        use crate::cycle_models::dungeon_follower::FollowerTail;
-        let _scope = crate::cycle_ledger::routine(0x09_9fc4);
-        match tail {
-            FollowerTail::Returned => {}
-            FollowerTail::Trigger => self.follower_handle_trigger(),
-            FollowerTail::NoTimedMessage => self.follower_no_timed_message(),
-            FollowerTail::Message { index } => {
-                self.tagalong_main_show_text_message();
-                // PLY restores the original index, then SEP : CPY : BNE and the real near return.
-                crate::cycle_ledger::charge(28 + 54 + if index == 0 { 42 } else { 6 });
-                if index != 0 {
-                    self.follower_no_timed_message();
-                }
-            }
         }
     }
 }

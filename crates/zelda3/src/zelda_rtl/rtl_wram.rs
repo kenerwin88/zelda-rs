@@ -154,11 +154,7 @@ impl ZeldaState {
         self.game_state.frame.owned_byte(address).or_else(|| self.game_state.system_signals.owned_byte(address)).or_else(|| self.game_state.inventory.owned_byte(address)).unwrap_or_else(|| self.ram[address])
     }
 
-    #[track_caller]
     pub(crate) fn write_wram_byte(&mut self, address: usize, value: u8) {
-        if (0x12c..=0x12f).contains(&address) {
-            self.native_time_apu_request(address - 0x12c, value);
-        }
         if !self.game_state.frame.write_owned_byte(address, value) && !self.game_state.system_signals.write_owned_byte(address, value) && !self.game_state.inventory.write_owned_byte(address, value) { self.ram[address] = value; }
     }
 
@@ -333,25 +329,6 @@ mod tests {
             assert_eq!(state.read_wram_image_word(address, 2), 0);
             assert_eq!(&state.ram[address..address + 2], &[0x5a; 2]);
         }
-    }
-
-    #[test]
-    fn properties_stores_retire_owned_bytes_without_backing_publication() {
-        use crate::cycle_models::pre_overworld_properties::PropertiesChild;
-        let mut state = ZeldaState::new();
-        for address in [0x202, 0x203, 0x40c, 0x4ca, 0xf340, 0xf36f] {
-            state.ram[address] = 0xa5;
-        }
-        for (address, value) in [(0x202, 7), (0x203, 9), (0x4ca, 31), (0x7ef340, 2), (0x7ef36f, 4)] {
-            state.native_overworld_properties_store(None, address, value, 1).unwrap();
-            let offset = if address >= 0x7e0000 { address as usize - 0x7e0000 } else { address as usize };
-            assert_eq!(state.read_wram_byte(offset), value as u8);
-            assert_eq!(state.ram[offset], 0xa5);
-        }
-        state.native_overworld_properties_store(Some(PropertiesChild::DungeonExit), 0x40c, 0x9b17, 2).unwrap();
-        assert_eq!(state.read_wram_image_word(0x40c, 2), 0x9b17);
-        assert_eq!(state.ram[0x40c], 0xa5);
-        assert_eq!(state.ram[0x40d], 0x9b);
     }
 
     #[test]

@@ -80,7 +80,6 @@ fn main() -> Result<(), Box<dyn Error>> {
     let rom = fs::read(required("--rom")?)?;
     let pack = fs::read(required("--pack")?)?;
     let mut game = ZeldaState::new();
-    game.set_rom_startup_timing(true);
     game.set_rom(&rom);
     game.set_assets(&pack)?;
     game.zelda_configure_audio(44100, 100, false, None);
@@ -195,7 +194,6 @@ fn main() -> Result<(), Box<dyn Error>> {
             224,
             platform::NativeFrontendOptions::from_env(3, true),
         )?;
-        frontend.set_window_title("Dungeon room playtest (temporary session)");
         let mut audio = vec![0; frontend.audio_samples_per_frame() * frontend.audio_channels()];
         while !frontend.quit_requested() {
             let input = frontend.poll_input();

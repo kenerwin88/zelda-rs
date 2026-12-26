@@ -6,96 +6,8 @@ use crate::tile_definition::{DungeonRole, NativeTile};
 use crate::types::Point16U;
 
 impl ZeldaState {
-    pub(crate) fn native_lamp_cone_table_byte(address: u32) -> Option<u8> {
-        let (word, byte) = match address {
-            0x00f53e..=0x00f545 => {
-                let i = (address - 0x00f53e) as usize;
-                (
-                    ORIENT_LAMP_LIGHT_CONE_LAMP_CONE_BG1_X_BASE_OFFSETS[i / 2],
-                    i & 1,
-                )
-            }
-            0x00f546..=0x00f54d => {
-                let i = (address - 0x00f546) as usize;
-                (
-                    ORIENT_LAMP_LIGHT_CONE_LAMP_CONE_BG1_Y_BASE_OFFSETS[i / 2],
-                    i & 1,
-                )
-            }
-            0x00f54e..=0x00f555 => {
-                let i = (address - 0x00f54e) as usize;
-                (
-                    ORIENT_LAMP_LIGHT_CONE_LAMP_CONE_SCROLL_ADJUSTMENTS[i / 2] as u16,
-                    i & 1,
-                )
-            }
-            0x00f556..=0x00f55d => {
-                let i = (address - 0x00f556) as usize;
-                (
-                    ORIENT_LAMP_LIGHT_CONE_LAMP_CONE_SCROLL_BASELINES[i / 2] as u16,
-                    i & 1,
-                )
-            }
-            0x00f55e..=0x00f565 => {
-                let i = (address - 0x00f55e) as usize;
-                (ORIENT_LAMP_LIGHT_CONE_LAMP_CONE_SCROLL_CLAMPS[i / 2], i & 1)
-            }
-            _ => return None,
-        };
-        Some(word.to_le_bytes()[byte])
-    }
-
-    /// Immutable lookup bytes used by the retained push-block caller and children.
-    pub(crate) fn native_push_block_table_byte(address: u32) -> Option<u8> {
-        match address {
-            0x01d7c0..=0x01d7c7 => {
-                let i = (address - 0x01d7c0) as usize;
-                Some(
-                    DUNGEON_PUSH_BLOCK_HANDLER_PUSH_BLOCK_MOVE_DISTANCES[i / 2].to_le_bytes()
-                        [i & 1],
-                )
-            }
-            0x07edf4..=0x07edf8 => Some(9),
-            0x07ee30 => Some(12),
-            0x07ee31..=0x07ee34 => {
-                Some(PUSH_BLOCK_APPLY_VELOCITY_PUSHED_BLOCK_DIR_MASK[(address - 0x07ee31) as usize])
-            }
-            0x07ef61..=0x07ef64 => Some(
-                PUSH_BLOCK_APPLY_VELOCITY_PUSH_BLOCK_X_RECOIL_BY_DIRECTION
-                    [(address - 0x07ef61) as usize],
-            ),
-            0x07ef65..=0x07ef68 => Some(
-                PUSH_BLOCK_APPLY_VELOCITY_PUSH_BLOCK_Y_RECOIL_BY_DIRECTION
-                    [(address - 0x07ef65) as usize],
-            ),
-            _ => {
-                let (words, base): (&[u16], u32) = match address {
-                    0x07ef69..=0x07ef70 => (&PUSH_BLOCK_HANDLE_COLLISION_PUSH_BLOCK_E, 0x07ef69),
-                    0x07ef71..=0x07ef78 => (&PUSH_BLOCK_HANDLE_COLLISION_PUSH_BLOCK_A, 0x07ef71),
-                    0x07ef79..=0x07ef80 => (&PUSH_BLOCK_HANDLE_COLLISION_PUSH_BLOCK_B, 0x07ef79),
-                    0x07ef81..=0x07ef88 => (&PUSH_BLOCK_HANDLE_COLLISION_PUSH_BLOCK_F, 0x07ef81),
-                    0x07ef89..=0x07ef90 => (&PUSH_BLOCK_HANDLE_COLLISION_PUSH_BLOCK_C, 0x07ef89),
-                    0x07ef91..=0x07ef98 => (&PUSH_BLOCK_HANDLE_COLLISION_PUSH_BLOCK_D, 0x07ef91),
-                    0x07ef99..=0x07efa0 => (&[0x20, 0x20, 0x22, 0x22], 0x07ef99),
-                    0x07efa1..=0x07efa8 => (&[0x22, 0x22, 0x20, 0x20], 0x07efa1),
-                    0x07efa9..=0x07efb0 => (&[0x72, 0x72, 0x74, 0x74], 0x07efa9),
-                    0x07efb1..=0x07efb8 => (&[0x74, 0x74, 0x72, 0x72], 0x07efb1),
-                    _ => return None,
-                };
-                let i = (address - base) as usize;
-                Some(words[i / 2].to_le_bytes()[i & 1])
-            }
-        }
-    }
-
     /// ROM: `RoomDraw_1x3_rightwards`
     pub(super) fn room_draw_1x3_rightwards(&mut self, src: usize, dsto: u16, columns: u16) {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x01_8d80));
-        if self.lag_free {
-            // $01:8D80..8D9D: setup/RTS, three stores per column, taken BNEs.
-            crate::cycle_ledger::charge(74 + 470 * u64::from(columns)
-                + 6 * u64::from(columns.saturating_sub(1)));
-        }
         for x in 0..columns {
             for y in 0..3 {
                 self.room_write_current(
@@ -108,11 +20,6 @@ impl ZeldaState {
 
     /// ROM: `Object_Draw_5x4`
     pub(super) fn object_draw_5x4(&mut self, src: usize, dsto: u16) {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x01_9aee));
-        if self.lag_free {
-            // $01:9AEE..9B17: five four-store rows, four taken loop branches.
-            crate::cycle_ledger::charge(56 + 5 * 610 + 4 * 6 + 42);
-        }
         for y in 0..5 {
             for x in 0..4 {
                 self.room_write_current(
@@ -125,10 +32,6 @@ impl ZeldaState {
 
     /// ROM: `RoomDraw_RightwardShelfEnd`
     pub(super) fn room_draw_rightward_shelf_end(&mut self, src: usize, dsto: u16) {
-        if self.lag_free {
-            // $01:B2E1..B2F5 four tile pairs and RTS (M16/X16).
-            crate::cycle_ledger::charge(450);
-        }
         for y in 0..4 {
             self.room_write_current(dsto + y * 64, self.tile_word(src, y as usize));
         }
@@ -136,10 +39,6 @@ impl ZeldaState {
 
     /// ROM: `RoomDraw_RightwardBarSegment`
     pub(super) fn room_draw_rightward_bar_segment(&mut self, src: usize, dsto: u16) -> u16 {
-        if self.lag_free {
-            // $01:B2F6..B305 three tile pairs and RTS (M16/X16).
-            crate::cycle_ledger::charge(348);
-        }
         for y in 0..3 {
             self.room_write_current(dsto + y * 64, self.tile_word(src, y as usize));
         }
@@ -148,17 +47,12 @@ impl ZeldaState {
 
     /// ROM: `RoomDraw_DrawObject2x2and1`
     pub(super) fn room_draw_draw_object2x2and1(&mut self, src: usize, dsto: u16) -> u16 {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x01_b279));
-        if self.lag_free {
-            crate::cycle_ledger::charge(552); // $01:B279..B292: five pairs and RTS.
-        }
         for y in 0..5 {
             self.room_write_current(dsto + y * 64, self.tile_word(src, y as usize));
         }
         dsto
     }
 
-    #[track_caller]
     /// ROM: `RoomDraw_Downwards4x2VariableSpacing`
     pub(super) fn room_draw_downwards4x2_variable_spacing(
         &mut self,
@@ -167,70 +61,19 @@ impl ZeldaState {
         dsto: u16,
         count: u16,
     ) {
-        let mut work = Dungeon4x2DrawWork {
-            base: self.game_state.dungeon.room_tilemaps.first_line_pointer_row0() as usize,
-            increment, src, dsto, count, completed_words: 0,
-        };
-        if let Some(boundary) = self.pending_dungeon_object_4x2_boundary.take() {
-            assert!(self.active_dungeon_object_4x2.is_none());
-            self.advance_dungeon_4x2_draw_boundary(&mut work, boundary);
-            self.active_dungeon_object_4x2 = Some(work);
-            return;
+        let base = self.game_state.dungeon.room_tilemaps.first_line_pointer_row0() as usize;
+        for block in 0..count {
+            let block_dst = dsto.wrapping_add(block.wrapping_mul(increment));
+            for field in 0..8u16 {
+                let dst = block_dst.wrapping_add(field % 4 + (field / 4) * 64);
+                self.room_write_bg(base, dst, self.tile_word(src, usize::from(field)));
+            }
         }
-        if self.lag_free {
-            // $01:B220..B253: spacing store, eight load/store pairs per
-            // actual block, pointer/counter control, taken BNEs and RTS.
-            // A retained source boundary returned above; its staged owner
-            // does not enter this completed eager-body charge.
-            crate::cycle_ledger::charge(32 + 960 * u64::from(count)
-                + 6 * u64::from(count.saturating_sub(1)) + 42);
-        }
-        self.advance_dungeon_4x2_draw_words(&mut work, count * 8);
         self.dungeon_room_load_mut().set_draw_width_indicator(0);
-    }
-
-    pub(super) fn advance_dungeon_4x2_draw_boundary(
-        &mut self,
-        work: &mut Dungeon4x2DrawWork,
-        boundary: Dungeon4x2DrawBoundary,
-    ) {
-        let blocks = work.count.checked_sub(boundary.remaining_blocks)
-            .expect("4x2 source boundary exceeds the native object's block count");
-        assert!(boundary.words_in_block <= 8);
-        let target = blocks * 8 + u16::from(boundary.words_in_block);
-        self.advance_dungeon_4x2_draw_words(work, target);
-        self.dungeon_room_load_mut().set_draw_width_indicator_word(work.count - blocks);
-    }
-
-    pub(super) fn advance_dungeon_4x2_draw_words(&mut self, work: &mut Dungeon4x2DrawWork, target: u16) {
-        assert!(work.completed_words <= target && target <= work.count * 8);
-        while work.completed_words < target {
-            let block = work.completed_words / 8;
-            let field = work.completed_words % 8;
-            // The source stores src[0..4] on the first row, then src[4..8]
-            // on the second row. Overlapping blocks retain that order too.
-            let dst = work.dsto.wrapping_add(block.wrapping_mul(work.increment))
-                .wrapping_add(field % 4 + (field / 4) * 64);
-            self.room_write_bg(work.base, dst, self.tile_word(work.src, usize::from(field)));
-            work.completed_words += 1;
-        }
     }
 
     /// ROM: `Object_Table_Helper`
     pub(super) fn object_table_helper_observed(&mut self, src: usize, dsto: u16, width: u16, _entry: u32) {
-        // One actual JSR has one scope; nesting a second observer scope at
-        // the same entry defeats the ordered call-occurrence bijection.
-        let _work = self.lag_free.then(|| crate::cycle_ledger::routine(_entry));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        // $01:93F7..9428, M16/X16, DP=0: only the caller's actual JSR
-        // entries. The final shared fallthrough remains caller-owned.
-        b.block(_entry);
-        if _entry == 0x0193f7 { b.block(0x0193ff); }
-        for segment in 0..width {
-            b.block(0x019408);
-            if segment + 1 < width { b.taken(0x019418); }
-        }
-        b.block(0x01941a);
         self.object_table_helper(src, dsto, width);
     }
 
@@ -248,32 +91,11 @@ impl ZeldaState {
 
     /// ROM: `RoomDraw_CheckIfWallIsMoved`
     pub(super) fn room_draw_check_if_wall_is_moved(&mut self) -> bool {
-        self.room_draw_check_if_wall_is_moved_priced(false)
-    }
-
-    fn room_draw_check_if_wall_is_moved_priced(&mut self, price: bool) -> bool {
-        let _scope = (self.lag_free && price).then(|| crate::cycle_ledger::routine(0x019298));
-        let b = crate::cycle_ledger::blocks(self.lag_free && price);
-        // $01:9298..92D0: both tag guards and saved-room branch, M16 -> M8 -> M16.
-        b.block(0x019298);
         self.bg1_move_calc_mut().set_buffer(0);
         self.dungeon_moving_floor_mut().clear_floor_move_flags();
 
         let tag0 = self.game_state.dungeon.header.primary_header_tag();
         let tag1 = self.game_state.dungeon.header.header_tag(1);
-        if tag0 < 0x1c { b.taken(0x0192a7); }
-        else {
-            b.block(0x0192a9);
-            if tag0 < 0x20 { b.taken(0x0192ab); }
-        }
-        if !(0x1c..0x20).contains(&tag0) {
-            b.block(0x0192ad);
-            if tag1 < 0x1c { b.taken(0x0192b4); }
-            else {
-                b.block(0x0192b6);
-                if tag1 >= 0x20 { b.taken(0x0192b8); }
-            }
-        }
         let i = if (0x1c..0x20).contains(&tag0) {
             Some(0usize)
         } else if (0x1c..0x20).contains(&tag1) {
@@ -283,37 +105,19 @@ impl ZeldaState {
         };
 
         if let Some(i) = i {
-            b.block(0x0192ba);
             if self.game_state.dungeon.savegame_state.savegame_state_bits() & (0x1000 >> i) != 0 {
-                b.block(0x0192c2);
                 self.dungeon_room_load_mut().set_header_collision(0);
                 self.dungeon_header_mut().clear_header_tag(i);
                 self.dungeon_room_load_mut().clear_bg2_properties();
                 return false;
             }
-            b.taken(0x0192c0);
         }
-        b.block(0x0192cd);
+
         true
     }
 
     /// ROM: `MovingWall_FillReplacementBuffer`
     pub(super) fn moving_wall_fill_replacement_buffer(&mut self, dsto: u16) {
-        self.moving_wall_fill_replacement_buffer_priced(dsto, false);
-    }
-
-    fn moving_wall_fill_replacement_buffer_priced(&mut self, dsto: u16, price: bool) {
-        let _scope = (self.lag_free && price).then(|| crate::cycle_ledger::routine(0x0192d1));
-        let b = crate::cycle_ledger::blocks(self.lag_free && price);
-        // $01:92D1..92FA: 64 replacement words and the X-screen bit branch.
-        b.block(0x0192d1);
-        for i in 0..64 {
-            b.block(0x0192d7);
-            if i < 63 { b.taken(0x0192dd); }
-        }
-        b.block(0x0192df);
-        if dsto & 0x20 != 0 { b.block(0x0192ed); } else { b.taken(0x0192eb); }
-        b.block(0x0192f2);
         self.dungeon_room_effects_mut()
             .fill_moving_wall_replacement_buffer(0x01ec);
         let value = (dsto & 0x001f) | if dsto & 0x0020 != 0 { 0x0400 } else { 0 } | 0x1000;
@@ -323,14 +127,10 @@ impl ZeldaState {
 
     /// ROM: `RoomDraw_MovingWallRight`
     pub(super) fn room_draw_moving_wall_right(&mut self, width: u8, height: u8, dsto: u16) {
-        // $01:9190..921B: actual source loops; helper bodies remain exclusive.
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x019190);
-        if !self.room_draw_check_if_wall_is_moved_priced(true) {
-            b.block(0x019193); b.block(0x019195);
+        if !self.room_draw_check_if_wall_is_moved() {
             return;
         }
-        b.block(0x019193); b.taken(0x019193); b.block(0x019196);
+
         self.dungeon_room_load_mut()
             .increment_header_collision_2_mirror();
         let size0 = MOVING_WALL_SIZE_TABLE0[width as usize];
@@ -339,55 +139,30 @@ impl ZeldaState {
             .set_moving_wall_dot_pointer(height.wrapping_mul(2));
 
         let fill_src = 0x03d8;
-        for i in 0..size1 {
-            b.block(0x0191b6);
-            if i + 1 < size1 { b.taken(0x0191b9); }
-        }
-        b.block(0x0191bb);
         let mut dst1 = dsto.wrapping_sub(size1);
-        for column in 0..size1 {
-            b.block(0x0191c1);
+        for _column in 0..size1 {
             let mut dst2 = dst1;
             self.room_write_current(dst2, self.tile_word(fill_src, 0));
-            for row in 0..(size0 * 2 + 4) {
-                b.block(0x0191cc);
+            for _row in 0..(size0 * 2 + 4) {
                 self.room_write_current(dst2 + 64, self.tile_word(fill_src, 1));
                 dst2 += 64;
-                if row + 1 < size0 * 2 + 4 { b.taken(0x0191d9); }
             }
-            b.block(0x0191db);
             self.room_write_current(dst2 + 64, self.tile_word(fill_src, 2));
             dst1 += 1;
-            if column + 1 < size1 { b.taken(0x0191e6); }
         }
 
-        b.block(0x0191e8);
-        self.moving_wall_fill_replacement_buffer_priced(dsto.wrapping_sub(size1).wrapping_sub(1), true);
-        b.block(0x0191f1);
+        self.moving_wall_fill_replacement_buffer(dsto.wrapping_sub(size1).wrapping_sub(1));
 
         let src = 0x072a;
         let mut dst = dsto;
-        {
-            let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x019216));
-            b.block(0x019216);
-            self.room_draw_1x3_rightwards(src, dst, 3);
-        }
-        b.block(0x0191f9);
+        self.room_draw_1x3_rightwards(src, dst, 3);
+
         dst += 3 * 64;
-        for row in 0..size0 {
-            b.block(0x019203);
-            // $01:9BD9 is a six-store leaf, not $9D04's two-row loop.
-            // The stores are identical; use the actual called body's price.
-            if self.lag_free {
-                let _scope = crate::cycle_ledger::routine(0x019bd9);
-                b.block(0x019bd9);
-                crate::cycle_ledger::muted(|| self.object_draw_3x2(src + 18, dst));
-            } else { self.object_draw_3x2(src + 18, dst); }
-            b.block(0x019206);
+        for _row in 0..size0 {
+            self.object_draw_3x2(src + 18, dst);
             dst += 2 * 64;
-            if row + 1 < size0 { b.taken(0x01920e); }
         }
-        b.block(0x019210); b.block(0x019216);
+
         self.room_draw_1x3_rightwards(src + 30, dst, 3);
     }
 
@@ -652,33 +427,6 @@ impl ZeldaState {
         self.room_draw_rightwards2x2(src, dsto);
     }
 
-    /// $01:8F62 and the retained $93B7/$9456/etc. JSR $B0AC, M16/X16.
-    /// Native callers compute the size directly; this prices that actual child.
-    pub(super) fn price_room_draw_size_1to16(&self) {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x01b0ac));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x01b0ac);
-        b.block(0x01b0af);
-    }
-
-    /// $01:8DDF JSR $B0AF: the caller supplies A, excluding B0AC's LDA.
-    pub(super) fn price_room_draw_size_ato_aplus15(&self) {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x01b0af));
-        crate::cycle_ledger::blocks(self.lag_free).block(0x01b0af);
-    }
-
-    /// $01:8F68 (and $8EEB/$8EF0/$8EC3) JSR $B191, M16/X16.
-    /// The native caller already read the tile; equality selects the real CLC tail.
-    pub(super) fn price_room_draw_small_rail_corner(&self, equal: bool) {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x01b191));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x01b191);
-        if equal {
-            b.taken(0x01b19a);
-            b.block(0x01b18f);
-        } else { b.block(0x01b19c); }
-    }
-
     /// ROM: `Object_SizeAtoAplus15`
     pub(super) fn object_size_ato_aplus15(&mut self, a: u8) {
         let draw_width = (self.game_state.dungeon.room_load.draw_width_indicator() << 2
@@ -781,12 +529,6 @@ impl ZeldaState {
 
     /// ROM: `RoomDraw_PrisonCell`
     pub(super) fn room_draw_prison_cell(&mut self, dsto: u16) {
-        if self.lag_free {
-            // $01:9C44..9CC5 M16/X16: plane branch, five eight-store
-            // columns, four taken loop branches, fixed stores and RTS.
-            crate::cycle_ledger::charge(86 + if self.room_plane_offset() != 0 { 52 } else { 6 }
-                + 110 + 5 * 738 + 4 * 6 + 648);
-        }
         let src = 0x1488;
         let dsto = dsto | self.room_plane_offset();
         for i in 0..5 {
@@ -942,7 +684,6 @@ impl ZeldaState {
 
     /// ROM: `RoomDraw_Chest`
     pub(super) fn room_draw_chest(&mut self, dsto: u16) {
-        self.price_room_draw_chest();
         if self.game_state.frame.main_module == 26 {
             return;
         }
@@ -989,93 +730,8 @@ impl ZeldaState {
         None
     }
 
-    /// $01:98D0..99BA self work. The $9895 tail keeps its existing price.
-    /// The translated storage helpers do not charge these branches or stores.
-    fn price_room_draw_chest(&self) {
-        if !self.lag_free { return; }
-        let b = crate::cycle_ledger::blocks(true);
-        b.block(0x0198d0);
-        if self.game_state.frame.main_module == 26 {
-            b.taken(0x0198d8); b.block(0x0198cf); return;
-        }
-        // The native chest count is a byte offset in the same six-word list.
-        let index = self.game_state.dungeon.room_items.num_chests_x2() as usize / 2;
-        if index >= DUNGEON_CHEST_OPEN_MASKS.len() { return; }
-        b.block(0x0198da);
-        if self.room_plane_offset() != 0 { b.block(0x0198e8); }
-        else { b.taken(0x0198e6); }
-        b.block(0x0198ef);
-        let flags = self.game_state.dungeon.savegame_state.savegame_state_bits();
-        let opened = flags & DUNGEON_CHEST_OPEN_MASKS[index] != 0;
-        if opened { b.taken(0x0198f5); b.block(0x01995c); }
-        else { b.block(0x0198f7); }
-        // Opened and unopened chests have the same tag predicates at two
-        // distinct source spans, separated by $68 bytes. No scene identity
-        // selects the path: it is the actual saved chest bit above.
-        let d = if opened { 0x68 } else { 0 };
-        let first = self.game_state.dungeon.header.header_tag(0);
-        let second = self.game_state.dungeon.header.header_tag(1);
-        let mut slot = None;
-        if first == 0x27 { b.taken(0x01990d + d); slot = Some(0); }
-        else {
-            b.block(0x01990f + d);
-            if first == 0x3c { b.taken(0x019912 + d); slot = Some(0); }
-            else {
-                b.block(0x019914 + d);
-                if first == 0x3e { b.taken(0x019917 + d); slot = Some(0); }
-                else {
-                    b.block(0x019919 + d);
-                    if first < 0x29 { b.taken(0x01991c + d); }
-                    else {
-                        b.block(0x01991e + d);
-                        if first < 0x33 { b.taken(0x019921 + d); slot = Some(0); }
-                    }
-                }
-            }
-        }
-        if slot.is_none() {
-            b.block(0x019923 + d);
-            if second == 0x27 { b.taken(0x01992b + d); slot = Some(1); }
-            else {
-                b.block(0x01992d + d);
-                if second == 0x3c { b.taken(0x019930 + d); slot = Some(1); }
-                else {
-                    b.block(0x019932 + d);
-                    if second == 0x3e { b.taken(0x019935 + d); slot = Some(1); }
-                    else {
-                        b.block(0x019937 + d);
-                        if second < 0x29 { b.taken(0x01993a + d); }
-                        else {
-                            b.block(0x01993c + d);
-                            if second >= 0x33 { b.taken(0x01993f + d); }
-                            else { slot = Some(1); }
-                        }
-                    }
-                }
-            }
-            if slot == Some(1) { b.block(0x019941 + d); }
-        }
-        if let Some(slot) = slot {
-            if !opened {
-                b.block(0x019946);
-                if flags & DUNGEON_CHEST_OPEN_MASKS[slot] == 0 {
-                    b.taken(0x01994d); b.block(0x0198cf); return;
-                }
-                b.block(0x01994f);
-            } else { b.block(0x0199ae); }
-        }
-        b.block(if opened { 0x0199b3 } else { 0x019954 });
-    }
-
     /// ROM: `RoomDraw_SinglePot`
     pub(super) fn room_draw_single_pot(&mut self, src: usize, dsto: u16) {
-        if self.lag_free {
-            // $01:B395..B3DE, M16/X16; JMP enters the already priced 2x2 body.
-            let plane = self.game_state.dungeon.room_tilemaps.first_line_pointer_row0();
-            let world = self.game_state.inventory.save_progress.dark_world_state();
-            crate::cycle_ledger::charge(474 + if plane == 0x4000 { 84 } else { 6 }
-                + 380 + if world != 0 { 24 } else { 6 } + 24);
-        }
         let index = self.game_state.dungeon.object_tracking.misc_object_index() as usize >> 1;
         self.dungeon_object_tracking_mut()
             .set_misc_object_index(((index + 1) * 2) as u16);
@@ -1134,17 +790,13 @@ impl ZeldaState {
     pub(super) fn room_draw_4x4(&mut self, src: usize, dsto: u16) {
         // Cycle ledger: RoomDraw_4x4 $01:97ED is `LDA #$0004` (24) falling
         // into RoomDraw_Object_Nx4 at $0197F0, so the body runs under this scope.
-        let _scope = crate::cycle_ledger::routine(0x01_97ed);
-        crate::cycle_ledger::charge(24);
+
+
         self.room_data_draw_object_nx4(src, dsto, 4);
     }
 
     /// ROM: `Object_Draw8x8`
     pub(super) fn object_draw8x8(&mut self, src: usize, dsto: u16) {
-        if self.lag_free {
-            // $01:A7DC..A7EF four JSRs, row reposition, RTS; children charge separately (M16/X16).
-            crate::cycle_ledger::charge(310);
-        }
         self.room_draw_4x4(src, dsto);
         self.room_draw_4x4(src + 32, dsto + 4);
         self.room_draw_4x4(src + 64, dsto + 4 * 64);
@@ -1153,10 +805,6 @@ impl ZeldaState {
 
     /// ROM: `Object_Draw_3x2`
     pub(super) fn object_draw_3x2(&mut self, src: usize, dsto: u16) {
-        if self.lag_free {
-            // $01:9D04..9D28 two three-store rows and actual loop branch (M16/X16).
-            crate::cycle_ledger::charge(56 + 2 * 526 + 6 + 42);
-        }
         for y in 0..2 {
             for x in 0..3 {
                 self.room_write_current(
@@ -1169,10 +817,6 @@ impl ZeldaState {
 
     /// ROM: `RoomDraw_WaterHoldingObject`
     pub(super) fn room_draw_water_holding_object(&mut self, n: u16, src: usize, dsto: u16) {
-        if self.lag_free {
-            // $01:9D6F..9D95 four-store rows, counted by the executed height (M16/X16).
-            crate::cycle_ledger::charge(32 + 610 * u64::from(n) + 6 * u64::from(n.saturating_sub(1)) + 42);
-        }
         for y in 0..n {
             for x in 0..4 {
                 self.room_write_current(
@@ -1185,13 +829,6 @@ impl ZeldaState {
 
     /// ROM: `RoomDraw_SomeBigDecors`
     pub(super) fn room_draw_some_big_decors(&mut self, n: u16, src: usize, dsto: u16) {
-        if self.lag_free {
-            // $01:9DA2..9DD8 M16/X16: eight rows, n actual tile pairs
-            // per row; the plane branch changes only the destination.
-            crate::cycle_ledger::charge(104 + if self.room_plane_offset() != 0 { 88 } else { 6 }
-                + 56 + 8 * (96 + 220 * u64::from(n)
-                    + 6 * u64::from(n.saturating_sub(1)) + 172) + 7 * 6 + 42);
-        }
         let mut dst = dsto | self.room_plane_offset();
         for y in 0..8 {
             for x in 0..n {
@@ -1203,11 +840,6 @@ impl ZeldaState {
 
     /// ROM: `RoomDraw_SingleLampCone`
     pub(super) fn room_draw_single_lamp_cone(&mut self, a: u16, y: usize) {
-        if self.lag_free {
-            // $01:9E06..9E2F M16/X16: twelve rows of twelve tile pairs,
-            // eleven taken inner branches per row and eleven outer ones.
-            crate::cycle_ledger::charge(88 + 12 * (88 + 12 * 220 + 11 * 6 + 172) + 11 * 6 + 42);
-        }
         for row in 0..12 {
             for col in 0..12 {
                 self.room_write_bg(
@@ -1344,7 +976,7 @@ impl ZeldaState {
         // Cycle ledger: RoomDraw_A_Many32x32Blocks $01:8A44, entered with M=16 X=16
         // by JSR. RoomDraw_VitreousGooDamage also reaches it by JMP, which uses
         // the body below so the cost lands in the jumping frame.
-        let _scope = crate::cycle_ledger::routine(0x01_8a44);
+
         self.room_draw_a_many_32x32_blocks_body(n, src, dst)
     }
 
@@ -1355,23 +987,19 @@ impl ZeldaState {
         src: usize,
         mut dst: u16,
     ) -> u16 {
-        let blocks = crate::cycle_ledger::blocks(self.lag_free);
+
         // $018A44: STA $0A (the block count).
-        if self.lag_free { blocks.block(0x018a44); }
-        else { crate::cycle_ledger::charge(32); }
+
         loop {
             // $018A46-$018A49: LDA #$0002 / STA $04 (the two 4x2 passes).
-            if self.lag_free { blocks.block(0x018a46); }
-            else { crate::cycle_ledger::charge(56); }
+
             for pass in 0..2 {
                 // $018A4B-$018A7B: eight tile stores through the line pointers,
                 // Y += $100, DEC $04, BNE (priced not taken).
-                if self.lag_free { blocks.block(0x018a4b); }
-                else { crate::cycle_ledger::charge(952); }
+
                 if pass == 0 {
                     // BNE $018A4B taken after the first pass.
-                    if self.lag_free { blocks.taken(0x018a7b); }
-                    else { crate::cycle_ledger::charge(6); }
+
                 }
                 for y in 0..2 {
                     for x in 0..4 {
@@ -1382,8 +1010,7 @@ impl ZeldaState {
                 dst += xy(0, 2) as u16;
             }
             // $018A7D-$018A85: Y -= $1F8, DEC $0A, BNE (priced not taken).
-            if self.lag_free { blocks.block(0x018a7d); }
-            else { crate::cycle_ledger::charge(136); }
+
             dst = dst
                 .wrapping_add(xy(4, 0) as u16)
                 .wrapping_sub(xy(0, 4) as u16);
@@ -1392,12 +1019,10 @@ impl ZeldaState {
                 break;
             }
             // BNE $018A46 taken for every block but the last.
-            if self.lag_free { blocks.taken(0x018a85); }
-            else { crate::cycle_ledger::charge(6); }
+
         }
         // $018A87-$018A88: CLC / RTS.
-        if self.lag_free { blocks.block(0x018a87); }
-        else { crate::cycle_ledger::charge(56); }
+
         dst
     }
 
@@ -1409,20 +1034,20 @@ impl ZeldaState {
     /// frame that jumped.
     /// ROM: `RoomData_DrawObject_nx4`
     pub(super) fn room_data_draw_object_nx4(&mut self, src: usize, dsto: u16, columns: u16) {
-        let b = crate::cycle_ledger::blocks(self.lag_free);
+
         // $0197F0: STA $0E (the column count).
-        if self.lag_free { b.block(0x0197f0); } else { crate::cycle_ledger::charge(32); }
+
         for x in 0..columns {
             // $0197F2-$019810: four tile stores through the line pointers,
             // X += 8, INY twice, DEC $0E, BNE (priced not taken).
-            if self.lag_free { b.block(0x0197f2); } else { crate::cycle_ledger::charge(572); }
+
             if x + 1 < columns {
                 // BNE $0197F2 taken for every column but the last.
-                if self.lag_free { b.taken(0x019810); } else { crate::cycle_ledger::charge(6); }
+
             }
         }
         // $019812: RTS.
-        if self.lag_free { b.block(0x019812); } else { crate::cycle_ledger::charge(42); }
+
         self.room_draw_object_nx4_tiles(src, dsto, columns);
     }
 
@@ -1448,14 +1073,14 @@ impl ZeldaState {
     /// `LDA #$0004` (24) and the Nx4 body charge into the jumping frame, no
     /// scope of their own.
     pub(super) fn room_draw_4x4_by_jump(&mut self, src: usize, dsto: u16) {
-        crate::cycle_ledger::charge(24);
+
         self.room_data_draw_object_nx4(src, dsto, 4);
     }
 
     /// ROM: `RoomDraw_Object_Nx4`
     pub(super) fn room_draw_object_nx4(&mut self, n: u16, src: usize, dsto: u16) {
         // Cycle ledger: RoomDraw_Object_Nx4 $01:97F0, entered with M=16 X=16.
-        let _scope = crate::cycle_ledger::routine(0x01_97f0);
+
         self.room_data_draw_object_nx4(src, dsto, n);
     }
 
@@ -1486,17 +1111,17 @@ impl ZeldaState {
 
     /// ROM: `RoomDraw_Rightwards2x2`
     pub(super) fn room_draw_rightwards2x2(&mut self, src: usize, dsto: u16) {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x01_9895));
+
         // $01:9895..98AD: four load/store pairs, four INYs, RTS.
-        crate::cycle_ledger::blocks(self.lag_free).block(0x019895);
+
         self.room_draw_2x2_tiles(src, dsto);
     }
 
     /// ROM: `RoomDraw_Object_2x2_downwards`
     pub(super) fn room_draw_downwards2x2(&mut self, src: usize, dsto: u16) {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x01_b2af));
+
         // $01:B2AF..B2C9: four stores, pointer advance and RTS.
-        crate::cycle_ledger::blocks(self.lag_free).block(0x01b2af);
+
         self.room_draw_2x2_tiles(src, dsto);
     }
 
@@ -1551,10 +1176,10 @@ impl ZeldaState {
 
     /// ROM: `DrawObjects_PushableBlock`
     pub(super) fn draw_objects_pushable_block(&mut self, dsto_x2: u16, slot: u16) {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x01_b4d6));
+
         // $01:B4D6..B508: replace the legacy self scalar; the JMP target
         // RoomDraw_Rightwards2x2 retains its separate body and RTS.
-        crate::cycle_ledger::blocks(self.lag_free).block(0x01b4d6);
+
         let x = self.game_state.dungeon.object_tracking.misc_object_index() as usize >> 1;
         let next = self
             .game_state
@@ -1582,14 +1207,6 @@ impl ZeldaState {
 
     /// ROM: `DrawObjects_LightableTorch`
     pub(super) fn draw_objects_lightable_torch(&mut self, dsto_x2: u16, slot: u16) {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x01_b509));
-        if self.lag_free {
-            // $01:B509..B539: record setup; lit/unlit branch; tail JMP 2x2.
-            let lit = if dsto_x2 & 0x8000 == 0 { 6 } else {
-                104 + if self.game_state.dungeon.torch.lit_torches() < 3 { 62 } else { 6 }
-            };
-            crate::cycle_ledger::charge(384 + lit + 126);
-        }
         let x = self.game_state.dungeon.torch.torch_index() as usize >> 1;
         let next = self.game_state.dungeon.torch.torch_index().wrapping_add(2);
         self.dungeon_torch_mut().set_torch_index(next);
@@ -1619,96 +1236,91 @@ impl ZeldaState {
 
     /// $01:8E6D/$8E9B/$8EAF JSR $B2CE, M16/X16.
     pub(super) fn room_object_fill_row_width(&mut self, count: u16, src: usize, dsto: u16) {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x01b2ce));
-        crate::cycle_ledger::blocks(self.lag_free).block(0x01b2ce);
+
+
         self.room_object_fill_row_body(count, src, dsto);
     }
 
     /// $01:8E85 JSR $B2D0, M16/X16: count arrives in A, not $B2.
     pub(super) fn room_object_fill_row_a(&mut self, count: u16, src: usize, dsto: u16) {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x01b2d0));
+
         self.room_object_fill_row_body(count, src, dsto);
     }
 
     /// $01:8F03/$8F81 JSR $B2CA, M16/X16: advance X/Y before the shared fill.
     /// Native callers supply the already advanced source/destination.
     pub(super) fn room_object_fill_row_advance(&mut self, count: u16, src: usize, dsto: u16) {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x01b2ca));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x01b2ca);
-        b.block(0x01b2ce);
+
+
         self.room_object_fill_row_body(count, src, dsto);
     }
 
     fn room_object_fill_row_body(&mut self, count: u16, src: usize, dsto: u16) {
         // $01:B2D0..B2E0, including each executed store and the shared RTS.
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x01b2d0);
+
+
         let tile = self.tile_word(src, 0);
         for i in 0..count {
-            b.block(0x01b2d5);
+
             self.room_write_current(dsto + i, tile);
-            if i + 1 != count { b.taken(0x01b2db); }
+
         }
-        b.block(0x01b2dd);
+
     }
 
     /// ROM: `Object_Hole`
     pub(super) fn object_hole(&mut self, src: usize, dsto: u16, width: u8, height: u8) {
         // $01:8200 subtype-1 table word $8348 selects $8DDC, M16/X16.
         // Price the complete square/edge builder, excluding real size/fill JSRs.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x018ddc));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x018ddc);
+
+
         self.dungeon_room_load_mut().set_draw_width_indicator(width);
         self.dungeon_room_load_mut()
             .set_draw_height_indicator(height);
         self.object_size_ato_aplus15(4);
-        self.price_room_draw_size_ato_aplus15();
-        b.block(0x018de2);
         let width = self.game_state.dungeon.room_load.draw_width_indicator() as u16;
         for y in 0..width {
-            b.block(0x018de7);
+
             self.room_object_fill_row_width(width, src, dsto + y * 64);
-            b.block(0x018dea);
-            if y + 1 != width { b.taken(0x018df4); }
+
+
         }
 
-        b.block(0x018df6);
+
         let edge_src = 0x063c;
         for row in 0..2u16 {
-            b.block(0x018e01);
+
             let dst = dsto + if row == 0 { 0 } else { (width - 1) * 64 };
             let src = edge_src + usize::from(row) * 6;
             self.room_write_current(dst, self.tile_word(src, 0));
             for i in 0..width - 2 {
-                b.block(0x018e0f);
+
                 self.room_write_current(dst + i + 1, self.tile_word(src, 1));
-                if i + 1 != width - 2 { b.taken(0x018e15); }
+
             }
-            b.block(0x018e17);
+
             self.room_write_current(dst + width - 1, self.tile_word(src, 2));
-            if row == 0 { b.taken(0x018e26); }
+
         }
-        b.block(0x018e28);
-        for step in 0..width - 1 {
-            b.block(0x018e35);
-            if step + 1 != width - 1 { b.taken(0x018e38); }
+
+        for _step in 0..width - 1 {
+
+
         }
-        b.block(0x018e3a);
+
         // Source $8E4B..8E64 traverses each complete vertical edge in turn.
         for side in 0..2u16 {
-            b.block(0x018e4b);
+
             for y in 1..width - 1 {
-                b.block(0x018e4f);
+
                 self.room_write_current(dsto + side * (width - 1) + y * 64,
                     self.tile_word(0x0648, usize::from(side)));
-                if y + 1 != width - 1 { b.taken(0x018e5c); }
+
             }
-            b.block(0x018e5e);
-            if side == 0 { b.taken(0x018e64); }
+
+
         }
-        b.block(0x018e66);
+
     }
 
     #[track_caller]
@@ -1808,7 +1420,7 @@ impl ZeldaState {
         // Cycle ledger: RoomDraw_FloorChunks $01:8A1F, entered with M=16 X=16
         // (the JSR from RoomDraw_DrawFloors; its second pass falls through
         // into the body without a JSR and is scoped by the caller).
-        let _scope = crate::cycle_ledger::routine(0x01_8a1f);
+
         self.room_draw_floor_chunks_body(base, src_offset);
     }
 
@@ -1819,29 +1431,29 @@ impl ZeldaState {
         for (quadrant_index, &quadrant) in DUNGEON_QUADRANT_OFFSETS.iter().enumerate() {
             // $018A1F-$018A28: quadrant offset from the table at $9B02, the
             // eight-row count into $0E.
-            crate::cycle_ledger::charge(148);
+
             let mut dst = quadrant;
             for row in 0..8 {
                 // $018A2A-$018A36: LDA #$0008, JSR RoomDraw_A_Many32x32Blocks
                 // (46, the callee charges itself), Y += $1C0, DEC $0E, BNE
                 // (priced not taken).
-                crate::cycle_ledger::charge(178);
+
                 if row < 7 {
                     // BNE $018A2A taken for every row but the last.
-                    crate::cycle_ledger::charge(6);
+
                 }
                 self.room_draw_many_32x32_blocks(base, src_offset, &tile_data, dst);
                 dst += xy(0, 4) * 2;
             }
             // $018A38-$018A41: $0C += 2, CMP #$0008, BNE (priced not taken).
-            crate::cycle_ledger::charge(180);
+
             if quadrant_index < 3 {
                 // BNE $018A1F taken for every quadrant but the last.
-                crate::cycle_ledger::charge(6);
+
             }
         }
         // $018A43: RTS.
-        crate::cycle_ledger::charge(42);
+
     }
 
     pub(super) fn room_draw_many_32x32_blocks(
@@ -1851,29 +1463,6 @@ impl ZeldaState {
         tile_data: &[u8],
         dst: usize,
     ) {
-        // Cycle ledger: this is RoomDraw_A_Many32x32Blocks $01:8A44 with a
-        // fixed n = 8 (the floor-chunk row), so its cost is a constant:
-        // STA $0A (32) + 8 blocks of [$018A46 (56) + two 4x2 passes ($018A4B,
-        // 952 each, BNE taken once: +6) + $018A7D (136)] = 8 * 2,102, + 7
-        // taken BNE $018A46 (42) + CLC / RTS (56) = 16,946. Same blocks as the
-        // general translation above.
-        let _scope = crate::cycle_ledger::routine(0x01_8a44);
-        if self.lag_free {
-            // $01:8A44..8A88, M16/X16: same fixed n=8 path, no child bodies.
-            let b = crate::cycle_ledger::blocks(true);
-            b.block(0x018a44);
-            for block in 0..8 {
-                b.block(0x018a46);
-                // Both source loop passes retire at the same native site.
-                for pass in 0..2 {
-                    b.block(0x018a4b);
-                    if pass == 0 { b.taken(0x018a7b); }
-                }
-                b.block(0x018a7d);
-                if block < 7 { b.taken(0x018a85); }
-            }
-            b.block(0x018a87);
-        } else { crate::cycle_ledger::charge(16_946); }
         let mut cursor = dst;
         for _ in 0..8 {
             for _ in 0..2 {
@@ -1892,26 +1481,26 @@ impl ZeldaState {
 
     /// ROM: `Dungeon_DrawRoomOverlay`
     pub(super) fn dungeon_draw_room_overlay(&mut self, src: &[u8]) {
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x01f967));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
+
+
         let mut offset = usize::from(self.game_state.dungeon.room_load.load_ptr_offset());
         loop {
-            b.block(0x01f967);
+
             self.dungeon_room_load_mut()
                 .set_draw_width_indicator_word(0);
             self.dungeon_room_load_mut()
                 .set_draw_height_indicator_word(0);
             let marker = src[offset] as u16 | ((src[offset + 1] as u16) << 8);
             if marker == 0xffff {
-                b.taken(0x01f974);
-                b.block(0x01f97d);
+
+
                 break;
             }
-            b.block(0x01f976);
+
             self.dungeon_draw_overlay_one(&src[offset..]);
             offset += 3;
             self.dungeon_room_load_mut().set_load_ptr_offset(offset as u16);
-            b.block(0x01f97b);
+
         }
     }
 
@@ -1919,13 +1508,12 @@ impl ZeldaState {
         // $01:F978 JSR $F980, M16/X16: decode one three-byte object,
         // then write its complete 4x4 tile body ($01:F980..FA49).
         // $F9A7 and $F9FA each include their own RTS; no priced child.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x01f980));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x01f980);
+
+
         let p = (src[0] as u16 >> 2) | ((src[1] as u16 >> 2) << 6);
         let kind = src[2];
         if kind == 0xa4 {
-            b.block(0x01f9a7);
+
             let mid = self.tile_word(0x05aa, 0);
             let top = self.tile_word(0x063c, 1);
             let bottom = self.tile_word(0x0642, 1);
@@ -1940,8 +1528,8 @@ impl ZeldaState {
                     .set_bg2_tile((p + x + 192) as usize, bottom);
             }
         } else {
-            b.taken(0x01f9a5);
-            b.block(0x01f9fa);
+
+
             let floor = self
                 .game_state
                 .dungeon
@@ -1966,104 +1554,26 @@ impl ZeldaState {
     pub(super) fn dungeon_draw_room_overlay_apply(&mut self, mut p: usize) {
         // $01:B892 JSR $FE41, M16/X16: four rows of four attribute
         // classifications and stores. Overlay drawing is a separate owner.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x01fe41));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x01fe41);
-        for row in 0..4 {
-            b.block(0x01fe48);
+
+
+        for _row in 0..4 {
+
             for i in 0..4 {
-                b.block(0x01fe65);
+
                 let t = self.game_state.dungeon.room_tilemaps.bg2_tile(p + i) & 0x03fe;
-                if t == 0x00ee { b.taken(0x01fe6f); }
-                else {
-                    b.block(0x01fe71);
-                    if t == 0x00fe { b.taken(0x01fe74); }
-                    else { b.block(0x01fe76); }
-                }
+
                 let attr = if t == 0x00ee || t == 0x00fe {
                     NativeTile::GROUND
                 } else {
                     NativeTile::PIT
                 };
                 self.dungeon_bg2_attributes_mut().set_bg2_tile(p + i, attr);
-                b.block(0x01fe7b);
-                if i != 3 { b.taken(0x01fe7d); }
+
+
             }
-            b.block(0x01fe7f);
-            if row != 3 { b.taken(0x01fea9); }
+
+
             p += 64;
-        }
-        b.block(0x01feab);
-    }
-}
-
-#[cfg(test)]
-mod load_pacing3_tests {
-    use super::*;
-
-    fn native() -> ZeldaState {
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let mut n = ZeldaState::new();
-        n.set_assets(&std::fs::read(root.join("zelda3_assets.dat")).unwrap()).unwrap();
-        n.set_lag_free(true);
-        n
-    }
-
-    fn source(n: &ZeldaState, pc: u16) -> snes::Snes {
-        let rom = std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../saves/zelda3.sfc")).unwrap();
-        let mut s = snes::Snes::new();
-        s.cart.load(snes::CartType::LoRom, &rom, 0x2000);
-        s.ram.copy_from_slice(&n.wram_image());
-        s.cpu.e = false; s.cpu.unpack_flags(0);
-        s.cpu.k = 1; s.cpu.db = 1; s.cpu.pc = pc; s.cpu.sp = 0x1fd;
-        s.ram[0x1fe..0x200].copy_from_slice(&[0xff, 0x7f]);
-        s
-    }
-
-    #[test]
-    fn overlay_dma_matches_rom_markers_orientation_and_address_edges() {
-        for address in [0x0000u16, 0x0038, 0x003a, 0x003e, 0x0040, 0x01d8, 0x1fba, 0x303e] {
-            let mut n = native();
-            let mut s = source(&n, 0xf764);
-            s.ram[8..10].copy_from_slice(&address.to_le_bytes());
-            s.ram[12..14].copy_from_slice(&12u16.to_le_bytes());
-            crate::cycle_ledger::assert_rom_marker_work(0x01f764, s,
-                |s| s.cpu.k == 1 && (0xf764..0xf7f1).contains(&s.cpu.pc),
-                || { assert_eq!(n.dungeon_prep_overlay_dma_next_prep(6, address), 30); });
-        }
-    }
-
-    #[test]
-    fn watergate_dma_matches_rom_markers_supplied_rows_and_header() {
-        for (address, header, rows) in [(0x01d8u16, 0x0881u16, 8usize),
-            (0x0040, 0x0881, 4), (0x0038, 0x0880, 4), (0x1040, 0x0880, 1)] {
-            let mut n = native();
-            let mut s = source(&n, 0xf77c);
-            s.cpu.y = 12;
-            s.ram[6..8].copy_from_slice(&header.to_le_bytes());
-            s.ram[8..10].copy_from_slice(&address.to_le_bytes());
-            s.ram[10..12].copy_from_slice(&(rows as u16).to_le_bytes());
-            crate::cycle_ledger::assert_rom_marker_work(0x01f77c, s,
-                |s| s.cpu.k == 1 && (0xf77c..0xf7f1).contains(&s.cpu.pc),
-                || { assert_eq!(n.dungeon_prep_overlay_dma_watergate(6, address, header, rows), 6 + rows * 6); });
-        }
-    }
-
-    #[test]
-    fn overlay_drawing_matches_rom_markers_both_tile_bodies() {
-        for encoded in [[0, 0, 0xa4], [0x7c, 0x7c, 0xa4],
-            [0x40, 0x20, 0], [0x7c, 0x7c, 0x23]] {
-            let mut n = native();
-            let mut s = source(&n, 0xf980);
-            s.ram[0..2].copy_from_slice(&encoded[..2]);
-            // [$B7],Y names the three-byte object; the parent retained its
-            // second byte in $01 before JSR $F980.
-            s.ram[0xb7..0xba].copy_from_slice(&[0, 0x18, 0x7e]);
-            s.ram[0x1800..0x1803].copy_from_slice(&encoded);
-            crate::cycle_ledger::assert_rom_marker_work(0x01f980, s,
-                |s| s.cpu.k == 1 && (0xf980..0xfa4a).contains(&s.cpu.pc),
-                || n.dungeon_draw_overlay_one(&encoded));
         }
     }
 }

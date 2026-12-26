@@ -3,41 +3,6 @@ use crate::game_state::save_format::{write_sram_checksum, LiveSave};
 use crate::game_state::EquipmentItem;
 use sha2::{Digest, Sha256};
 
-#[test]
-fn save_game_markers_match_rom_across_checksum_continuations() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let rom = std::fs::read(root.join("saves/zelda3.sfc")).unwrap();
-    for slot in [2, 4, 6] {
-        for prefix in [0, 1, 127, 638, 639] {
-            let mut native = ZeldaState::new();
-            native.set_lag_free(true);
-            native.set_selected_save_slot_x2(slot);
-            let save: Vec<u8> = (0..0x500).map(|i| (i * 37 + i / 251) as u8).collect();
-            native.replace_live_save(&save);
-            let mut source = snes::Snes::new();
-            source.cart.load(snes::CartType::LoRom, &rom, 0x2000);
-            source.cart.ram.copy_from_slice(&native.sram);
-            source.ram.copy_from_slice(&native.wram_image());
-            source.cpu.e = false;
-            source.cpu.unpack_flags(0x30);
-            source.cpu.pc = 0x894a;
-            source.cpu.k = 0;
-            source.cpu.db = 0x0e;
-            source.cpu.sp = 0x1f9;
-            source.ram[0x1fa..0x1fd].copy_from_slice(&[0xff, 0x7f, 0]);
-            let before = crate::cycle_ledger::master();
-            let source = crate::cycle_ledger::assert_rom_marker_work(0x00894a, source,
-                |s| s.cpu.k == 0 && (0x894a..0x89c2).contains(&s.cpu.pc), || {
-                    let sum = native.save_game_file_copy_blocks_and_sum_prefix(prefix);
-                    native.save_game_file_finish_checksum(prefix, sum);
-                });
-            assert_eq!(crate::cycle_ledger::master() - before, 190242);
-            assert_eq!(&native.wram_image()[0xf000..0xf500], &source.snes().ram[0xf000..0xf500]);
-            assert_eq!(native.sram, source.snes().cart.ram);
-        }
-    }
-}
-
 // Captured from the pre-refactor 38a9515b implementation. Each case hashes
 // the complete WRAM after interleaved owner writes, save import, and reset.
 #[test]
@@ -102,53 +67,6 @@ fn save_progress_effects_match_frozen_baseline() {
         results,
         include_str!("testdata/save-progress-effects-38a9515b.txt")
     );
-}
-
-#[test]
-fn cartridge_save_copies_precede_live_checksum_continuations() {
-    // Freeze the old SaveGameFile contract independently of the codec constants:
-    // two 0x500-byte copies, then 639 little-endian words summed modulo 65536.
-    // Every possible prefix is a suspension boundary, including the endpoints.
-    let initial: Vec<u8> = (0..0x20000).map(|i| (i * 37 + i / 251) as u8).collect();
-    for prefix in 0..=639u16 {
-        let mut ram = initial.clone();
-        let mut sram = vec![0xa5; 0x2000];
-        let slot = usize::from(prefix % 3) * 0x500;
-        let before = &initial[0xf000..0xf500];
-        let save = LiveSave::from_wram(&ram);
-        save.copy_to_sram(&mut sram, slot);
-        let sum = save.sum_words(0..prefix, 0);
-        // Change both already-read and not-yet-read words, as well as checksum
-        // bytes that must never participate in the sum.
-        for byte in &mut ram[0xf000..0xf500] {
-            *byte ^= 0x97;
-        }
-        let sum = LiveSave::from_wram(&ram).sum_words(prefix..639, sum);
-        let checksum = LiveSave::checksum(sum);
-        let mut expected_sum = 0u16;
-        for word in 0..639 {
-            let bytes = if word < usize::from(prefix) {
-                &initial
-            } else {
-                &ram
-            };
-            expected_sum = expected_sum.wrapping_add(u16::from_le_bytes([
-                bytes[0xf000 + word * 2],
-                bytes[0xf001 + word * 2],
-            ]));
-        }
-        assert_eq!(checksum, 0x5a5au16.wrapping_sub(expected_sum));
-        write_sram_checksum(&mut sram, slot, checksum);
-        let mut expected = vec![0xa5; 0x2000];
-        for offset in [slot, slot + 0xf00] {
-            expected[offset..offset + 0x500].copy_from_slice(before);
-            expected[offset + 0x4fe..offset + 0x500].copy_from_slice(&checksum.to_le_bytes());
-        }
-        assert_eq!(
-            sram, expected,
-            "prefix {prefix}: copy/checksum order or foreign bytes changed"
-        );
-    }
 }
 
 #[test]

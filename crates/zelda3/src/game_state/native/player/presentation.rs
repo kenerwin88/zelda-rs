@@ -130,10 +130,6 @@ impl PlayerPresentationState {
         self.link_dma_right_sprite_bank
     }
 
-    #[cfg(feature = "rom-timing")]
-    pub(crate) fn link_dma_staging_group(&self) -> u8 {
-        self.link_dma_staging_index >> 3
-    }
 
     pub(crate) fn palette_bits_of_oam(&self) -> u8 {
         self.palette_bits_of_oam as u8

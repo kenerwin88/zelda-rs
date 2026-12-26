@@ -7,10 +7,6 @@ mod overlord_shared;
 use crate::types::sign8;
 use overlord_shared::*;
 
-#[cfg(test)]
-#[path = "overlord_prefix36_tests.rs"]
-mod prefix36_tests;
-
 impl ZeldaState {
     pub(super) fn overlord_get_x(&self, k: usize) -> u16 {
         self.overlord_slot_view(k).x_low() as u16
@@ -46,17 +42,8 @@ impl ZeldaState {
         // The ROM tests the exits in order: $09:B714-B716 LDA $1b : BNE (40),
         // $09:B718-B71B LDA $0ffd : BEQ (48), $09:B71D-B722 LDA $11 ORA
         // $0fc1 BNE (72); a taken branch (+6) lands on $09:B772 RTS (42).
-        let _scope = crate::cycle_ledger::routine(0x09_b714);
-        crate::cycle_ledger::charge(if self.game_state.world.location.is_indoors() {
-            40 + 6 + 42
-        } else if self.game_state.sprites.garnish_runtime.boulder_trap_count() == 0 {
-            40 + 48 + 6 + 42
-        } else if (self.game_state.frame.submodule | self.game_state.frame.modal_pause_flag) != 0
-        {
-            40 + 48 + 72 + 6 + 42
-        } else {
-            40 + 48 + 72
-        });
+
+
         if self.game_state.world.location.is_indoors()
             || self.game_state.sprites.garnish_runtime.boulder_trap_count() == 0
             || (self.game_state.frame.submodule | self.game_state.frame.modal_pause_flag) != 0
@@ -67,29 +54,29 @@ impl ZeldaState {
     }
 
     pub(super) fn overlord_spawn_boulder_after_guard(&mut self) {
-        let _scope = crate::cycle_ledger::routine(0x09_b714);
+
         let timer = self.garnish_state_mut().increment_boulder_trap_timer();
         // $09:B724-B72C INC $0ffe LDA AND #$3f BNE (110), taken (+6) to the
         // RTS (42) unless the counter wrapped.
         if timer & 63 != 0 {
-            crate::cycle_ledger::charge(110 + 6 + 42);
+
             return;
         }
-        crate::cycle_ledger::charge(110);
+
         let camera_y_hi = (self.game_state.display.ppu_scroll_copy.bg2_v_copy2() >> 8) as u8;
         let coll_y_hi = self.game_state.sprites.garnish_runtime.sprcoll_y_hi();
         // $09:B72E-B736 LDA $e9 SEC SBC $0fbf CMP #$02 BMI (102), taken (+6)
         // to the RTS (42) when the camera is above the collision base.
         if sign8(camera_y_hi.wrapping_sub(coll_y_hi).wrapping_sub(2)) {
-            crate::cycle_ledger::charge(102 + 6 + 42);
+
             return;
         }
         // $09:B738-B740 LDA #$c2 LDY #$0d JSL Sprite_SpawnDynamically BMI
         // (110): no slot takes the BMI (+6) to the RTS; a slot runs
         // $09:B742-B76F (562, the JSL GetRandomNumber included) then the RTS.
-        crate::cycle_ledger::charge(102 + 110);
+
         if let Some((j, _info)) = self.try_spawn_sprite_with_info(0, 0xc2) {
-            crate::cycle_ledger::charge(562 + 42);
+
             let x = self
                 .game_state
                 .display
@@ -111,7 +98,7 @@ impl ZeldaState {
             sprite.set_z(0);
         } else {
             // BMI taken (+6) to $09:B772 RTS (42).
-            crate::cycle_ledger::charge(6 + 42);
+
         }
     }
 
@@ -119,8 +106,8 @@ impl ZeldaState {
         // Cycle ledger: Overlord_Main $09:B773 (m8 x8, JSL target): PHB PHK
         // PLB JSR Overlord_ExecuteAll JSR Overlord_SpawnBoulder PLB RTL (236;
         // the callees charge their own bodies).
-        let _scope = crate::cycle_ledger::routine(0x09_b773);
-        crate::cycle_ledger::charge(236);
+
+
         self.overlord_execute_all();
         self.overlord_spawn_boulder();
     }
@@ -129,15 +116,15 @@ impl ZeldaState {
         // Cycle ledger: Overlord_ExecuteAll $09:B77E (m8 x8, JSR target).
         // $09:B77E-B783 LDA $11 ORA $0fc1 BNE (72): taken (+6) to $09:B792
         // RTS (42) while a submodule or the pause flag is active.
-        let _scope = crate::cycle_ledger::routine(0x09_b77e);
+
         if (self.game_state.frame.submodule | self.game_state.frame.modal_pause_flag) != 0 {
-            crate::cycle_ledger::charge(72 + 6 + 42);
+
             return;
         }
         // $09:B785 LDX #$07 (16); per slot $09:B787-B78A LDA $b00,x : BEQ
         // (48) then $09:B78C JSR Overlord_ExecuteSingle (46) or the taken BEQ
         // (+6), and $09:B78F-B790 DEX : BPL (30, +6 taken for slots 7..1).
-        crate::cycle_ledger::charge(72 + 16);
+
         self.overlord_execute_slots_below(8);
     }
 
@@ -145,15 +132,13 @@ impl ZeldaState {
         assert!(exclusive<=8);
         for i in (0..exclusive).rev() {
             if self.overlord_slot_view(i).overlord_type() != 0 {
-                crate::cycle_ledger::charge(48 + 46);
+
                 self.overlord_execute_single(i);
-            } else {
-                crate::cycle_ledger::charge(48 + 6);
             }
-            crate::cycle_ledger::charge(if i > 0 { 30 + 6 } else { 30 });
+
         }
         // $09:B792 RTS (42).
-        crate::cycle_ledger::charge(42);
+
     }
 
     pub(super) fn overlord_execute_single(&mut self, k: usize) {
@@ -162,8 +147,8 @@ impl ZeldaState {
         // $b7a8,y DEC PHA SEP #$30 RTS (338, an RTS dispatch, so the handler
         // runs inside this scope; Overlord_CheckIfActive charges itself when
         // annotated).
-        let _scope = crate::cycle_ledger::routine(0x09_b793);
-        crate::cycle_ledger::charge(338);
+
+
         let j = self.overlord_slot_view(k).overlord_type();
         self.overlord_check_if_active(k);
         match j {
@@ -190,20 +175,13 @@ impl ZeldaState {
     }
 
     pub(super) fn overlord19_armos_coordinator_bounce(&mut self, k: usize) {
-        let _scope = crate::cycle_ledger::routine(0x1d_ebf3);
-        let lag_free = self.lag_free;
-        let charge = |clocks| { if lag_free { crate::cycle_ledger::charge(clocks); } };
-        // $1D:EBF3..EC01, M8/X8; JumpTableLocal consumes its JSL frame.
-        charge(48 + if self.overlord_slot_view(k).gen2() == 0 { 6 } else { 52 } + 32 + 62 + 414);
         if self.overlord_slot_view(k).gen2() != 0 {
             let value = self.overlord_slot_view(k).gen2().wrapping_sub(1);
             self.overlord_slot_view_mut(k).set_gen2(value);
         }
         match self.overlord_slot_view(k).gen1() {
             0 => {
-                charge(48);
                 if self.sprite_slot_view(0).a() != 0 {
-                    charge(298 + 42); // $1D:EC17..EC33, child body excluded.
                     let value = 120;
                     self.overlord_slot_view_mut(k).set_x_low(value);
                     let value = 255;
@@ -213,62 +191,45 @@ impl ZeldaState {
                     self.overlord_slot_view_mut(0).set_x_low(192);
                     let value = 1;
                     self.overlord_slot_view_mut(1).set_x_low(value);
-                    let _child = crate::cycle_ledger::routine(0x1d_eccc);
+
                     self.armos_coordinator_rotate_knights(k);
-                } else {
-                    charge(6 + 42);
                 }
             }
             1 => {
-                charge(62 + 42); // $1D:EC34..EC41, excluding CheckKnights.
                 if self.armos_coordinator_check_knights() {
-                    charge(106);
                     let value = self.overlord_slot_view(k).gen1().wrapping_add(1);
                     self.overlord_slot_view_mut(k).set_gen1(value);
                     let value = 0xff;
                     self.overlord_slot_view_mut(k).set_gen2(value);
-                } else {
-                    charge(6);
                 }
             }
             2 | 4 => self.armos_coordinator_rotate_knights(k),
             3 => {
-                charge(110 + 22); // $1D:EC96..ECA9, tail Rotate below.
                 let value = self.overlord_slot_view(2).x_low().wrapping_sub(1);
                 self.overlord_slot_view_mut(2).set_x_low(value);
                 if self.overlord_slot_view(2).x_low() == 32 {
-                    charge(106);
                     let value = self.overlord_slot_view(k).gen1().wrapping_add(1);
                     self.overlord_slot_view_mut(k).set_gen1(value);
                     let value = 64;
                     self.overlord_slot_view_mut(k).set_gen2(value);
-                } else {
-                    charge(6);
                 }
                 self.armos_coordinator_rotate(k);
             }
             5 => {
-                charge(110 + 22); // $1D:ECAB..ECBE, tail Rotate below.
                 let value = self.overlord_slot_view(2).x_low().wrapping_add(1);
                 self.overlord_slot_view_mut(2).set_x_low(value);
                 if self.overlord_slot_view(2).x_low() == 64 {
-                    charge(106);
                     let value = self.overlord_slot_view(k).gen1().wrapping_add(1);
                     self.overlord_slot_view_mut(k).set_gen1(value);
                     let value = 64;
                     self.overlord_slot_view_mut(k).set_gen2(value);
-                } else {
-                    charge(6);
                 }
                 self.armos_coordinator_rotate(k);
             }
             6 => {
-                charge(48 + 42); // $1D:EC48..EC68.
                 if self.overlord_slot_view(k).gen2() != 0 {
-                    charge(6);
                     return;
                 }
-                charge(62 + 6 * 154 + 5 * 6 + 106);
                 self.armos_coordinator_disable_coercion(k);
                 for j in (0..=5).rev() {
                     let value = ARMOS_COORDINATOR_BACK_WALL_X_OFFSETS[j];
@@ -282,28 +243,22 @@ impl ZeldaState {
                 self.overlord_slot_view_mut(k).set_gen2(value);
             }
             7 => {
-                charge(48); // $1D:EC69..EC6C.
                 if self.overlord_slot_view(k).gen2() != 0 {
-                    charge(6 + 42);
                     return;
                 }
-                charge(16); // $1D:EC6E.
                 for j in (0..=5).rev() {
-                    charge(132); // $1D:EC70..EC7B.
                     let value = self.overlord_slot_view(j).gen2().wrapping_add(1);
                     self.overlord_slot_view_mut(j).set_gen2(value);
                     if self.overlord_slot_view(j).gen2() == 192 {
-                        charge(288); // $1D:EC7D..EC91, children excluded.
                         let value = 1;
                         self.overlord_slot_view_mut(k).set_gen1(value);
                         let value = 0u8.wrapping_sub(self.overlord_slot_view(k).floor());
                         self.overlord_slot_view_mut(k).set_floor(value);
                         self.armos_coordinator_disable_coercion(k);
-                        let _child = crate::cycle_ledger::routine(0x1d_ecd4);
+
                         self.armos_coordinator_rotate(k);
                         return;
                     }
-                    charge(6 + 30 + if j != 0 { 6 } else { 42 });
                 }
             }
             _ => {}
@@ -907,17 +862,16 @@ impl ZeldaState {
     pub(super) fn overlord_check_if_active(&mut self, k: usize) {
         // $09:C08D..C113, including the indoor RTS at C08C. The original
         // checks X before Y, and alternates the signed range with frame parity.
-        let _scope = self.lag_free.then(|| crate::cycle_ledger::routine(0x09c08d));
-        let b = crate::cycle_ledger::blocks(self.lag_free);
-        b.block(0x09c08d);
+
+
         if self.game_state.world.location.is_indoors() {
-            b.taken(0x09c08f); b.block(0x09c08c);
+
             return;
         }
-        b.block(0x09c091);
+
         let j = (self.game_state.frame.frame_counter & 1) as usize;
-        if j == 0 { b.taken(0x09c0b5); } else { b.block(0x09c0b7); }
-        b.block(0x09c0bb);
+
+
         let x = self
             .game_state
             .display
@@ -932,30 +886,24 @@ impl ZeldaState {
             .bg2_v_copy2()
             .wrapping_add(OVERLORD_ACTIVE_RANGE_OFFSETS[j])
             .wrapping_sub(self.overlord_get_y(k));
-        if ((x >> 15) as usize) != j { b.taken(0x09c0bd); }
-        else {
-            b.block(0x09c0bf);
-            if j == 0 { b.taken(0x09c0da); } else { b.block(0x09c0dc); }
-            b.block(0x09c0e0);
-            if ((y >> 15) as usize) == j { b.taken(0x09c0e2); }
-        }
+
         if ((x >> 15) as usize) != j || ((y >> 15) as usize) != j {
-            b.block(0x09c0e4);
+
             let value = 0;
             self.overlord_slot_view_mut(k).set_overlord_type(value);
             let blk = self.overlord_slot_view(k).sprite_block_pos();
             if blk != 0xffff {
-                b.block(0x09c103);
+
                 let loadedmask = 0x80 >> (blk & 7);
                 self.clear_overworld_sprite_loaded_mask(blk, loadedmask as u8);
-            } else { b.taken(0x09c101); }
+            }
         }
-        b.block(0x09c113);
+
     }
 
     pub(super) fn armos_coordinator_rotate_knights(&mut self, k: usize) {
         // $1D:ECCC..ECD1; Rotate is a shared fall-through, not another call.
-        if self.lag_free { crate::cycle_ledger::charge(48 + if self.overlord_slot_view(k).gen2() == 0 { 52 } else { 6 }); }
+
         if self.overlord_slot_view(k).gen2() == 0 {
             let value = self.overlord_slot_view(k).gen1().wrapping_add(1);
             self.overlord_slot_view_mut(k).set_gen1(value);
@@ -965,7 +913,7 @@ impl ZeldaState {
 
     pub(super) fn armos_coordinator_rotate(&mut self, k: usize) {
         // $1D:ECD4..ECEA, M8/X8. All eight overlord indices stay in-page.
-        if self.lag_free { crate::cycle_ledger::charge(64 + if self.overlord_slot_view(k).floor() & 0x80 != 0 { 14 } else { 6 } + 188); }
+
         let angle = self
             .overlord_slot_view(0)
             .adjacent_x_low_word()
@@ -976,20 +924,6 @@ impl ZeldaState {
         for (i, offset) in ARMOS_KNIGHT_RING_ANGLE_OFFSETS.iter().enumerate() {
             let t0 = angle.wrapping_add(*offset);
             let size = self.overlord_slot_view(2).x_low();
-            if self.lag_free {
-                // $1D:ECED..EDB7: two sine-table/multiply/sign paths per
-                // knight. System-bank $4202/$4203/$4216/$4217 bus accesses
-                // cost six clocks; the eight actual NOPs remain priced.
-                let axis = |angle: u16| {
-                    let magnitude = ARMOS_SINE_LOOKUP_TABLE[(angle & 255) as usize];
-                    let value = armos_sin(angle, size);
-                    (if magnitude < 256 { 230 } else { 6 }) + 54
-                        + if angle & 256 != 0 { 30 } else { 6 }
-                        + 56 + if value < 0 { 38 } else { 6 }
-                };
-                crate::cycle_ledger::charge(946 + axis(t0) + 328
-                    + axis(t0.wrapping_add(0x80)) + 320 + if i == 5 { 6 + 42 } else { 24 });
-            }
             let tx = self
                 .overlord_get_x(k)
                 .wrapping_add(armos_sin(t0, size) as i16 as u16);
@@ -1009,26 +943,24 @@ impl ZeldaState {
     }
 
     pub(super) fn armos_coordinator_check_knights(&self) -> bool {
-        let _scope = crate::cycle_ledger::routine(0x1d_edb8);
-        if self.lag_free { crate::cycle_ledger::charge(16); } // $1D:EDB8.
+
+         // $1D:EDB8.
         for j in (0..=5).rev() {
             let sprite = self.sprite_slot_view(j);
-            if self.lag_free {
-                crate::cycle_ledger::charge(48 + if sprite.state() == 0 { 6 } else { 48 });
-            }
+
             if sprite.state() != 0 && sprite.ai_state() == 0 {
-                if self.lag_free { crate::cycle_ledger::charge(56); }
+
                 return false;
             }
-            if self.lag_free { crate::cycle_ledger::charge(if sprite.state() != 0 { 6 } else { 0 } + 30 + if j != 0 { 6 } else { 0 }); }
+
         }
-        if self.lag_free { crate::cycle_ledger::charge(56); } // $1D:EDC9..EDCA.
+         // $1D:EDC9..EDCA.
         true
     }
 
     pub(super) fn armos_coordinator_disable_coercion(&mut self, _k: usize) {
         // $1D:EDCB..EDD5: six stores, five taken branches and RTS.
-        if self.lag_free { crate::cycle_ledger::charge_routine(0x1d_edcb, 16 + 6 * 84 + 5 * 6 + 42); }
+
         for j in (0..=5).rev() {
             self.sprite_slot_view_mut(j).set_ai_state(0);
         }
@@ -1081,93 +1013,4 @@ fn armos_sin(a: u16, b: u8) -> i8 {
     } else {
         t as i8
     }
-}
-
-impl ZeldaState {
-    pub(super) fn finish_native_overlord_caller(&mut self, tail: crate::cycle_models::dungeon_overlord::OverlordTail) {
-        use crate::cycle_models::dungeon_overlord::OverlordTail;
-        let _scope=crate::cycle_ledger::routine(0x09_b773);
-        match tail {
-            OverlordTail::Returned=>return,
-            OverlordTail::Slot {slot,kind}=>{
-                assert_eq!(self.overlord_slot_view(usize::from(slot)).overlord_type(),kind);
-                // Selected JSR has retired; retain its body, DEX/BPL, lower
-                // slots, next JSR, bank restore and far return exactly once.
-                crate::cycle_ledger::charge(118+if slot==0 {30}else{36});
-                self.overlord_execute_single(usize::from(slot));
-                self.overlord_execute_slots_below(usize::from(slot));
-                self.overlord_spawn_boulder();
-            },
-            OverlordTail::Boulder=>{
-                crate::cycle_ledger::charge(72);
-                self.overlord_spawn_boulder_after_guard();
-            },
-        }
-        crate::cycle_ledger::charge(48);
-        self.archery_game_mut().clear_out_of_arrows();
-    }
-}
-
-#[cfg(test)]
-mod pacing_cost_tests {
-    use super::*;
-#[test]
-fn armos_prices_match_executed_rom_paths() {
-    use snes::{CartType, CpuBusWorkload, CpuFieldTiming, CpuMasterTimeline,
-        CpuRasterPosition, RomCpuTimingProbe, Snes, SourcePpuReadState};
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let (Ok(assets), Ok(rom)) = (std::fs::read(root.join("zelda3_assets.dat")),
-        std::fs::read(root.join("saves/zelda3.sfc"))) else { return; };
-    let mut base = ZeldaState::new();
-    base.set_assets(&assets).unwrap();
-    base.set_lag_free(true);
-    for phase in 0..8u8 {
-        for timer in [0u8, 1, 2, 0xbf] {
-            for direction in [1u8, 0xff] {
-                let mut native = base.clone();
-                let mut image = native.wram_image().into_owned();
-                let slot = 7;
-                image[0xb28 + slot] = phase;
-                image[0xb30 + slot] = timer;
-                image[0xb40 + slot] = direction;
-                image[0xb0a] = 0x30;
-                image[0xb08] = 0x80;
-                image[0xb09] = 1;
-                image[0xd90] = 1;
-                native.import_wram_image(&image);
-                native.sync_native_game_state_from_ram();
-                let entry = 0x1debf3u32;
-                let mut machine = Snes::new();
-                machine.cart.load(CartType::LoRom, &rom, 0x2000);
-                machine.ram.copy_from_slice(&native.wram_image());
-                machine.ram[0x1fd..0x200].copy_from_slice(&[0xff, 0x7f, 0]);
-                machine.cpu.e = false;
-                machine.cpu.unpack_flags(0x30);
-                machine.cpu.k = (entry >> 16) as u8;
-                machine.cpu.db = 0x1d;
-                machine.cpu.x = 7;
-                machine.cpu.dp = 0;
-                machine.cpu.pc = entry as u16;
-                machine.cpu.sp = 0x1fc;
-                let clock = CpuMasterTimeline::at_raster(0, CpuRasterPosition::new(0, 0),
-                    CpuBusWorkload::default(), CpuFieldTiming::non_interlace(false));
-                let mut source = RomCpuTimingProbe::new(machine, clock,
-                    SourcePpuReadState::snes9x_reset()).unwrap();
-                let mut measured = 0;
-                for _ in 0..10000 {
-                    let step = source.step().unwrap();
-                    measured += step.transactions.iter()
-                        .map(|t| u64::from(t.duration_master_cycles)).sum::<u64>();
-                    if source.snes().cpu.pc == 0x8000 { break; }
-                }
-                assert_eq!(source.snes().cpu.pc, 0x8000);
-                let start = crate::cycle_ledger::master();
-                native.overlord19_armos_coordinator_bounce(7);
-                assert_eq!(crate::cycle_ledger::master() - start, measured,
-                    "phase={phase} timer={timer} direction={direction}");
-            }
-        }
-    }
-}
-
 }
