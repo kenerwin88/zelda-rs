@@ -1044,4 +1044,72 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn attract_load_bg3_gfx(&mut self) {
         self.decompress_and_upload_2bpp(0x7800, 0x67);
     }
+
+    /// Reconstruct logical CHR source tags from live `GameState` theme and subset
+    /// mirrors after seeding a foreign machine snapshot (pure metadata; never alters VRAM).
+    pub(crate) fn reconstitute_vram_chr_sources_from_state(&mut self) {
+        self.vram_chr_source = chr_source::VramChrSourceTable::new();
+        self.vram_chr_preview_source = chr_source::VramChrSourceTable::new();
+
+        self.vram_chr_source
+            .record_tiles(0x4000, 64, chr_source::CHR_KIND_SPRITE, 0);
+        self.vram_chr_preview_source
+            .record_tiles(0x4000, 64, chr_source::CHR_KIND_SPRITE, 0);
+
+        let misc = u16::from(self.game_state.world.palette_theme.misc_sprites_graphics_index());
+        self.vram_chr_source
+            .record_tiles(0x4400, 64, chr_source::CHR_KIND_SPRITE, misc);
+        self.vram_chr_preview_source
+            .record_tiles(0x4400, 64, chr_source::CHR_KIND_SPRITE, misc);
+
+        let (pack_48, pack_4c) = if self.game_state.frame.main_module == 1 {
+            (0x5e, 0x5f)
+        } else {
+            (6, 7)
+        };
+        self.vram_chr_source
+            .record_tiles(0x4800, 64, chr_source::CHR_KIND_SPRITE, pack_48);
+        self.vram_chr_preview_source
+            .record_tiles(0x4800, 64, chr_source::CHR_KIND_SPRITE, pack_48);
+        self.vram_chr_source
+            .record_tiles(0x4c00, 64, chr_source::CHR_KIND_SPRITE, pack_4c);
+        self.vram_chr_preview_source
+            .record_tiles(0x4c00, 64, chr_source::CHR_KIND_SPRITE, pack_4c);
+
+        for slot in 0..4 {
+            let pack = u16::from(self.sprite_gfx_subset(slot));
+            let dst = 0x5000 + slot * 0x400;
+            self.vram_chr_source
+                .record_tiles(dst, 64, chr_source::CHR_KIND_SPRITE, pack);
+            self.vram_chr_preview_source
+                .record_tiles(dst, 64, chr_source::CHR_KIND_SPRITE, pack);
+        }
+
+        let main = load_gfx_main_tileset(
+            self.game_state.world.palette_theme.main_tile_theme_index() as usize,
+        );
+        for (slot, &main_pack) in main.iter().enumerate() {
+            let pack = if (3..7).contains(&slot) {
+                self.game_state.world.palette_theme.aux_bg_subset(slot - 3)
+            } else {
+                main_pack
+            };
+            let dst = 0x2000 + slot * 0x400;
+            self.vram_chr_source
+                .record_tiles(dst, 64, chr_source::CHR_KIND_BG, u16::from(pack));
+            self.vram_chr_preview_source
+                .record_tiles(dst, 64, chr_source::CHR_KIND_BG, u16::from(pack));
+        }
+
+        self.animated_tile_pack = if !self.game_state.world.location.is_indoors() {
+            let area = self.game_state.world.location.overworld_screen_index() & 0x3f;
+            if matches!(area, 0x03 | 0x05 | 0x07) {
+                0x5a
+            } else {
+                0x58
+            }
+        } else {
+            0x5b
+        };
+    }
 }

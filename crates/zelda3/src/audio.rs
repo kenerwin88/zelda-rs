@@ -944,6 +944,28 @@ impl ZeldaState {
         }
     }
 
+    pub(crate) fn restore_audio_from_seeded_state(&mut self) -> Result<(), String> {
+        let current_music = self.game_state.system_signals.current_music_control();
+        let active_music = if current_music < 0xf0 { current_music } else { 0 };
+        let last_ambient = self.game_state.system_signals.last_ambient_sound_effect();
+        self.audio.legacy_compatibility.saved_music_ports = [active_music, 0, 0, last_ambient];
+        self.audio.legacy_compatibility.startup_sfx_timer_accum = 0;
+        self.zelda_restore_music_after_load_locked(false);
+
+        let bank = if self.game_state.frame.main_module == 0x1a {
+            2
+        } else {
+            usize::from(self.game_state.system_signals.resident_song_bank_is_dungeon())
+        };
+        let bank_stream = self
+            .asset_raw(bank)
+            .ok_or_else(|| format!("foreign seed missing song bank asset {bank}"))?
+            .to_vec();
+        self.load_song_bank(&bank_stream);
+        self.audio.modern.queue.music_request_input = active_music != 0;
+        Ok(())
+    }
+
     pub fn zelda_restore_music_after_load_locked(&mut self, is_reset: bool) {
         self.audio.modern.renderer = ModernAudioEngine::default();
         self.audio.modern.sequencer = ModernAudioSequencer::default();

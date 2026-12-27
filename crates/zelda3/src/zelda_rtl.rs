@@ -680,7 +680,9 @@ mod rtl_bridges;
 mod rtl_recorder;
 mod rtl_runtime;
 use rtl_asset_pack::*;
-pub use rtl_recorder::{SaveLoadCommand, StateRecoderMultiPatch, StateRecorder};
+pub use rtl_recorder::{
+    ForeignMachineSeed, SaveLoadCommand, StateRecoderMultiPatch, StateRecorder,
+};
 mod rtl_actors;
 mod rtl_audio;
 mod rtl_checkpoint;

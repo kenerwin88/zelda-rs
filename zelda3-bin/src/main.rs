@@ -11,6 +11,7 @@ mod developer_destinations;
 mod developer_modern_map;
 mod developer_room_commands;
 mod frame_dump_commands;
+mod full_ledger_smoke;
 mod gpu_capture;
 mod hd_authoring_commands;
 mod image_output;
@@ -110,6 +111,10 @@ fn main() {
     }
     if args.get(1).map(String::as_str) == Some("--smoke-asset-gpu") {
         run_smoke_asset_gpu(&args[2..]);
+        return;
+    }
+    if args.get(1).map(String::as_str) == Some("--smoke-full-ledger") {
+        full_ledger_smoke::run_smoke_full_ledger(&args[2..]);
         return;
     }
     if args.get(1).map(String::as_str) == Some("--dump-frame") {

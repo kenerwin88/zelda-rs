@@ -42,6 +42,18 @@ pub enum SaveLoadCommand {
 }
 
 
+/// Recorded machine snapshot (WRAM, VRAM, SRAM, CGRAM, OAM, PPU registers, DMA channels)
+/// used to seed a clean native gameplay segment.
+pub struct ForeignMachineSeed<'a> {
+    pub wram: &'a [u8],
+    pub vram: &'a [u8],
+    pub sram: &'a [u8],
+    pub cgram: &'a [u16],
+    pub oam: &'a [u8],
+    pub ppu_override: Option<snes::PpuState>,
+    pub dma_override: Option<snes::DmaState>,
+}
+
 impl ZeldaState {
     pub fn byte_array_append_vl(arr: &mut ByteArray, mut v: u32) {
         while v >= 255 {
@@ -81,6 +93,90 @@ impl ZeldaState {
         self.assert_native_world_location_state_matches_ram();
         self.assert_native_display_state_matches_ram();
         self.sync_overworld_map16_state_from_ram();
+    }
+
+    /// Replace WRAM, VRAM, SRAM, CGRAM, OAM, PPU registers, and DMA channels with a
+    /// recorded machine snapshot and rebuild all native owners, palettes, CHR metadata,
+    /// and active song bank / music state for deterministic segment execution.
+    pub fn seed_from_foreign_image(&mut self, seed: ForeignMachineSeed<'_>) -> Result<(), String> {
+        let ForeignMachineSeed {
+            wram,
+            vram,
+            sram,
+            cgram,
+            oam,
+            ppu_override,
+            dma_override,
+        } = seed;
+        if wram.len() != self.ram.len() {
+            return Err(format!(
+                "seed WRAM has {} bytes, expected {}",
+                wram.len(),
+                self.ram.len()
+            ));
+        }
+        if vram.len() != 0x1_0000 {
+            return Err(format!("seed VRAM has {} bytes, expected 65536", vram.len()));
+        }
+        if cgram.len() != 0x100 {
+            return Err(format!("seed CGRAM has {} colors, expected 256", cgram.len()));
+        }
+        if oam.len() != 0x220 {
+            return Err(format!("seed OAM has {} bytes, expected 544", oam.len()));
+        }
+        if sram.is_empty() || sram.len() > self.sram.len() {
+            return Err(format!(
+                "seed SRAM has {} bytes, expected 1..={}",
+                sram.len(),
+                self.sram.len()
+            ));
+        }
+
+        self.pacing.reset();
+        self.bg3_vwf_glyph_runs.clear();
+        self.bg3_vwf_glyph_run_dialogue_offsets.clear();
+        self.published_bg3_vwf_glyph_runs.clear();
+        self.published_bg3_vwf_glyph_run_dialogue_offsets.clear();
+
+        self.import_wram_image(wram);
+        self.sram[..sram.len()].copy_from_slice(sram);
+
+        if let Some(mut ppu) = ppu_override {
+            ppu.render_flags = self.ppu.render_flags;
+            ppu.render_pitch = self.ppu.render_pitch;
+            ppu.render_buffer = self.ppu.render_buffer.take();
+            ppu.extra_left_cur = self.ppu.extra_left_cur;
+            ppu.extra_right_cur = self.ppu.extra_right_cur;
+            ppu.extra_left_right = self.ppu.extra_left_right;
+            ppu.extra_bottom_cur = self.ppu.extra_bottom_cur;
+            ppu.mode7_perspective_low = self.ppu.mode7_perspective_low;
+            ppu.mode7_perspective_high = self.ppu.mode7_perspective_high;
+            self.ppu = ppu;
+        }
+        self.ppu.vram = vram
+            .chunks_exact(2)
+            .map(|w| u16::from_le_bytes([w[0], w[1]]))
+            .collect();
+        self.ppu.cgram = cgram.to_vec();
+        self.ppu.oam = oam
+            .chunks_exact(2)
+            .map(|w| u16::from_le_bytes([w[0], w[1]]))
+            .collect();
+        if let Some(dma) = dma_override {
+            self.dma = dma;
+        }
+
+        self.restore_spotlight_hdma_from_saveload_buffer();
+        self.reload_direct_native_states_from_ram();
+        self.sync_native_game_state_from_ram();
+        self.reconstitute_palette_mirror_from_shadow();
+        self.assert_native_world_location_state_matches_ram();
+        self.assert_native_display_state_matches_ram();
+        self.sync_overworld_map16_state_from_ram();
+        self.reconstitute_vram_chr_sources_from_state();
+        self.restore_audio_from_seeded_state()?;
+        self.initialized = true;
+        Ok(())
     }
 
     pub fn state_recorder_record_cmd(sr: &mut StateRecorder, cmd: u8) {

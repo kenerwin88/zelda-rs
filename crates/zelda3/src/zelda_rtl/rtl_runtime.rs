@@ -419,6 +419,7 @@ impl ZeldaState {
         );
         self.reload_direct_native_states_from_ram();
         self.sync_native_game_state_from_ram();
+        self.initialize_palette_mirror_from_buffers();
         next_offset
     }
 }

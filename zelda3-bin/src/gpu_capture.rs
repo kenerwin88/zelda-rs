@@ -1313,6 +1313,34 @@ impl Hasher for Fnv1a64Hasher {
     }
 }
 
+pub(crate) fn load_cpu_compare_resources() -> Result<renderer::ModernIndexCompareResources, String>
+{
+    let repo_root = repo_root();
+    renderer::ModernIndexCompareResources::load_cpu_compare(&repo_root)
+}
+
+pub(crate) fn render_capture_cpu_rgba(
+    capture: &LiveGpuFrameCapture,
+    source_atlas: Option<&renderer::modern_source_atlas::ModernSourceAtlas>,
+) -> Vec<u8> {
+    let gpu_frame = capture.gpu_frame();
+    let src_table = renderer::source_table_from_entries(capture.source_entries());
+    let scene =
+        renderer::ModernAssetFrameScene::from_player_indoors_flag(capture.player_indoors());
+    let render = renderer::modern_gpu::render_modern_index_compare_frame(
+        &gpu_frame,
+        Some(&src_table),
+        source_atlas,
+        None,
+        None,
+        None,
+        scene,
+        None,
+        true,
+    );
+    render.rgba
+}
+
 pub(crate) fn capture_identity_fnv1a64(capture: &LiveGpuFrameCapture) -> u64 {
     let mut hasher = Fnv1a64Hasher::default();
     hash_capture_identity(capture, &mut hasher);
