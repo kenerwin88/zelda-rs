@@ -1001,40 +1001,22 @@ impl ZeldaState {
 
     }
 
-    pub(super) fn find_free_moving_block_slot(&mut self, x: u8) -> u8 {
-        if self
-            .game_state
-            .dungeon
-            .object_tracking
-            .changeable_object_index(1)
-            == 0
-        {
-            self.game_state.dungeon.object_tracking
-                .set_changeable_object_index(1, x.wrapping_add(1));
-            return 1;
-        }
-        if self
-            .game_state
-            .dungeon
-            .object_tracking
-            .changeable_object_index(0)
-            == 0
-        {
-            self.game_state.dungeon.object_tracking
-                .set_changeable_object_index(0, x.wrapping_add(1));
-            return 0;
-        }
-        0xff
+    /// Slot 1 has priority. Zero in the object table means the slot is free.
+    pub(super) fn reserve_moving_block_slot(&mut self, block: u8) -> Option<usize> {
+        let objects = &mut self.game_state.dungeon.object_tracking;
+        let slot = [1, 0].into_iter().find(|&i| objects.changeable_object_index(i) == 0)?;
+        objects.set_changeable_object_index(slot, block.wrapping_add(1));
+        Some(slot)
     }
 
-    pub(super) fn initialize_push_block(&mut self, r14: u8, idx: u8) -> bool {
-        let slot = r14 as usize;
-        let idx_word = (idx >> 1) as usize;
+    /// A blocked attempt releases its slot for the next candidate in this frame.
+    pub(super) fn try_start_push_block(&mut self, slot: usize, block: u8) -> bool {
+        let object = usize::from(block);
         let pos = self
             .game_state
             .dungeon
             .object_tracking
-            .object_tilemap_pos(idx_word);
+            .object_tilemap_pos(object);
         let mut x = (pos & 0x007e) << 2;
         let mut y = (pos & 0x1f80) >> 4;
         x = x.wrapping_add(self.game_state.dungeon.room_load.loading_bg_offset_h() & 0xff00);
@@ -1047,19 +1029,19 @@ impl ZeldaState {
                 .game_state
                 .dungeon
                 .object_tracking
-                .object_record(idx_word)
+                .object_record(object)
                 .is_idle()
             && !self.push_block_attempt_to_push_the_block(0, x, y)
         {
             self.ancilla_sfx2_near(0x22);
             self.game_state.dungeon.object_tracking
-                .set_object_record(idx_word, crate::game_state::ObjectRecord::PUSHED);
-            return false;
+                .set_object_record(object, crate::game_state::ObjectRecord::PUSHED);
+            return true;
         }
 
         self.game_state.dungeon.object_tracking
             .clear_changeable_object_index(slot);
-        true
+        false
     }
 
     pub(in crate::zelda_rtl) fn sprite_dungeon_draw_single_push_block(&mut self, mut j: usize) {
@@ -1236,5 +1218,23 @@ impl ZeldaState {
             self.sprite_slot_view_mut(j).set_floor(0);
             self.sprite_sfx_queue_sfx3_with_pan(j, 0x30);
         }
+    }
+}
+
+#[cfg(test)]
+mod push_block_tests {
+    use super::*;
+
+    #[test]
+    fn moving_blocks_reserve_in_reverse_order_and_reuse_released_slots() {
+        let mut state = ZeldaState::new();
+        assert_eq!(state.reserve_moving_block_slot(0), Some(1));
+        assert_eq!(state.reserve_moving_block_slot(15), Some(0));
+        assert_eq!(state.reserve_moving_block_slot(7), None);
+        let objects = &mut state.game_state.dungeon.object_tracking;
+        assert_eq!(objects.changeable_object_index(1), 1);
+        assert_eq!(objects.changeable_object_index(0), 16);
+        objects.clear_changeable_object_index(0);
+        assert_eq!(state.reserve_moving_block_slot(7), Some(0));
     }
 }

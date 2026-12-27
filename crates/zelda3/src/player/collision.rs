@@ -1017,7 +1017,7 @@ impl ZeldaState {
 
         self.follower_link_state_mut()
             .clear_moving_against_diag_tile();
-        self.finish_indoor_collision_common(false);
+        self.finish_indoor_collision_common(CollisionAxis::Horizontal);
     }
 
     pub(in crate::zelda_rtl) fn start_movement_collision_checks_y_handle_outdoors(&mut self) {
@@ -1681,16 +1681,16 @@ impl ZeldaState {
             return;
         }
 
-        self.finish_indoor_collision_common(true);
+        self.finish_indoor_collision_common(CollisionAxis::Vertical);
     }
 
     fn finish_indoor_y_collision_after_chest(&mut self, collision: u16) {
         self.tile_detect_position_mut().clear_tile_type();
         self.tile_detect_position_mut().set_collision_bits(collision);
-        self.finish_indoor_collision_common(true);
+        self.finish_indoor_collision_common(CollisionAxis::Vertical);
     }
 
-    fn finish_indoor_collision_common(&mut self, y_axis: bool) {
+    fn finish_indoor_collision_common(&mut self, axis: CollisionAxis) {
         let r14 = self.game_state.player.tile_detection.collision_bits();
         if !self.game_state.player.follower_link.is_on_lower_level() {
             if self.game_state.player.tile_detection.water_staircase() & 7 != 0 {
@@ -1753,10 +1753,10 @@ impl ZeldaState {
             self.ancilla_sfx3_near(10);
         }
 
-        self.finish_indoor_collision_after_rupees(y_axis);
+        self.finish_indoor_collision_after_rupees(axis);
     }
 
-    fn finish_indoor_collision_after_rupees(&mut self, y_axis: bool) {
+    fn finish_indoor_collision_after_rupees(&mut self, axis: CollisionAxis) {
         let r14 = self.game_state.player.tile_detection.collision_bits();
         let moving_floor_flags = self
             .game_state
@@ -1780,7 +1780,7 @@ impl ZeldaState {
             self.follower_link_state_mut().clear_conveyor_belt_state();
         }
 
-        if y_axis {
+        if axis == CollisionAxis::Vertical {
             self.finish_indoor_y_collision_tail();
         } else {
             self.finish_indoor_x_collision_tail();
@@ -1877,7 +1877,7 @@ impl ZeldaState {
             }
         }
 
-        if self.finish_indoor_collision_shared_tail(true) {
+        if self.finish_indoor_collision_shared_tail(CollisionAxis::Vertical) {
             return;
         }
         self.handle_pushing_bonking_snaps_y();
@@ -1898,7 +1898,7 @@ impl ZeldaState {
             return;
         }
 
-        if self.finish_indoor_collision_shared_tail(false) {
+        if self.finish_indoor_collision_shared_tail(CollisionAxis::Horizontal) {
             return;
         }
         if self
@@ -1916,8 +1916,8 @@ impl ZeldaState {
         self.handle_pushing_bonking_snaps_x();
     }
 
-    fn finish_indoor_collision_shared_tail(&mut self, y_axis: bool) -> bool {
-        if y_axis {
+    fn finish_indoor_collision_shared_tail(&mut self, axis: CollisionAxis) -> bool {
+        if axis == CollisionAxis::Vertical {
             self.follower_link_state_mut().resolve_dash_speed_setting();
             self.follower_link_state_mut()
                 .promote_pending_speed_modifier();
@@ -1929,7 +1929,7 @@ impl ZeldaState {
             return true;
         }
 
-        if y_axis {
+        if axis == CollisionAxis::Vertical {
             self.follower_link_state_mut().clear_pit_data_index();
         } else {
             self.follower_link_state_mut().clear_near_pit_state();
@@ -1980,20 +1980,20 @@ impl ZeldaState {
             }
         }
 
-        self.finish_indoor_collision_shared_tail_after_damage(y_axis);
+        self.finish_indoor_collision_shared_tail_after_damage(axis);
         false
     }
 
-    fn finish_indoor_collision_shared_tail_after_damage(&mut self, y_axis: bool) {
+    fn finish_indoor_collision_shared_tail_after_damage(&mut self, axis: CollisionAxis) {
         if self.game_state.dungeon.room_load.header_collision() == 0
             || self.game_state.dungeon.room_load.header_collision() == 4
             || !self.game_state.player.follower_link.is_on_lower_level()
         {
-            self.handle_indoor_pushblock_timeout(y_axis);
+            self.handle_indoor_pushblock_timeout(axis);
         }
     }
 
-    fn handle_indoor_pushblock_timeout(&mut self, y_axis: bool) {
+    fn handle_indoor_pushblock_timeout(&mut self, axis: CollisionAxis) {
         let block_flags = self.game_state.player.tile_detection.block_flags();
         if block_flags != 0
             && self
@@ -2005,18 +2005,14 @@ impl ZeldaState {
         {
             self.tile_detect_position_mut()
                 .set_staircase_cache(block_flags as u8);
-            self.handle_indoor_pushblock_timeout_after_cache(y_axis, block_flags);
+            self.handle_indoor_pushblock_timeout_after_cache(axis, block_flags);
             return;
         }
         self.follower_link_state_mut()
             .set_gravestone_push_timeout(21);
     }
 
-    fn handle_indoor_pushblock_timeout_after_cache(&mut self, y_axis: bool, block_flags: u16) {
-        // $07:BD65..BDB1 / C7A2..C7EE: actual timeout and 16-bit scan.
-        // Each child owns its body; these markers include only call opcodes.
-        let _pc = if y_axis { 0x07bd65 } else { 0x07c7a2 };
-
+    fn handle_indoor_pushblock_timeout_after_cache(&mut self, axis: CollisionAxis, block_flags: u16) {
         self.follower_link_state_mut()
             .decrement_gravestone_push_timeout();
         if !(self
@@ -2029,61 +2025,31 @@ impl ZeldaState {
             return;
         }
 
-        let mut bits = block_flags;
-        for i in (0..=15).rev() {
-            if bits & 0x8000 != 0 {
-                let idx = self.find_free_moving_block_slot(i);
-
-                if idx != 0xff {
-                    let slot = idx as usize;
-                    self.tile_detect_position_mut()
-                        .set_collision_bits(idx as u16);
-                    let blocked = self.initialize_push_block(idx, i * 2);
-
-                    if !blocked {
-                        self.sprite_dungeon_draw_single_push_block(slot * 2);
-
-                        self.tile_detect_position_mut().set_collision_bits(4);
-                        let facing = self
-                            .game_state
-                            .player
-                            .follower_link
-                            .last_direction_moved_towards()
-                            * 2;
-                        self.game_state.player.pushed_block.set_facing_player(slot, facing);
-                        self.game_state.player.pushed_block.set_push_direction(facing);
-                        let target = if y_axis {
-                            let y_lo = self.game_state.player.pushed_block.y_low(slot);
-                            y_lo.wrapping_sub(u8::from(
-                                self.game_state
-                                    .player
-                                    .follower_link
-                                    .last_direction_moved_towards()
-                                    == 1,
-                            ))
-                        } else {
-                            let x_lo = self.game_state.player.pushed_block.x_low(slot);
-                            x_lo.wrapping_sub(u8::from(
-                                self.game_state
-                                    .player
-                                    .follower_link
-                                    .last_direction_moved_towards()
-                                    != 2,
-                            ))
-                        } & 0x0f;
-                        self.game_state.player.pushed_block.set_target_low(slot, target);
-                        let _unchanged = if y_axis {
-                            self.game_state.player.follower_link.last_direction_moved_towards() != 1
-                        } else {
-                            self.game_state.player.follower_link.last_direction_moved_towards() == 2
-                        };
-
-                    }
-                }
-
+        // Multiple blocks can be touched at once. Higher block numbers get first pick.
+        for block in (0..16).rev() {
+            if block_flags & (1 << block) == 0 {
+                continue;
             }
-            bits <<= 1;
+            let Some(slot) = self.reserve_moving_block_slot(block) else {
+                break;
+            };
+            self.tile_detect_position_mut().set_collision_bits(slot as u16);
+            if !self.try_start_push_block(slot, block) {
+                continue;
+            }
 
+            self.sprite_dungeon_draw_single_push_block(slot * 2);
+            self.tile_detect_position_mut().set_collision_bits(4);
+            let direction = self.game_state.player.follower_link.last_direction_moved_towards();
+            let pushed = &mut self.game_state.player.pushed_block;
+            pushed.set_facing_player(slot, direction * 2);
+            pushed.set_push_direction(direction * 2);
+            let (coordinate, subtract_one) = match axis {
+                CollisionAxis::Vertical => (pushed.y_low(slot), direction == 1),
+                CollisionAxis::Horizontal => (pushed.x_low(slot), direction != 2),
+            };
+            let target = coordinate.wrapping_sub(u8::from(subtract_one)) & 0x0f;
+            pushed.set_target_low(slot, target);
         }
 
         self.follower_link_state_mut()
