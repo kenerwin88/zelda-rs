@@ -1,6 +1,21 @@
 //! VWF dialogue renderer, text command decoding, choice menus, and save-select prompt.
 
 use super::*;
+use crate::dialogue_ir::{
+    TEXT_CMD_1, TEXT_CMD_2, TEXT_CMD_3, TEXT_CMD_CHOOSE,
+    TEXT_CMD_CHOOSE2, TEXT_CMD_CHOOSE3, TEXT_CMD_COLOR, TEXT_CMD_END_MESSAGE,
+    TEXT_CMD_IS_LETTER, TEXT_CMD_ITEM, TEXT_CMD_NAME, TEXT_CMD_NEXT_PIC,
+    TEXT_CMD_NUMBER, TEXT_CMD_POSITION, TEXT_CMD_SCROLL, TEXT_CMD_SCROLL_SPD,
+    TEXT_CMD_SELCHG, TEXT_CMD_SOUND, TEXT_CMD_SPEED, TEXT_CMD_WAIT,
+    TEXT_CMD_WAITKEY, TEXT_CMD_WINDOW,
+};
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum DialogueStep {
+    Stay,
+    Advance,
+    AdvanceImmediately,
+}
 
 impl ZeldaState {
     pub(in crate::zelda_rtl) fn render_text(&mut self) {
@@ -295,118 +310,133 @@ impl ZeldaState {
                 c,
                 self.game_state.messaging.decoded_text.next_byte(read_pos),
             );
-            let mut command_done = false;
-            let mut restart_if_zero_speed = false;
-            match cmd {
-                TEXT_CMD_IS_LETTER => {
-                    if self.game_state.messaging.runtime.vwf_line_speed_cur() >= 2 {
-                        self.messaging_state_mut().decrement_vwf_line_speed_cur();
-                    } else {
-                        let fast_forward =
-                            self.game_state.messaging.runtime.vwf_line_speed_cur() == 0;
-                        self.render_vwf_glyph(param, read_pos as u16);
-                        command_done = true;
-                        if fast_forward {
-                            restart_if_zero_speed = true;
-                        }
-                    }
-                }
-                TEXT_CMD_NEXT_PIC => {
-                    if self.game_state.frame.main_module == 20 {
-                        self.palette_filter_history();
-                        command_done = self.game_state.display.palette_filter.countdown() == 0;
-                    } else {
-                        command_done = true;
-                    }
-                }
-                TEXT_CMD_SCROLL_SPD => {
-                    self.messaging_state_mut().set_dialogue_scroll_speed(param);
-                    command_done = true;
-                }
-                TEXT_CMD_SCROLL => {
-                    let group =
-                        u16::from(self.game_state.messaging.runtime.dialogue_scroll_speed()) + 1;
-                    if group == 5 {
-                        let pixels = self.pacing.begin_dialogue_scroll();
-                        let done = self.render_text_scroll_pixels(pixels);
-                        if done {
-                            self.pacing.clear_dialogue_scroll();
-                            command_done = true;
-                        }
-                    } else {
-                        command_done = self.render_text_scroll_pixels(group);
-                    }
-                }
-                TEXT_CMD_1 | TEXT_CMD_2 | TEXT_CMD_3 => {
-                    let idx = (cmd - TEXT_CMD_1) as usize;
-                    self.set_vwf_current_line(VWF_ROW_POSITIONS[idx]);
-                    self.request_vwf_next_line(1);
-                    command_done = true;
-                }
-                TEXT_CMD_WAIT => {
-                    let b_held = self.game_state.player.follower_link.joypad1l_last() & 0x80 != 0;
-                    let wait = if b_held {
-                        1
-                    } else {
-                        self.game_state.messaging.runtime.text_wait_countdown()
-                    };
-                    match wait {
-                        0 => self.messaging_state_mut().set_text_wait_countdown(
-                            TEXT_WAIT_DURATIONS[param as usize].wrapping_sub(1),
-                        ),
-                        1 => {
-                            self.messaging_state_mut().clear_text_wait_countdown();
-                            command_done = true;
-                        }
-                        _ => self
-                            .messaging_state_mut()
-                            .set_text_wait_countdown(wait.wrapping_sub(1)),
-                    }
-                }
-                TEXT_CMD_SOUND => {
-                    self.set_sound_effect_2(param);
-                    command_done = true;
-                }
-                TEXT_CMD_SPEED => {
-                    self.messaging_state_mut().set_vwf_line_speed(param);
-                    self.messaging_state_mut().set_vwf_line_speed_cur(param);
-                    command_done = true;
-                }
-                TEXT_CMD_CHOOSE => self.render_text_draw_choose2_low_or3(),
-                TEXT_CMD_ITEM => self.render_text_draw_choose_item(),
-                TEXT_CMD_SELCHG => self.render_text_draw_choose2_hi_or3(),
-                TEXT_CMD_CHOOSE3 => self.render_text_draw_choose3(),
-                TEXT_CMD_CHOOSE2 => self.render_text_draw_choose1_or2(),
-                TEXT_CMD_WAITKEY | TEXT_CMD_END_MESSAGE => {
-                    if self.game_state.messaging.runtime.text_wait_countdown2() != 0 {
-                        self.messaging_state_mut().decrement_text_wait_countdown2();
-                        if self.game_state.messaging.runtime.text_wait_countdown2() == 1 {
-                            self.set_sound_effect_2(36);
-                        }
-                    } else if (self.game_state.player.follower_link.filtered_joypad_h()
-                        | self.game_state.player.follower_link.filtered_joypad_l())
-                        & if cmd == TEXT_CMD_WAITKEY { 0xc0 } else { 0xff }
-                        != 0
-                    {
-                        self.messaging_state_mut().set_text_wait_countdown2(28);
-                        command_done = cmd == TEXT_CMD_WAITKEY;
-                        if cmd == TEXT_CMD_END_MESSAGE {
-                            self.messaging_state_mut().set_text_render_state(4);
-                        }
-                    }
-                }
-                _ => {
-                    panic!("RenderText_Draw_MessageCharacters unsupported cmd {cmd} param {param}")
-                }
-            }
-            if command_done {
-                self.messaging_state_mut().set_dialogue_msg_read_pos(
-                    (read_pos as u16).wrapping_add(1 + u16::from(multibyte)),
-                );
-            }
-            if !restart_if_zero_speed {
+            let step = self.execute_dialogue_command(cmd, param, read_pos as u16);
+            if step == DialogueStep::Stay {
                 break;
             }
+            self.messaging_state_mut().set_dialogue_msg_read_pos(
+                (read_pos as u16).wrapping_add(1 + u16::from(multibyte)),
+            );
+            if step != DialogueStep::AdvanceImmediately {
+                break;
+            }
+        }
+    }
+
+    fn execute_dialogue_command(&mut self, cmd: u8, param: u8, read_pos: u16) -> DialogueStep {
+        match cmd {
+            TEXT_CMD_IS_LETTER => {
+                let speed = self.game_state.messaging.runtime.vwf_line_speed_cur();
+                if speed >= 2 {
+                    self.messaging_state_mut().decrement_vwf_line_speed_cur();
+                    return DialogueStep::Stay;
+                }
+                self.render_vwf_glyph(param, read_pos);
+                if speed == 0 {
+                    return DialogueStep::AdvanceImmediately;
+                }
+            }
+            TEXT_CMD_NEXT_PIC => {
+                if self.game_state.frame.main_module == 20 {
+                    self.palette_filter_history();
+                    if self.game_state.display.palette_filter.countdown() != 0 {
+                        return DialogueStep::Stay;
+                    }
+                }
+            }
+            TEXT_CMD_SCROLL_SPD => self.messaging_state_mut().set_dialogue_scroll_speed(param),
+            TEXT_CMD_SCROLL => return self.start_dialogue_scroll_group(),
+            TEXT_CMD_1 | TEXT_CMD_2 | TEXT_CMD_3 => {
+                self.set_vwf_current_line(VWF_ROW_POSITIONS[usize::from(cmd - TEXT_CMD_1)]);
+                self.request_vwf_next_line(1);
+            }
+            TEXT_CMD_WAIT => return self.step_dialogue_wait(param),
+            TEXT_CMD_SOUND => self.set_sound_effect_2(param),
+            TEXT_CMD_SPEED => {
+                self.messaging_state_mut().set_vwf_line_speed(param);
+                self.messaging_state_mut().set_vwf_line_speed_cur(param);
+            }
+            TEXT_CMD_WAITKEY | TEXT_CMD_END_MESSAGE => {
+                return self.step_dialogue_prompt(cmd == TEXT_CMD_END_MESSAGE);
+            }
+            // Choice handlers manage their own cursor and can replace the message.
+            TEXT_CMD_CHOOSE => {
+                self.render_text_draw_choose2_low_or3();
+                return DialogueStep::Stay;
+            }
+            TEXT_CMD_ITEM => {
+                self.render_text_draw_choose_item();
+                return DialogueStep::Stay;
+            }
+            TEXT_CMD_SELCHG => {
+                self.render_text_draw_choose2_hi_or3();
+                return DialogueStep::Stay;
+            }
+            TEXT_CMD_CHOOSE3 => {
+                self.render_text_draw_choose3();
+                return DialogueStep::Stay;
+            }
+            TEXT_CMD_CHOOSE2 => {
+                self.render_text_draw_choose1_or2();
+                return DialogueStep::Stay;
+            }
+            _ => panic!("unsupported dialogue command {cmd} parameter {param}"),
+        }
+        DialogueStep::Advance
+    }
+
+    fn start_dialogue_scroll_group(&mut self) -> DialogueStep {
+        let rows = u16::from(self.game_state.messaging.runtime.dialogue_scroll_speed()) + 1;
+        let pixels = if rows == 5 {
+            self.pacing.begin_dialogue_scroll()
+        } else {
+            rows
+        };
+        if !self.render_text_scroll_pixels(pixels) {
+            return DialogueStep::Stay;
+        }
+        if rows == 5 {
+            self.pacing.clear_dialogue_scroll();
+        }
+        DialogueStep::Advance
+    }
+
+    fn step_dialogue_wait(&mut self, duration: u8) -> DialogueStep {
+        let skip = self.game_state.player.follower_link.joypad1l_last() & 0x80 != 0;
+        let remaining = self.game_state.messaging.runtime.text_wait_countdown();
+        if skip || remaining == 1 {
+            self.messaging_state_mut().clear_text_wait_countdown();
+            return DialogueStep::Advance;
+        }
+        let frames = if remaining == 0 {
+            TEXT_WAIT_DURATIONS[usize::from(duration)]
+        } else {
+            remaining
+        };
+        self.messaging_state_mut().set_text_wait_countdown(frames - 1);
+        DialogueStep::Stay
+    }
+
+    fn step_dialogue_prompt(&mut self, end_message: bool) -> DialogueStep {
+        if self.game_state.messaging.runtime.text_wait_countdown2() != 0 {
+            self.messaging_state_mut().decrement_text_wait_countdown2();
+            if self.game_state.messaging.runtime.text_wait_countdown2() == 1 {
+                self.set_sound_effect_2(36);
+            }
+            return DialogueStep::Stay;
+        }
+        let input = &self.game_state.player.follower_link;
+        let pressed = input.filtered_joypad_h() | input.filtered_joypad_l();
+        let accepted = if end_message { 0xff } else { 0xc0 };
+        if pressed & accepted == 0 {
+            return DialogueStep::Stay;
+        }
+        self.messaging_state_mut().set_text_wait_countdown2(28);
+        if end_message {
+            self.messaging_state_mut().set_text_render_state(4);
+            DialogueStep::Stay
+        } else {
+            DialogueStep::Advance
         }
     }
 

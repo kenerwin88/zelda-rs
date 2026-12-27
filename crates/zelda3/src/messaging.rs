@@ -22,6 +22,50 @@ mod tests {
     use crate::zelda_rtl::ZeldaState;
 
     #[test]
+    fn dialogue_wait_consumes_two_bytes_on_frame_31_or_immediately_with_b() {
+        for skip in [false, true] {
+            let mut state = ZeldaState::new();
+            state.messaging_text_mut().load_decoded_dialogue(&[0x78, 0, 0x7f]);
+            if skip {
+                state.follower_link_state_mut().set_joypad1l_last(0x80);
+            } else {
+                for remaining in (1..=30).rev() {
+                    state.render_text_draw_message_characters_and_complete_call();
+                    let runtime = &state.game_state.messaging.runtime;
+                    assert_eq!(runtime.dialogue_msg_read_pos(), 0);
+                    assert_eq!(runtime.text_wait_countdown(), remaining);
+                }
+            }
+            state.render_text_draw_message_characters_and_complete_call();
+            let runtime = &state.game_state.messaging.runtime;
+            assert_eq!(runtime.dialogue_msg_read_pos(), 2);
+            assert_eq!(runtime.text_wait_countdown(), 0);
+        }
+    }
+
+    #[test]
+    fn dialogue_prompt_ignores_direction_until_end_message() {
+        let mut state = ZeldaState::new();
+        state.messaging_text_mut().load_decoded_dialogue(&[0x7e, 0x7f]);
+        state.follower_link_state_mut().set_filtered_joypad_h(1);
+        state.render_text_draw_message_characters_and_complete_call();
+        assert_eq!(state.game_state.messaging.runtime.dialogue_msg_read_pos(), 0);
+        state.follower_link_state_mut().set_filtered_joypad_h(0x80);
+        state.render_text_draw_message_characters_and_complete_call();
+        assert_eq!(state.game_state.messaging.runtime.dialogue_msg_read_pos(), 1);
+        state.follower_link_state_mut().set_filtered_joypad_h(1);
+        for remaining in (0..28).rev() {
+            state.render_text_draw_message_characters_and_complete_call();
+            let runtime = &state.game_state.messaging.runtime;
+            assert_eq!(runtime.text_wait_countdown2(), remaining);
+            assert_ne!(runtime.text_render_state(), 4);
+        }
+        state.render_text_draw_message_characters_and_complete_call();
+        assert_eq!(state.game_state.messaging.runtime.text_render_state(), 4);
+        assert_eq!(state.game_state.messaging.runtime.dialogue_msg_read_pos(), 1);
+    }
+
+    #[test]
     fn dialogue_finish_publishes_only_its_owned_bytes() {
         let mut state = ZeldaState::new();
         state.set_main_module(14);
