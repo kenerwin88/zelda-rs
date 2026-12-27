@@ -1,22 +1,111 @@
 # Working in zelda3-rs
 
-## CodeGraph
+Prefer readable, modern Rust. Preserve how the game feels, especially dialogue
+speed, transitions, animation and input response. Avoid recreating incidental
+hardware slowdown. Keep behavior changes separate from mechanical cleanup.
 
-When the repository has a .codegraph/ directory, use codegraph_explore or
-`codegraph explore` before searching or reading code to locate or understand it.
-Otherwise skip CodeGraph.
+## Start here
+
+- Check `git status -sb` and `git worktree list`. Preserve unrelated edits.
+  Limit formatting to changed code. Broad rustfmt passes can obscure a small fix.
+- If the repo root contains `.codegraph/`, use `codegraph_explore` or
+  `codegraph explore "symbol or question"` before grep, find or reading code
+  to locate or understand it. For stale or unindexed results, check current
+  files and callers directly. Without that directory, skip CodeGraph.
+- Check older instructions against the current manifests, CLI and scripts.
+  Some docs and CI steps still refer to absent tools such as
+  `scripts/full_parity.py` or the removed `audio-oracle` feature.
 
 ## Required verification for every improvement
 
-Run `./scripts/verify_fidelity.sh` after each improvement, before committing
-or reporting it complete. Rerun it if the implementation changes. Confirm
-step 7 passes the parallel full ledger across all 749 segments and 1,473,123
-frames with the palette audit enabled and all golden hashes matching.
+Run `./scripts/verify_fidelity.sh` from the repo root after **each improvement**,
+before committing or reporting completion. Rerun after further changes.
+`--quick` is for iteration only. Neither CI nor `.githooks/pre-commit` runs
+this full gate. The hook's standalone smoke defaults to just 500 frames.
 
-Use `--quick` only for intermediate feedback. A skipped, missing, interrupted
-or failing ledger leaves verification incomplete. Report the blocker or
-mismatch and investigate it. Never refresh golden values just to pass.
+1. Check for `target/logical-ledger/full-v2/iterations.jsonl` and its sibling
+   `seeds/`. These local fixtures can be absent in a fresh worktree. Preserve
+   them, especially when freeing disk space. Avoid `cargo clean` on this target.
+2. Use the real local assets and default Cargo target directory. The script
+   calls `target/parity/zelda3` directly. A redirected `CARGO_TARGET_DIR` can
+   leave it running a stale binary. Keep synthetic CI asset overrides out of
+   fidelity runs.
+3. Confirm step 7 passes the **parallel** ledger with the palette audit enabled,
+   all 749 segments, 1,473,123 frames and all five golden hashes matching.
+   Report failures or missing coverage. Never refresh goldens just to pass.
+   Use the script's expected output as the baseline.
+4. If a check fails, record the failing stage and expected versus actual output.
+   Isolate the first changed behavior with the same inputs and a focused test.
+   Keep the original failure visible when reporting the fix.
 
-Prefer readable modern Rust. Preserve player-visible timing, particularly
-dialogue cadence and transitions. Add targeted checks for timing changes
-because the ledger samples rendered frames.
+### What a pass establishes
+
+`zelda3-bin/src/full_ledger_smoke.rs` restores each segment independently.
+It hashes final WRAM and SRAM per segment, PCM every frame, and PPU state and
+CPU-rendered RGBA at offsets divisible by 250 plus each segment's last frame.
+The current baseline includes 6,654 rendered frames and 29/30 wgpu samples.
+This checks regression against recorded Rust outputs. Continuous play across
+seed boundaries, live emulator equivalence and subjective feel need separate
+evidence. Test short-lived changes at the exact frames where they matter.
+
+When replacing ledger inputs, preserve the original fixture and use a fresh
+cache. The loader checks the JSONL byte length for freshness, so a same-size
+edit can silently reuse stale `native-inputs.bin`. Frame k uses the next
+iteration's bit-reversed joypad value. Keep that alignment when debugging.
+
+## Where to work
+
+Paths below are relative to `crates/zelda3/src/` unless qualified.
+
+- **Frame execution** — Follow `ZeldaState::zelda_run_frame` in
+  `zelda_rtl/rtl_recorder.rs` through replay and input handling in
+  `rtl_diagnostics.rs` to `run_frame_internal` in `rtl_runtime.rs`.
+  Preserve poly, main and NMI order. Transition holds still run NMI.
+- **Timing** — Start with `pacing.rs` and `PacingConfig::authentic()`.
+  Check the consumers in `messaging/dialogue.rs` and `zelda_rtl/`.
+  Use frame counters. Test immediately before, at and after a transition,
+  including input and audio consequences where relevant.
+- **Graphics** — Trace tile and palette changes through `load_gfx/`, `nmi.rs`
+  and the VRAM and palette helpers in `zelda_rtl/`. Keep CHR source metadata
+  and palette mirrors coherent on normal writes, bulk clears and seed restore.
+  Inspect `zelda3-bin/src/gpu_capture.rs` for capture and `crates/renderer/`
+  for rendering. Check both CPU output and the production GPU path.
+- **Audio** — Start in `audio.rs`, `modern_audio.rs` and `zelda_rtl/rtl_audio.rs`.
+  For replay-only differences, inspect `seed_from_foreign_image` and audio
+  restoration before changing synthesis.
+- **Assets** — Check `zelda3-bin/build.rs` for source precedence. Edit tracked
+  inputs such as `assets/dialogue/messages.toml` and `assets/chr/`. Keep ROMs,
+  generated packs, saves, route captures and local caches out of commits.
+
+## State ownership and WRAM
+
+- Prefer the existing domain owner in `game_state/native/` and its bridge.
+  Use source-backed names. Preserve byte widths, wrapping arithmetic and
+  write order where observable. Trace an address with
+  `python3 scripts/whoowns.py 0x0710` and confirm ownership in code.
+- WRAM is a compatibility image. Use `wram_image()` for a complete snapshot.
+  Raw backing bytes can be stale. Some addresses have different owners by
+  game mode. Write only the active owner's bytes and avoid broad projections.
+- For migrations, inspect `zelda_rtl/rtl_wram.rs` for both registered ranges
+  and direct native states. Check export, import, move and restore together.
+  Follow its poison tests to prove stale backing bytes cannot override native
+  state and neighboring bytes survive. Exercise overlapping modes explicitly.
+
+## Fast feedback before the full gate
+
+Run the narrowest relevant tests first. Check that the filter actually ran
+tests. The gameplay integration tests live in `zelda_rtl_tests/runtime/`.
+
+```sh
+cargo test -p zelda3 --lib chr_half_slot_uploads
+cargo test -p zelda3 --lib
+cargo test -p zelda3-bin --bin zelda3
+python3 scripts/check_ram_readability.py
+git diff --check
+```
+
+For a manual optimized repro, use `cargo build --profile parity -p zelda3-bin`.
+Default features include `parity-debug`. Check `--no-default-features` too
+when changing diagnostic or packaging boundaries. For a short route repro,
+copy the relevant stage's input script, frame count and environment from
+`scripts/verify_fidelity.sh`. Use a temporary `ZELDA3_SAVE_DIR` for save tests.
