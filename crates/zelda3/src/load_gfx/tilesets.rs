@@ -2,6 +2,35 @@
 
 use super::*;
 
+const TILE_BYTES_3BPP: usize = 24;
+const TILE_BYTES_4BPP: usize = 32;
+
+#[derive(Clone, Copy)]
+enum PaletteHalf {
+    Low,
+    High,
+}
+
+/// The first two planes are interleaved. The third follows all eight rows.
+/// In the upper palette half, only nontransparent pixels get the fourth bit.
+fn expanded_tile_rows(
+    data: &[u8],
+    offset: usize,
+    palette: PaletteHalf,
+) -> impl Iterator<Item = [u8; 4]> + '_ {
+    let byte = move |i: usize| data.get(offset + i).copied().unwrap_or(0);
+    (0..8).map(move |row| {
+        let lo = byte(row * 2);
+        let hi = byte(row * 2 + 1);
+        let upper = byte(16 + row);
+        let mask = match palette {
+            PaletteHalf::Low => 0,
+            PaletteHalf::High => lo | hi | upper,
+        };
+        [lo, hi, upper, mask]
+    })
+}
+
 impl ZeldaState {
     pub(in crate::zelda_rtl) fn load_item_gfx_into_wram_4bpp_buffer(&mut self) {
         let mut dst = 0x9480;
@@ -59,15 +88,15 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn load_item_gfx_auxiliary(&mut self) {
         self.decompress_background_graphics_fixed_buffer(0x0f);
         let tmp = self.graphics_primary_decompression_buffer(0x600);
-        self.do3_to_4_low_animated_from_slice(PEG_TILE_GFX_BUFFER, &tmp, 0, 16);
+        self.do3_to_4_low_16bit_from_slice(PEG_TILE_GFX_BUFFER, &tmp, 0, 16);
 
         self.decompress_sprite_graphics_fixed_buffer(0x58, false);
         let tmp = self.graphics_primary_decompression_buffer(0x600);
-        self.do3_to_4_low_animated_from_slice(0xb540, &tmp, 0, 32);
+        self.do3_to_4_low_16bit_from_slice(0xb540, &tmp, 0, 32);
 
         self.decompress_background_graphics_fixed_buffer(0x05);
         let tmp = self.graphics_primary_decompression_buffer(0x600);
-        self.do3_to_4_low_animated_from_slice(0xbdc0, &tmp, 0x480, 2);
+        self.do3_to_4_low_16bit_from_slice(0xbdc0, &tmp, 0x480, 2);
     }
 
     pub(in crate::zelda_rtl) fn load_follower_graphics(&mut self) {
@@ -99,7 +128,7 @@ impl ZeldaState {
             .get(follower)
             .copied()
             .unwrap_or(0);
-        self.do3_to_4_low_animated_from_slice(0xb940, &tmp, offset, 0x20);
+        self.do3_to_4_low_16bit_from_slice(0xb940, &tmp, offset, 0x20);
     }
 
     pub(in crate::zelda_rtl) fn decompress_sword_graphics(&mut self) {
@@ -316,11 +345,11 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn decompress_animated_dungeon_tiles(&mut self, pack: usize) {
         self.decompress_background_graphics_fixed_buffer(pack);
         let tmp = self.graphics_primary_decompression_buffer(0x600);
-        self.do3_to_4_low_animated_from_slice(0xa680, &tmp, 0, 48);
+        self.do3_to_4_low_16bit_from_slice(0xa680, &tmp, 0, 48);
 
         self.decompress_background_graphics_fixed_buffer(0x5c);
         let tmp = self.graphics_primary_decompression_buffer(0x600);
-        self.do3_to_4_low_animated_from_slice(0xac80, &tmp, 0, 48);
+        self.do3_to_4_low_16bit_from_slice(0xac80, &tmp, 0, 48);
 
         self.rotate_animated_dungeon_tile_planes();
 
@@ -392,23 +421,19 @@ impl ZeldaState {
         num: usize,
     ) {
         for _tile in 0..num {
-            let src2 = src + 0x10;
-            for i in 0..8 {
-                let lo = data.get(src + i * 2).copied().unwrap_or(0);
-                let hi = data.get(src + i * 2 + 1).copied().unwrap_or(0);
-                let u = data.get(src2 + i).copied().unwrap_or(0);
+            for [lo, hi, upper, mask] in expanded_tile_rows(data, src, PaletteHalf::High) {
                 crate::types::ww_check(
                     crate::game_state::constants::MENU_PREV_JOYPAD_H,
                     2,
                     "Expand3To4High scratch",
-                    u32::from(u),
+                    u32::from(upper),
                 );
-                self.set_menu_prev_joypad_scratch_word(u16::from(u));
-                self.write_expanded_graphics_tile_row(dst, lo, hi, u, lo | hi | u);
+                self.set_menu_prev_joypad_scratch_word(u16::from(upper));
+                self.write_expanded_graphics_tile_row(dst, lo, hi, upper, mask);
                 dst += 2;
             }
             dst += 16;
-            src = src2 + 8;
+            src += TILE_BYTES_3BPP;
             if (src.wrapping_sub(base) & 0x78) == 0 {
                 src += 0x180;
             }
@@ -418,23 +443,12 @@ impl ZeldaState {
     #[track_caller]
     pub(in crate::zelda_rtl) fn do3_to_4_high_16bit_from_slice(
         &mut self,
-        mut dst: usize,
+        dst: usize,
         data: &[u8],
-        mut src: usize,
+        src: usize,
         num: usize,
     ) {
-        for _tile in 0..num {
-            let src2 = src + 0x10;
-            for i in 0..8 {
-                let lo = data.get(src + i * 2).copied().unwrap_or(0);
-                let hi = data.get(src + i * 2 + 1).copied().unwrap_or(0);
-                let u = data.get(src2 + i).copied().unwrap_or(0);
-                self.write_expanded_graphics_tile_row(dst, lo, hi, u, lo | hi | u);
-                dst += 2;
-            }
-            dst += 16;
-            src = src2 + 8;
-        }
+        self.expand_tiles_to_wram(dst, data, src, num, PaletteHalf::High);
     }
 
     pub(in crate::zelda_rtl) fn do3_to_4_low_16bit_from_slice(
@@ -444,34 +458,23 @@ impl ZeldaState {
         src: usize,
         num: usize,
     ) {
-        self.convert_low_buffer(dst, data, src, num);
+        self.expand_tiles_to_wram(dst, data, src, num, PaletteHalf::Low);
     }
 
-    pub(super) fn do3_to_4_low_animated_from_slice(
+    fn expand_tiles_to_wram(
         &mut self,
         dst: usize,
         data: &[u8],
         src: usize,
-        num: usize,
+        count: usize,
+        palette: PaletteHalf,
     ) {
-        self.convert_low_buffer(dst, data, src, num);
-    }
-
-    pub(super) fn convert_low_buffer(&mut self, mut dst: usize, data: &[u8], mut src: usize, num: usize) {
-        for _tile in 0..num {
-            let src2 = src + 0x10;
-            for i in 0..8 {
-                self.write_expanded_graphics_tile_row(
-                    dst,
-                    data.get(src + i * 2).copied().unwrap_or(0),
-                    data.get(src + i * 2 + 1).copied().unwrap_or(0),
-                    data.get(src2 + i).copied().unwrap_or(0),
-                    0,
-                );
-                dst += 2;
+        for tile in 0..count {
+            let rows = expanded_tile_rows(data, src + tile * TILE_BYTES_3BPP, palette);
+            let base = dst + tile * TILE_BYTES_4BPP;
+            for (row, [lo, hi, upper, mask]) in rows.enumerate() {
+                self.write_expanded_graphics_tile_row(base + row * 2, lo, hi, upper, mask);
             }
-            dst += 16;
-            src = src2 + 8;
         }
     }
 
@@ -506,14 +509,11 @@ impl ZeldaState {
         self.vram_chr_source.record_tiles(dst, 64, chr_kind, chr_pack);
         self.vram_chr_preview_source
             .record_tiles(dst, 64, chr_kind, chr_pack);
-        for tile in 0..64usize {
-            let src = tile * 24;
+        let palette = if high { PaletteHalf::High } else { PaletteHalf::Low };
+        for tile in 0..64 {
+            let rows = expanded_tile_rows(data, tile * TILE_BYTES_3BPP, palette);
             let base = dst + tile * 16;
-            for row in 0..8usize {
-                let lo = data.get(src + row * 2).copied().unwrap_or(0);
-                let hi = data.get(src + row * 2 + 1).copied().unwrap_or(0);
-                let p2 = data.get(src + 16 + row).copied().unwrap_or(0);
-                let p3 = if high { lo | hi | p2 } else { 0 };
+            for (row, [lo, hi, p2, p3]) in rows.enumerate() {
                 self.ppu.vram[base + row] = u16::from_le_bytes([lo, hi]);
                 self.ppu.vram[base + 8 + row] = u16::from_le_bytes([p2, p3]);
             }
@@ -587,15 +587,13 @@ impl ZeldaState {
         let mut half = [0; 0x300];
         let len = data.len().min(half.len());
         half[..len].copy_from_slice(&data[..len]);
-        for (tile_index, tile) in half[..len].chunks_exact(24).enumerate() {
-            let dst = NMI_BG_CHAR_HALF_BUFFER + tile_index * 32;
-            for row in 0..8 {
-                let lo = tile[row * 2];
-                let hi = tile[row * 2 + 1];
-                let mask = tile[16 + row];
-                self.write_expanded_graphics_tile_row(dst + row * 2, lo, hi, mask, lo | hi | mask);
-            }
-        }
+        self.expand_tiles_to_wram(
+            NMI_BG_CHAR_HALF_BUFFER,
+            &half[..len],
+            0,
+            len / TILE_BYTES_3BPP,
+            PaletteHalf::High,
+        );
     }
 
     pub(in crate::zelda_rtl) fn snes_divide(&self, dividend: u16, divisor: u8) -> u16 {
@@ -628,11 +626,11 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn decompress_animated_overworld_tiles(&mut self, a: u8) {
         self.decompress_background_graphics_fixed_buffer(a as usize);
         let tmp = self.graphics_primary_decompression_buffer(0x600);
-        self.do3_to_4_low_animated_from_slice(0xa680, &tmp, 0, 64);
+        self.do3_to_4_low_16bit_from_slice(0xa680, &tmp, 0, 64);
 
         self.decompress_background_graphics_fixed_buffer(a.wrapping_add(1) as usize);
         let tmp = self.graphics_primary_decompression_buffer(0x600);
-        self.do3_to_4_low_animated_from_slice(0xae80, &tmp, 0, 32);
+        self.do3_to_4_low_16bit_from_slice(0xae80, &tmp, 0, 32);
         self.set_animated_tile_vram_destination_address(
             OVERWORLD_ANIMATED_BG_VRAM_DESTINATION as u16,
         );
@@ -1111,5 +1109,25 @@ impl ZeldaState {
         } else {
             0x5b
         };
+    }
+}
+
+#[cfg(test)]
+mod tile_tests {
+    use super::*;
+
+    #[test]
+    fn expanded_rows_preserve_transparency_and_pad_missing_planes() {
+        let mut data = [0; 18];
+        data[1..3].copy_from_slice(&[0x80, 0x40]);
+        data[17] = 0x20;
+        let mut high = expanded_tile_rows(&data, 1, PaletteHalf::High);
+        assert_eq!(high.next(), Some([0x80, 0x40, 0x20, 0xe0]));
+        assert_eq!(high.count(), 7);
+        let low = expanded_tile_rows(&data, 1, PaletteHalf::Low).next();
+        assert_eq!(low, Some([0x80, 0x40, 0x20, 0]));
+        let partial = expanded_tile_rows(&data[..2], 1, PaletteHalf::High).next();
+        assert_eq!(partial, Some([0x80, 0, 0, 0x80]));
+        assert!(expanded_tile_rows(&[], 0, PaletteHalf::High).all(|row| row == [0; 4]));
     }
 }
