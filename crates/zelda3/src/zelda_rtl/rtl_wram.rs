@@ -100,91 +100,114 @@ pub const NATIVE_OWNED_WRAM: &[NativeOwnedWramRange] = &[
         import_owned: |s, image| s.game_state.system_signals.import_owned_range(image, 0x1db60, 0x1db79) },
 ];
 
+// Keep transfer and snapshot ownership in one list, in WRAM write order.
+// Transfers always carry every field. Only exports depend on the active mode.
+macro_rules! direct_native_states {
+    ($gs:ident, $image:ident; $( $op:ident $($field:ident).+ $(=> $export:block)? ; )*) => {
+        fn export_direct_native_states($gs: &GameState, $image: &mut [u8]) {
+            $(direct_native_states!(@write $gs.$($field).+, $image $(, $export)?);)*
+        }
+
+        fn move_direct_native_states(from: &mut GameState, to: &mut GameState) {
+            $(to.$($field).+ = direct_native_states!(@$op from.$($field).+);)*
+        }
+    };
+    (@write $field:expr, $image:ident) => { $field.write_to_ram($image) };
+    (@write $field:expr, $image:ident, $export:block) => { $export };
+    (@copy $field:expr) => { $field };
+    (@take $field:expr) => { std::mem::take(&mut $field) };
+}
+
 impl ZeldaState {
-    /// Complete cartridge-format WRAM, borrowing the backing bytes when there
-    /// are no exclusive native owners. Never publishes legacy native mirrors.
+    /// Complete cartridge-format WRAM with both registered and direct native owners.
     pub fn wram_image(&self) -> Cow<'_, [u8]> {
         let mut image = self.wram_image_with_registry(NATIVE_OWNED_WRAM).into_owned();
-        self.export_direct_native_states(&mut image);
+        Self::export_direct_native_states(&self.game_state, &mut image);
         Cow::Owned(image)
     }
 
-    /// Export native-owned state structs (whose WRAM shadow bridges have been retired)
-    /// into a compatibility WRAM wire image for save snapshots and diagnostics.
-    fn export_direct_native_states(&self, image: &mut [u8]) {
-        let gs = &self.game_state;
-        if !gs.world.location.is_indoors() {
-            gs.inventory.mirror_warp.write_to_ram(image);
-        }
-        gs.inventory.dungeon_key_slots.write_to_ram(image);
-        gs.dungeon_secret.write_to_ram(image);
-        gs.dungeon.entrance_backup.write_to_ram(image);
-        gs.dungeon.savegame_state.write_to_ram(image);
-        gs.dungeon.moving_floor.write_to_ram(image);
-        gs.dungeon.room_tracking.write_to_ram(image);
-        gs.dungeon.object_tracking.write_to_ram(image);
-        gs.dungeon.room_runtime.write_to_ram(image);
-        gs.dungeon.movable_blocks.write_to_ram(image);
-        gs.dungeon.stair_movement.write_to_ram(image);
-        gs.dungeon.header.write_to_ram(image);
-        gs.effects.digging_game_prize.write_to_ram(image);
-        gs.sprites.garnish_runtime.write_to_ram(image);
-        gs.messaging.dialogue_message_index.write_to_ram(image);
-        gs.messaging.multiselect_choice.write_to_ram(image);
-        gs.messaging.dialogue_number.write_to_ram(image);
-        gs.messaging.dialogue_source_offset.write_to_ram(image);
-        gs.scratch_counter.write_to_ram(image);
-        gs.minigame.write_to_ram(image);
-        gs.archery_game.write_to_ram(image);
-        gs.player.bg1_movement_accumulator.write_to_ram(image);
-        gs.poly.projected_vertices.write_to_ram(image);
-        gs.poly.face_coords.write_to_ram(image);
-        gs.poly.raster_edge.write_to_ram(image);
-        gs.sprites.overworld_sprite_presence.write_to_ram(image);
-        gs.sprites.chain_chomp_history.write_to_ram(image);
-        gs.sprites.prize_drop_cycle.write_to_ram(image);
-        gs.sprites.maze_game_timer.write_to_ram(image);
-        gs.world.palette_theme.write_to_ram(image);
-        gs.world.region.write_to_ram(image);
-        gs.world.overworld.event_info.write_to_ram(image);
-        if gs.frame.main_module == 0x14 {
-            let attract_legend_ctr = [image[0x0200], image[0x0201]];
+    direct_native_states! {
+        gs, image;
+        copy inventory.mirror_warp => {
+            if !gs.world.location.is_indoors() {
+                gs.inventory.mirror_warp.write_to_ram(image);
+            }
+        };
+        copy inventory.dungeon_key_slots;
+        copy dungeon_secret;
+        copy dungeon.entrance_backup;
+        copy dungeon.savegame_state;
+        copy dungeon.moving_floor;
+        copy dungeon.room_tracking;
+        copy dungeon.object_tracking;
+        copy dungeon.room_runtime;
+        take dungeon.movable_blocks;
+        copy dungeon.stair_movement;
+        copy dungeon.header;
+        copy effects.digging_game_prize;
+        copy sprites.garnish_runtime;
+        copy messaging.dialogue_message_index;
+        copy messaging.multiselect_choice;
+        copy messaging.dialogue_number;
+        copy messaging.dialogue_source_offset;
+        copy scratch_counter;
+        copy minigame;
+        copy archery_game;
+        copy player.bg1_movement_accumulator;
+        take poly.projected_vertices;
+        take poly.face_coords;
+        copy poly.raster_edge;
+        take sprites.overworld_sprite_presence;
+        take sprites.chain_chomp_history;
+        copy sprites.prize_drop_cycle;
+        copy sprites.maze_game_timer;
+        copy world.palette_theme;
+        copy world.region;
+        take world.overworld.event_info;
+        copy world.overworld.map_ui => {
+            use crate::game_state::constants::ATTRACT_LEGEND_CTR as CTR;
+            // Attract mode shares the map state word, but still needs the other UI fields.
+            let legend = [image[CTR], image[CTR + 1]];
             gs.world.overworld.map_ui.write_to_ram(image);
-            image[0x0200..0x0202].copy_from_slice(&attract_legend_ctr);
-        } else {
-            gs.world.overworld.map_ui.write_to_ram(image);
-        }
-        gs.world.overworld.weather_vane.write_to_ram(image);
-        gs.world.overworld.map_zoom.write_to_ram(image);
-        gs.world.overworld.screen_size.write_to_ram(image);
-        gs.world.overworld.exit.write_to_ram(image);
-        gs.world.overworld.transition.write_to_ram(image);
-        gs.display.overworld_palette_backup.write_to_ram(image);
-        if gs.world.location.is_indoors() {
-            gs.dungeon.stair_lists.write_to_ram(image);
-        }
-        gs.dungeon.doors.write_to_ram(image);
-        gs.dungeon.room_load.write_to_ram(image);
-        gs.dungeon.room_items.write_to_ram(image);
-        gs.dungeon.door_setup.write_to_ram(image);
-        gs.ending.intro_scene.write_to_ram(image);
-        if matches!(gs.frame.main_module, 0x19 | 0x1a) {
-            gs.ending.credits.write_to_ram(image);
-        }
-        gs.messaging.shared_message_timer.write_to_ram(image);
-        gs.sprite_battle.write_to_ram(image);
-        gs.enhanced_features.write_to_ram(image);
-        gs.player.pushed_block.write_to_ram(image);
-        gs.player.swim_acceleration.write_to_ram(image);
-        gs.sprites.dual_layer_tile_cache.write_to_ram(image);
-        gs.world.camera_boundaries.write_to_ram(image);
-        gs.world.overworld.config_table.write_to_ram(image);
-        gs.display.hud_inventory_order.write_to_ram(image);
-        gs.display.trinexx_palette.write_to_ram(image);
-        gs.sprites.enemy_damage_subclasses.write_to_ram(image);
-        gs.world.overworld.bird_travel_destinations.write_to_ram(image);
-        gs.ending.intro_actors.write_to_ram(image);
-        gs.poly.runtime.write_to_ram(image);
+            if gs.frame.main_module == 0x14 {
+                image[CTR..CTR + 2].copy_from_slice(&legend);
+            }
+        };
+        copy world.overworld.weather_vane;
+        copy world.overworld.map_zoom;
+        copy world.overworld.screen_size;
+        copy world.overworld.exit;
+        copy world.overworld.transition;
+        copy display.overworld_palette_backup;
+        copy dungeon.stair_lists => {
+            if gs.world.location.is_indoors() {
+                gs.dungeon.stair_lists.write_to_ram(image);
+            }
+        };
+        copy dungeon.doors;
+        copy dungeon.room_load;
+        copy dungeon.room_items;
+        copy dungeon.door_setup;
+        copy ending.intro_scene;
+        copy ending.credits => {
+            if matches!(gs.frame.main_module, 0x19 | 0x1a) {
+                gs.ending.credits.write_to_ram(image);
+            }
+        };
+        copy messaging.shared_message_timer;
+        copy sprite_battle;
+        copy enhanced_features;
+        copy player.pushed_block;
+        copy player.swim_acceleration;
+        copy sprites.dual_layer_tile_cache;
+        copy world.camera_boundaries;
+        take world.overworld.config_table;
+        copy display.hud_inventory_order;
+        copy display.trinexx_palette;
+        take sprites.enemy_damage_subclasses;
+        copy world.overworld.bird_travel_destinations;
+        take ending.intro_actors;
+        copy poly.runtime;
     }
 
     /// Load all direct-native state structs (whose WRAM shadow bridges were retired)
@@ -206,80 +229,13 @@ impl ZeldaState {
         Self::move_direct_native_states(from, to);
     }
 
-    fn move_direct_native_states(from: &mut GameState, to: &mut GameState) {
-        to.inventory.mirror_warp = from.inventory.mirror_warp;
-        to.inventory.dungeon_key_slots = from.inventory.dungeon_key_slots;
-        to.dungeon_secret = from.dungeon_secret;
-        to.dungeon.entrance_backup = from.dungeon.entrance_backup;
-        to.dungeon.savegame_state = from.dungeon.savegame_state;
-        to.dungeon.moving_floor = from.dungeon.moving_floor;
-        to.dungeon.room_tracking = from.dungeon.room_tracking;
-        to.dungeon.object_tracking = from.dungeon.object_tracking;
-        to.dungeon.room_runtime = from.dungeon.room_runtime;
-        to.dungeon.movable_blocks = std::mem::take(&mut from.dungeon.movable_blocks);
-        to.dungeon.stair_movement = from.dungeon.stair_movement;
-        to.dungeon.header = from.dungeon.header;
-        to.dungeon.stair_lists = from.dungeon.stair_lists;
-        to.dungeon.doors = from.dungeon.doors;
-        to.dungeon.room_load = from.dungeon.room_load;
-        to.dungeon.room_items = from.dungeon.room_items;
-        to.dungeon.door_setup = from.dungeon.door_setup;
-        to.effects.digging_game_prize = from.effects.digging_game_prize;
-        to.sprites.garnish_runtime = from.sprites.garnish_runtime;
-        to.sprites.overworld_sprite_presence =
-            std::mem::take(&mut from.sprites.overworld_sprite_presence);
-        to.sprites.chain_chomp_history = std::mem::take(&mut from.sprites.chain_chomp_history);
-        to.sprites.prize_drop_cycle = from.sprites.prize_drop_cycle;
-        to.sprites.maze_game_timer = from.sprites.maze_game_timer;
-        to.sprites.dual_layer_tile_cache = from.sprites.dual_layer_tile_cache;
-        to.messaging.dialogue_message_index = from.messaging.dialogue_message_index;
-        to.messaging.multiselect_choice = from.messaging.multiselect_choice;
-        to.messaging.dialogue_number = from.messaging.dialogue_number;
-        to.messaging.dialogue_source_offset = from.messaging.dialogue_source_offset;
-        to.messaging.shared_message_timer = from.messaging.shared_message_timer;
-        to.scratch_counter = from.scratch_counter;
-        to.minigame = from.minigame;
-        to.archery_game = from.archery_game;
-        to.sprite_battle = from.sprite_battle;
-        to.enhanced_features = from.enhanced_features;
-        to.player.bg1_movement_accumulator = from.player.bg1_movement_accumulator;
-        to.player.pushed_block = from.player.pushed_block;
-        to.player.swim_acceleration = from.player.swim_acceleration;
-        to.poly.projected_vertices = std::mem::take(&mut from.poly.projected_vertices);
-        to.poly.face_coords = std::mem::take(&mut from.poly.face_coords);
-        to.poly.raster_edge = from.poly.raster_edge;
-        to.world.palette_theme = from.world.palette_theme;
-        to.world.region = from.world.region;
-        to.world.camera_boundaries = from.world.camera_boundaries;
-        to.world.overworld.event_info = std::mem::take(&mut from.world.overworld.event_info);
-        to.world.overworld.map_ui = from.world.overworld.map_ui;
-        to.world.overworld.weather_vane = from.world.overworld.weather_vane;
-        to.world.overworld.map_zoom = from.world.overworld.map_zoom;
-        to.world.overworld.screen_size = from.world.overworld.screen_size;
-        to.world.overworld.exit = from.world.overworld.exit;
-        to.world.overworld.transition = from.world.overworld.transition;
-        to.world.overworld.config_table = std::mem::take(&mut from.world.overworld.config_table);
-        to.display.overworld_palette_backup = from.display.overworld_palette_backup;
-        to.display.hud_inventory_order = from.display.hud_inventory_order;
-        to.display.trinexx_palette = from.display.trinexx_palette;
-        to.sprites.enemy_damage_subclasses =
-            std::mem::take(&mut from.sprites.enemy_damage_subclasses);
-        to.ending.intro_scene = from.ending.intro_scene;
-        to.ending.credits = from.ending.credits;
-        to.ending.intro_actors = std::mem::take(&mut from.ending.intro_actors);
-        to.world.overworld.bird_travel_destinations = from.world.overworld.bird_travel_destinations;
-        to.poly.runtime = from.poly.runtime;
-    }
-
     pub(crate) fn reload_direct_native_states_from_ram(&mut self) {
-        let ram = self.ram.clone();
-        self.import_direct_native_states(&ram);
+        let mut loaded = GameState::load_from_ram(&self.ram);
+        Self::move_direct_native_states(&mut loaded, &mut self.game_state);
     }
 
     pub(crate) fn flush_direct_native_states_to_ram(&mut self) {
-        let mut image = self.ram.clone();
-        self.export_direct_native_states(&mut image);
-        self.ram = image;
+        Self::export_direct_native_states(&self.game_state, &mut self.ram);
     }
 
     fn wram_image_with_registry(&self, registry: &[NativeOwnedWramRange]) -> Cow<'_, [u8]> {
@@ -391,6 +347,22 @@ impl ZeldaState {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn attract_mode_preserves_the_legend_word_but_still_exports_map_flags() {
+        use crate::game_state::constants::{ATTRACT_LEGEND_CTR as CTR, OVERWORLD_MAP_FLAGS};
+        let mut state = ZeldaState::new();
+        state.ram[CTR..CTR + 2].fill(0xa5);
+        state.game_state.frame.main_module = 0x14;
+        state.game_state.world.overworld.map_ui.set_map_state_word(0x1234);
+        state.game_state.world.overworld.map_ui.map_flags = 0x67;
+        state.flush_direct_native_states_to_ram();
+        assert_eq!(&state.ram[CTR..CTR + 2], &[0xa5, 0xa5]);
+        assert_eq!(state.ram[OVERWORLD_MAP_FLAGS], 0x67);
+
+        state.game_state.frame.main_module = 7;
+        assert_eq!(&state.wram_image()[CTR..CTR + 2], &[0x34, 0x12]);
+    }
 
     // A test-only owner exercises nonempty registry paths without claiming
     // that a production subsystem has passed the sole-ownership gate.
