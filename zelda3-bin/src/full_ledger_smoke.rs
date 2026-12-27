@@ -9,7 +9,7 @@
 //! - Sampled production `wgpu` shader asset rendering (`wgpu_frames`)
 
 use std::fs::{self, File};
-use std::io::{BufRead, BufReader, BufWriter, Read, Write};
+use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -27,7 +27,6 @@ const CGRAM_BYTES: usize = 0x0200;
 const OAM_BYTES: usize = 0x0220;
 const SRAM_BYTES: usize = 0x2000;
 const MIN_SEED_BYTES: usize = WRAM_BYTES + VRAM_BYTES + CGRAM_BYTES + OAM_BYTES + SRAM_BYTES;
-const INPUT_CACHE_MAGIC: &[u8; 8] = b"Z3LDIN01";
 const FNV_OFFSET_BASIS: u64 = 0xcbf2_9ce4_8422_2325;
 
 #[derive(Clone, Debug)]
@@ -50,7 +49,7 @@ struct SegmentDigest {
 }
 
 pub(crate) fn run_smoke_full_ledger(args: &[String]) {
-    let usage = "usage: zelda3 --smoke-full-ledger <ledger-dir> [--render-stride <N>] [--threads <N>] [--wgpu-sample-stride <K>] [--segment-stride <S>]";
+    let usage = "usage: zelda3 --smoke-full-ledger <ledger-dir> [--render-stride <N>] [--threads <N>] [--wgpu-sample-stride <K>] [--segment-stride <S>] [--segment-start <frame>] [--segment-report <new-file>]";
     let Some(ledger_arg) = args.first() else {
         eprintln!("{usage}");
         process::exit(2);
@@ -64,6 +63,8 @@ pub(crate) fn run_smoke_full_ledger(args: &[String]) {
     let mut wgpu_sample_stride: usize = 25;
     let mut segment_stride: usize = 1;
 
+    let mut segment_start = None;
+    let mut report_path = None;
     let mut i = 1usize;
     while i < args.len() {
         let flag = args[i].as_str();
@@ -72,6 +73,13 @@ pub(crate) fn run_smoke_full_ledger(args: &[String]) {
             process::exit(2);
         };
         match flag {
+            "--segment-report" => report_path = Some(Path::new(val)),
+            "--segment-start" => {
+                segment_start = Some(val.parse::<usize>().unwrap_or_else(|_| {
+                    eprintln!("invalid segment start: {val}");
+                    process::exit(2);
+                }));
+            }
             "--render-stride" => {
                 render_stride = val.parse::<usize>().unwrap_or_else(|_| {
                     eprintln!("invalid --render-stride: {val}");
@@ -114,7 +122,7 @@ pub(crate) fn run_smoke_full_ledger(args: &[String]) {
         i += 2;
     }
 
-    let inputs = load_or_cache_ledger_inputs(&ledger_dir).unwrap_or_else(|e| {
+    let inputs = load_ledger_inputs(&ledger_dir).unwrap_or_else(|e| {
         eprintln!("failed to load ledger inputs from {}: {e}", ledger_dir.display());
         process::exit(1);
     });
@@ -124,9 +132,13 @@ pub(crate) fn run_smoke_full_ledger(args: &[String]) {
     });
     let segments: Vec<LedgerSegment> = all_segments
         .into_iter()
-        .enumerate()
-        .filter_map(|(idx, seg)| (idx % segment_stride == 0).then_some(seg))
+        .step_by(segment_stride)
+        .filter(|seg| segment_start.is_none_or(|start| start == seg.start))
         .collect();
+    if segments.is_empty() {
+        eprintln!("no matching seed for segment start {segment_start:?}");
+        process::exit(2);
+    }
 
     let cpu_resources = load_cpu_compare_resources().unwrap_or_else(|e| {
         eprintln!("failed to load CPU compare rendering resources: {e}");
@@ -198,6 +210,25 @@ pub(crate) fn run_smoke_full_ledger(args: &[String]) {
     }
 
     let ordered = digests.into_inner().unwrap();
+    if let Some(path) = report_path {
+        let result = File::create_new(path).and_then(|mut file| {
+            writeln!(file, "start\tend_exclusive\tram\tsram\taudio\tppu\trgba")?;
+            for (segment, digest) in segments.iter().zip(&ordered) {
+                let d = digest.expect("worker did not produce a segment digest");
+                writeln!(
+                    file,
+                    "{}\t{}\t{:016x}\t{:016x}\t{:016x}\t{:016x}\t{:016x}",
+                    segment.start, segment.end, d.ram_hash, d.sram_hash,
+                    d.audio_hash, d.ppu_hash, d.rgba_hash
+                )?;
+            }
+            Ok(())
+        });
+        if let Err(error) = result {
+            eprintln!("cannot write {}: {error}", path.display());
+            process::exit(1);
+        }
+    }
     let mut total_frames: u64 = 0;
     let mut total_rendered: u64 = 0;
     let mut active_audio_segments: u64 = 0;
@@ -382,80 +413,54 @@ fn discover_segments(ledger_dir: &Path, total_inputs: usize) -> Result<Vec<Ledge
     Ok(segments)
 }
 
-fn load_or_cache_ledger_inputs(ledger_dir: &Path) -> Result<Vec<u16>, String> {
+fn load_ledger_inputs(ledger_dir: &Path) -> Result<Vec<u16>, String> {
     let jsonl_path = ledger_dir.join("iterations.jsonl");
-    let jsonl_len = fs::metadata(&jsonl_path)
-        .map_err(|e| format!("stat {}: {e}", jsonl_path.display()))?
-        .len();
-    let cache_path = ledger_dir.join("native-inputs.bin");
-
-    if let Ok(mut file) = File::open(&cache_path) {
-        let mut header = [0u8; 24];
-        if file.read_exact(&mut header).is_ok() && &header[..8] == INPUT_CACHE_MAGIC {
-            let cached_jsonl_len = u64::from_le_bytes(header[8..16].try_into().unwrap());
-            let count = u64::from_le_bytes(header[16..24].try_into().unwrap()) as usize;
-            if cached_jsonl_len == jsonl_len {
-                let mut buf = vec![0u8; count * 2];
-                if file.read_exact(&mut buf).is_ok() {
-                    return Ok(buf
-                        .chunks_exact(2)
-                        .map(|w| u16::from_le_bytes([w[0], w[1]]))
-                        .collect());
-                }
-            }
-        }
-    }
-
     let reader = BufReader::with_capacity(
         1024 * 1024,
         File::open(&jsonl_path).map_err(|e| format!("open {}: {e}", jsonl_path.display()))?,
     );
-    let mut inputs = Vec::with_capacity(1_500_000);
-    for (line_idx, line) in reader.lines().enumerate() {
-        let line = line.map_err(|e| format!("read line {line_idx}: {e}"))?;
-        let joypad = extract_joypad_field(&line)
-            .ok_or_else(|| format!("missing joypad field on line {line_idx}"))?;
-        // Main precedes pad sampling: input for frame k is iteration k+1's pad.
-        if line_idx != 0 {
-            inputs.push(joypad.reverse_bits());
+    read_inputs(reader)
+}
+
+#[derive(serde::Deserialize)]
+struct Iteration {
+    index: usize,
+    joypad: u16,
+}
+
+// Stream the source on every run. File length cannot distinguish same-size edits.
+fn read_inputs(reader: impl BufRead) -> Result<Vec<u16>, String> {
+    let mut inputs = Vec::new();
+    for (index, line) in reader.lines().enumerate() {
+        let line = line.map_err(|e| format!("read iteration {index}: {e}"))?;
+        let row: Iteration = serde_json::from_str(&line)
+            .map_err(|e| format!("invalid iteration {index}: {e}"))?;
+        if row.index != index {
+            return Err(format!("expected iteration {index}, got {}", row.index));
+        }
+        // Main precedes pad sampling: frame k consumes iteration k+1's pad.
+        if index != 0 {
+            inputs.push(row.joypad.reverse_bits());
         }
     }
     if inputs.is_empty() {
         return Err("logical ledger has fewer than 2 iterations".into());
     }
     inputs.push(0);
-
-    let tmp_path = ledger_dir.join(format!("native-inputs.bin.tmp.{}", process::id()));
-    if let Ok(tmp_file) = File::create(&tmp_path) {
-        let mut writer = BufWriter::new(tmp_file);
-        let write_ok = writer
-            .write_all(INPUT_CACHE_MAGIC)
-            .and_then(|()| writer.write_all(&jsonl_len.to_le_bytes()))
-            .and_then(|()| writer.write_all(&(inputs.len() as u64).to_le_bytes()))
-            .and_then(|()| {
-                for &word in &inputs {
-                    writer.write_all(&word.to_le_bytes())?;
-                }
-                writer.flush()
-            })
-            .is_ok();
-        drop(writer);
-        if write_ok {
-            let _ = fs::rename(&tmp_path, &cache_path);
-        } else {
-            let _ = fs::remove_file(&tmp_path);
-        }
-    }
-
     Ok(inputs)
 }
 
-fn extract_joypad_field(line: &str) -> Option<u16> {
-    let (_, tail) = line.split_once("\"joypad\":")?;
-    let tail = tail.trim_start();
-    let digits_len = tail.bytes().take_while(u8::is_ascii_digit).count();
-    if digits_len == 0 {
-        return None;
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ledger_reads_current_inputs_and_preserves_frame_alignment() {
+        let source = r#"{"index":0,"joypad":4}
+{"index":1,"joypad":1}"#;
+        assert_eq!(read_inputs(source.as_bytes()).unwrap(), [0x8000, 0]);
+        let edited = source.replace("joypad\":1", "joypad\":2");
+        assert_eq!(read_inputs(edited.as_bytes()).unwrap(), [0x4000, 0]);
+        assert!(read_inputs(source.replace("index\":1", "index\":2").as_bytes()).is_err());
     }
-    tail[..digits_len].parse::<u16>().ok()
 }

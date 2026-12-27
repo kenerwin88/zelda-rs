@@ -1123,7 +1123,6 @@ class RendererSourceBoundaryTests(unittest.TestCase):
         module = load_module()
         source = """
             pub(crate) struct GpuReadbackRenderer;
-            pub(crate) struct GpuRgbaReadbackFrame;
             pub(crate) struct OptionalGpuReadbackRenderer;
             pub(crate) struct ReplayRenderHashCapture;
             pub(crate) struct ReplayRenderHashGpuReadback;
@@ -1136,7 +1135,7 @@ class RendererSourceBoundaryTests(unittest.TestCase):
 
         errors = module.check_gpu_capture_text(textwrap.dedent(source))
 
-        self.assertEqual(len(errors), 9)
+        self.assertEqual(len(errors), 8)
         self.assertTrue(
             all(
                 "GPU readback ownership escaped gpu_readback boundary" in error

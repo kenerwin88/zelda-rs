@@ -26,7 +26,7 @@ elif [[ ! -f "$FULL_LEDGER_DIR/iterations.jsonl" || ! -d "$FULL_LEDGER_DIR/seeds
 fi
 
 echo "[1/7] Building parity binary (zelda3-bin)..."
-cargo build --profile parity -p zelda3-bin --quiet
+cargo build --target-dir "$REPO_ROOT/target" --profile parity -p zelda3-bin --quiet
 BIN="$REPO_ROOT/target/parity/zelda3"
 
 assert_exact_output() {
@@ -110,9 +110,10 @@ fi
 echo "[7/7] Running parallel full-game 1,473,123-frame (749-segment) boot-to-credits playthrough..."
 OUT_FULL="$(
   ZELDA3_PALETTE_CGRAM_AUDIT=panic \
-  "$BIN" --smoke-full-ledger "$FULL_LEDGER_DIR"
+  "$BIN" --smoke-full-ledger "$FULL_LEDGER_DIR" --segment-report "$TMP_SAVE_DIR/segments.tsv"
 )"
 EXPECTED_FULL="full ledger smoke completed segments=749 frames=1473123 active_audio_segments=742 rendered_frames=6654 wgpu_rendered=29/30 ram_fnv1a64=2ceb5421d3e2646d sram_fnv1a64=ee0a9cc1c31b0793 audio_fnv1a64=38a6e5f65f45c3da ppu_fnv1a64=399cd44f849df515 rgba_fnv1a64=a55f14177df998a7"
+python3 scripts/compare_ledger.py scripts/inputs/full-ledger.tsv "$TMP_SAVE_DIR/segments.tsv"
 assert_exact_output "full-game-ledger 1473123f (749 segments)" "$OUT_FULL" "$EXPECTED_FULL"
 
 echo "All fidelity verification checks passed!"

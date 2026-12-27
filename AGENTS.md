@@ -13,7 +13,7 @@ hardware slowdown. Keep behavior changes separate from mechanical cleanup.
   to locate or understand it. For stale or unindexed results, check current
   files and callers directly. Without that directory, skip CodeGraph.
 - Check older instructions against the current manifests, CLI and scripts.
-  Some docs and CI steps still refer to absent tools such as
+  Some older docs still refer to absent tools such as
   `scripts/full_parity.py` or the removed `audio-oracle` feature.
 
 ## Required verification for every improvement
@@ -27,9 +27,8 @@ this full gate. The hook's standalone smoke defaults to just 500 frames.
    `seeds/`. These local fixtures can be absent in a fresh worktree. Preserve
    them, especially when freeing disk space. Avoid `cargo clean` on this target.
 2. Use the real local assets and default Cargo target directory. The script
-   calls `target/parity/zelda3` directly. A redirected `CARGO_TARGET_DIR` can
-   leave it running a stale binary. Keep synthetic CI asset overrides out of
-   fidelity runs.
+   pins the parity build to `target/`. Keep synthetic CI asset
+   overrides out of fidelity runs.
 3. Confirm step 7 passes the **parallel** ledger with the palette audit enabled,
    all 749 segments, 1,473,123 frames and all five golden hashes matching.
    Report failures or missing coverage. Never refresh goldens just to pass.
@@ -48,10 +47,11 @@ This checks regression against recorded Rust outputs. Continuous play across
 seed boundaries, live emulator equivalence and subjective feel need separate
 evidence. Test short-lived changes at the exact frames where they matter.
 
-When replacing ledger inputs, preserve the original fixture and use a fresh
-cache. The loader checks the JSONL byte length for freshness, so a same-size
-edit can silently reuse stale `native-inputs.bin`. Frame k uses the next
-iteration's bit-reversed joypad value. Keep that alignment when debugging.
+The runner streams iterations.jsonl directly and checks iteration order.
+Frame k uses the next iteration's bit-reversed joypad value. Step 7 compares
+ordered per-segment hashes with `scripts/inputs/full-ledger.tsv`. Use the
+printed `--segment-start` replay command for a dense diagnostic run. Its
+render hashes use a different stride and cannot replace the full gate.
 
 ## Where to work
 
