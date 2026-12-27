@@ -16,9 +16,13 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_ROOT"
 
+FULL_LEDGER_DIR="$REPO_ROOT/target/logical-ledger/full-v2"
 QUICK=0
 if [[ "${1:-}" == "--quick" ]]; then
   QUICK=1
+elif [[ ! -f "$FULL_LEDGER_DIR/iterations.jsonl" || ! -d "$FULL_LEDGER_DIR/seeds" ]]; then
+  echo "FAIL: full verification requires iterations.jsonl and seeds/ in $FULL_LEDGER_DIR" >&2
+  exit 1
 fi
 
 echo "[1/7] Building parity binary (zelda3-bin)..."
@@ -97,19 +101,18 @@ if [[ "$OUT_BOSSES" != *"1 passed; 0 failed"* ]]; then
 fi
 echo "  PASS [boss-combat-fidelity]: 1 passed"
 
-FULL_LEDGER_DIR="$REPO_ROOT/target/logical-ledger/full-v2"
 if [[ "$QUICK" -eq 1 ]]; then
   echo "[7/7] Skipping full 1,473,123-frame ledger sweep (--quick)."
-elif [[ -f "$FULL_LEDGER_DIR/iterations.jsonl" && -d "$FULL_LEDGER_DIR/seeds" ]]; then
-  echo "[7/7] Running parallel full-game 1,473,123-frame (749-segment) boot-to-credits playthrough..."
-  OUT_FULL="$(
-    ZELDA3_PALETTE_CGRAM_AUDIT=panic \
-    "$BIN" --smoke-full-ledger "$FULL_LEDGER_DIR"
-  )"
-  EXPECTED_FULL="full ledger smoke completed segments=749 frames=1473123 active_audio_segments=742 rendered_frames=6654 wgpu_rendered=29/30 ram_fnv1a64=2ceb5421d3e2646d sram_fnv1a64=ee0a9cc1c31b0793 audio_fnv1a64=38a6e5f65f45c3da ppu_fnv1a64=399cd44f849df515 rgba_fnv1a64=a55f14177df998a7"
-  assert_exact_output "full-game-ledger 1473123f (749 segments)" "$OUT_FULL" "$EXPECTED_FULL"
-else
-  echo "[7/7] Local full-game ledger ($FULL_LEDGER_DIR) not present; skipping 1.47M-frame sweep."
+  echo "Quick checks passed. Full fidelity remains unverified."
+  exit 0
 fi
+
+echo "[7/7] Running parallel full-game 1,473,123-frame (749-segment) boot-to-credits playthrough..."
+OUT_FULL="$(
+  ZELDA3_PALETTE_CGRAM_AUDIT=panic \
+  "$BIN" --smoke-full-ledger "$FULL_LEDGER_DIR"
+)"
+EXPECTED_FULL="full ledger smoke completed segments=749 frames=1473123 active_audio_segments=742 rendered_frames=6654 wgpu_rendered=29/30 ram_fnv1a64=2ceb5421d3e2646d sram_fnv1a64=ee0a9cc1c31b0793 audio_fnv1a64=38a6e5f65f45c3da ppu_fnv1a64=399cd44f849df515 rgba_fnv1a64=a55f14177df998a7"
+assert_exact_output "full-game-ledger 1473123f (749 segments)" "$OUT_FULL" "$EXPECTED_FULL"
 
 echo "All fidelity verification checks passed!"
