@@ -528,15 +528,16 @@ impl ZeldaState {
 
     /// ROM: `Graphics_LoadChrHalfSlot`
     pub(in crate::zelda_rtl) fn graphics_load_chr_half_slot(&mut self) {
-        let k = self.game_state.display.chr_halfslot_request;
-        if k == 0 {
+        let request = self.game_state.display.chr_halfslot_request;
+        if request == 0 {
             return;
         }
-        let sp6 = GRAPHICS_LOAD_SP6[k as usize - 1];
+        let index = usize::from(request - 1);
+        let sp6 = GRAPHICS_LOAD_SP6[index];
         if sp6 >= 0 {
             self.set_sp6r_indoors(sp6 as u8);
             self.select_overworld_aux_palette_offset();
-            if k == 1 {
+            if request == 1 {
                 self.set_sp6r_indoors(10);
                 self.palette_load_sprite_environment_with_cycle_scope();
             } else {
@@ -545,56 +546,55 @@ impl ZeldaState {
             self.increment_cgram_update_flag();
         }
 
-        let mut tilebytes = 0x44;
+        // Odd requests start a pair. Even requests finish it on the next call.
+        let finishing_pair = request & 1 == 0;
         self.increment_chr_halfslot_request();
-        if self.game_state.display.chr_halfslot_request & 1 != 0 {
+        if finishing_pair {
             self.clear_chr_halfslot_request();
-            if k != 18 {
-                tilebytes = 0x46;
-                if k == 2 {
-                    self.clear_custom_spell_animation();
-                }
-            }
+        }
+        if request == 2 {
+            self.clear_custom_spell_animation();
         }
 
-        self.set_nmi_load_target_page(tilebytes);
+        // Request 18 repeats the first half, including its destination page.
+        let (target_page, source_offset) = if finishing_pair && request != 18 {
+            (0x46, 0x300)
+        } else {
+            (0x44, 0)
+        };
+        self.set_nmi_load_target_page(target_page);
         self.set_pending_nmi_subroutine(11);
 
-        let mut pack = GRAPHICS_HALF_SLOT_PACKS[k as usize - 1] as usize;
-        if pack == 1 {
-            pack = self
+        let pack = match GRAPHICS_HALF_SLOT_PACKS[index] {
+            1 => self
                 .game_state
                 .world
                 .palette_theme
-                .misc_sprites_graphics_index() as usize;
-        }
-        let bank_offset = if tilebytes == 0x46 { 0x300 } else { 0 };
-        self.load_chr_half_slot_pack(pack, bank_offset);
+                .misc_sprites_graphics_index(),
+            pack => pack,
+        };
+        self.load_chr_half_slot_pack(usize::from(pack), source_offset);
     }
 
-    pub(in crate::zelda_rtl) fn load_chr_half_slot_pack(&mut self, pack: usize, bank_offset: usize) {
-        let Some(data) = self.asset_bytes(64, pack).map(Vec::from) else {
+    fn load_chr_half_slot_pack(&mut self, pack: usize, source_offset: usize) {
+        let Some(data) = self
+            .asset_bytes(64, pack)
+            .and_then(|bytes| bytes.get(source_offset..))
+        else {
             return;
         };
-        let mut dst = NMI_BG_CHAR_HALF_BUFFER;
-        let mut src = bank_offset;
-        for _tile in 0..32 {
-            let mut sprite_data = [0u8; 24];
-            for byte in &mut sprite_data {
-                let Some(value) = data.get(src).copied() else {
-                    return;
-                };
-                *byte = value;
-                src += 1;
+        // Stage only this half before mutating WRAM. Ignore any incomplete final tile.
+        let mut half = [0; 0x300];
+        let len = data.len().min(half.len());
+        half[..len].copy_from_slice(&data[..len]);
+        for (tile_index, tile) in half[..len].chunks_exact(24).enumerate() {
+            let dst = NMI_BG_CHAR_HALF_BUFFER + tile_index * 32;
+            for row in 0..8 {
+                let lo = tile[row * 2];
+                let hi = tile[row * 2 + 1];
+                let mask = tile[16 + row];
+                self.write_expanded_graphics_tile_row(dst + row * 2, lo, hi, mask, lo | hi | mask);
             }
-            for i in 0..8 {
-                let lo = sprite_data[i * 2];
-                let hi = sprite_data[i * 2 + 1];
-                let mask = sprite_data[16 + i];
-                self.write_expanded_graphics_tile_row(dst, lo, hi, mask, lo | hi | mask);
-                dst += 2;
-            }
-            dst += 16;
         }
     }
 

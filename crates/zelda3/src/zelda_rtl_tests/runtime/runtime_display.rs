@@ -194,3 +194,38 @@ fn name_file_x_scroll_both_horizontal_bits_match_c_rom_table() {
     assert_eq!(select_file.name_scroll_x_direction(), 2);
 }
 
+
+#[test]
+fn chr_half_slot_uploads_one_half_per_call_and_stops_after_the_pair() {
+    // Packs 2 and 8 each have distinct first and second halves.
+    let mut data = Vec::new();
+    for index in 1..=8 {
+        let offset: u16 = if index <= 2 { 0 } else { 0x600 };
+        data.extend_from_slice(&offset.to_le_bytes());
+    }
+    for marker in [1, 2, 3, 4] {
+        data.extend_from_slice(&[marker; 0x300]);
+    }
+    data.extend_from_slice(&8u16.to_le_bytes());
+    let mut ranges = vec![(0, 0); 65];
+    ranges[64] = (0, data.len());
+    let mut state = ZeldaState::new();
+    state.assets = Some(AssetPack::from_data_ranges(data, ranges));
+
+    for (start, first, second, second_page) in [(7, 1, 2, 0x46), (17, 3, 3, 0x44)] {
+        state.set_chr_halfslot_request(start);
+        for (next, page, marker) in [(start + 1, 0x44, first), (0, second_page, second)] {
+            state.set_pending_nmi_subroutine(0);
+            state.graphics_load_chr_half_slot();
+            let display = &state.game_state.display;
+            assert_eq!(display.chr_halfslot_request, next);
+            assert_eq!(display.pending_nmi_subroutine, 11);
+            assert_eq!(display.nmi_load_target_page(), page);
+            let buffer = &state.wram_image()[NMI_BG_CHAR_HALF_BUFFER..][..0x400];
+            assert_eq!(buffer, &[marker; 0x400]);
+        }
+        state.set_pending_nmi_subroutine(0);
+        state.graphics_load_chr_half_slot();
+        assert_eq!(state.game_state.display.pending_nmi_subroutine, 0);
+    }
+}
