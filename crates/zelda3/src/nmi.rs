@@ -729,11 +729,7 @@ impl ZeldaState {
     }
 
     fn live_link_dma_source(&self, slot: LinkDmaSourceSlot) -> usize {
-        let address = slot.ram_address();
-        self.ram
-            .get(address..address + 2)
-            .map(|bytes| usize::from(u16::from_le_bytes([bytes[0], bytes[1]])))
-            .unwrap_or(0)
+        usize::from(self.game_state.display.link_dma_source(slot))
     }
 
     pub(super) fn copy_to_vram_vertical_slice(&mut self, mut dstv: usize, src: &[u8], len: usize) {

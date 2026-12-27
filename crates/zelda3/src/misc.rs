@@ -549,6 +549,7 @@ impl ZeldaState {
             .clear_player_pose_draw_counter();
         self.follower_link_state_mut()
             .clear_player_special_draw_flag();
+        self.zelda_ppu_write(0x2101, 0x02);
         self.erase_tile_maps_normal();
         self.load_default_graphics();
         self.sprite_load_graphics_properties();

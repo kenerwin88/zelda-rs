@@ -131,6 +131,7 @@ impl ZeldaState {
     }
 
     pub(super) fn load_file_select_graphics(&mut self) {
+        self.zelda_ppu_write(0x2101, 0x02);
         let data = self
             .decompressed_sprite_graphics_data(0x5e)
             .expect("file select sprite sheet 0x5e must decompress");

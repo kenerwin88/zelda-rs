@@ -1,0 +1,161 @@
+# Deep live gameplay fidelity script (native 60fps, 19520 frames from cold boot):
+# Exercises:
+#   - Boot -> 3D Triforce Polygon Intro -> Title -> File Select -> Save Creation
+#   - Zelda Telepathy #1 -> Uncle Cutscene -> Link's House (room 0x0104)
+#   - Pot lift & shatter (A), Lamp chest award & dialogue, front door exit
+#   - Mode 7 World Map (X): zoomed Mode 7 scroll, zoom-out toggle, map exit
+#   - Item Subscreen (START): open, auto-equip Lamp on Y, close
+#   - Rainy Overworld screen transition (0x2c -> 0x1b) & Zelda Telepathy #2
+#   - Secret Passage bush lift & falling pit entrance (module 0x11 -> room 0x0055)
+#   - Uncle Fighter's Sword & Shield pickup (sword=1)
+#   - Lamp flame ancilla (Y), Sword slash (B), charged Spin Attack, Guard combat & defeat
+#   - Hyrule Castle Courtyard bush cutting (B), bush lifting (A), player damage/recoil
+#   - Hyrule Castle Main Hall (room 0x0061) 1F -> 2F translucent balcony staircase
+#   - 2F interior dungeon door transition (room 0x0051) & Dungeon Map UI (X)
+#
+# Verified baseline at 19520 frames (Authentic pacing, ZELDA3_COMPARE_VIDEO_CPU=1 ZELDA3_SMOKE_RENDER_STRIDE=200):
+#   main_module=0x07 ram_fnv1a64=0ba243df0bc85b73 sram_fnv1a64=741ac65529933e5d
+#   audio_fnv1a64=cdb497788ec2c7f8 ppu_fnv1a64=467ab337292c6f3b ppu_stream_fnv1a64=fc3a9b1d90bd4c14
+#   rgba_fnv1a64=6adf75426aa36722 rgba_stream_fnv1a64=cd04315650049b7e rendered_frames=99
+1777 START
+2200 A
+2400 A
+2500 START
+3000 A
+4100 A
+4190 A
+4280 A
+4370 A
+4460 A
+4550 A
+4640 A
+4730 A
+4820 A
+4910 A
+5000 A
+5090 A
+5180 A
+5270 A
+5360 A
+5450 A
+5540 A
+5630 A
+5720 A
+5810 A
+5900 A
+5990 A
+6080 A
+6170 A
+# Link's house: lift & throw pot next to bed
+7100..7145 LEFT
+7155 A
+7215 A
+# Open Lamp chest from below
+7245..7315 DOWN
+7320..7435 RIGHT
+7440..7458 UP
+7465 A
+7650 A
+7750 A
+# Exit Link's house front door
+7820..7845 DOWN
+7850..7900 LEFT
+7905..8100 DOWN
+# Open Mode 7 World Map, scroll zoomed Mode 7, zoom out, exit Mode 7 map
+8150 X
+8220..8260 UP+LEFT
+8280 X
+8340 X
+# Open & close Item Subscreen (equips Lamp on Y)
+8420 START
+8500 START
+# Walk east around Link's hill cliff, then north into Hyrule Castle (area 0x1b)
+8600..8700 RIGHT
+8705..9100 UP
+9110..9135 DOWN
+9140..9375 LEFT
+9380..9680 UP
+# Wait for & dismiss Princess Zelda's overworld castle telepathy dialogue
+9850 A
+9970 A
+10090 A
+10210 A
+10330 A
+10450 A
+10570 A
+10690 A
+10810 A
+10930 A
+# Cross south castle moat bridge, step down onto outer grassy ledge, walk east & north
+11050..11065 DOWN
+11070..11142 LEFT
+11150..11232 UP
+11235..11470 RIGHT
+11475..11750 UP
+11760..11805 DOWN
+11810..12020 RIGHT
+12025..12260 UP
+12265..12295 RIGHT
+12300..12490 UP
+12495..12585 LEFT
+# Walk to Secret Passage bush, lift bush, and drop into Secret Passage (room 0x0055)
+12600..12642 RIGHT
+12645..12678 UP
+12685 A
+12735..12770 UP
+# Secret Passage (room 0x0055): walk corridor to dying Uncle, receive Fighter's Sword & Shield
+12960..12985 UP
+12990..13130 LEFT
+13135..13260 DOWN
+13350 A
+13470 A
+13590 A
+13710 A
+13830 A
+13950 A
+14070 A
+14190 A
+14310 A
+14450 A
+14570 A
+14690 A
+14810 A
+14930 A
+# Fire Lamp flame (Y), sword slash (B), and full charged Spin Attack (hold B, release)
+15020 Y
+15060 B
+15090..15165 B
+# Continue down Secret Passage corridor, climb steps, defeat Green Guard, exit south door
+15210..15290 LEFT
+15295..15600 DOWN
+15610 Y
+15660..15755 UP
+15740 B
+15765 B
+15790 B
+15815 B
+15835..16120 DOWN
+# Hyrule Castle Courtyard: cut & lift bushes, walk stepping stones onto center carpet, enter Main Hall
+16160 B
+16185..16196 RIGHT
+16200..16220 DOWN
+16225..16244 LEFT
+16250..16395 DOWN
+16400..16420 LEFT
+16425..16490 DOWN
+16495..16625 LEFT
+16630..17380 UP
+17400..17510 DOWN
+17520 A
+17570 A
+17580..17615 RIGHT
+17620..17735 DOWN
+17740..17835 LEFT
+17840..18380 UP
+18385..18393 RIGHT
+18395..18850 UP
+# Hyrule Castle Main Hall 2F balcony -> interior north door (room 0x0051) -> Dungeon Map UI (open & close)
+18865..18883 RIGHT
+18885..19150 UP
+19340 X
+19425 X

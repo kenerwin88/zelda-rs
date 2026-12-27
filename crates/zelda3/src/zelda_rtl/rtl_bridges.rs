@@ -1315,6 +1315,10 @@ pub(crate) fn scratch_word_mut() -> NativeDungeonScratchWordBridgeMut {
     }
 
     pub(crate) fn set_aux_bg_subset_pack(&mut self, index: usize, value: u8) {
+        self.game_state
+            .world
+            .palette_theme
+            .set_aux_bg_subset(index, value);
         self.ram[AUX_BG_SUBSET_0 + index] = value;
     }
 

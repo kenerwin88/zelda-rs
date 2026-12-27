@@ -786,7 +786,6 @@ impl DisplayState {
             .unwrap_or(0)
     }
 
-    #[cfg(test)]
     pub(crate) fn link_dma_source(&self, slot: LinkDmaSourceSlot) -> u16 {
         self.link_dma_sources.source(slot)
     }

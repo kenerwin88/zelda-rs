@@ -316,6 +316,26 @@ fn run_standalone_smoke(args: &[String]) {
         game.sram[..len].copy_from_slice(&sram[..len]);
     }
     let mut audio = vec![0i16; 735 * 2];
+    let mut audio_hash: u64 = 0xcbf29ce484222325;
+    let mut ppu_stream_hash: u64 = 0xcbf29ce484222325;
+    let mut last_ppu_hash: u64 = 0;
+    let render_stride = env::var("ZELDA3_SMOKE_RENDER_STRIDE")
+        .ok()
+        .and_then(|s| s.parse::<u32>().ok())
+        .filter(|&n| n > 0);
+    let render_from = env::var("ZELDA3_SMOKE_RENDER_FROM")
+        .ok()
+        .and_then(|s| s.parse::<u32>().ok())
+        .unwrap_or(0);
+    let gpu_renderer = render_stride.map(|_| {
+        crate::gpu_capture::ModernAssetGpuReadbackRenderer::load_from_env().unwrap_or_else(|e| {
+            eprintln!("failed to initialize GPU readback renderer for smoke verification: {e}");
+            process::exit(2);
+        })
+    });
+    let mut rgba_stream_hash: u64 = 0xcbf29ce484222325;
+    let mut last_rgba_hash: Option<u64> = None;
+    let mut rendered_frames: u32 = 0;
 
     for frame in 0..frames {
         let input = if let Some(script) = input_script.as_ref() {
@@ -326,26 +346,63 @@ fn run_standalone_smoke(args: &[String]) {
             0
         };
         game.zelda_run_frame(i32::from(input));
+        game.zelda_render_audio(&mut audio, 735, 2);
+        for &sample in &audio {
+            audio_hash = fnv1a64_extend(audio_hash, &sample.to_le_bytes());
+        }
+        game.zelda_discard_unused_audio_frames();
+        let display = crate::gpu_capture::capture_gpu_frame_from_game(&mut game);
+        last_ppu_hash = crate::gpu_capture::capture_identity_fnv1a64(&display);
+        ppu_stream_hash = fnv1a64_extend(ppu_stream_hash, &last_ppu_hash.to_le_bytes());
+
+        let mut frame_rgba_hash = None;
+        if let (Some(stride), Some(renderer)) = (render_stride, gpu_renderer.as_ref()) {
+            let is_checkpoint =
+                frame >= render_from && (frame % stride == 0 || frame + 1 == frames);
+            if is_checkpoint {
+                let rgba = renderer.render_capture_rgba(&display).unwrap_or_else(|e| {
+                    eprintln!("smoke frame={frame} GPU RGBA readback failed: {e}");
+                    process::exit(1);
+                });
+                let h = fnv1a64(rgba.as_slice());
+                rgba_stream_hash = fnv1a64_extend(rgba_stream_hash, &h.to_le_bytes());
+                last_rgba_hash = Some(h);
+                frame_rgba_hash = Some(h);
+                rendered_frames += 1;
+            }
+        }
+
         if frame % 100 == 0 && env::var_os("ZELDA3_SMOKE_TRACE").is_some() {
             let wram = game.wram_image();
+            let rgba_suffix = frame_rgba_hash
+                .map(|h| format!(" rgba_fnv1a64={h:016x}"))
+                .unwrap_or_default();
             eprintln!(
-                "smoke frame={frame} main={:#04x} sub={:#04x} indoors={} x={} y={} ram_fnv1a64={:016x}",
+                "smoke frame={frame} main={:#04x} sub={:#04x} indoors={} room={:#06x} area={:#04x} x={} y={} hp={} sword={} ram_fnv1a64={:016x} audio_fnv1a64={audio_hash:016x} ppu_fnv1a64={last_ppu_hash:016x}{rgba_suffix}",
                 wram[0x10],
                 wram[0x11],
                 wram[0x1b],
+                read_le_u16(&wram, 0x00a0),
+                wram[0x008a],
                 read_le_u16(&wram, 0x22),
                 read_le_u16(&wram, 0x20),
+                wram[0xf36d],
+                wram[0xf359],
                 fnv1a64(&wram)
             );
         }
-        game.zelda_render_audio(&mut audio, 735, 2);
-        game.zelda_discard_unused_audio_frames();
-        let _display = crate::gpu_capture::capture_gpu_frame_from_game(&mut game);
     }
 
     let wram = game.wram_image();
+    let rgba_summary = last_rgba_hash
+        .map(|h| {
+            format!(
+                " rgba_fnv1a64={h:016x} rgba_stream_fnv1a64={rgba_stream_hash:016x} rendered_frames={rendered_frames}"
+            )
+        })
+        .unwrap_or_default();
     println!(
-        "standalone smoke completed frames={frames} main_module={:#04x} ram_fnv1a64={:016x} sram_fnv1a64={:016x}",
+        "standalone smoke completed frames={frames} main_module={:#04x} ram_fnv1a64={:016x} sram_fnv1a64={:016x} audio_fnv1a64={audio_hash:016x} ppu_fnv1a64={last_ppu_hash:016x} ppu_stream_fnv1a64={ppu_stream_hash:016x}{rgba_summary}",
         wram[0x10],
         fnv1a64(&wram),
         fnv1a64(&game.sram)
@@ -685,6 +742,13 @@ pub(crate) fn write_play_crash_report(
 }
 
 pub(crate) fn load_play_state(rom_path: &str) -> ZeldaState {
+    if rom_path == "-" {
+        let mut game = load_romless_play_state();
+        if env::var_os("ZELDA3_SMOKE_KEEP_SRAM").is_none() {
+            game.sram.fill(0);
+        }
+        return game;
+    }
     load_game_state(rom_path)
 }
 
@@ -1380,7 +1444,10 @@ pub(crate) fn select_run_what(ram: &[u8]) -> u8 {
 }
 
 fn fnv1a64(bytes: &[u8]) -> u64 {
-    let mut h: u64 = 0xcbf29ce484222325;
+    fnv1a64_extend(0xcbf29ce484222325, bytes)
+}
+
+fn fnv1a64_extend(mut h: u64, bytes: &[u8]) -> u64 {
     for &b in bytes {
         h ^= b as u64;
         h = h.wrapping_mul(0x100000001b3);
@@ -1525,5 +1592,111 @@ mod tests {
             find_asset_pack_with_override("oracle/zelda3.sfc", Some(explicit.clone())),
             Some(explicit)
         );
+    }
+
+    fn step_fidelity_frames(game: &mut ZeldaState, frames: u32) -> (u64, u64, u64, i16) {
+        let mut audio = vec![0i16; 735 * 2];
+        let mut audio_hash: u64 = 0xcbf29ce484222325;
+        let mut ppu_stream_hash: u64 = 0xcbf29ce484222325;
+        let mut peak_sample: i16 = 0;
+        for _ in 0..frames {
+            game.zelda_run_frame(0);
+            game.zelda_render_audio(&mut audio, 735, 2);
+            for &sample in &audio {
+                peak_sample = peak_sample.max(sample.saturating_abs());
+                audio_hash = fnv1a64_extend(audio_hash, &sample.to_le_bytes());
+            }
+            game.zelda_discard_unused_audio_frames();
+            let display = crate::gpu_capture::capture_gpu_frame_from_game(game);
+            let ppu_hash = crate::gpu_capture::capture_identity_fnv1a64(&display);
+            ppu_stream_hash = fnv1a64_extend(ppu_stream_hash, &ppu_hash.to_le_bytes());
+        }
+        let ram_hash = fnv1a64(&game.wram_image());
+        (ram_hash, audio_hash, ppu_stream_hash, peak_sample)
+    }
+
+    #[test]
+    fn ending_credits_multi_scene_fidelity_is_deterministic() {
+        let run_once = || {
+            let mut game = load_romless_play_state();
+            game.sram.fill(0);
+            // Warm up 1200 frames so boot init + Title Screen SPC synthesis are active,
+            // then run Module 0x1a (Ending Credits overworld + dungeon scene fades).
+            let mut warmup_audio = vec![0i16; 735 * 2];
+            for _ in 0..1200 {
+                game.zelda_run_frame(0);
+                game.zelda_render_audio(&mut warmup_audio, 735, 2);
+                game.zelda_discard_unused_audio_frames();
+            }
+            let mut wram = game.wram_image().into_owned();
+            wram[0x0010] = 0x1a; // MAIN_MODULE = Ending Credits
+            wram[0x0011] = 0x00;
+            wram[0x00b0] = 0x00;
+            wram[0x001b] = 0x00;
+            game.import_wram_image(&wram);
+
+            let (ram_hash, audio_hash, ppu_stream_hash, peak_sample) =
+                step_fidelity_frames(&mut game, 1500);
+            let end_wram = game.wram_image();
+            assert_eq!(end_wram[0x0010], 0x1a);
+            assert!(
+                end_wram[0x0011] >= 2,
+                "Credits must advance through overworld & dungeon scene fades, got sub={:#04x}",
+                end_wram[0x0011]
+            );
+            assert!(peak_sample > 500, "Credits music must render active PCM audio");
+            (ram_hash, audio_hash, ppu_stream_hash)
+        };
+
+        let first = run_once();
+        let second = run_once();
+        assert_eq!(first, second, "Ending Credits fidelity hashes must be deterministic");
+    }
+
+    #[test]
+    fn boss_ganon_and_agahnim_live_combat_fidelity_is_deterministic() {
+        let run_boss = |sprite_id: u8, ai_state: u8, delay: u8, room: u16| {
+            let mut game = load_romless_play_state();
+            game.sram.fill(0);
+            for _ in 0..120 {
+                game.zelda_run_frame(0);
+            }
+            let mut wram = game.wram_image().into_owned();
+            wram[0x0010] = 0x07; // Dungeon module
+            wram[0x0011] = 0x00;
+            wram[0x001b] = 0x01; // Indoors
+            wram[0x00a0..0x00a2].copy_from_slice(&room.to_le_bytes());
+            wram[0x0022..0x0024].copy_from_slice(&0x0078u16.to_le_bytes()); // Link X
+            wram[0x0020..0x0022].copy_from_slice(&0x00b0u16.to_le_bytes()); // Link Y
+            wram[0xf36c] = 0x50; // Max HP
+            wram[0xf36d] = 0x50; // Current HP
+            wram[0xf359] = 0x02; // Master Sword
+            // Spawn active boss in sprite slot 0:
+            wram[0x0dd0] = 0x09; // SPRITE_STATE = active
+            wram[0x0e20] = sprite_id; // SPRITE_TYPE
+            wram[0x0d10] = 0x78; // SPRITE_X_LO
+            wram[0x0d30] = 0x00; // SPRITE_X_HI
+            wram[0x0d00] = 0x60; // SPRITE_Y_LO
+            wram[0x0d20] = 0x00; // SPRITE_Y_HI
+            wram[0x0d80] = ai_state; // SPRITE_AI_STATE
+            wram[0x0df0] = delay; // SPRITE_DELAY_MAIN
+            wram[0x0e50] = 0xff; // SPRITE_HEALTH
+            wram[0x0403] = 0x02; // Ganon lit torches
+            game.import_wram_image(&wram);
+
+            let (ram_hash, audio_hash, ppu_stream_hash, _) = step_fidelity_frames(&mut game, 360);
+            let after_wram = game.wram_image();
+            assert_eq!(after_wram[0x0dd0], 0x09, "boss slot 0 should remain active");
+            (ram_hash, audio_hash, ppu_stream_hash)
+        };
+
+        let ganon_a = run_boss(0xd6, 1, 80, 0x0000);
+        let ganon_b = run_boss(0xd6, 1, 80, 0x0000);
+        assert_eq!(ganon_a, ganon_b, "Ganon multi-phase combat must be deterministic");
+
+        let agahnim_a = run_boss(0x7a, 2, 16, 0x0020);
+        let agahnim_b = run_boss(0x7a, 2, 16, 0x0020);
+        assert_eq!(agahnim_a, agahnim_b, "Agahnim multi-phase combat must be deterministic");
+        assert_ne!(ganon_a, agahnim_a);
     }
 }

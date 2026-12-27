@@ -113,8 +113,11 @@ impl ZeldaState {
     /// into a compatibility WRAM wire image for save snapshots and diagnostics.
     fn export_direct_native_states(&self, image: &mut [u8]) {
         let gs = &self.game_state;
-        gs.inventory.mirror_warp.write_to_ram(image);
+        if !gs.world.location.is_indoors() {
+            gs.inventory.mirror_warp.write_to_ram(image);
+        }
         gs.inventory.dungeon_key_slots.write_to_ram(image);
+        gs.dungeon_secret.write_to_ram(image);
         gs.dungeon.entrance_backup.write_to_ram(image);
         gs.dungeon.savegame_state.write_to_ram(image);
         gs.dungeon.moving_floor.write_to_ram(image);
@@ -144,20 +147,30 @@ impl ZeldaState {
         gs.world.palette_theme.write_to_ram(image);
         gs.world.region.write_to_ram(image);
         gs.world.overworld.event_info.write_to_ram(image);
-        gs.world.overworld.map_ui.write_to_ram(image);
+        if gs.frame.main_module == 0x14 {
+            let attract_legend_ctr = [image[0x0200], image[0x0201]];
+            gs.world.overworld.map_ui.write_to_ram(image);
+            image[0x0200..0x0202].copy_from_slice(&attract_legend_ctr);
+        } else {
+            gs.world.overworld.map_ui.write_to_ram(image);
+        }
         gs.world.overworld.weather_vane.write_to_ram(image);
         gs.world.overworld.map_zoom.write_to_ram(image);
         gs.world.overworld.screen_size.write_to_ram(image);
         gs.world.overworld.exit.write_to_ram(image);
         gs.world.overworld.transition.write_to_ram(image);
         gs.display.overworld_palette_backup.write_to_ram(image);
-        gs.dungeon.stair_lists.write_to_ram(image);
+        if gs.world.location.is_indoors() {
+            gs.dungeon.stair_lists.write_to_ram(image);
+        }
         gs.dungeon.doors.write_to_ram(image);
         gs.dungeon.room_load.write_to_ram(image);
         gs.dungeon.room_items.write_to_ram(image);
         gs.dungeon.door_setup.write_to_ram(image);
         gs.ending.intro_scene.write_to_ram(image);
-        gs.ending.credits.write_to_ram(image);
+        if matches!(gs.frame.main_module, 0x19 | 0x1a) {
+            gs.ending.credits.write_to_ram(image);
+        }
         gs.messaging.shared_message_timer.write_to_ram(image);
         gs.sprite_battle.write_to_ram(image);
         gs.enhanced_features.write_to_ram(image);
@@ -196,6 +209,7 @@ impl ZeldaState {
     fn move_direct_native_states(from: &mut GameState, to: &mut GameState) {
         to.inventory.mirror_warp = from.inventory.mirror_warp;
         to.inventory.dungeon_key_slots = from.inventory.dungeon_key_slots;
+        to.dungeon_secret = from.dungeon_secret;
         to.dungeon.entrance_backup = from.dungeon.entrance_backup;
         to.dungeon.savegame_state = from.dungeon.savegame_state;
         to.dungeon.moving_floor = from.dungeon.moving_floor;

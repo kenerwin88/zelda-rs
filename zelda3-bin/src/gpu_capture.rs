@@ -512,7 +512,14 @@ impl ModernAssetGpuReadbackRenderer {
         game: &mut ZeldaState,
     ) -> Result<GpuRgbaReadbackFrame, String> {
         let capture = capture_gpu_frame_from_game(game);
-        let key = validation_cache_key(&capture);
+        self.render_capture_rgba(&capture)
+    }
+
+    pub(crate) fn render_capture_rgba(
+        &self,
+        capture: &LiveGpuFrameCapture,
+    ) -> Result<GpuRgbaReadbackFrame, String> {
+        let key = validation_cache_key(capture);
         if let Some((cached_key, rgba)) = self.render_cache.lock().unwrap().as_ref() {
             if *cached_key == key {
                 return Ok(GpuRgbaReadbackFrame::from_rgba(rgba.clone()));
@@ -536,7 +543,7 @@ impl ModernAssetGpuReadbackRenderer {
             );
             GpuRgbaReadbackFrame::from_rgba(render.rgba)
         } else {
-            render_modern_asset_capture_rgba(&capture, &self.resources)
+            render_modern_asset_capture_rgba(capture, &self.resources)
                 .map(|render| render.frame)?
         };
         *self.render_cache.lock().unwrap() = Some((key, frame.as_slice().to_vec()));
@@ -548,8 +555,15 @@ impl ModernAssetGpuReadbackRenderer {
         game: &mut ZeldaState,
     ) -> Result<(), String> {
         let capture = capture_gpu_frame_from_game(game);
+        self.validate_capture_full_gpu_path(&capture)
+    }
+
+    pub(crate) fn validate_capture_full_gpu_path(
+        &mut self,
+        capture: &LiveGpuFrameCapture,
+    ) -> Result<(), String> {
         let key_start = Instant::now();
-        let key = validation_cache_key(&capture);
+        let key = validation_cache_key(capture);
         self.validation_key_time += key_start.elapsed();
         if let Some(result) = self.validation_cache.get(&key) {
             self.validation_cache_hits += 1;
@@ -557,7 +571,7 @@ impl ModernAssetGpuReadbackRenderer {
         }
         self.validation_cache_misses += 1;
         let miss_start = Instant::now();
-        let result = match validate_modern_asset_capture(&capture, &self.resources) {
+        let result = match validate_modern_asset_capture(capture, &self.resources) {
             Ok(validation) => {
                 self.validation_bg_extract_nanos += validation.timings.bg_extract_nanos;
                 self.validation_sprite_extract_nanos += validation.timings.sprite_extract_nanos;
@@ -1278,85 +1292,115 @@ fn is_dynamic_or_unkeyed_bg3_text_key(source_key: u64) -> bool {
     source_key == renderer::modern_hd_overrides::NO_SOURCE_KEY || ((source_key >> 32) as u8) == 7
 }
 
+struct Fnv1a64Hasher(u64);
+
+impl Default for Fnv1a64Hasher {
+    fn default() -> Self {
+        Self(0xcbf2_9ce4_8422_2325)
+    }
+}
+
+impl Hasher for Fnv1a64Hasher {
+    fn finish(&self) -> u64 {
+        self.0
+    }
+
+    fn write(&mut self, bytes: &[u8]) {
+        for &byte in bytes {
+            self.0 ^= u64::from(byte);
+            self.0 = self.0.wrapping_mul(0x0000_0100_0000_01b3);
+        }
+    }
+}
+
+pub(crate) fn capture_identity_fnv1a64(capture: &LiveGpuFrameCapture) -> u64 {
+    let mut hasher = Fnv1a64Hasher::default();
+    hash_capture_identity(capture, &mut hasher);
+    hasher.finish()
+}
+
 fn validation_cache_key(capture: &LiveGpuFrameCapture) -> u64 {
     let mut hasher = DefaultHasher::new();
+    hash_capture_identity(capture, &mut hasher);
+    hasher.finish()
+}
+
+fn hash_capture_identity<H: Hasher>(capture: &LiveGpuFrameCapture, hasher: &mut H) {
     let input = capture.capture_input();
     let registers = input.registers;
 
-    registers.vram.hash(&mut hasher);
+    registers.vram.hash(hasher);
     // OBJ decoding can own a newer generation than raw VRAM. Treat that
     // renderer-only latch as part of the frame identity; otherwise a cache-only
     // publication can incorrectly reuse the preceding rendered image.
-    input.obj_vram.hash(&mut hasher);
-    input.cgram.hash(&mut hasher);
-    registers.oam.hash(&mut hasher);
-    registers.mode.hash(&mut hasher);
+    input.obj_vram.hash(hasher);
+    input.cgram.hash(hasher);
+    registers.oam.hash(hasher);
+    registers.mode.hash(hasher);
     for bg in registers.bg {
-        bg.h_scroll.hash(&mut hasher);
-        bg.v_scroll.hash(&mut hasher);
-        bg.tilemap_wider.hash(&mut hasher);
-        bg.tilemap_higher.hash(&mut hasher);
-        bg.tilemap_adr.hash(&mut hasher);
-        bg.tile_adr.hash(&mut hasher);
+        bg.h_scroll.hash(hasher);
+        bg.v_scroll.hash(hasher);
+        bg.tilemap_wider.hash(hasher);
+        bg.tilemap_higher.hash(hasher);
+        bg.tilemap_adr.hash(hasher);
+        bg.tile_adr.hash(hasher);
     }
-    registers.obj.tile_adr1.hash(&mut hasher);
-    registers.obj.tile_adr2.hash(&mut hasher);
-    registers.obj.obj_size.hash(&mut hasher);
-    registers.mosaic_enabled.hash(&mut hasher);
-    registers.mosaic_size.hash(&mut hasher);
-    registers.extra_left_right.hash(&mut hasher);
-    registers.mode7.matrix.hash(&mut hasher);
-    registers.mode7.large_field.hash(&mut hasher);
-    registers.mode7.char_fill.hash(&mut hasher);
-    registers.mode7.x_flip.hash(&mut hasher);
-    registers.mode7.y_flip.hash(&mut hasher);
-    registers.mode7.ext_bg_always_zero.hash(&mut hasher);
-    registers.screen_enabled.hash(&mut hasher);
-    registers.screen_windowed.hash(&mut hasher);
-    registers.brightness.hash(&mut hasher);
-    registers.scanout_brightness_override.hash(&mut hasher);
-    registers.forced_blank.hash(&mut hasher);
-    registers.math_enabled.hash(&mut hasher);
-    registers.subtract_color.hash(&mut hasher);
-    registers.half_color.hash(&mut hasher);
-    registers.fixed_color_r.hash(&mut hasher);
-    registers.fixed_color_g.hash(&mut hasher);
-    registers.fixed_color_b.hash(&mut hasher);
-    registers.add_subscreen.hash(&mut hasher);
-    registers.clip_mode.hash(&mut hasher);
-    registers.prevent_math_mode.hash(&mut hasher);
-    registers.windowsel.hash(&mut hasher);
-    input.raw_scanlines.hash(&mut hasher);
+    registers.obj.tile_adr1.hash(hasher);
+    registers.obj.tile_adr2.hash(hasher);
+    registers.obj.obj_size.hash(hasher);
+    registers.mosaic_enabled.hash(hasher);
+    registers.mosaic_size.hash(hasher);
+    registers.extra_left_right.hash(hasher);
+    registers.mode7.matrix.hash(hasher);
+    registers.mode7.large_field.hash(hasher);
+    registers.mode7.char_fill.hash(hasher);
+    registers.mode7.x_flip.hash(hasher);
+    registers.mode7.y_flip.hash(hasher);
+    registers.mode7.ext_bg_always_zero.hash(hasher);
+    registers.screen_enabled.hash(hasher);
+    registers.screen_windowed.hash(hasher);
+    registers.brightness.hash(hasher);
+    registers.scanout_brightness_override.hash(hasher);
+    registers.forced_blank.hash(hasher);
+    registers.math_enabled.hash(hasher);
+    registers.subtract_color.hash(hasher);
+    registers.half_color.hash(hasher);
+    registers.fixed_color_r.hash(hasher);
+    registers.fixed_color_g.hash(hasher);
+    registers.fixed_color_b.hash(hasher);
+    registers.add_subscreen.hash(hasher);
+    registers.clip_mode.hash(hasher);
+    registers.prevent_math_mode.hash(hasher);
+    registers.windowsel.hash(hasher);
+    input.raw_scanlines.hash(hasher);
     for src in capture.source_entries() {
-        src.kind.hash(&mut hasher);
-        src.pack.hash(&mut hasher);
-        src.tile_off.hash(&mut hasher);
+        src.kind.hash(hasher);
+        src.pack.hash(hasher);
+        src.tile_off.hash(hasher);
     }
     for tile in capture.bg3_source_tiles() {
-        tile.chr_base.hash(&mut hasher);
-        tile.tile_number.hash(&mut hasher);
-        tile.source_key.hash(&mut hasher);
+        tile.chr_base.hash(hasher);
+        tile.tile_number.hash(hasher);
+        tile.source_key.hash(hasher);
     }
     for run in &capture.bg3_vwf_glyph_runs {
-        run.glyph_code.hash(&mut hasher);
-        run.origin_tile_number.hash(&mut hasher);
-        run.x.hash(&mut hasher);
-        run.y.hash(&mut hasher);
-        run.width.hash(&mut hasher);
-        run.dialogue_ir_kind.hash(&mut hasher);
+        run.glyph_code.hash(hasher);
+        run.origin_tile_number.hash(hasher);
+        run.x.hash(hasher);
+        run.y.hash(hasher);
+        run.width.hash(hasher);
+        run.dialogue_ir_kind.hash(hasher);
     }
-    capture.dialogue_message_id().hash(&mut hasher);
-    capture.source_dialogue_ir().hash(&mut hasher);
-    capture.dialogue_ir().hash(&mut hasher);
-    capture.dialogue_layout().hash(&mut hasher);
+    capture.dialogue_message_id().hash(hasher);
+    capture.source_dialogue_ir().hash(hasher);
+    capture.dialogue_ir().hash(hasher);
+    capture.dialogue_layout().hash(hasher);
     capture
         .dialogue_layout_origin_tile_number()
-        .hash(&mut hasher);
-    capture.player_indoors().hash(&mut hasher);
-    capture.cgram_provenance.words.hash(&mut hasher);
-    capture.cgram_provenance.known.hash(&mut hasher);
-
-    hasher.finish()
+        .hash(hasher);
+    capture.player_indoors().hash(hasher);
+    capture.cgram_provenance.words.hash(hasher);
+    capture.cgram_provenance.known.hash(hasher);
 }
 
 pub(crate) fn render_hd_capture_from_game(

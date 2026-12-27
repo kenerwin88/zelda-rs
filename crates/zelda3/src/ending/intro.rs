@@ -311,6 +311,7 @@ impl ZeldaState {
         self.set_sub_screen_layers(0);
         self.intro_initialize_background_settings();
         self.set_color_window_selection(0x20);
+        self.zelda_ppu_write(0x2101, 0x02);
         self.set_chr_halfslot_request(20);
         self.graphics_load_chr_half_slot();
         self.clear_chr_halfslot_request();
@@ -326,11 +327,14 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn intro_initialize_background_settings(&mut self) {
+        self.zelda_ppu_write(0x2133, 0x00);
         self.set_bg_mode(9);
         self.set_mosaic_copy(0);
         self.zelda_ppu_write(0x2107, 0x13);
         self.zelda_ppu_write(0x2108, 0x03);
         self.zelda_ppu_write(0x2109, 0x63);
+        self.zelda_ppu_write(0x210b, 0x22);
+        self.zelda_ppu_write(0x210c, 0x07);
         self.set_color_math_control(32);
         self.set_fixed_color_red(32);
         self.set_fixed_color_green(64);
@@ -363,6 +367,7 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn intro_initialize_memory_darken(&mut self) {
         self.enable_force_blank();
         self.erase_tile_maps_normal();
+        self.zelda_ppu_write(0x2101, 0x02);
         self.game_state.world.palette_theme.set_main_tile_theme_index(35);
         self.sprite_system_mut().set_graphics_index(125);
         self.game_state.world.palette_theme.set_aux_tile_theme_index(81);

@@ -7,7 +7,10 @@
 #   frame=7200: main=0x07 indoors=1 x=2424 y=8645 (approaching Link's house door)
 #   frame=7300: main=0x09 indoors=0 x=2232 y=2794 (exited into rainy overworld)
 #   frame=7800: main=0x0e indoors=0 x=2507 y=2968 (castle guard dialogue)
-#   end (8400): main_module=0x0e ram_fnv1a64=80a7bd023688213c sram_fnv1a64=741ac65529933e5d
+#   end (8400, ZELDA3_COMPARE_VIDEO_CPU=1 ZELDA3_SMOKE_RENDER_STRIDE=200):
+#     main_module=0x0e ram_fnv1a64=d6bb320ed5416aa6 sram_fnv1a64=741ac65529933e5d
+#     audio_fnv1a64=d2dfd2c6e2e77e0d ppu_fnv1a64=ace527264580f10b ppu_stream_fnv1a64=68587c45cec3475e
+#     rgba_fnv1a64=b42f6a544f38c0e7 rgba_stream_fnv1a64=75df7cce371c6237 rendered_frames=43
 1777 START
 2200 A
 2400 A

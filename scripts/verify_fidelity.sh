@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# End-to-end deterministic fidelity verification gate for zelda3-rs.
+#
+# Locks bit-for-bit golden hashes across:
+#   1. WRAM compatibility wire image (ram_fnv1a64)
+#   2. Save-RAM state (sram_fnv1a64) + --sram-smoke round-trip persistence
+#   3. Synthesized stereo PCM audio stream (audio_fnv1a64)
+#   4. PPU / Display capture identity (ppu_fnv1a64 + every-frame ppu_stream_fnv1a64)
+#   5. Rendered RGBA pixels (rgba_fnv1a64 + rgba_stream_fnv1a64 across Mode 1 & Mode 7)
+#   6. Production wgpu shader asset coverage across all 33 gameplay checkpoints
+#   7. Multi-frame Ending Credits & Ganon/Agahnim Boss AI deterministic tests
+set -euo pipefail
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$REPO_ROOT"
+
+echo "[1/6] Building parity binary (zelda3-bin)..."
+cargo build --profile parity -p zelda3-bin --quiet
+BIN="$REPO_ROOT/target/parity/zelda3"
+
+assert_exact_output() {
+  local label="$1"
+  local actual="$2"
+  local expected="$3"
+  if [[ "$actual" != "$expected" ]]; then
+    echo "FAIL [$label]: golden hash mismatch!" >&2
+    echo "  expected: $expected" >&2
+    echo "  actual:   $actual" >&2
+    exit 1
+  fi
+  echo "  PASS [$label]: $actual"
+}
+
+echo "[2/6] Running 8,400-frame opening-to-overworld fidelity check (CPU RGBA + CGRAM audit)..."
+OUT_8400="$(
+  ZELDA3_PALETTE_CGRAM_AUDIT=panic \
+  ZELDA3_COMPARE_VIDEO_CPU=1 \
+  ZELDA3_SMOKE_RENDER_STRIDE=200 \
+  ZELDA3_SMOKE_INPUT_SCRIPT=scripts/inputs/fidelity-opening-to-overworld.txt \
+  "$BIN" --standalone-smoke 8400
+)"
+EXPECTED_8400="standalone smoke completed frames=8400 main_module=0x0e ram_fnv1a64=d6bb320ed5416aa6 sram_fnv1a64=741ac65529933e5d audio_fnv1a64=d2dfd2c6e2e77e0d ppu_fnv1a64=ace527264580f10b ppu_stream_fnv1a64=68587c45cec3475e rgba_fnv1a64=b42f6a544f38c0e7 rgba_stream_fnv1a64=75df7cce371c6237 rendered_frames=43"
+assert_exact_output "opening-to-overworld 8400f" "$OUT_8400" "$EXPECTED_8400"
+
+echo "[3/6] Running 19,520-frame deep Hyrule Castle fidelity check (CPU RGBA + Mode 7 + combat + stairs + CGRAM audit)..."
+OUT_19520="$(
+  ZELDA3_PALETTE_CGRAM_AUDIT=panic \
+  ZELDA3_COMPARE_VIDEO_CPU=1 \
+  ZELDA3_SMOKE_RENDER_STRIDE=200 \
+  ZELDA3_SMOKE_INPUT_SCRIPT=scripts/inputs/fidelity-hyrule-castle-deep.txt \
+  "$BIN" --standalone-smoke 19520
+)"
+EXPECTED_19520="standalone smoke completed frames=19520 main_module=0x07 ram_fnv1a64=0ba243df0bc85b73 sram_fnv1a64=741ac65529933e5d audio_fnv1a64=cdb497788ec2c7f8 ppu_fnv1a64=467ab337292c6f3b ppu_stream_fnv1a64=fc3a9b1d90bd4c14 rgba_fnv1a64=6adf75426aa36722 rgba_stream_fnv1a64=cd04315650049b7e rendered_frames=99"
+assert_exact_output "hyrule-castle-deep 19520f" "$OUT_19520" "$EXPECTED_19520"
+
+echo "[4/6] Validating production wgpu shader asset rendering across 19,520-frame gameplay route..."
+OUT_WGPU="$(
+  ZELDA3_PALETTE_CGRAM_AUDIT=panic \
+  ZELDA3_SMOKE_RENDER_FROM=6800 \
+  ZELDA3_SMOKE_RENDER_STRIDE=400 \
+  ZELDA3_SMOKE_INPUT_SCRIPT=scripts/inputs/fidelity-hyrule-castle-deep.txt \
+  "$BIN" --standalone-smoke 19520
+)"
+EXPECTED_WGPU_PREFIX="standalone smoke completed frames=19520 main_module=0x07 ram_fnv1a64=0ba243df0bc85b73 sram_fnv1a64=741ac65529933e5d audio_fnv1a64=cdb497788ec2c7f8 ppu_fnv1a64=467ab337292c6f3b ppu_stream_fnv1a64=fc3a9b1d90bd4c14 "
+if [[ "$OUT_WGPU" != "$EXPECTED_WGPU_PREFIX"* || "$OUT_WGPU" != *"rendered_frames=33" ]]; then
+  echo "FAIL [wgpu-production-19520f]: unexpected output: $OUT_WGPU" >&2
+  exit 1
+fi
+echo "  PASS [wgpu-production-19520f]: $OUT_WGPU"
+
+echo "[5/6] Running isolated SRAM persistence round-trip smoke check..."
+TMP_SAVE_DIR="$(mktemp -d)"
+trap 'rm -rf "$TMP_SAVE_DIR"' EXIT
+ZELDA3_SAVE_DIR="$TMP_SAVE_DIR" "$BIN" --sram-smoke
+
+echo "[6/6] Running multi-frame Ending Credits & Boss AI deterministic scenario tests..."
+OUT_CREDITS="$(cargo test -p zelda3-bin --bin zelda3 tests::ending_credits_multi_scene_fidelity_is_deterministic -- --exact --test-threads=1)"
+if [[ "$OUT_CREDITS" != *"1 passed; 0 failed"* ]]; then
+  echo "FAIL [ending-credits-fidelity]: test did not execute cleanly:" >&2
+  echo "$OUT_CREDITS" >&2
+  exit 1
+fi
+echo "  PASS [ending-credits-fidelity]: 1 passed"
+
+OUT_BOSSES="$(cargo test -p zelda3-bin --bin zelda3 tests::boss_ganon_and_agahnim_live_combat_fidelity_is_deterministic -- --exact --test-threads=1)"
+if [[ "$OUT_BOSSES" != *"1 passed; 0 failed"* ]]; then
+  echo "FAIL [boss-combat-fidelity]: test did not execute cleanly:" >&2
+  echo "$OUT_BOSSES" >&2
+  exit 1
+fi
+echo "  PASS [boss-combat-fidelity]: 1 passed"
+
+echo "All fidelity verification checks passed!"
