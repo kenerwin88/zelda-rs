@@ -286,21 +286,18 @@ impl ZeldaState {
                 }
                 r4.wrapping_sub(1)
             } else {
-                let pair = self.desert_hdma_calculate_iris_shape_line();
-                if pair.a == 0 {
+                let window = &self.game_state.display.spotlight_hdma;
+                let y = window.window_y_buffer_byte();
+                let radius = window.window_radius_byte();
+                let opening = window.window_state_byte() != 0;
+                if let Some(width) = prayer_iris_half_width(y, radius, opening) {
+                    r2 = spotlight_x_center.wrapping_add(width);
+                    r0 = spotlight_x_center.wrapping_sub(width);
+                } else {
                     spotlight_y_lower = 0;
                     self.set_spotlight_y_lower(0);
-                } else {
-                    r2 = spotlight_x_center.wrapping_add(pair.b);
-                    r0 = spotlight_x_center.wrapping_sub(pair.b);
                 }
-                r14.wrapping_sub(u16::from(
-                    self.game_state
-                        .display
-                        .spotlight_hdma
-                        .window_y_buffer_byte(),
-                ))
-                .wrapping_sub(1)
+                r14.wrapping_sub(u16::from(y)).wrapping_sub(1)
             };
 
             let t6 = if r0 < 256 {
@@ -397,35 +394,6 @@ impl ZeldaState {
         }
     }
 
-    /// ROM: `DesertHDMA_CalculateIrisShapeLine`
-    pub(in crate::zelda_rtl) fn desert_hdma_calculate_iris_shape_line(&self) -> Pair16U {
-        let y_buffer = self
-            .game_state
-            .display
-            .spotlight_hdma
-            .window_y_buffer_byte();
-        let radius = self
-            .game_state
-            .display
-            .spotlight_hdma
-            .window_radius_byte()
-            .max(1);
-        let t = (self.snes_divide(u16::from(y_buffer) << 8, radius) >> 1) as usize;
-        let r6 = if self.game_state.display.spotlight_hdma.window_state_byte() != 0 {
-            PRAYING_IRIS_OPEN_RADIUS_LOOKUP[t.min(128)]
-        } else {
-            PRAYING_IRIS_CLOSED_RADIUS_LOOKUP[t.min(128)]
-        };
-        let mut r8 = (u16::from(r6) * u16::from(radius)) >> 8;
-        if self.game_state.display.spotlight_hdma.window_state_byte() != 0 {
-            r8 <<= 1;
-        }
-        Pair16U {
-            a: u16::from(r6),
-            b: r8,
-        }
-    }
-
     /// ROM: `OverworldMap_SetupHdma`
     pub(in crate::zelda_rtl) fn overworld_map_setup_hdma(&mut self) {
         let addr = PRAYING_IRIS_HDMA_SOURCE_ADDRS[self.overworld_map_flags() as usize];
@@ -442,5 +410,38 @@ impl ZeldaState {
         self.game_state.inventory.save_progress.set_dungeon_info_checksum(checksum);
         crate::game_state::save_format::write_sram_checksum(&mut self.sram, offs, checksum);
         self.zelda_write_sram();
+    }
+}
+
+/// A zero table entry ends the iris. A nonzero entry can round to zero pixels.
+fn prayer_iris_half_width(y: u8, radius: u8, opening: bool) -> Option<u16> {
+    let radius = u16::from(radius.max(1));
+    let index = usize::from((u16::from(y) * 128 / radius).min(128));
+    let scale = if opening {
+        PRAYING_IRIS_OPEN_RADIUS_LOOKUP[index]
+    } else {
+        PRAYING_IRIS_CLOSED_RADIUS_LOOKUP[index]
+    };
+    let width = u16::from(scale) * radius / 256;
+    (scale != 0).then_some(if opening { width * 2 } else { width })
+}
+
+#[test]
+fn prayer_iris_matches_fixed_point_rounding_for_every_scanline() {
+    for radius in 0..=255u8 {
+        for y in 0..=255u8 {
+            let r = u16::from(radius.max(1));
+            let index = usize::from(((u16::from(y) << 8) / r) >> 1).min(128);
+            for opening in [false, true] {
+                let table = if opening {
+                    &PRAYING_IRIS_OPEN_RADIUS_LOOKUP
+                } else {
+                    &PRAYING_IRIS_CLOSED_RADIUS_LOOKUP
+                };
+                let scale = u16::from(table[index]);
+                let expected = (scale != 0).then_some(((scale * r) >> 8) << u16::from(opening));
+                assert_eq!(prayer_iris_half_width(y, radius, opening), expected);
+            }
+        }
     }
 }

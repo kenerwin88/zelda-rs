@@ -1,7 +1,7 @@
 //! Messaging, interface menus, maps, game over, and VWF dialogue subsystems.
 
 use super::*;
-use crate::types::{sign16, Pair16U, Point16U};
+use crate::types::{sign16, Point16U};
 
 mod messaging_shared;
 use messaging_shared::*;

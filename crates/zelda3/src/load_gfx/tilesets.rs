@@ -596,14 +596,6 @@ impl ZeldaState {
         );
     }
 
-    pub(in crate::zelda_rtl) fn snes_divide(&self, dividend: u16, divisor: u8) -> u16 {
-        if divisor == 0 {
-            0xffff
-        } else {
-            dividend / divisor as u16
-        }
-    }
-
     pub(in crate::zelda_rtl) fn recover_peg_gfx_from_mapping(&mut self) {
         if self
             .game_state
