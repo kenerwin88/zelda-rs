@@ -2,6 +2,29 @@
 
 use super::*;
 
+const DUNGEON_SPRITES: usize = 58;
+const DUNGEON_SPRITE_OFFSETS: usize = 59;
+const OVERWORLD_SPRITE_OFFSETS: usize = 159;
+const OVERWORLD_SPRITES: usize = 160;
+
+/// Borrow the pack only while reading one record so loading it can mutate the game.
+struct SpriteRecords {
+    asset: usize,
+    offset: usize,
+}
+
+impl SpriteRecords {
+    fn next(&mut self, state: &ZeldaState) -> Option<[u8; 3]> {
+        let bytes = state.asset_raw(self.asset)?;
+        let record = bytes.get(self.offset..)?.first_chunk::<3>()?;
+        if record[0] == 0xff {
+            return None;
+        }
+        self.offset += 3;
+        Some(*record)
+    }
+}
+
 impl ZeldaState {
     pub(in crate::zelda_rtl) fn sprite_initialize_slots(&mut self) {
         let area = self.game_state.world.region.overworld_area_low();
@@ -229,35 +252,29 @@ impl ZeldaState {
             2 => 1,
             _ => 0,
         };
-        let Some(offsets) = self.asset_raw(159).map(Vec::from) else {
-            return 0;
-        };
-        let Some(sprites) = self.asset_raw(160).map(Vec::from) else {
+        let Some(offsets) = self.asset_raw(OVERWORLD_SPRITE_OFFSETS) else {
             return 0;
         };
         let offs_idx = (area as usize + base * 144) * 2;
         if offs_idx + 1 >= offsets.len() {
             return 0;
         }
-        let mut src = read_word_from_slice(&offsets, offs_idx) as usize;
-        let mut sprite_records = 0usize;
-        while src < sprites.len() && sprites[src] != 0xff {
-            if src + 2 >= sprites.len() {
-                break;
-            }
+        let mut records = SpriteRecords {
+            asset: OVERWORLD_SPRITES,
+            offset: usize::from(read_word_from_slice(offsets, offs_idx)),
+        };
+        let mut sprite_records = 0;
+        while let Some([y, x, kind]) = records.next(self) {
             sprite_records += 1;
-            if sprites[src + 2] == 0xf4 {
+            if kind == 0xf4 {
                 self.game_state.sprites.garnish_runtime.increment_boulder_trap_count();
-                src += 3;
                 continue;
             }
 
-            let r2 = (sprites[src] >> 4) << 2;
-            let r6 = (sprites[src + 1] >> 4).wrapping_add(r2);
-            let r5 = (sprites[src + 1] & 0x0f) | (sprites[src] << 4);
-            let idx = usize::from(r5) | (usize::from(r6) << 8);
-            self.set_overworld_sprite_presence_marker(idx, sprites[src + 2].wrapping_add(1));
-            src += 3;
+            let screen = (x >> 4).wrapping_add((y >> 4) << 2);
+            let tile = (x & 0x0f) | (y << 4);
+            let index = usize::from(u16::from_le_bytes([tile, screen]));
+            self.set_overworld_sprite_presence_marker(index, kind.wrapping_add(1));
         }
         sprite_records
     }
@@ -608,8 +625,8 @@ impl ZeldaState {
                 self.dungeon_resume_load_sprites_after_cpu_progress(progress);
             }
             DungeonResetSpritesCpuProgress::LoadStarted => {
-                if let Some((sprites, start)) = self.dungeon_sprite_records() {
-                    self.dungeon_load_sprite_records(&sprites, start);
+                if let Some((_, records)) = self.dungeon_sprite_records() {
+                    self.dungeon_load_sprite_records(records);
                 }
             }
             DungeonResetSpritesCpuProgress::LoadBeforeOrigin => self.dungeon_load_sprites(),
@@ -678,51 +695,39 @@ impl ZeldaState {
         // $09:C290..C2BE: complete room-list entry, including pointer setup.
         // Partial reset publications bypass this complete-entry marker.
 
-        if let Some((sprites, start)) = self.dungeon_load_sprites_prefix() {
-            self.dungeon_load_sprite_records(&sprites, start);
+        if let Some(records) = self.dungeon_load_sprites_prefix() {
+            self.dungeon_load_sprite_records(records);
         }
     }
 
-    fn dungeon_load_sprites_prefix(&mut self) -> Option<(Vec<u8>, usize)> {
-        let (sprites, start) = self.dungeon_sprite_records()?;
-        let room = self.game_state.dungeon.room_tracking.room_index2_word() as usize;
-
+    fn dungeon_load_sprites_prefix(&mut self) -> Option<SpriteRecords> {
+        let (sorting, records) = self.dungeon_sprite_records()?;
+        let room = self.game_state.dungeon.room_tracking.room_index2_word();
         self.sprite_workspace_mut()
             .set_room_origin_y_high(((room >> 3) & 0xfe) as u8);
         self.sprite_workspace_mut()
             .set_room_origin_x_high(((room & 0x0f) << 1) as u8);
-        self.oam_state_mut()
-            .set_sprite_sorting_setting(sprites[start]);
-        Some((sprites, start))
+        self.oam_state_mut().set_sprite_sorting_setting(sorting);
+        Some(records)
     }
 
-    fn dungeon_load_sprite_records(&mut self, sprites: &[u8], start: usize) {
-        let mut k = 0isize;
-        let mut src = start + 1;
-        while src < sprites.len() {
-            if sprites[src] == 0xff {
-                break;
-            }
-            if src + 2 >= sprites.len() {
-                break;
-            }
-            k = self.dungeon_load_single_sprite(
-                k as usize,
-                sprites[src],
-                sprites[src + 1],
-                sprites[src + 2],
-            );
-            k += 1;
-            src += 3;
+    fn dungeon_load_sprite_records(&mut self, mut records: SpriteRecords) {
+        let mut slot = 0;
+        while let Some([y, x, kind]) = records.next(self) {
+            slot = (self.dungeon_load_single_sprite(slot, y, x, kind) + 1) as usize;
         }
     }
 
-    fn dungeon_sprite_records(&self) -> Option<(Vec<u8>, usize)> {
-        let sprites = self.asset_raw(58).map(Vec::from)?;
-        let offsets = self.asset_raw(59).map(Vec::from)?;
-        let room = self.game_state.dungeon.room_tracking.room_index2_word() as usize;
-        let start = read_word_from_slice(&offsets, room * 2) as usize;
-        (start < sprites.len()).then_some((sprites, start))
+    fn dungeon_sprite_records(&self) -> Option<(u8, SpriteRecords)> {
+        let offsets = self.asset_raw(DUNGEON_SPRITE_OFFSETS)?;
+        let room = usize::from(self.game_state.dungeon.room_tracking.room_index2_word());
+        let start = usize::from(read_word_from_slice(offsets, room * 2));
+        let sorting = *self.asset_raw(DUNGEON_SPRITES)?.get(start)?;
+        let records = SpriteRecords {
+            asset: DUNGEON_SPRITES,
+            offset: start + 1,
+        };
+        Some((sorting, records))
     }
 
     /// Resolve the semantic load ordinal from native room records and the
@@ -734,13 +739,11 @@ impl ZeldaState {
         checkpoint: DungeonSpriteLoadCheckpoint,
     ) -> DungeonLoadSpritesCpuProgress {
         assert!(slot < 16);
-        let (sprites, start) = self.dungeon_sprite_records()
+        let (_, mut records) = self.dungeon_sprite_records()
             .expect("interrupted room sprite load requires native room records");
         let mut k = 0usize;
         let mut normal_load_ordinal = 0u16;
-        let mut src = start + 1;
-        while src + 2 < sprites.len() && sprites[src] != 0xff {
-            let (y, x, sprite_type) = (sprites[src], sprites[src + 1], sprites[src + 2]);
+        while let Some([y, x, sprite_type]) = records.next(self) {
             if self.dungeon_sprite_record_loads_normal_slot(k, y, x, sprite_type) {
                 if k == usize::from(slot) {
                     return DungeonLoadSpritesCpuProgress { normal_load_ordinal, slot, checkpoint };
@@ -750,7 +753,6 @@ impl ZeldaState {
             if Self::dungeon_sprite_record_advances_slot(y, x, sprite_type) {
                 k += 1;
             }
-            src += 3;
         }
         panic!("interrupted sprite slot {slot} is not a native normal room load");
     }
@@ -759,24 +761,12 @@ impl ZeldaState {
         &mut self,
         progress: DungeonLoadSpritesCpuProgress,
     ) {
-        let Some((sprites, start)) = self.dungeon_sprite_records() else {
+        let Some(mut records) = self.dungeon_load_sprites_prefix() else {
             return;
         };
-        let room = self.game_state.dungeon.room_tracking.room_index2_word() as usize;
-        self.sprite_workspace_mut()
-            .set_room_origin_y_high(((room >> 3) & 0xfe) as u8);
-        self.sprite_workspace_mut()
-            .set_room_origin_x_high(((room & 0x0f) << 1) as u8);
-        self.oam_state_mut()
-            .set_sprite_sorting_setting(sprites[start]);
-
         let mut k = 0isize;
-        let mut src = start + 1;
         let mut normal_load_ordinal = 0u16;
-        while src + 2 < sprites.len() && sprites[src] != 0xff {
-            let y = sprites[src];
-            let x = sprites[src + 1];
-            let sprite_type = sprites[src + 2];
+        while let Some([y, x, sprite_type]) = records.next(self) {
             let loads_normal_slot =
                 self.dungeon_sprite_record_loads_normal_slot(k as usize, y, x, sprite_type);
             if loads_normal_slot && normal_load_ordinal == progress.normal_load_ordinal {
@@ -799,7 +789,6 @@ impl ZeldaState {
             if loads_normal_slot {
                 normal_load_ordinal = normal_load_ordinal.saturating_add(1);
             }
-            src += 3;
         }
         panic!(
             "ROM room-load checkpoint normal-load ordinal {} is outside the room sprite list",
@@ -811,17 +800,13 @@ impl ZeldaState {
         &mut self,
         progress: DungeonLoadSpritesCpuProgress,
     ) {
-        let Some((sprites, start)) = self.dungeon_sprite_records() else {
+        let Some((_, mut records)) = self.dungeon_sprite_records() else {
             return;
         };
         let mut k = 0usize;
-        let mut src = start + 1;
         let mut normal_load_ordinal = 0u16;
         let mut target_reached = false;
-        while src + 2 < sprites.len() && sprites[src] != 0xff {
-            let y = sprites[src];
-            let x = sprites[src + 1];
-            let sprite_type = sprites[src + 2];
+        while let Some([y, x, sprite_type]) = records.next(self) {
             let loads_normal_slot =
                 self.dungeon_sprite_record_loads_normal_slot(k, y, x, sprite_type);
             if target_reached {
@@ -850,7 +835,6 @@ impl ZeldaState {
                     normal_load_ordinal = normal_load_ordinal.saturating_add(1);
                 }
             }
-            src += 3;
         }
         assert!(
             target_reached,
