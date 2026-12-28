@@ -245,12 +245,6 @@ impl ZeldaState {
             .bg1_wall_bottom_tilemap_buffer(&self.ram)
     }
 
-    pub(crate) fn vram_dma_source_bytes(&self, source_addr: usize, len: usize) -> Vec<u8> {
-        let start = source_addr.min(self.ram.len());
-        let end = source_addr.saturating_add(len).min(self.ram.len());
-        (start..end).map(|address| self.read_wram_byte(address)).collect()
-    }
-
     #[track_caller]
     pub(crate) fn write_vram_upload_buffer_byte(&mut self, offset: usize, value: u8) {
         self.vram_upload_mut().write_buffer_byte(offset, value);

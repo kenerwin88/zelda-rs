@@ -6,6 +6,7 @@ use crate::game_output::{AudioSfxBank, EngineAudioCommand};
 // DMA channel 0 is reused throughout the NMI handler. Most transfer sites
 // program both mode and B-bus address, while the HUD upload inherits the
 // channel 0 target selected by the preceding transfer.
+const LINK_GRAPHICS_ASSET: usize = 57;
 const DMA_MODE_ONE_REGISTER: u8 = 0;
 const DMA_MODE_TWO_REGISTERS: u8 = 1;
 const PPU_BBUS_OAM_DATA: u8 = 0x04;
@@ -641,7 +642,7 @@ impl ZeldaState {
             .link_dma_graphics_index_word()
             >> 1;
 
-        if let Some(link_graphics) = self.asset_raw(57).map(Vec::from) {
+        if self.asset_raw(LINK_GRAPHICS_ASSET).is_some() {
             for (dst, source, len) in [
                 (0x4100, LinkDmaSourceSlot::BodyBottom, 0x40),
                 (0x4120, LinkDmaSourceSlot::HeadBottom, 0x40),
@@ -652,7 +653,7 @@ impl ZeldaState {
             ] {
                 let src_addr = self.live_link_dma_source(source);
                 let base_off = (src_addr.saturating_sub(0x8000) >> 5) as u16;
-                self.copy_asset_bytes_to_vram(dst, &link_graphics, src_addr, len);
+                self.copy_link_tiles_to_vram(dst, src_addr, len);
                 self.vram_chr_source.record_tiles_from(
                     dst,
                     (len / 2).div_ceil(16),
@@ -725,7 +726,9 @@ impl ZeldaState {
     }
 
     pub(super) fn copy_to_vram_slice(&mut self, dstv: usize, src: &[u8], len: usize) {
-        self.copy_bytes_to_vram(dstv, src, 0, len);
+        if let Some(bytes) = src.get(..len) {
+            self.transfer_vram_bytes(dstv, len, |_, i| bytes[i]);
+        }
     }
 
     fn live_link_dma_source(&self, slot: LinkDmaSourceSlot) -> usize {
@@ -753,21 +756,23 @@ impl ZeldaState {
         }
     }
 
-    pub(super) fn copy_asset_bytes_to_vram(
-        &mut self,
-        dst_word: usize,
-        source: &[u8],
-        source_addr: usize,
-        len: usize,
-    ) {
+    fn copy_link_tiles_to_vram(&mut self, dst_word: usize, source_addr: usize, len: usize) {
         if source_addr < 0x2000 && len <= 0x2000 - source_addr {
             self.copy_ram_bytes_to_vram_absolute(dst_word, source_addr, len);
             return;
         }
-        if source_addr < 0x8000 {
+        let Some(offset) = source_addr.checked_sub(0x8000) else {
             return;
-        }
-        self.copy_bytes_to_vram(dst_word, source, source_addr - 0x8000, len);
+        };
+        // Stage at most two tiles so the asset borrow ends before updating the PPU.
+        let mut tiles = [0; 0x40];
+        let Some(bytes) = self.asset_raw(LINK_GRAPHICS_ASSET)
+            .and_then(|data| data.get(offset..offset + len))
+        else {
+            return;
+        };
+        tiles[..len].copy_from_slice(bytes);
+        self.copy_to_vram_slice(dst_word, &tiles, len);
     }
 
     pub(super) fn copy_ram_bytes_to_vram(
@@ -785,32 +790,29 @@ impl ZeldaState {
         source_addr: usize,
         len: usize,
     ) {
-        let source = self.vram_dma_source_bytes(source_addr, len);
-        if source.len() < len {
+        if len > self.ram.len().saturating_sub(source_addr) {
             return;
         }
-        self.copy_bytes_to_vram(dst_word, &source, 0, len);
+        self.transfer_vram_bytes(dst_word, len, |state, i| state.read_wram_byte(source_addr + i));
     }
 
-    pub(super) fn copy_bytes_to_vram(
+    fn transfer_vram_bytes(
         &mut self,
         dst_word: usize,
-        source: &[u8],
-        source_addr: usize,
         len: usize,
+        read: impl Fn(&Self, usize) -> u8,
     ) {
-        if source_addr + len > source.len() || dst_word + len.div_ceil(2) > self.ppu.vram.len() {
+        if dst_word > self.ppu.vram.len() || len.div_ceil(2) > self.ppu.vram.len() - dst_word {
             return;
         }
         self.program_dma0_ppu_target(DMA_MODE_TWO_REGISTERS, PPU_BBUS_VRAM_DATA_LOW);
-        for i in 0..len {
-            let word_idx = dst_word + i / 2;
-            let byte = source[source_addr + i] as u16;
-            if i & 1 == 0 {
-                self.ppu.vram[word_idx] = (self.ppu.vram[word_idx] & 0xff00) | byte;
-            } else {
-                self.ppu.vram[word_idx] = (self.ppu.vram[word_idx] & 0x00ff) | (byte << 8);
-            }
+        for word in 0..len / 2 {
+            let offset = word * 2;
+            self.ppu.vram[dst_word + word] = u16::from_le_bytes([read(self, offset), read(self, offset + 1)]);
+        }
+        if len & 1 != 0 {
+            let last = dst_word + len / 2;
+            self.ppu.vram[last] = (self.ppu.vram[last] & 0xff00) | u16::from(read(self, len - 1));
         }
     }
 

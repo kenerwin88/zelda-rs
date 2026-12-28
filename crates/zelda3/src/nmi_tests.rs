@@ -78,3 +78,17 @@ fn nmi_copy_packet_decoder_shares_horizontal_and_vertical_packet_semantics() {
         ]
     );
 }
+
+#[test]
+fn vram_transfer_reads_native_bytes_and_preserves_the_last_high_byte() {
+    let mut state = ZeldaState::new();
+    state.ram[0x1a..0x1d].copy_from_slice(&[0xff, 0x12, 0x56]);
+    state.game_state.frame.frame_counter = 0x34;
+    state.ppu.vram[1] = 0xabcd;
+    state.copy_ram_bytes_to_vram_absolute(0, 0x1a, 3);
+    assert_eq!(&state.ppu.vram[..2], &[0x1234, 0xab56]);
+
+    state.copy_to_vram_slice(0, &[0, 0], 3);
+    state.copy_ram_bytes_to_vram_absolute(0, state.ram.len() - 1, 2);
+    assert_eq!(&state.ppu.vram[..2], &[0x1234, 0xab56]);
+}
