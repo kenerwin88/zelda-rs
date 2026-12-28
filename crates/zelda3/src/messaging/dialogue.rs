@@ -294,7 +294,7 @@ impl ZeldaState {
             TEXT_CMD_IS_LETTER => {
                 let speed = self.game_state.messaging.runtime.vwf_line_speed_cur();
                 if speed >= 2 {
-                    self.messaging_state_mut().decrement_vwf_line_speed_cur();
+                    self.game_state.messaging.runtime.vwf_line_speed_cur = speed - 1;
                     return DialogueStep::Stay;
                 }
                 self.render_vwf_glyph(param, read_pos);
@@ -319,8 +319,9 @@ impl ZeldaState {
             TEXT_CMD_WAIT => return self.step_dialogue_wait(param),
             TEXT_CMD_SOUND => self.set_sound_effect_2(param),
             TEXT_CMD_SPEED => {
-                self.messaging_state_mut().set_vwf_line_speed(param);
-                self.messaging_state_mut().set_vwf_line_speed_cur(param);
+                let runtime = &mut self.game_state.messaging.runtime;
+                runtime.vwf_line_speed = param;
+                runtime.vwf_line_speed_cur = param;
             }
             TEXT_CMD_WAITKEY | TEXT_CMD_END_MESSAGE => {
                 return self.step_dialogue_prompt(cmd == TEXT_CMD_END_MESSAGE);
@@ -369,9 +370,11 @@ impl ZeldaState {
 
     fn step_dialogue_wait(&mut self, duration: u8) -> DialogueStep {
         let skip = self.game_state.player.follower_link.joypad1l_last() & 0x80 != 0;
-        let remaining = self.game_state.messaging.runtime.text_wait_countdown();
+        let runtime = &mut self.game_state.messaging.runtime;
+        let remaining = runtime.text_wait_countdown;
         if skip || remaining == 1 {
-            self.messaging_state_mut().clear_text_wait_countdown();
+            // Skipping a long wait clears only the low byte.
+            runtime.text_wait_countdown &= 0xff00;
             return DialogueStep::Advance;
         }
         let frames = if remaining == 0 {
@@ -379,16 +382,30 @@ impl ZeldaState {
         } else {
             remaining
         };
-        self.messaging_state_mut().set_text_wait_countdown(frames - 1);
+        runtime.text_wait_countdown = frames - 1;
         DialogueStep::Stay
     }
 
+    // The tick that reaches zero still blocks input. Only the following tick
+    // accepts a press. The cue or initial item selection happens at one.
+    fn tick_prompt_delay(&mut self, on_one: fn(&mut Self)) -> bool {
+        let remaining = &mut self.game_state.messaging.runtime.text_wait_countdown2;
+        if *remaining == 0 {
+            return false;
+        }
+        *remaining -= 1;
+        if *remaining == 1 {
+            on_one(self);
+        }
+        true
+    }
+
+    fn prompt_input_blocked(&mut self) -> bool {
+        self.tick_prompt_delay(|state| state.set_sound_effect_2(36))
+    }
+
     fn step_dialogue_prompt(&mut self, end_message: bool) -> DialogueStep {
-        if self.game_state.messaging.runtime.text_wait_countdown2() != 0 {
-            self.messaging_state_mut().decrement_text_wait_countdown2();
-            if self.game_state.messaging.runtime.text_wait_countdown2() == 1 {
-                self.set_sound_effect_2(36);
-            }
+        if self.prompt_input_blocked() {
             return DialogueStep::Stay;
         }
         let input = &self.game_state.player.follower_link;
@@ -397,7 +414,7 @@ impl ZeldaState {
         if pressed & accepted == 0 {
             return DialogueStep::Stay;
         }
-        self.messaging_state_mut().set_text_wait_countdown2(28);
+        self.game_state.messaging.runtime.text_wait_countdown2 = 28;
         if end_message {
             self.messaging_state_mut().set_text_render_state(4);
             DialogueStep::Stay
@@ -426,7 +443,7 @@ impl ZeldaState {
             self.set_sound_effect_2(12);
         }
         let speed = self.game_state.messaging.runtime.vwf_line_speed();
-        self.messaging_state_mut().set_vwf_line_speed_cur(speed);
+        self.game_state.messaging.runtime.vwf_line_speed_cur = speed;
         if self.game_state.messaging.vwf_render.next_line_requested() != 0 {
             let line = (self.game_state.messaging.vwf_render.current_line() >> 1) as usize;
             self.set_vwf_line_render_offset(VWF_RENDER_CHARACTER_RENDER_POS[line]);
@@ -508,12 +525,10 @@ impl ZeldaState {
 
     /// ROM: `RenderText_Draw_ChooseItem`
     pub(in crate::zelda_rtl) fn render_text_draw_choose_item(&mut self) {
-        if self.game_state.messaging.runtime.text_wait_countdown2() != 0 {
-            self.messaging_state_mut().decrement_text_wait_countdown2();
-            if self.game_state.messaging.runtime.text_wait_countdown2() == 1 {
-                self.render_text_find_y_button_item_next();
-            }
-        } else if (self.game_state.player.follower_link.filtered_joypad_h()
+        if self.tick_prompt_delay(Self::render_text_find_y_button_item_next) {
+            return;
+        }
+        if (self.game_state.player.follower_link.filtered_joypad_h()
             | self.game_state.player.follower_link.filtered_joypad_l())
             & 0xc0
             != 0
@@ -593,12 +608,10 @@ impl ZeldaState {
 
     /// ROM: `RenderText_Draw_Choose2`
     pub(super) fn render_text_draw_choose2(&mut self, message_base: u16) {
-        if self.game_state.messaging.runtime.text_wait_countdown2() != 0 {
-            self.messaging_state_mut().decrement_text_wait_countdown2();
-            if self.game_state.messaging.runtime.text_wait_countdown2() == 1 {
-                self.set_sound_effect_2(36);
-            }
-        } else if (self.game_state.player.follower_link.filtered_joypad_h()
+        if self.prompt_input_blocked() {
+            return;
+        }
+        if (self.game_state.player.follower_link.filtered_joypad_h()
             | self.game_state.player.follower_link.filtered_joypad_l())
             & 0xc0
             != 0
@@ -626,11 +639,7 @@ impl ZeldaState {
 
     /// ROM: `RenderText_Draw_Choose3`
     pub(in crate::zelda_rtl) fn render_text_draw_choose3(&mut self) {
-        if self.game_state.messaging.runtime.text_wait_countdown2() != 0 {
-            self.messaging_state_mut().decrement_text_wait_countdown2();
-            if self.game_state.messaging.runtime.text_wait_countdown2() == 1 {
-                self.set_sound_effect_2(36);
-            }
+        if self.prompt_input_blocked() {
             return;
         }
         let y = (self.game_state.player.follower_link.filtered_joypad_l() & 0xc0)
@@ -663,11 +672,7 @@ impl ZeldaState {
 
     /// ROM: `RenderText_Draw_Choose1Or2`
     pub(in crate::zelda_rtl) fn render_text_draw_choose1_or2(&mut self) {
-        if self.game_state.messaging.runtime.text_wait_countdown2() != 0 {
-            self.messaging_state_mut().decrement_text_wait_countdown2();
-            if self.game_state.messaging.runtime.text_wait_countdown2() == 1 {
-                self.set_sound_effect_2(36);
-            }
+        if self.prompt_input_blocked() {
             return;
         }
         let y = (self.game_state.player.follower_link.filtered_joypad_l() & 0xc0)

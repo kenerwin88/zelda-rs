@@ -2,6 +2,7 @@
 //! from native owners; projecting all of GameState would revive stale mirrors
 //! and mode-reused-byte clobbers. Add an owner only after its poison proof.
 use super::{GameState, ZeldaState};
+use crate::game_state::constants::TEXT_MSGBOX_TOPLEFT_COPY;
 use std::borrow::Cow;
 
 /// One exclusive native range, with inclusive cartridge addresses.
@@ -146,6 +147,9 @@ impl ZeldaState {
         copy dungeon.header;
         copy effects.digging_game_prize;
         copy sprites.garnish_runtime;
+        copy messaging.runtime => {
+            gs.messaging.runtime.write_dialogue_to_ram(image);
+        };
         copy messaging.dialogue_message_index;
         copy messaging.multiselect_choice;
         copy messaging.dialogue_number;
@@ -226,7 +230,14 @@ impl ZeldaState {
         to.inventory.items = from.inventory.items;
         to.inventory.save_progress = std::mem::take(&mut from.inventory.save_progress);
         to.display.palette_provenance = std::mem::take(&mut from.display.palette_provenance);
+        // These three addresses are shared with unrelated modes. Keep the
+        // freshly loaded values while carrying the dialogue fields forward.
+        let shared = to.messaging.runtime;
         Self::move_direct_native_states(from, to);
+        let runtime = &mut to.messaging.runtime;
+        runtime.menu_animation_timer = shared.menu_animation_timer;
+        runtime.game_over_letter_cursor = shared.game_over_letter_cursor;
+        runtime.message_or_sprite_state_cache = shared.message_or_sprite_state_cache;
     }
 
     pub(crate) fn reload_direct_native_states_from_ram(&mut self) {
@@ -284,6 +295,10 @@ impl ZeldaState {
 
     pub(crate) fn read_wram_byte(&self, address: usize) -> u8 {
         use crate::game_state::constants::{LINK_KEYS_EARNED_PER_DUNGEON, OVERWORLD_EVENT_INFO};
+        let offset = address.wrapping_sub(TEXT_MSGBOX_TOPLEFT_COPY);
+        if offset < 32 {
+            return self.game_state.messaging.msgbox_byte(offset).unwrap_or(self.ram[address]);
+        }
         if (OVERWORLD_EVENT_INFO..OVERWORLD_EVENT_INFO + 160).contains(&address) {
             return self
                 .game_state
@@ -309,6 +324,12 @@ impl ZeldaState {
 
     pub(crate) fn write_wram_byte(&mut self, address: usize, value: u8) {
         use crate::game_state::constants::{LINK_KEYS_EARNED_PER_DUNGEON, OVERWORLD_EVENT_INFO};
+        let offset = address.wrapping_sub(TEXT_MSGBOX_TOPLEFT_COPY);
+        if offset < 32 {
+            self.game_state.messaging.store_msgbox_byte(offset as u8, value);
+            self.ram[address] = value;
+            return;
+        }
         if (OVERWORLD_EVENT_INFO..OVERWORLD_EVENT_INFO + 160).contains(&address) {
             self.game_state
                 .world
@@ -347,6 +368,38 @@ impl ZeldaState {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn dialogue_survives_poisoned_backing_and_imports_partial_writes() {
+        use crate::game_state::constants::{MENU_ANIMATION_TIMER, TEXT_WAIT_COUNTDOWN};
+        let mut state = ZeldaState::new();
+        let start = TEXT_MSGBOX_TOPLEFT_COPY;
+        let mut image = state.wram_image().into_owned();
+        for i in 0..32 {
+            image[start + i] = 0x40 + i as u8;
+        }
+        state.import_wram_image(&image);
+        for i in 0..32 {
+            if state.game_state.messaging.msgbox_byte(i).is_some() {
+                state.ram[start + i] = 0xee;
+            }
+        }
+        state.ram[MENU_ANIMATION_TIMER] = 0x81;
+        state.sync_native_game_state_from_ram();
+        state.messaging_state_mut().set_text_render_state(3);
+        image[start + 4] = 3;
+        assert_eq!(state.ram[TEXT_WAIT_COUNTDOWN], 0xee);
+        assert_eq!(state.game_state.messaging.runtime.menu_animation_timer(), 0x81);
+        assert_eq!(state.wram_image()[MENU_ANIMATION_TIMER], 0x81);
+        for i in 0..32 {
+            assert_eq!(state.read_wram_byte(start + i), image[start + i]);
+        }
+        state.write_wram_byte(TEXT_WAIT_COUNTDOWN, 0x22);
+        image[TEXT_WAIT_COUNTDOWN] = 0x22;
+        assert_eq!(state.game_state.messaging.runtime.text_wait_countdown(), 0x5122);
+        assert_eq!(&state.wram_image()[start..start + 32], &image[start..start + 32]);
+    }
+
 
     #[test]
     fn attract_mode_preserves_the_legend_word_but_still_exports_map_flags() {

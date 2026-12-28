@@ -331,7 +331,6 @@ fn native_messaging_runtime_bridge_syncs_seeded_ram_and_dual_writes_changes() {
     {
         let mut bridge = NativeMessagingRuntimeBridgeMut::new(&mut messaging, &mut ram);
         bridge.set_module(2);
-        bridge.clear_text_wait_countdown();
         bridge.increment_text_incremental_state();
         bridge.init_msgbox_state_from(&[
             0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0x39, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0x1c, 4,
@@ -339,6 +338,7 @@ fn native_messaging_runtime_bridge_syncs_seeded_ram_and_dual_writes_changes() {
         ]);
     }
 
+    assert_eq!(messaging.runtime.text_wait_countdown(), 0);
     assert_eq!(messaging.runtime.module(), 1);
     assert_eq!(messaging.runtime.dialogue_text_color(), 0x39);
     assert_eq!(messaging.runtime.text_wait_countdown2(), 0x1c);

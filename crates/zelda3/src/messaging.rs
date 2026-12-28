@@ -44,6 +44,19 @@ mod tests {
     }
 
     #[test]
+    fn dialogue_skip_preserves_high_byte_of_long_wait() {
+        let mut state = ZeldaState::new();
+        state.messaging_text_mut().load_decoded_dialogue(&[0x78, 15, 0x7f]);
+        state.render_text_draw_message_characters_and_complete_call();
+        assert_eq!(state.game_state.messaging.runtime.text_wait_countdown(), 499);
+        state.follower_link_state_mut().set_joypad1l_last(0x80);
+        state.render_text_draw_message_characters_and_complete_call();
+        let runtime = &state.game_state.messaging.runtime;
+        assert_eq!(runtime.dialogue_msg_read_pos(), 2);
+        assert_eq!(runtime.text_wait_countdown(), 0x100);
+    }
+
+    #[test]
     fn dialogue_prompt_ignores_direction_until_end_message() {
         let mut state = ZeldaState::new();
         state.messaging_text_mut().load_decoded_dialogue(&[0x7e, 0x7f]);
@@ -55,10 +68,13 @@ mod tests {
         assert_eq!(state.game_state.messaging.runtime.dialogue_msg_read_pos(), 1);
         state.follower_link_state_mut().set_filtered_joypad_h(1);
         for remaining in (0..28).rev() {
+            state.set_sound_effect_2(0);
             state.render_text_draw_message_characters_and_complete_call();
             let runtime = &state.game_state.messaging.runtime;
             assert_eq!(runtime.text_wait_countdown2(), remaining);
             assert_ne!(runtime.text_render_state(), 4);
+            let cue = if remaining == 1 { 36 } else { 0 };
+            assert_eq!(state.game_state.system_signals.sound_effect_2(), cue);
         }
         state.render_text_draw_message_characters_and_complete_call();
         assert_eq!(state.game_state.messaging.runtime.text_render_state(), 4);

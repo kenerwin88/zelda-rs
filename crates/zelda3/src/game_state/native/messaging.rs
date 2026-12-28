@@ -641,16 +641,22 @@ impl MessagingRuntimeState {
     }
 
     pub(crate) fn write_to_ram<R: RamTarget + ?Sized>(&self, ram: &mut R) {
+        self.write_dialogue_to_ram(ram);
+        ram.write_byte(GAME_OVER_LETTER_CURSOR, self.game_over_letter_cursor);
+        ram.write_byte(MESSAGE_OR_SPRITE_STATE_CACHE, self.message_or_sprite_state_cache);
+        // MENU_ANIMATION_TIMER shares $c8 with other modes and is write-through only.
+    }
+
+    pub(crate) fn refresh_shared_bytes(&mut self, ram: &[u8]) {
+        self.menu_animation_timer = ram[MENU_ANIMATION_TIMER];
+        self.game_over_letter_cursor = ram[GAME_OVER_LETTER_CURSOR];
+        self.message_or_sprite_state_cache = ram[MESSAGE_OR_SPRITE_STATE_CACHE];
+    }
+
+    pub(crate) fn write_dialogue_to_ram<R: RamTarget + ?Sized>(&self, ram: &mut R) {
         ram.write_byte(MESSAGING_MODULE, self.module);
         ram.write_byte(TEXT_RENDER_STATE, self.text_render_state);
         ram.write_byte(TEXT_WAIT_COUNTDOWN2, self.text_wait_countdown2);
-        // MENU_ANIMATION_TIMER (0xc8) is five-way mode-reused scratch (R16 / intro-sword /
-        // menu-timer / overworld-entrance / select-file). Bulk-projecting our persisted copy
-        // every frame re-stamped a stale value over whatever the active mode wrote (blanked
-        // the dungeon R16 scratch during overworld loads). It is written through by
-        // set_menu_animation_timer instead, so it reaches RAM exactly when menu code changes
-        // it (matching C) without the stale re-stamp.
-        ram.write_byte(GAME_OVER_LETTER_CURSOR, self.game_over_letter_cursor);
         ram.write_byte(DIALOGUE_TEXT_COLOR, self.dialogue_text_color);
         ram.write_byte(DIALOGUE_SCROLL_SPEED, self.dialogue_scroll_speed);
         ram.write_byte(TEXT_INCREMENTAL_STATE, self.text_incremental_state);
@@ -661,10 +667,6 @@ impl MessagingRuntimeState {
         ram.write_word(TEXT_MSGBOX_TOPLEFT_COPY, self.text_msgbox_topleft_copy);
         ram.write_word(TEXT_TILEMAP_CUR, self.text_tilemap_cur);
         ram.write_word(DIALOGUE_MSG_READ_POS, self.dialogue_msg_read_pos);
-        ram.write_byte(
-            MESSAGE_OR_SPRITE_STATE_CACHE,
-            self.message_or_sprite_state_cache,
-        );
     }
 
     pub(crate) fn module(&self) -> u8 {
@@ -1066,6 +1068,55 @@ pub(crate) struct MessagingState {
 }
 
 impl MessagingState {
+    pub(crate) fn msgbox_byte(&self, index: usize) -> Option<u8> {
+        let runtime = &self.runtime;
+        Some(match index {
+            0..=1 => runtime.text_msgbox_topleft_copy.to_le_bytes()[index],
+            2..=3 => runtime.text_msgbox_topleft.to_le_bytes()[index - 2],
+            4 => runtime.text_render_state,
+            5 => runtime.vwf_line_speed_cur,
+            6 => runtime.vwf_line_speed,
+            7 => runtime.text_incremental_state,
+            8 => runtime.module,
+            9..=10 => runtime.dialogue_msg_read_pos.to_le_bytes()[index - 9],
+            12 => runtime.dialogue_text_color,
+            15 => self.dialogue_source_offset.bank_offset_low_nibble(),
+            16..=17 => runtime.text_wait_countdown.to_le_bytes()[index - 16],
+            18..=19 => runtime.text_tilemap_cur.to_le_bytes()[index - 18],
+            24 => self.multiselect_choice.value(),
+            25 => runtime.text_wait_countdown2,
+            26 => runtime.dialogue_scroll_speed,
+            _ => return None,
+        })
+    }
+
+    pub(crate) fn store_msgbox_byte(&mut self, index: u8, value: u8) {
+        fn byte(word: &mut u16, index: u8, value: u8) {
+            let shift = index * 8;
+            *word = (*word & !(0xff << shift)) | (u16::from(value) << shift);
+        }
+        let runtime = &mut self.runtime;
+        match index {
+            0..=1 => byte(&mut runtime.text_msgbox_topleft_copy, index, value),
+            2..=3 => byte(&mut runtime.text_msgbox_topleft, index - 2, value),
+            4 => runtime.text_render_state = value,
+            5 => runtime.vwf_line_speed_cur = value,
+            6 => runtime.vwf_line_speed = value,
+            7 => runtime.text_incremental_state = value,
+            8 => runtime.module = value,
+            9..=10 => byte(&mut runtime.dialogue_msg_read_pos, index - 9, value),
+            12 => runtime.dialogue_text_color = value,
+            15 => self.dialogue_source_offset.set_bank_offset_low_nibble(value),
+            16..=17 => byte(&mut runtime.text_wait_countdown, index - 16, value),
+            18..=19 => byte(&mut runtime.text_tilemap_cur, index - 18, value),
+            24 => self.multiselect_choice.set_value(value),
+            25 => runtime.text_wait_countdown2 = value,
+            26 => runtime.dialogue_scroll_speed = value,
+            11 | 13..=14 | 20..=23 | 27..=31 => {}, // raw scratch/dispatch cursor
+            _ => unreachable!("message initialization index outside 32-byte state"),
+        }
+    }
+
     pub(crate) fn load_from_ram(ram: &[u8]) -> Self {
         Self {
             select_file_menu: SelectFileMenuState::load_from_ram(ram),
@@ -1203,39 +1254,13 @@ pub(crate) struct NativeMessagingRuntimeBridgeMut<'a> {
 
 impl<'a> NativeMessagingRuntimeBridgeMut<'a> {
     pub(crate) fn new(messaging: &'a mut MessagingState, ram: &'a mut [u8]) -> Self {
-        messaging.runtime = MessagingRuntimeState::load_from_ram(&*ram);
+        messaging.runtime.refresh_shared_bytes(ram);
         Self { messaging, ram }
-    }
-
-    fn sync(&mut self) {
-        self.messaging.runtime.write_to_ram(
-            &mut crate::game_state::native::ram_target::DiffTarget::new(self.ram),
-        );
-        self.messaging.multiselect_choice.write_to_ram(self.ram);
-        self.messaging.dialogue_source_offset.write_to_ram(self.ram);
-        self.debug_assert_runtime_matches_ram();
-    }
-
-    fn debug_assert_runtime_matches_ram(&self) {
-        // menu_animation_timer (0xc8) is write-through reused scratch: in non-menu contexts
-        // another system legitimately owns 0xc8, so the persisted copy may differ from RAM.
-        // Exclude it from the coherence comparison.
-        let mut from_ram = MessagingRuntimeState::load_from_ram(self.ram);
-        from_ram.menu_animation_timer = self.messaging.runtime.menu_animation_timer;
-        debug_assert_eq!(self.messaging.runtime, from_ram);
-        debug_assert_eq!(
-            self.messaging.multiselect_choice,
-            MultiselectChoiceState::load_from_ram(self.ram)
-        );
-        debug_assert_eq!(
-            self.messaging.dialogue_source_offset,
-            DialogueSourceOffsetState::load_from_ram(self.ram)
-        );
     }
 
     pub(crate) fn set_module(&mut self, value: u8) {
         self.messaging.runtime.module = value;
-        self.sync();
+        self.ram.write_byte(MESSAGING_MODULE, value);
     }
 
     pub(crate) fn clear_module(&mut self) {
@@ -1244,12 +1269,12 @@ impl<'a> NativeMessagingRuntimeBridgeMut<'a> {
 
     pub(crate) fn clear_message_or_sprite_state_cache(&mut self) {
         self.messaging.runtime.message_or_sprite_state_cache = 0;
-        self.sync();
+        self.ram.write_byte(MESSAGE_OR_SPRITE_STATE_CACHE, self.messaging.runtime.message_or_sprite_state_cache);
     }
 
     pub(crate) fn set_text_render_state(&mut self, value: u8) {
         self.messaging.runtime.text_render_state = value;
-        self.sync();
+        self.ram.write_byte(TEXT_RENDER_STATE, value);
     }
 
     pub(crate) fn increment_text_render_state(&mut self) -> u8 {
@@ -1258,23 +1283,11 @@ impl<'a> NativeMessagingRuntimeBridgeMut<'a> {
         next
     }
 
-    pub(crate) fn set_text_wait_countdown2(&mut self, value: u8) {
-        self.messaging.runtime.text_wait_countdown2 = value;
-        self.sync();
-    }
-
-    pub(crate) fn decrement_text_wait_countdown2(&mut self) -> u8 {
-        let next = self.messaging.runtime.text_wait_countdown2.wrapping_sub(1);
-        self.set_text_wait_countdown2(next);
-        next
-    }
-
     pub(crate) fn set_menu_animation_timer(&mut self, value: u8) {
         self.messaging.runtime.menu_animation_timer = value;
         // Write through the reused 0xc8 byte here (it is intentionally not bulk-projected by
         // write_to_ram); this lands it exactly when menu code changes it, matching C.
         self.ram[MENU_ANIMATION_TIMER] = value;
-        self.sync();
     }
 
     pub(crate) fn decrement_menu_animation_timer(&mut self) -> u8 {
@@ -1285,7 +1298,7 @@ impl<'a> NativeMessagingRuntimeBridgeMut<'a> {
 
     pub(crate) fn set_game_over_letter_cursor(&mut self, value: u8) {
         self.messaging.runtime.game_over_letter_cursor = value;
-        self.sync();
+        self.ram.write_byte(GAME_OVER_LETTER_CURSOR, value);
     }
 
     pub(crate) fn set_effect_index(&mut self, value: u8) {
@@ -1327,67 +1340,36 @@ impl<'a> NativeMessagingRuntimeBridgeMut<'a> {
 
     pub(crate) fn xor_message_or_sprite_state_cache(&mut self, value: u8) {
         self.messaging.runtime.message_or_sprite_state_cache ^= value;
-        self.sync();
+        self.ram.write_byte(MESSAGE_OR_SPRITE_STATE_CACHE, self.messaging.runtime.message_or_sprite_state_cache);
     }
 
     pub(crate) fn set_text_incremental_state(&mut self, value: u8) {
         self.messaging.runtime.text_incremental_state = value;
-        self.sync();
+        self.ram.write_byte(TEXT_INCREMENTAL_STATE, value);
     }
 
     pub(crate) fn increment_text_incremental_state(&mut self) {
-        self.messaging.runtime.text_incremental_state = self
-            .messaging
-            .runtime
-            .text_incremental_state
-            .wrapping_add(1);
-        self.sync();
-    }
-
-    pub(crate) fn decrement_vwf_line_speed_cur(&mut self) {
-        self.messaging.runtime.vwf_line_speed_cur =
-            self.messaging.runtime.vwf_line_speed_cur.wrapping_sub(1);
-        self.sync();
-    }
-
-    pub(crate) fn set_vwf_line_speed(&mut self, value: u8) {
-        self.messaging.runtime.vwf_line_speed = value;
-        self.sync();
-    }
-
-    pub(crate) fn set_vwf_line_speed_cur(&mut self, value: u8) {
-        self.messaging.runtime.vwf_line_speed_cur = value;
-        self.sync();
+        self.set_text_incremental_state(self.messaging.runtime.text_incremental_state.wrapping_add(1));
     }
 
     pub(crate) fn set_dialogue_scroll_speed(&mut self, value: u8) {
         self.messaging.runtime.dialogue_scroll_speed = value;
-        self.sync();
-    }
-
-    pub(crate) fn set_text_wait_countdown(&mut self, value: u16) {
-        self.messaging.runtime.text_wait_countdown = value;
-        self.sync();
-    }
-
-    pub(crate) fn clear_text_wait_countdown(&mut self) {
-        self.messaging.runtime.text_wait_countdown &= 0xff00;
-        self.sync();
+        self.ram.write_byte(DIALOGUE_SCROLL_SPEED, value);
     }
 
     pub(crate) fn set_text_msgbox_topleft(&mut self, value: u16) {
         self.messaging.runtime.text_msgbox_topleft = value;
-        self.sync();
+        self.ram.write_word(TEXT_MSGBOX_TOPLEFT, value);
     }
 
     pub(crate) fn set_text_msgbox_topleft_copy(&mut self, value: u16) {
         self.messaging.runtime.text_msgbox_topleft_copy = value;
-        self.sync();
+        self.ram.write_word(TEXT_MSGBOX_TOPLEFT_COPY, value);
     }
 
     pub(crate) fn set_text_tilemap_cur(&mut self, value: u16) {
         self.messaging.runtime.text_tilemap_cur = value;
-        self.sync();
+        self.ram.write_word(TEXT_TILEMAP_CUR, value);
     }
 
     pub(crate) fn clear_dialogue_msg_read_pos(&mut self) {
@@ -1396,7 +1378,7 @@ impl<'a> NativeMessagingRuntimeBridgeMut<'a> {
 
     pub(crate) fn set_dialogue_msg_read_pos(&mut self, value: u16) {
         self.messaging.runtime.dialogue_msg_read_pos = value;
-        self.sync();
+        self.ram.write_word(DIALOGUE_MSG_READ_POS, value);
     }
 
     pub(crate) fn init_msgbox_state_from(&mut self, data: &[u8]) {
@@ -1411,38 +1393,16 @@ impl<'a> NativeMessagingRuntimeBridgeMut<'a> {
                 .dialogue_source_offset
                 .set_bank_offset_low_nibble(value);
         }
-        self.sync();
+        self.messaging.runtime.write_dialogue_to_ram(self.ram);
+        self.messaging.multiselect_choice.write_to_ram(self.ram);
+        self.messaging.dialogue_source_offset.write_to_ram(self.ram);
     }
 
     /// Retire one STA in the 32-byte initialization copy. Preserve the other
     /// byte of word fields until its own store, including across an NMI.
     pub(crate) fn initialize_msgbox_byte(&mut self, index: u8, value: u8) {
-        fn byte(word: &mut u16, index: u8, value: u8) {
-            let shift = index * 8;
-            *word = (*word & !(0xff << shift)) | (u16::from(value) << shift);
-        }
-        let runtime = &mut self.messaging.runtime;
-        match index {
-            0..=1 => byte(&mut runtime.text_msgbox_topleft_copy, index, value),
-            2..=3 => byte(&mut runtime.text_msgbox_topleft, index - 2, value),
-            4 => runtime.text_render_state = value,
-            5 => runtime.vwf_line_speed_cur = value,
-            6 => runtime.vwf_line_speed = value,
-            7 => runtime.text_incremental_state = value,
-            8 => runtime.module = value,
-            9..=10 => byte(&mut runtime.dialogue_msg_read_pos, index - 9, value),
-            12 => runtime.dialogue_text_color = value,
-            15 => self.messaging.dialogue_source_offset.set_bank_offset_low_nibble(value),
-            16..=17 => byte(&mut runtime.text_wait_countdown, index - 16, value),
-            18..=19 => byte(&mut runtime.text_tilemap_cur, index - 18, value),
-            24 => self.messaging.multiselect_choice.set_value(value),
-            25 => runtime.text_wait_countdown2 = value,
-            26 => runtime.dialogue_scroll_speed = value,
-            11 | 13..=14 | 20..=23 | 27..=31 => {}, // raw scratch/dispatch cursor
-            _ => unreachable!("message initialization index outside 32-byte state"),
-        }
+        self.messaging.store_msgbox_byte(index, value);
         self.ram[TEXT_MSGBOX_TOPLEFT_COPY + usize::from(index)] = value;
-        self.sync();
     }
 }
 
