@@ -163,91 +163,13 @@ impl ZeldaState {
             self.load_cached_entrance_properties();
 
         } else {
-            let exit_screen = self
-                .asset_raw(130)
-                .expect("load_overworld_from_dungeon missing kExitData_ScreenIndex asset")
-                .to_vec();
-            let exit_rooms = self
-                .asset_raw(131)
-                .expect("load_overworld_from_dungeon missing kExitDataRooms asset")
-                .to_vec();
-            let exit_map16_src = self
-                .asset_raw(132)
-                .expect("load_overworld_from_dungeon missing kExitData_Map16LoadSrcOff asset")
-                .to_vec();
-            let exit_scroll_x = self
-                .asset_raw(133)
-                .expect("load_overworld_from_dungeon missing kExitData_ScrollX asset")
-                .to_vec();
-            let exit_scroll_y = self
-                .asset_raw(134)
-                .expect("load_overworld_from_dungeon missing kExitData_ScrollY asset")
-                .to_vec();
-            let exit_x = self
-                .asset_raw(135)
-                .expect("load_overworld_from_dungeon missing kExitData_XCoord asset")
-                .to_vec();
-            let exit_y = self
-                .asset_raw(136)
-                .expect("load_overworld_from_dungeon missing kExitData_YCoord asset")
-                .to_vec();
-            let exit_camera_x = self
-                .asset_raw(137)
-                .expect("load_overworld_from_dungeon missing kExitData_CameraXScroll asset")
-                .to_vec();
-            let exit_camera_y = self
-                .asset_raw(138)
-                .expect("load_overworld_from_dungeon missing kExitData_CameraYScroll asset")
-                .to_vec();
-            let exit_normal_door = self
-                .asset_raw(139)
-                .expect("load_overworld_from_dungeon missing kExitData_NormalDoor asset")
-                .to_vec();
-            let exit_fancy_door = self
-                .asset_raw(140)
-                .expect("load_overworld_from_dungeon missing kExitData_FancyDoor asset")
-                .to_vec();
-            let exit_scroll_up_seed = self
-                .asset_raw(141)
-                .expect("load_overworld_from_dungeon missing kExitData_Unk1 asset")
-                .to_vec();
-            let exit_scroll_left_seed = self
-                .asset_raw(142)
-                .expect("load_overworld_from_dungeon missing kExitData_Unk3 asset")
-                .to_vec();
-
-            let k = (0..79)
-                .rev()
-                .find(|&k| {
-                    
-
-                    read_word_from_slice(&exit_rooms, k * 2) == room
-                })
-                .unwrap_or_else(|| {
-                    panic!("load_overworld_from_dungeon missing exit data for room {room:#06x}")
-                });
-
-            let scroll_y = read_word_from_slice(&exit_scroll_y, k * 2);
-            self.set_bg1_bg2_v_live_and_copy(scroll_y);
-            let scroll_x = read_word_from_slice(&exit_scroll_x, k * 2);
-            self.set_bg1_bg2_h_live_and_copy(scroll_x);
-
-            let link_y = read_word_from_slice(&exit_y, k * 2);
-            let link_x = read_word_from_slice(&exit_x, k * 2);
-            self.follower_link_state_mut().set_y(link_y);
-            self.follower_link_state_mut().set_x(link_x);
-
-            let src = read_word_from_slice(&exit_map16_src, k * 2);
-            self.set_overworld_map16_src_off(src);
-            self.set_overworld_map16_y_unit((src.wrapping_sub(0x400) & 0x0f80) >> 7);
-            self.set_overworld_map16_dst_off((src.wrapping_sub(0x10) & 0x003e) >> 1);
-
-            let camera_y = read_word_from_slice(&exit_camera_y, k * 2);
-            self.set_camera_y_coord_scroll_low(camera_y);
-            self.set_camera_y_coord_scroll_hi(camera_y.wrapping_sub(2));
-            let camera_x = read_word_from_slice(&exit_camera_x, k * 2);
-            self.set_camera_x_coord_scroll_low(camera_x);
-            self.set_camera_x_coord_scroll_hi(camera_x.wrapping_sub(2));
+            let exit = self.dungeon_exit(room);
+            let dest = exit.destination;
+            self.set_bg1_bg2_v_live_and_copy(dest.scroll.y);
+            self.set_bg1_bg2_h_live_and_copy(dest.scroll.x);
+            self.follower_link_state_mut().set_y(dest.player.y);
+            self.follower_link_state_mut().set_x(dest.player.x);
+            self.apply_destination_map_and_camera(&dest);
 
             // C does `write_le_u16(LINK_DIRECTION_FACING, 2)` — a 16-bit store to 0x2f that also
             // zeroes the high byte at 0x30 (= LINK_Y_VELOCITY, mode-reused). set_facing only writes
@@ -255,21 +177,12 @@ impl ZeldaState {
             // lingers through the special-area exit, f241475).
             self.follower_link_state_mut().set_facing(2);
             self.follower_link_state_mut().set_y_velocity(0);
-            let entrance_value = read_word_from_slice(&exit_normal_door, k * 2);
-            let big_rock_starting_address = read_word_from_slice(&exit_fancy_door, k * 2);
-            self.set_ow_entrance_value(entrance_value);
+            self.set_ow_entrance_value(exit.normal_door);
             self.game_state.dungeon.object_tracking
-                .set_big_rock_starting_address(big_rock_starting_address);
-            let screen = exit_screen[k] as u16;
-            self.set_overworld_area_index_word(screen);
-            self.set_overworld_screen_word(screen);
-
-            let scroll_up_seed = exit_scroll_up_seed[k] as i8 as i16 as u16;
-            let scroll_left_seed = exit_scroll_left_seed[k] as i8 as i16 as u16;
-            self.set_overworld_scroll_up_counter(scroll_up_seed);
-            self.set_overworld_scroll_left_counter(scroll_left_seed);
-            self.set_overworld_scroll_down_counter(scroll_up_seed.wrapping_neg());
-            self.set_overworld_scroll_right_counter(scroll_left_seed.wrapping_neg());
+                .set_big_rock_starting_address(exit.fancy_door);
+            self.set_overworld_area_index_word(dest.screen);
+            self.set_overworld_screen_word(dest.screen);
+            self.apply_destination_counters(&dest);
         }
 
         self.overworld_load_new_screen_properties_from(true);

@@ -735,85 +735,22 @@ impl ZeldaState {
 
     /// ROM: `Overworld_LoadBirdTravelPosPrefix`
     pub(super) fn overworld_load_bird_travel_pos_prefix(&mut self, k: usize) {
-        let screen_index = self
-            .asset_raw(113)
-            .expect("Overworld_LoadBirdTravelPos missing kBirdTravel_ScreenIndex asset")
-            .to_vec();
-        let map16_src = self
-            .asset_raw(114)
-            .expect("Overworld_LoadBirdTravelPos missing kBirdTravel_Map16LoadSrcOff asset")
-            .to_vec();
-        let scroll_x_table = self
-            .asset_raw(115)
-            .expect("Overworld_LoadBirdTravelPos missing kBirdTravel_ScrollX asset")
-            .to_vec();
-        let scroll_y_table = self
-            .asset_raw(116)
-            .expect("Overworld_LoadBirdTravelPos missing kBirdTravel_ScrollY asset")
-            .to_vec();
-        let link_x_table = self
-            .asset_raw(117)
-            .expect("Overworld_LoadBirdTravelPos missing kBirdTravel_LinkXCoord asset")
-            .to_vec();
-        let link_y_table = self
-            .asset_raw(118)
-            .expect("Overworld_LoadBirdTravelPos missing kBirdTravel_LinkYCoord asset")
-            .to_vec();
-        let camera_x_table = self
-            .asset_raw(119)
-            .expect("Overworld_LoadBirdTravelPos missing kBirdTravel_CameraXScroll asset")
-            .to_vec();
-        let camera_y_table = self
-            .asset_raw(120)
-            .expect("Overworld_LoadBirdTravelPos missing kBirdTravel_CameraYScroll asset")
-            .to_vec();
-        let scroll_up_seed_table = self
-            .asset_raw(121)
-            .expect("Overworld_LoadBirdTravelPos missing kBirdTravel_Unk1 asset")
-            .to_vec();
-        let scroll_left_seed_table = self
-            .asset_raw(122)
-            .expect("Overworld_LoadBirdTravelPos missing kBirdTravel_Unk3 asset")
-            .to_vec();
+        let dest = self.bird_destination(k);
+        self.set_bg1_y(dest.scroll.y);
+        self.set_bg2_y(dest.scroll.y);
+        self.set_bg1_v_copy(dest.scroll.y);
+        self.set_bg2_v_copy(dest.scroll.y);
+        self.set_bg1_x(dest.scroll.x);
+        self.set_bg2_x(dest.scroll.x);
+        self.set_bg1_h_copy(dest.scroll.x);
+        self.set_bg2_h_copy(dest.scroll.x);
 
-        let scroll_y = read_word_from_slice(&scroll_y_table, k * 2);
-        let scroll_x = read_word_from_slice(&scroll_x_table, k * 2);
-        self.set_bg1_y(scroll_y);
-        self.set_bg2_y(scroll_y);
-        self.set_bg1_v_copy(scroll_y);
-        self.set_bg2_v_copy(scroll_y);
-        self.set_bg1_x(scroll_x);
-        self.set_bg2_x(scroll_x);
-        self.set_bg1_h_copy(scroll_x);
-        self.set_bg2_h_copy(scroll_x);
-
-        let link_y = read_word_from_slice(&link_y_table, k * 2);
-        let link_x = read_word_from_slice(&link_x_table, k * 2);
-        self.follower_link_state_mut().set_y(link_y);
-        self.follower_link_state_mut().set_x(link_x);
-
-        let scroll_up_seed = scroll_up_seed_table[k] as i8 as i16 as u16;
-        let scroll_left_seed = scroll_left_seed_table[k] as i8 as i16 as u16;
-        self.set_overworld_scroll_up_counter(scroll_up_seed);
-        self.set_overworld_scroll_left_counter(scroll_left_seed);
-        self.set_overworld_scroll_down_counter(scroll_up_seed.wrapping_neg());
-        self.set_overworld_scroll_right_counter(scroll_left_seed.wrapping_neg());
-
-        let screen = read_word_from_slice(&screen_index, k * 2);
-        self.set_overworld_area_index_word(screen);
-        self.set_overworld_screen_word(screen);
-
-        let src = read_word_from_slice(&map16_src, k * 2);
-        self.set_overworld_map16_src_off(src);
-        self.set_overworld_map16_y_unit((src.wrapping_sub(0x400) & 0x0f80) >> 7);
-        self.set_overworld_map16_dst_off((src.wrapping_sub(0x10) & 0x003e) >> 1);
-
-        let camera_y = read_word_from_slice(&camera_y_table, k * 2);
-        self.set_camera_y_coord_scroll_low(camera_y);
-        self.set_camera_y_coord_scroll_hi(camera_y.wrapping_sub(2));
-        let camera_x = read_word_from_slice(&camera_x_table, k * 2);
-        self.set_camera_x_coord_scroll_low(camera_x);
-        self.set_camera_x_coord_scroll_hi(camera_x.wrapping_sub(2));
+        self.follower_link_state_mut().set_y(dest.player.y);
+        self.follower_link_state_mut().set_x(dest.player.x);
+        self.apply_destination_counters(&dest);
+        self.set_overworld_area_index_word(dest.screen);
+        self.set_overworld_screen_word(dest.screen);
+        self.apply_destination_map_and_camera(&dest);
 
         self.set_ow_entrance_value(0);
         self.game_state.dungeon.object_tracking

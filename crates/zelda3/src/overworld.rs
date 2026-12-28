@@ -31,6 +31,8 @@ const OVERWORLD_DOOR_ANIM_TILES: [u16; 56] = [
     0x0dd1, 0x0dd2, 0x0ddb, 0x0ddc, 0x0e21, 0x0e22, 0x0e23, 0x0e24,
 ];
 
+#[path = "overworld/destination.rs"]
+mod destination;
 #[path = "overworld/load.rs"]
 mod load;
 #[path = "overworld/entrances.rs"]
