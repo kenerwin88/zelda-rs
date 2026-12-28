@@ -231,3 +231,28 @@ fn visible_source_render_dialogue_ir_tracks_live_read_position() {
     );
 }
 
+
+#[test]
+fn dialogue_name_padding_survives_only_beyond_the_last_write() {
+    let name = TEXT_COMMAND_START_US + TEXT_CMD_NAME;
+    let messages = pack_test_memblk_arrays(&[vec![name, 2, name, 3]]);
+    let language = pack_test_memblk_arrays(&[vec![], messages]);
+    let mut data = Vec::new();
+    let mut ranges = vec![(0, 0); 95];
+    put_test_asset(&mut data, &mut ranges, 94, pack_test_memblk_arrays(&[language]));
+    let mut state = ZeldaState::new();
+    state.assets = Some(asset_pack_with_named_assets(data, ranges, &[]));
+    state.set_selected_save_slot_x2(2);
+    // One glyph followed by five spaces (SRAM tile 0xa9 maps to glyph 0x59).
+    for (i, tile) in [1u16, 0xa9, 0xa9, 0xa9, 0xa9, 0xa9].into_iter().enumerate() {
+        let offset = 0x3d9 + i * 2;
+        state.sram[offset..offset + 2].copy_from_slice(&tile.to_le_bytes());
+    }
+    state.messaging_text_mut().load_decoded_dialogue(&[0xcc; 9]);
+    state.text_load_character_buffer();
+
+    let messaging = &state.game_state.messaging;
+    assert_eq!(messaging.runtime.dialogue_msg_read_pos(), 4);
+    let bytes = std::array::from_fn(|i| messaging.decoded_text.byte(i));
+    assert_eq!(bytes, [1, 2, 1, 3, 0x7f, 0x59, 0x59, 0x59, 0xcc]);
+}

@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::dialogue_ir::{
-    TEXT_CMD_1, TEXT_CMD_2, TEXT_CMD_3, TEXT_CMD_CHOOSE,
+    decode_dialogue_byte, DialogueDecodedCommand, TEXT_CMD_1, TEXT_CMD_2, TEXT_CMD_3, TEXT_CMD_CHOOSE,
     TEXT_CMD_CHOOSE2, TEXT_CMD_CHOOSE3, TEXT_CMD_COLOR, TEXT_CMD_END_MESSAGE,
     TEXT_CMD_IS_LETTER, TEXT_CMD_ITEM, TEXT_CMD_NAME, TEXT_CMD_NEXT_PIC,
     TEXT_CMD_NUMBER, TEXT_CMD_POSITION, TEXT_CMD_SCROLL, TEXT_CMD_SCROLL_SPD,
@@ -16,6 +16,8 @@ enum DialogueStep {
     Advance,
     AdvanceImmediately,
 }
+
+const PLAYER_NAME_SLOTS: usize = 6;
 
 impl ZeldaState {
     pub(in crate::zelda_rtl) fn render_text(&mut self) {
@@ -81,52 +83,41 @@ impl ZeldaState {
         self.set_vwf_line_render_offset(0);
     }
 
-    pub(super) fn text_decode_cmd(&self, a: u8, next: Option<u8>) -> (u8, u8, bool) {
-        let decoded = crate::dialogue_ir::decode_dialogue_byte(self.dialogue_flags, a, next);
-        (decoded.param, decoded.command, decoded.multibyte)
-    }
-
     /// ROM: `Text_LoadCharacterBuffer`
     pub(in crate::zelda_rtl) fn text_load_character_buffer(&mut self) {
-        let Some(dialogue_blk) = self.asset_memblk(94, self.dialogue_blk_index) else {
+        let Some(asset) = self.assets.as_ref().and_then(|pack| pack.asset(94)) else {
             return;
         };
-        let dictionary = find_index_in_memblk(dialogue_blk, 0).ptr.to_vec();
-        let dialogue = find_index_in_memblk(dialogue_blk, 1).ptr.to_vec();
-        let text_index = self.game_state.messaging.dialogue_message_index.value() as usize;
-        let text_str = find_index_in_memblk(MemBlk { ptr: &dialogue }, text_index)
-            .ptr
-            .to_vec();
+        let language = find_index_in_memblk(MemBlk { ptr: asset }, self.dialogue_blk_index);
+        let dictionary = find_index_in_memblk(language, 0);
+        let messages = find_index_in_memblk(language, 1);
+        let index = self.game_state.messaging.dialogue_message_index.value() as usize;
+        let text_str = find_index_in_memblk(messages, index).ptr;
 
         let mut src = 0usize;
-        let mut decoded = Vec::new();
-        // C's Text_WritePlayerName writes all 6 name chars (including trailing 0x59 blanks)
-        // to the buffer, then returns a pointer advanced by only the effective length
-        // (trimming trailing blanks). Subsequent text overwrites from effective_len onward,
-        // leaving any blanks beyond that position in the buffer. Track each NAME command's
-        // full 6-byte end so any trailing blanks not overwritten by later text are preserved.
-        let mut name_full_ends = Vec::new();
+        let mut decoded = Vec::with_capacity(text_str.len() + 1);
+        // NAME writes six slots but advances only past non-blank text. Since the
+        // cursor only moves forward, the last NAME covers any earlier padding.
+        let mut name_end = 0;
         while src < text_str.len() {
             let c = text_str[src];
             src += 1;
             if c >= TEXT_DICT_BASE {
-                let blk = find_index_in_memblk(
-                    MemBlk { ptr: &dictionary },
-                    (c - TEXT_DICT_BASE) as usize,
-                );
-                decoded.extend_from_slice(blk.ptr);
+                let entry = find_index_in_memblk(dictionary, (c - TEXT_DICT_BASE) as usize);
+                decoded.extend_from_slice(entry.ptr);
                 continue;
             }
-            let (param, cmd, multibyte) = self.text_decode_cmd(c, text_str.get(src).copied());
-            match cmd {
+            let DialogueDecodedCommand { param, command, multibyte } =
+                decode_dialogue_byte(self.dialogue_flags, c, text_str.get(src).copied());
+            match command {
                 TEXT_CMD_NAME => {
-                    let mut name = Vec::with_capacity(6);
-                    let effective_len = self.text_write_player_name_vec_full(&mut name);
-                    let full_end = decoded.len() + 6;
-                    decoded.extend_from_slice(&name[..effective_len]);
-                    name_full_ends.push(full_end);
+                    name_end = decoded.len() + PLAYER_NAME_SLOTS;
+                    self.text_write_player_name_vec(&mut decoded);
                 }
-                TEXT_CMD_WINDOW => self.messaging_state_mut().set_text_render_state(param),
+                TEXT_CMD_WINDOW => {
+                    NativeMessagingRuntimeBridgeMut::new(&mut self.game_state.messaging, &mut self.ram)
+                        .set_text_render_state(param);
+                }
                 TEXT_CMD_NUMBER => {
                     let v = self
                         .game_state
@@ -136,11 +127,13 @@ impl ZeldaState {
                     decoded.push(0x34 + if param & 1 != 0 { v >> 4 } else { v & 0x0f });
                 }
                 TEXT_CMD_POSITION => {
-                    self.messaging_state_mut()
+                    NativeMessagingRuntimeBridgeMut::new(&mut self.game_state.messaging, &mut self.ram)
                         .set_text_msgbox_topleft(TEXT_POSITIONS[param as usize & 1]);
                 }
                 TEXT_CMD_COLOR => {
-                    self.messaging_state_mut().set_text_tilemap_cur(((0x387f & 0xe300) | 0x180) | (((param as u16) << 10) & 0x3c00));
+                    let color = (u16::from(param) << 10) & 0x3c00;
+                    NativeMessagingRuntimeBridgeMut::new(&mut self.game_state.messaging, &mut self.ram)
+                        .set_text_tilemap_cur((0x387f & 0xe300) | 0x180 | color);
                 }
                 _ => {
                     decoded.push(c);
@@ -157,10 +150,7 @@ impl ZeldaState {
         }
         let output_cursor = decoded.len();
         decoded.push(0x7f);
-        for full_end in name_full_ends {
-            let leftover = full_end.saturating_sub(decoded.len());
-            decoded.extend(std::iter::repeat_n(0x59, leftover));
-        }
+        decoded.resize(decoded.len().max(name_end), 0x59);
         self.messaging_text_mut().load_decoded_dialogue(&decoded);
         self.messaging_state_mut()
             .set_dialogue_msg_read_pos(output_cursor as u16);
@@ -170,36 +160,11 @@ impl ZeldaState {
         self.messaging_state_mut().clear_dialogue_msg_read_pos();
     }
 
-    /// Build the 6-char player name buffer from SRAM (all 6 entries, including trailing 0x59
-    /// blanks). Returns the effective length (trailing blanks trimmed) so the caller can
-    /// replicate C's behaviour: C writes all 6 chars at p[0..6] then returns p+effective_len.
-    pub(super) fn text_write_player_name_vec_full(&self, decoded: &mut Vec<u8>) -> usize {
-        let slot = self.selected_save_slot_byte();
-        let offs = (((slot >> 1) as isize) - 1) * 0x500;
-        let start = 0x3d9isize + offs;
-        let mut name = [0u8; 6];
-        for (i, ch) in name.iter_mut().enumerate() {
-            let p = start + (i as isize) * 2;
-            let a = if p >= 0 && (p as usize) + 1 < self.sram.len() {
-                read_le_u16(&self.sram, p as usize)
-            } else {
-                0
-            };
-            *ch = self.text_filter_player_name_characters((a & 0x0f | (a >> 1) & 0xf0) as u8);
-        }
-        decoded.extend_from_slice(&name);
-        let mut effective_len = name.len();
-        while effective_len != 0 && name[effective_len - 1] == 0x59 {
-            effective_len -= 1;
-        }
-        effective_len
-    }
-
     pub(crate) fn text_write_player_name_vec(&self, decoded: &mut Vec<u8>) {
         let slot = self.selected_save_slot_byte();
         let offs = (((slot >> 1) as isize) - 1) * 0x500;
         let start = 0x3d9isize + offs;
-        let mut name = [0u8; 6];
+        let mut name = [0u8; PLAYER_NAME_SLOTS];
         for (i, ch) in name.iter_mut().enumerate() {
             let p = start + (i as isize) * 2;
             let a = if p >= 0 && (p as usize) + 1 < self.sram.len() {
@@ -306,16 +271,17 @@ impl ZeldaState {
         loop {
             let read_pos = self.game_state.messaging.runtime.dialogue_msg_read_pos() as usize;
             let c = self.game_state.messaging.decoded_text.byte(read_pos);
-            let (param, cmd, multibyte) = self.text_decode_cmd(
+            let command = decode_dialogue_byte(
+                self.dialogue_flags,
                 c,
                 self.game_state.messaging.decoded_text.next_byte(read_pos),
             );
-            let step = self.execute_dialogue_command(cmd, param, read_pos as u16);
+            let step = self.execute_dialogue_command(command.command, command.param, read_pos as u16);
             if step == DialogueStep::Stay {
                 break;
             }
             self.messaging_state_mut().set_dialogue_msg_read_pos(
-                (read_pos as u16).wrapping_add(1 + u16::from(multibyte)),
+                (read_pos as u16).wrapping_add(1 + u16::from(command.multibyte)),
             );
             if step != DialogueStep::AdvanceImmediately {
                 break;
