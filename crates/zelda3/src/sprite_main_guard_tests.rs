@@ -203,3 +203,21 @@ fn guard_shoot_probe_writes_vel_dir_and_gfx() {
     // tick_and_update bumped subtype2.
     assert_eq!(sprite.subtype2(), 1);
 }
+
+#[test]
+fn guard_chase_and_search_change_only_when_the_timer_expires() {
+    let mut state = fresh_state();
+    let slot = 1;
+    for (current, next, delay) in [(3, 4, 255), (4, 2, 160), (2, 0, 32)] {
+        let mut guard = state.sprite_slot_view_mut(slot);
+        guard.set_ai_state(current);
+        guard.set_delay_main(1);
+        state.guard_main_ai(slot);
+        assert_eq!(state.sprite_slot_view(slot).ai_state(), current);
+
+        state.sprite_slot_view_mut(slot).set_delay_main(0);
+        state.guard_main_ai(slot);
+        assert_eq!(state.sprite_slot_view(slot).ai_state(), next);
+        assert_eq!(state.sprite_slot_view(slot).delay_main(), delay);
+    }
+}
