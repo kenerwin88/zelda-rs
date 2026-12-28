@@ -71,6 +71,13 @@ mod guard_state {
     pub(super) const CHASE: u8 = 4;
 }
 
+mod bush_guard_state {
+    pub(super) const HIDDEN: u8 = 0;
+    pub(super) const RISING: u8 = 1;
+    pub(super) const ATTACKING: u8 = 2;
+    pub(super) const RETREATING: u8 = 3;
+}
+
 impl ZeldaState {
     pub(super) fn sprite_tutorial_guard_or_barrier(&mut self, k: usize) {
         if self.sprite_slot_view(k).sprite_type() == 0x40 {
@@ -935,84 +942,74 @@ impl ZeldaState {
 
         self.sprite_slot_view_mut(k).set_ignore_projectile(1);
 
-        // case 3 / case_3 fallthrough handler
-        let do_case_3 = |state: &mut ZeldaState, k: usize| {
-            state.sprite_check_damage_to_and_from_link(k);
-
-            if state.sprite_slot_view(k).delay_main() == 0 {
-                let mut sprite = state.sprite_slot_view_mut(k);
-                sprite.set_ai_state(0);
-                sprite.set_delay_main(64);
-            } else {
-                let idx = state.sprite_slot_view(k).delay_main() as usize >> 2;
-                state
-                    .sprite_slot_view_mut(k)
-                    .set_graphics(BUSH_SOLDIER_ALERT_GRAPHICS[idx & 15]);
-            }
-        };
-
         match self.sprite_slot_view(k).ai_state() {
-            0 => {
-                if self.sprite_slot_view(k).delay_main() == 0 {
-                    let mut sprite = self.sprite_slot_view_mut(k);
-                    sprite.set_ai_state(1);
-                    sprite.set_delay_main(64);
-                }
-
+            bush_guard_state::HIDDEN if self.sprite_slot_view(k).delay_main() == 0 => {
+                let mut sprite = self.sprite_slot_view_mut(k);
+                sprite.set_ai_state(bush_guard_state::RISING);
+                sprite.set_delay_main(64);
             }
-            1 => {
-                self.sprite_check_damage_from_link(k);
-
-                if self.sprite_slot_view(k).delay_main() == 0 {
-                    let face = self.sprite_direction_and_offset_to_face_link_bank5(k).0;
-
-                    let mut sprite = self.sprite_slot_view_mut(k);
-                    sprite.set_ai_state(2);
-                    sprite.set_delay_main(48);
-                    sprite.set_direction(face);
-                    sprite.set_head_direction(face);
-                } else {
-                    if self.sprite_slot_view(k).delay_main() == 0x20 {
-                        self.bush_guard_spawn_foliage(k);
-
-                    }
-
-                    let idx = self.sprite_slot_view(k).delay_main() as usize >> 2;
-                    self.sprite_slot_view_mut(k)
-                        .set_graphics(BUSH_SOLDIER_RISE_GRAPHICS[idx & 31]);
-                }
-            }
-            2 => {
-                self.sprite_slot_view_mut(k).set_ignore_projectile(0);
-                self.sprite_check_damage_to_and_from_link(k);
-
-                let j = self.sprite_slot_view(k).delay_main();
-                if j == 0 {
-                    let mut sprite = self.sprite_slot_view_mut(k);
-                    sprite.set_ai_state(3);
-                    sprite.set_delay_main(48);
-                    do_case_3(self, k);
-                } else {
-                    self.sprite_slot_view_mut(k)
-                        .set_a(if j < 40 { 0xff } else { 0x00 });
-                    if j == 16 {
-                        self.guard_launch_projectile(k);
-
-                    }
-
-
-                    let sprite = self.sprite_slot_view(k);
-                    let base = (sprite.direction() as usize) * 8
-                        + ((j as usize) >> 3)
-                        + if sprite.sprite_type() == 0x49 { 32 } else { 0 };
-                    self.sprite_slot_view_mut(k)
-                        .set_graphics(JAVELIN_TROOPER_ARM_GFX_BY_FRAME[base & 63]);
-                }
-            }
-            3 => {
-                do_case_3(self, k);
-            }
+            bush_guard_state::RISING => self.bush_guard_rise(k),
+            bush_guard_state::ATTACKING => self.bush_guard_attack(k),
+            bush_guard_state::RETREATING => self.bush_guard_retreat(k),
             _ => {}
+        }
+    }
+
+    fn bush_guard_rise(&mut self, k: usize) {
+        self.sprite_check_damage_from_link(k);
+        match self.sprite_slot_view(k).delay_main() {
+            0 => {
+                let face = self.sprite_direction_and_offset_to_face_link_bank5(k).0;
+                let mut sprite = self.sprite_slot_view_mut(k);
+                sprite.set_ai_state(bush_guard_state::ATTACKING);
+                sprite.set_delay_main(48);
+                sprite.set_direction(face);
+                sprite.set_head_direction(face);
+                return;
+            }
+            32 => self.bush_guard_spawn_foliage(k),
+            _ => {}
+        }
+        let frame = usize::from(self.sprite_slot_view(k).delay_main() >> 2);
+        self.sprite_slot_view_mut(k)
+            .set_graphics(BUSH_SOLDIER_RISE_GRAPHICS[frame & 31]);
+    }
+
+    fn bush_guard_attack(&mut self, k: usize) {
+        self.sprite_slot_view_mut(k).set_ignore_projectile(0);
+        self.sprite_check_damage_to_and_from_link(k);
+        let remaining = self.sprite_slot_view(k).delay_main();
+        if remaining == 0 {
+            let mut sprite = self.sprite_slot_view_mut(k);
+            sprite.set_ai_state(bush_guard_state::RETREATING);
+            sprite.set_delay_main(48);
+            // The first retreat damage check and pose run on this same attack tick.
+            self.bush_guard_retreat(k);
+            return;
+        }
+
+        self.sprite_slot_view_mut(k)
+            .set_a(if remaining < 40 { 0xff } else { 0 });
+        if remaining == 16 {
+            self.guard_launch_projectile(k);
+        }
+        let sprite = self.sprite_slot_view(k);
+        let variant = if sprite.sprite_type() == 0x49 { 32 } else { 0 };
+        let frame = variant + usize::from(sprite.direction()) * 8 + usize::from(remaining >> 3);
+        self.sprite_slot_view_mut(k)
+            .set_graphics(JAVELIN_TROOPER_ARM_GFX_BY_FRAME[frame & 63]);
+    }
+
+    fn bush_guard_retreat(&mut self, k: usize) {
+        self.sprite_check_damage_to_and_from_link(k);
+        let remaining = self.sprite_slot_view(k).delay_main();
+        let mut sprite = self.sprite_slot_view_mut(k);
+        if remaining == 0 {
+            sprite.set_ai_state(bush_guard_state::HIDDEN);
+            sprite.set_delay_main(64);
+        } else {
+            let frame = usize::from(remaining >> 2);
+            sprite.set_graphics(BUSH_SOLDIER_ALERT_GRAPHICS[frame & 15]);
         }
     }
 

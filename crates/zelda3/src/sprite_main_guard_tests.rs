@@ -221,3 +221,34 @@ fn guard_chase_and_search_change_only_when_the_timer_expires() {
         assert_eq!(state.sprite_slot_view(slot).delay_main(), delay);
     }
 }
+
+#[test]
+fn bush_guard_retreat_pose_precedes_projectile_immunity_by_one_tick() {
+    let mut state = fresh_state();
+    let k = 1;
+    state.follower_link_state_mut().set_position(0x0200, 0x0200);
+    {
+        let mut sprite = state.sprite_slot_view_mut(k);
+        sprite.set_state(9);
+        sprite.set_sprite_type(0x49);
+        sprite.set_ai_state(bush_guard_state::ATTACKING);
+        sprite.set_delay_main(0);
+    }
+
+    state.sprite_bush_guard_main(k);
+    let sprite = state.sprite_slot_view(k);
+    assert_eq!(sprite.ai_state(), bush_guard_state::RETREATING);
+    assert_eq!(sprite.delay_main(), 48);
+    assert_eq!(sprite.graphics(), 4);
+    assert_eq!(sprite.ignore_projectile(), 0);
+
+    state.sprite_slot_view_mut(k).set_delay_main(47);
+    state.sprite_bush_guard_main(k);
+    assert_eq!(state.sprite_slot_view(k).ignore_projectile(), 1);
+
+    state.sprite_slot_view_mut(k).set_delay_main(0);
+    state.sprite_bush_guard_main(k);
+    let sprite = state.sprite_slot_view(k);
+    assert_eq!(sprite.ai_state(), bush_guard_state::HIDDEN);
+    assert_eq!(sprite.delay_main(), 64);
+}
