@@ -158,7 +158,7 @@ impl ZeldaState {
             .palette_filter
             .color_window_and_math_word();
         self.set_mapbak_cgwsel_word(cgwsel);
-        self.messaging_state_mut().set_menu_animation_timer(32);
+        self.set_menu_timer(32);
         self.clear_floor_changed_timer_low();
         self.hud_floor_indicator();
         self.increment_hud_update_flag();
@@ -168,8 +168,7 @@ impl ZeldaState {
 
     /// ROM: `GameOver_DelayBeforeIris`
     pub(in crate::zelda_rtl) fn game_over_delay_before_iris(&mut self) {
-        self.messaging_state_mut().decrement_menu_animation_timer();
-        if self.game_state.messaging.runtime.menu_animation_timer() != 0 {
+        if self.tick_menu_timer() != 0 {
             return;
         }
         self.death_initialize_game_over_letters();
@@ -213,7 +212,7 @@ impl ZeldaState {
         self.set_main_screen_layers(20);
         self.set_sub_screen_layers(0);
         self.set_color_math_control(32);
-        self.messaging_state_mut().set_menu_animation_timer(64);
+        self.set_menu_timer(64);
         self.set_countdown(0);
         self.set_darkening_or_lightening_screen(0);
         self.death_prep_faint();
@@ -221,8 +220,7 @@ impl ZeldaState {
 
     /// ROM: `GameOver_SplatAndFade`
     pub(in crate::zelda_rtl) fn game_over_splat_and_fade(&mut self) {
-        if self.game_state.messaging.runtime.menu_animation_timer() != 0 {
-            self.messaging_state_mut().decrement_menu_animation_timer();
+        if self.menu_delay_blocks_this_frame() {
             return;
         }
         self.palette_filter_restore_bg_substractive_strict();
@@ -245,7 +243,7 @@ impl ZeldaState {
         for i in 0..4 {
             if self.game_state.inventory.items.bottle(i) == 6 {
                 self.game_state.inventory.items.set_bottle(i, 2);
-                self.messaging_state_mut().set_menu_animation_timer(12);
+                self.set_menu_timer(12);
                 self.set_chr_halfslot_request(15);
                 self.graphics_load_chr_half_slot();
                 self.clear_chr_halfslot_request();
@@ -264,7 +262,7 @@ impl ZeldaState {
 
     /// ROM: `Death_Func6`
     pub(in crate::zelda_rtl) fn death_func6(&mut self) {
-        self.messaging_state_mut().set_menu_animation_timer(12);
+        self.set_menu_timer(12);
         self.set_chr_halfslot_request(15);
         self.graphics_load_chr_half_slot();
         self.clear_chr_halfslot_request();
@@ -296,43 +294,51 @@ impl ZeldaState {
         self.render_text();
         self.set_submodule(bak2.wrapping_add(1));
         self.set_main_module(bak1);
-        self.messaging_state_mut().set_menu_animation_timer(2);
+        self.set_menu_timer(2);
         self.set_music_control(11);
+    }
+
+    fn update_game_over_selection(&mut self) {
+        const SELECT: u8 = 0x20;
+        const UP: u8 = 0x08;
+        const DOWN: u8 = 0x04;
+        const REPEAT_FRAMES: u8 = 12;
+
+        // Select advances immediately. Held directions repeat only on expiry.
+        let advance = if self.game_state.player.follower_link.filtered_joypad_h() & SELECT != 0 {
+            true
+        } else {
+            if self.tick_menu_timer() != 0 {
+                return;
+            }
+            let held = self.game_state.player.follower_link.joypad1h_last();
+            if held & (UP | DOWN) == 0 {
+                self.set_menu_timer(1);
+                return;
+            }
+            held & DOWN != 0
+        };
+
+        if advance {
+            self.increment_subsubmodule();
+            if self.game_state.frame.subsubmodule >= 3 {
+                self.set_subsubmodule(0);
+            }
+        } else {
+            self.decrement_subsubmodule();
+            if (self.game_state.frame.subsubmodule as i8).is_negative() {
+                self.set_subsubmodule(2);
+            }
+        }
+        self.set_menu_timer(REPEAT_FRAMES);
+        self.set_sound_effect_2(32);
     }
 
     /// ROM: `GameOver_SaveAndOrContinue`
     pub(in crate::zelda_rtl) fn game_over_save_and_or_continue(&mut self) {
         self.game_over_animate_choice_fairy();
         self.animate_gameover_letters();
-
-        if self.game_state.player.follower_link.filtered_joypad_h() & 0x20 != 0 {
-            self.increment_subsubmodule();
-            if self.game_state.frame.subsubmodule >= 3 {
-                self.set_subsubmodule(0);
-            }
-            self.messaging_state_mut().set_menu_animation_timer(12);
-            self.set_sound_effect_2(32);
-        } else {
-            self.messaging_state_mut().decrement_menu_animation_timer();
-            if self.game_state.messaging.runtime.menu_animation_timer() == 0 {
-                self.messaging_state_mut().set_menu_animation_timer(1);
-                if self.game_state.player.follower_link.joypad1h_last() & 12 != 0 {
-                    if self.game_state.player.follower_link.joypad1h_last() & 4 != 0 {
-                        self.increment_subsubmodule();
-                        if self.game_state.frame.subsubmodule >= 3 {
-                            self.set_subsubmodule(0);
-                        }
-                    } else {
-                        self.decrement_subsubmodule();
-                        if (self.game_state.frame.subsubmodule as i8).is_negative() {
-                            self.set_subsubmodule(2);
-                        }
-                    }
-                    self.messaging_state_mut().set_menu_animation_timer(12);
-                    self.set_sound_effect_2(32);
-                }
-            }
-        }
+        self.update_game_over_selection();
 
         if ((self.game_state.player.follower_link.filtered_joypad_l() & 0xc0)
             | self.game_state.player.follower_link.filtered_joypad_h())
@@ -557,5 +563,45 @@ impl ZeldaState {
             .mapbak_bg1_y_offset();
         self.set_countdown_word(palette_filter_countdown);
         self.set_darkening_or_lightening_screen_word(darkening_or_lightening_screen);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn menu_timer_distinguishes_expiry_from_the_next_frame() {
+        let mut state = ZeldaState::new();
+        state.set_menu_timer(1);
+        assert_eq!(state.tick_menu_timer(), 0);
+        state.set_menu_timer(1);
+        assert!(state.menu_delay_blocks_this_frame());
+        assert!(!state.menu_delay_blocks_this_frame());
+        assert_eq!(state.game_state.messaging.runtime.menu_animation_timer(), 0);
+        assert_eq!(state.tick_menu_timer(), 255);
+    }
+
+    #[test]
+    fn game_over_selection_wraps_repeats_and_prioritizes_select() {
+        let mut state = ZeldaState::new();
+        state.set_menu_timer(1);
+        state.follower_link_state_mut().set_joypad1h_last(8);
+        state.update_game_over_selection();
+        assert_eq!(state.game_state.frame.subsubmodule, 2);
+        assert_eq!(state.game_state.system_signals.sound_effect_2(), 32);
+        state.set_sound_effect_2(0);
+        for _ in 0..11 {
+            state.update_game_over_selection();
+            assert_eq!(state.game_state.frame.subsubmodule, 2);
+            assert_eq!(state.game_state.system_signals.sound_effect_2(), 0);
+        }
+        state.update_game_over_selection();
+        assert_eq!(state.game_state.frame.subsubmodule, 1);
+        state.follower_link_state_mut().set_filtered_joypad_h(0x20);
+        state.update_game_over_selection();
+        assert_eq!(state.game_state.frame.subsubmodule, 2);
+        state.update_game_over_selection();
+        assert_eq!(state.game_state.frame.subsubmodule, 0);
     }
 }

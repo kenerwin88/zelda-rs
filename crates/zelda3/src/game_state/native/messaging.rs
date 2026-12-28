@@ -681,6 +681,13 @@ impl MessagingRuntimeState {
         self.text_wait_countdown2
     }
 
+    // $c8 belongs to the active menu only for the duration of that mode.
+    // Publish each change immediately, never during a bulk snapshot.
+    pub(crate) fn set_menu_timer(&mut self, ram: &mut [u8], value: u8) {
+        self.menu_animation_timer = value;
+        ram[MENU_ANIMATION_TIMER] = value;
+    }
+
     pub(crate) fn menu_animation_timer(&self) -> u8 {
         self.menu_animation_timer
     }
@@ -1280,19 +1287,6 @@ impl<'a> NativeMessagingRuntimeBridgeMut<'a> {
     pub(crate) fn increment_text_render_state(&mut self) -> u8 {
         let next = self.messaging.runtime.text_render_state.wrapping_add(1);
         self.set_text_render_state(next);
-        next
-    }
-
-    pub(crate) fn set_menu_animation_timer(&mut self, value: u8) {
-        self.messaging.runtime.menu_animation_timer = value;
-        // Write through the reused 0xc8 byte here (it is intentionally not bulk-projected by
-        // write_to_ram); this lands it exactly when menu code changes it, matching C.
-        self.ram[MENU_ANIMATION_TIMER] = value;
-    }
-
-    pub(crate) fn decrement_menu_animation_timer(&mut self) -> u8 {
-        let next = self.messaging.runtime.menu_animation_timer.wrapping_sub(1);
-        self.set_menu_animation_timer(next);
         next
     }
 

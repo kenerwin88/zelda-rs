@@ -14,7 +14,7 @@ impl ZeldaState {
             2 => self.world_map_load_sprite_gfx(),
             3 => self.world_map_brighten(),
             4 => {
-                self.messaging_state_mut().set_menu_animation_timer(0x10);
+                self.set_menu_timer(0x10);
                 self.increment_overworld_map_state();
             }
             5 => self.flute_menu_handle_selection(),
@@ -29,25 +29,17 @@ impl ZeldaState {
 
     /// ROM: `FluteMenu_HandleSelection`
     pub(in crate::zelda_rtl) fn flute_menu_handle_selection(&mut self) {
-        if self.game_state.messaging.runtime.menu_animation_timer() == 0 {
-            if (self.game_state.player.follower_link.joypad1l_last()
-                | self.game_state.player.follower_link.joypad1h_last())
-                & 0xc0
-                != 0
-            {
-                if self
-                    .game_state
-                    .enhanced_features
-                    .has(FEATURE_CANCEL_BIRD_TRAVEL)
-                {
-                    let joypad = self.game_state.player.follower_link.joypad1l_last();
-                    self.messaging_state_mut().set_menu_animation_timer(joypad);
-                }
-                self.increment_overworld_map_state();
-                return;
+        let input = &self.game_state.player.follower_link;
+        let low = input.joypad1l_last();
+        let confirm = (low | input.joypad1h_last()) & 0xc0 != 0;
+        // The delay blocks confirmation but leaves destination navigation active.
+        if !self.menu_delay_blocks_this_frame() && confirm {
+            if self.game_state.enhanced_features.has(FEATURE_CANCEL_BIRD_TRAVEL) {
+                // Once confirmed, the same byte carries the buttons into the fade.
+                self.set_menu_timer(low);
             }
-        } else {
-            self.messaging_state_mut().decrement_menu_animation_timer();
+            self.increment_overworld_map_state();
+            return;
         }
 
         if self.game_state.player.follower_link.filtered_joypad_h() & 10 != 0 {

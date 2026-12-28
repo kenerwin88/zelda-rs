@@ -17,9 +17,47 @@ mod dungeon_map;
 #[path = "messaging/dialogue.rs"]
 mod dialogue;
 
+impl ZeldaState {
+    fn set_menu_timer(&mut self, value: u8) {
+        self.game_state.messaging.runtime.set_menu_timer(&mut self.ram, value);
+    }
+
+    // Iris and input repeat act on the tick that reaches zero.
+    fn tick_menu_timer(&mut self) -> u8 {
+        let remaining = self.game_state.messaging.runtime.menu_animation_timer().wrapping_sub(1);
+        self.set_menu_timer(remaining);
+        remaining
+    }
+
+    // Fades and flute confirmation wait through that tick.
+    fn menu_delay_blocks_this_frame(&mut self) -> bool {
+        if self.game_state.messaging.runtime.menu_animation_timer() == 0 {
+            return false;
+        }
+        self.tick_menu_timer();
+        true
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use crate::zelda_rtl::ZeldaState;
+
+    #[test]
+    fn flute_menu_allows_navigation_on_the_last_frame_of_confirmation_delay() {
+        let mut state = ZeldaState::new();
+        state.set_overworld_map_state(5);
+        state.set_menu_timer(1);
+        state.follower_link_state_mut().set_filtered_joypad_h(4);
+        state.follower_link_state_mut().set_joypad1l_last(0x80);
+        state.flute_menu_handle_selection();
+        assert_eq!(state.overworld_map_state(), 5);
+        assert_eq!(state.birdtravel_status(), 1);
+
+        state.flute_menu_handle_selection();
+        assert_eq!(state.overworld_map_state(), 6);
+        assert_eq!(state.birdtravel_status(), 1);
+    }
 
     #[test]
     fn dialogue_wait_consumes_two_bytes_on_frame_31_or_immediately_with_b() {
