@@ -605,12 +605,6 @@ impl ZeldaState {
         self.increment_submodule();
     }
 
-    pub(in crate::zelda_rtl) fn get_map16_to_map8_table(&self) -> Vec<u8> {
-        self.asset_raw(70)
-            .expect("get_map16_to_map8_table missing kMap16ToMap8 asset")
-            .to_vec()
-    }
-
     pub(in crate::zelda_rtl) fn lookup_in_ow_entrance_tab(&self, r0: u16, r2: u16) -> bool {
         for i in (0..OVERWORLD_ENTRANCE_PRIMARY_AREA_BY_INDEX.len()).rev() {
             if r0 == OVERWORLD_ENTRANCE_PRIMARY_AREA_BY_INDEX[i]

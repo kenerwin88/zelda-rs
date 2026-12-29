@@ -181,18 +181,10 @@ impl ZeldaState {
                 & self.game_state.world.scroll.overworld_offset_mask_x(),
         );
 
-        let mut x = self
-            .game_state
-            .dungeon
-            .room_tilemaps
-            .bg2_tile_by_byte_pos(pos) as usize
-            * 4;
-        let map16_to_map8 = self
-            .asset_raw(70)
-            .expect("Overworld_UseEntrance missing kMap16ToMap8 asset")
-            .to_vec();
+        let tile = self.game_state.dungeon.room_tilemaps.bg2_tile_by_byte_pos(pos);
+        let mut quarters = self.map8_quarters(tile);
         if self.game_state.player.follower_link.facing() == 0 {
-            let mut a = read_word_from_slice(&map16_to_map8, (x + 1) * 2) & 0x41ff;
+            let mut a = quarters[1] & 0x41ff;
             if a == 0x00e9 {
                 self.overworld_draw_map16_persist(pos, 0x0da4);
                 self.overworld_draw_map16_persist(pos.wrapping_add(2), 0x0da6);
@@ -201,13 +193,9 @@ impl ZeldaState {
                 return;
             }
             if a != 0x0149 && a != 0x0169 {
-                x = self
-                    .game_state
-                    .dungeon
-                    .room_tilemaps
-                    .bg2_tile(((pos >> 1) + 1) as usize) as usize
-                    * 4;
-                a = read_word_from_slice(&map16_to_map8, x * 2) & 0x41ff;
+                let neighbor = self.game_state.dungeon.room_tilemaps.bg2_tile(((pos >> 1) + 1) as usize);
+                quarters = self.map8_quarters(neighbor);
+                a = quarters[0] & 0x41ff;
                 if a == 0x40e9 {
                     pos = pos.wrapping_sub(2);
                     self.overworld_draw_map16_persist(pos, 0x0da4);
@@ -248,8 +236,8 @@ impl ZeldaState {
         }
 
         if !self.lookup_in_ow_entrance_tab(
-            read_word_from_slice(&map16_to_map8, (x + 2) * 2) & 0x01ff,
-            read_word_from_slice(&map16_to_map8, (x + 3) * 2) & 0x01ff,
+            quarters[2] & 0x01ff,
+            quarters[3] & 0x01ff,
         ) {
             self.set_big_key_door_message_triggered(0);
             return;

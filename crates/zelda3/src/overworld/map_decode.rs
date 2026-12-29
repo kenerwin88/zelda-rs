@@ -14,8 +14,11 @@ impl ZeldaState {
         read_le_u16(&self.ram, DUNG_BG2 + usize::from(source_offset))
     }
 
-    pub(super) fn overworld_map16_to_map8_word(&self, map8: &[u8], map16: u16, quarter: usize) -> u16 {
-        read_word_from_slice(map8, ((map16 as usize) * 4 + quarter) * 2)
+    /// Map8 tile words in asset order, including palette and flip flags.
+    pub(super) fn map8_quarters(&self, map16: u16) -> [u16; 4] {
+        let table = self.asset_raw(70).expect("missing kMap16ToMap8 asset");
+        let start = usize::from(map16) * 8;
+        std::array::from_fn(|i| read_word_from_slice(table, start + i * 2))
     }
 
     pub(super) fn store_overworld_map16_load_state(&mut self, state: OverworldMap16LoadState) {
@@ -67,60 +70,68 @@ impl ZeldaState {
         self.store_overworld_map16_load_state(state);
     }
 
-    /// ROM: `BufferAndBuildMap16Stripes_X`
     pub(in crate::zelda_rtl) fn buffer_and_build_map16_stripes_x(&mut self, dst: usize) -> usize {
-        let map8 = self.get_map16_to_map8_table();
-        for step in 0..164 {
-            self.write_overworld_scroll_stripe_step(true, dst, step, &map8);
+        let direction = self.screen_transition_direction_bits();
+        self.buffer_map16_stripe(usize::from((direction >> 1) & 1), 0x80, self.overworld_map16_y_unit());
+
+        let column = self.overworld_map16_dst_off();
+        let base = (column & 15) * 2 + if column >= 16 { 0x400 } else { 0 };
+        for half in 0..2 {
+            // Each column has its own address followed by 32 tile words.
+            let output = dst + half * 66;
+            let address = base + half as u16 * 0x800;
+            self.write_overworld_vram_word(output, address);
+            self.write_overworld_vram_word(output + 33, address + 1);
+            for tile in 0..16 {
+                let [tl, tr, bl, br] = self.stripe_tile(half, tile);
+                let left = output + 1 + tile * 2;
+                self.write_overworld_vram_word(left, tl);
+                self.write_overworld_vram_word(left + 33, tr);
+                self.write_overworld_vram_word(left + 1, bl);
+                self.write_overworld_vram_word(left + 34, br);
+            }
         }
         dst + 132
     }
 
-    /// ROM: `BufferAndBuildMap16Stripes_Y`
     pub(in crate::zelda_rtl) fn buffer_and_build_map16_stripes_y(&mut self, dst: usize) -> usize {
-        let map8 = self.get_map16_to_map8_table();
-        for step in 0..162 {
-            self.write_overworld_scroll_stripe_step(false, dst, step, &map8);
+        let direction = self.screen_transition_direction_bits();
+        self.buffer_map16_stripe(1 + usize::from((direction >> 2) & 1), 2, self.overworld_map16_dst_off());
+
+        for half in 0..2 {
+            // The two rows share a single address and occupy 64 tile words.
+            let output = dst + half * 65;
+            self.write_overworld_vram_word(output, self.map8_row_address(half));
+            for tile in 0..16 {
+                let [tl, tr, bl, br] = self.stripe_tile(half, tile);
+                let top = output + 1 + tile * 2;
+                self.write_overworld_vram_word(top, tl);
+                self.write_overworld_vram_word(top + 32, bl);
+                self.write_overworld_vram_word(top + 1, tr);
+                self.write_overworld_vram_word(top + 33, br);
+            }
         }
         dst + 130
     }
 
-    pub(super) fn write_overworld_scroll_stripe_step(&mut self, horizontal: bool, dst: usize, step: u16, map8: &[u8]) {
-        let direction = self.screen_transition_direction_bits();
-        if step < 32 {
-            let (strip_index, stride, rotation) = if horizontal {
-                (usize::from((direction >> 1) & 1), 0x80, self.overworld_map16_y_unit())
-            } else {
-                (1 + usize::from((direction >> 2) & 1), 2, self.overworld_map16_dst_off())
-            };
-            let pos = self.overworld_map16_src_off()
-                .wrapping_sub(OVERWORLD_MAP16_STRIP_BACKTRACK_BY_DIRECTION[strip_index])
-                .wrapping_add(step * stride);
+    fn buffer_map16_stripe(&mut self, strip_index: usize, stride: u16, rotation: u16) {
+        let start = self.overworld_map16_src_off()
+            .wrapping_sub(OVERWORLD_MAP16_STRIP_BACKTRACK_BY_DIRECTION[strip_index]);
+        for step in 0..32 {
+            let pos = start.wrapping_add(step * stride);
             let value = self.overworld_map16_stripe_source_word(pos);
             self.set_overworld_map16_stripe_word(usize::from((rotation + step) & 31), value);
-            return;
         }
-        let half_steps = if horizontal { 66 } else { 65 };
-        assert!(step < 32 + half_steps * 2);
-        let half = usize::from((step - 32) / half_steps);
-        let operation = usize::from((step - 32) % half_steps);
-        let unit = if horizontal { self.overworld_map16_dst_off() } else { self.overworld_map16_y_unit() };
-        let (scale, quadrant, span, headers) = if horizontal { (2, 0x400, 33, 2) } else { (64, 0x800, 32, 1) };
-        let address = (unit & 15) * scale + if unit >= 16 { quadrant } else { 0 }
-            + half as u16 * if horizontal { 0x800 } else { 0x400 };
-        let output = dst + half * (if horizontal { 66 } else { 65 });
-        if operation < headers {
-            self.write_overworld_vram_word(output + operation * span, address + operation as u16);
-        } else {
-            let tile = (operation - headers) / 4;
-            let quarter = (operation - headers) % 4;
-            let (asset_quarter, offset) = if horizontal {
-                (quarter, [0, 33, 1, 34][quarter])
-            } else { ([0, 2, 1, 3][quarter], [0, 32, 1, 33][quarter]) };
-            let map16 = self.game_state.world.transient.overworld_map16_stripe_word(half * 16 + tile);
-            let value = self.overworld_map16_to_map8_word(map8, map16, asset_quarter);
-            self.write_overworld_vram_word(output + 1 + tile * 2 + offset, value);
-        }
+    }
+
+    fn stripe_tile(&self, half: usize, tile: usize) -> [u16; 4] {
+        let map16 = self.game_state.world.transient.overworld_map16_stripe_word(half * 16 + tile);
+        self.map8_quarters(map16)
+    }
+
+    fn map8_row_address(&self, half: usize) -> u16 {
+        let row = self.overworld_map16_y_unit();
+        (row & 15) * 64 + if row >= 16 { 0x800 } else { 0 } + half as u16 * 0x400
     }
 
     fn advance_stripe(&mut self, direction: ScrollDirection) {
@@ -221,21 +232,16 @@ impl ZeldaState {
         self.set_pending_nmi_subroutine(3);
         self.write_overworld_vram_word(0, if horizontal { 0x8040 } else { 0x0080 });
 
-        let map8 = self.get_map16_to_map8_table();
-        let stores: u16 = if horizontal { 164 } else { 162 };
-        let span = if horizontal { 132 } else { 130 };
-        for stripe in 0..stripes {
-            for within in 0..stores {
-                self.write_overworld_scroll_stripe_step(
-                    horizontal,
-                    1 + usize::from(stripe) * span,
-                    within,
-                    &map8,
-                );
-            }
+        let mut dst = 1;
+        for _ in 0..stripes {
+            dst = if horizontal {
+                self.buffer_and_build_map16_stripes_x(dst)
+            } else {
+                self.buffer_and_build_map16_stripes_y(dst)
+            };
             self.advance_stripe(scan);
         }
-        self.write_overworld_vram_word(1 + usize::from(stripes) * span, 0xffff);
+        self.write_overworld_vram_word(dst, 0xffff);
         if stripes == 8 {
             if horizontal {
                 self.set_overworld_map16_dst_off(
@@ -420,67 +426,30 @@ impl ZeldaState {
         let map16_src = self.overworld_map16_src_off().wrapping_add(0x1000);
         self.set_overworld_map16_src_off(map16_src);
 
-        let map8 = self.get_map16_to_map8_table();
-        for row in 0..32usize {
-            let output = row * 0x100;
-            let header = WORD_7F4000_OVERWORLD + row * 4;
-            for step in 0..162u16 {
-                self.write_overworld_map8_row_step(
-                    source_page,
-                    upload_base,
-                    output,
-                    header,
-                    step,
-                    &map8,
-                );
+        for row in 0..32 {
+            let start = self.overworld_map16_src_off().wrapping_sub(0x410);
+            let rotation = usize::from(self.overworld_map16_dst_off());
+            for step in 0..32u16 {
+                let offset = usize::from(start.wrapping_add(step * 2) & 0x1fff);
+                let value = self.overworld_map16_decode().source_page_word(source_page, offset);
+                self.set_overworld_map16_stripe_word((rotation + usize::from(step)) & 31, value);
             }
-            self.set_overworld_map16_src_off(self.overworld_map16_src_off().wrapping_sub(0x80));
-            self.set_overworld_map16_y_unit(self.overworld_map16_y_unit().wrapping_sub(1) & 0x1f);
-        }
-    }
 
-    pub(super) fn write_overworld_map8_row_step(
-        &mut self,
-        source_page: OverworldMap16SourcePage,
-        upload_base: u16,
-        output: usize,
-        header: usize,
-        step: u16,
-        map8: &[u8],
-    ) {
-        if step < 32 {
-            let yr = (self
-                .overworld_map16_src_off()
-                .wrapping_sub(0x410)
-                .wrapping_add(step * 2)
-                & 0x1fff) as usize;
-            let xr = (usize::from(self.overworld_map16_dst_off()) + usize::from(step)) & 0x1f;
-            let value = self
-                .overworld_map16_decode()
-                .source_page_word(source_page, yr);
-            self.set_overworld_map16_stripe_word(xr, value);
-            return;
-        }
-        assert!(step < 162);
-        let half = usize::from((step - 32) / 65);
-        let operation = usize::from((step - 32) % 65);
-        if operation == 0 {
-            let y = self.overworld_map16_y_unit();
-            let destination = ((y & 15) * 64 + if y >= 16 { 0x800 } else { 0 })
-                .wrapping_add(half as u16 * 0x400);
-            self.write_vram_upload_absolute_word(header + half * 2, destination | upload_base);
-        } else {
-            let tile = (operation - 1) / 4;
-            let quarter = [0, 2, 1, 3][(operation - 1) % 4];
-            let offset = [0, 64, 2, 66][(operation - 1) % 4];
-            let map16 = self
-                .game_state
-                .world
-                .transient
-                .overworld_map16_stripe_word(half * 16 + tile);
-            let value = self.overworld_map16_to_map8_word(map8, map16, quarter);
-            self.dungeon_bg2_attributes_mut()
-                .import_aliased_map8_word(output + half * 128 + tile * 4 + offset, value);
+            for half in 0..2 {
+                let header = WORD_7F4000_OVERWORLD + row * 4 + half * 2;
+                self.write_vram_upload_absolute_word(header, self.map8_row_address(half) | upload_base);
+                for tile in 0..16 {
+                    let [tl, tr, bl, br] = self.stripe_tile(half, tile);
+                    // Unlike the VRAM stripe, aliased attributes use byte offsets.
+                    let top = row * 0x100 + half * 128 + tile * 4;
+                    let mut attrs = self.dungeon_bg2_attributes_mut();
+                    attrs.import_aliased_map8_word(top, tl);
+                    attrs.import_aliased_map8_word(top + 64, bl);
+                    attrs.import_aliased_map8_word(top + 2, tr);
+                    attrs.import_aliased_map8_word(top + 66, br);
+                }
+            }
+            self.advance_stripe(ScrollDirection::North);
         }
     }
 

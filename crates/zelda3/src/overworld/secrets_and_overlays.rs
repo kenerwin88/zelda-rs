@@ -603,17 +603,8 @@ impl ZeldaState {
             .game_state
             .dungeon
             .room_tilemaps
-            .bg2_tile_by_byte_pos(pos) as usize
-            * 4;
-        let map8 = self
-            .asset_raw(70)
-            .expect("Overworld_GetMap16OfLink_Mult8 missing kMap16ToMap8 asset");
-        [
-            read_word_from_slice(map8, map16 * 2),
-            read_word_from_slice(map8, (map16 + 1) * 2),
-            read_word_from_slice(map8, (map16 + 2) * 2),
-            read_word_from_slice(map8, (map16 + 3) * 2),
-        ]
+            .bg2_tile_by_byte_pos(pos);
+        self.map8_quarters(map16)
     }
 
     pub(in crate::zelda_rtl) fn overworld_get_link_map16_coords(&self, xy: &mut Point16U) -> u16 {
