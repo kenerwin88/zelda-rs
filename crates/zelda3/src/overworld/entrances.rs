@@ -752,20 +752,6 @@ impl ZeldaState {
         }
     }
 
-    pub(in crate::zelda_rtl) fn get_overworld_hibytes(&self, i: i32) -> Vec<u8> {
-        self.asset_memblk(105, i as usize)
-            .unwrap_or_else(|| panic!("get_overworld_hibytes missing block {i}"))
-            .ptr
-            .to_vec()
-    }
-
-    pub(in crate::zelda_rtl) fn get_overworld_lobytes(&self, i: i32) -> Vec<u8> {
-        self.asset_memblk(106, i as usize)
-            .unwrap_or_else(|| panic!("get_overworld_lobytes missing block {i}"))
-            .ptr
-            .to_vec()
-    }
-
     pub(in crate::zelda_rtl) fn adjust_link_bunny_status(&mut self) {
         if self.game_state.inventory.items.moon_pearl() != 0 {
             self.force_nonbunny_status();

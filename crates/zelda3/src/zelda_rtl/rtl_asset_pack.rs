@@ -98,6 +98,11 @@ impl AssetPack {
         }
     }
 
+    pub(super) fn memblk(&self, asset: usize, index: usize) -> Option<MemBlk<'_>> {
+        let ptr = self.asset(asset)?;
+        Some(find_index_in_memblk(MemBlk { ptr }, index))
+    }
+
     pub(super) fn asset(&self, index: usize) -> Option<&[u8]> {
         let (start, end) = *self.ranges.get(index)?;
         Some(&self.data[start..end])

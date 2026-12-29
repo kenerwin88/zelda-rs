@@ -311,3 +311,27 @@ fn c_overworld_handle_rain_color_math_branches_are_source_exact() {
     }
 }
 
+
+#[test]
+fn overworld_map32_decodes_packed_quadrants_across_cache_boundaries() {
+    let mut data = Vec::new();
+    let mut ranges = vec![(0, 0); 64];
+    for quadrant in 0..4u8 {
+        put_test_asset(
+            &mut data,
+            &mut ranges,
+            60 + usize::from(quadrant),
+            vec![1, 2, 3, 4 + quadrant, 0x12, 0x34, 5 + quadrant, 6, 7, 8, 0x56, 0x78],
+        );
+    }
+    let mut state = ZeldaState::new();
+    state.assets = Some(AssetPack::from_data_ranges(data, ranges));
+    state.set_overworld_map16_decode_last(0xffff);
+    for (input, expected) in [(6, 0x404), (8, 0x505), (10, 0x606)] {
+        state.overworld_parse_map32_definition(DUNG_BG2, input);
+        for (quadrant, offset) in [0, 2, 128, 130].into_iter().enumerate() {
+            let delta = if input == 10 { 0 } else { quadrant as u16 };
+            assert_eq!(read_le_u16(&state.ram, DUNG_BG2 + offset), expected + delta);
+        }
+    }
+}

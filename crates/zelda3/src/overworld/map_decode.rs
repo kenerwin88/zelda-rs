@@ -330,9 +330,11 @@ impl ZeldaState {
         }
     }
 
-    /// ROM: `Decompress_bank02`
-    pub(in crate::zelda_rtl) fn decompress_bank02(&mut self, dst: usize, src: &[u8]) -> i32 {
-        Self::decompress_bank02_into(&mut self.ram[dst..], src) as i32
+    fn decompress_quadrant_plane(&mut self, asset: usize, screen: i32) {
+        let source = self.assets.as_ref()
+            .and_then(|pack| pack.memblk(asset, screen as usize))
+            .unwrap_or_else(|| panic!("missing quadrant plane {asset} for screen {screen}"));
+        Self::decompress_bank02_into(&mut self.ram[OVERWORLD_DECOMP_BUFFER..], source.ptr);
     }
 
     /// ROM: `Overworld_DecompressAndDrawAllQuadrants`
@@ -350,12 +352,10 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn begin_overworld_quadrant_decode(&mut self, screen: i32) {
-        let hibytes = self.get_overworld_hibytes(screen);
-        self.decompress_bank02(OVERWORLD_DECOMP_BUFFER, &hibytes);
+        self.decompress_quadrant_plane(105, screen);
         self.copy_overworld_map16_scratch_to_source_words_high(256);
 
-        let lobytes = self.get_overworld_lobytes(screen);
-        self.decompress_bank02(OVERWORLD_DECOMP_BUFFER, &lobytes);
+        self.decompress_quadrant_plane(106, screen);
         self.copy_overworld_map16_scratch_to_source_words_low(256);
 
         self.set_overworld_map16_decode_last(0xffff);
@@ -379,10 +379,6 @@ impl ZeldaState {
         }
     }
 
-    pub(super) fn fill_map16_decode_block(&mut self, dst: usize, table: &[u8], x: usize) {
-        self.fill_overworld_map16_decode_block(dst, table, x);
-    }
-
     /// ROM: `Overworld_ParseMap32Definition`
     pub(in crate::zelda_rtl) fn overworld_parse_map32_definition(&mut self, dst: usize, input: u16) {
         self.prepare_overworld_map32_definition(input);
@@ -391,31 +387,24 @@ impl ZeldaState {
     }
 
     pub(super) fn prepare_overworld_map32_definition(&mut self, input: u16) {
-        let a = input & !7;
-        if a != self.overworld_map16_decode().decode_last() {
-            self.set_overworld_map16_decode_last(a);
-            self.set_overworld_map16_decode_tmp(a >> 1);
-            let x = (a >> 1) as usize + (a >> 2) as usize;
-            let map0 = self
-                .asset_raw(60)
-                .expect("Overworld_ParseMap32Definition missing kMap32ToMap16_0 asset")
-                .to_vec();
-            let map1 = self
-                .asset_raw(61)
-                .expect("Overworld_ParseMap32Definition missing kMap32ToMap16_1 asset")
-                .to_vec();
-            let map2 = self
-                .asset_raw(62)
-                .expect("Overworld_ParseMap32Definition missing kMap32ToMap16_2 asset")
-                .to_vec();
-            let map3 = self
-                .asset_raw(63)
-                .expect("Overworld_ParseMap32Definition missing kMap32ToMap16_3 asset")
-                .to_vec();
-            self.fill_map16_decode_block(MAP16_DECODE_0_OVERWORLD, &map0, x);
-            self.fill_map16_decode_block(MAP16_DECODE_1_OVERWORLD, &map1, x);
-            self.fill_map16_decode_block(MAP16_DECODE_2_OVERWORLD, &map2, x);
-            self.fill_map16_decode_block(MAP16_DECODE_3_OVERWORLD, &map3, x);
+        // Four consecutive Map32 entries share a six-byte block per quadrant.
+        let group = input & !7;
+        if group == self.overworld_map16_decode().decode_last() {
+            return;
+        }
+        self.set_overworld_map16_decode_last(group);
+        self.set_overworld_map16_decode_tmp(group >> 1);
+        let offset = usize::from(group / 8) * 6;
+        let assets = self.assets.as_ref().expect("missing overworld assets");
+        for (asset, dst) in [
+            (60, MAP16_DECODE_0_OVERWORLD),
+            (61, MAP16_DECODE_1_OVERWORLD),
+            (62, MAP16_DECODE_2_OVERWORLD),
+            (63, MAP16_DECODE_3_OVERWORLD),
+        ] {
+            let table = assets.asset(asset)
+                .unwrap_or_else(|| panic!("missing Map32 quadrant table {asset}"));
+            OverworldMap16DecodeScratch::decode_block_fill(&mut self.ram, dst, table, offset);
         }
     }
 

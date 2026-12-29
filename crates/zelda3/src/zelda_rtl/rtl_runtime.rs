@@ -389,8 +389,7 @@ impl ZeldaState {
     }
 
     pub(super) fn asset_memblk(&self, asset: usize, index: usize) -> Option<MemBlk<'_>> {
-        let asset = self.assets.as_ref()?.asset(asset)?;
-        Some(find_index_in_memblk(MemBlk { ptr: asset }, index))
+        self.assets.as_ref()?.memblk(asset, index)
     }
 
     pub(super) fn asset_raw(&self, asset: usize) -> Option<&[u8]> {
