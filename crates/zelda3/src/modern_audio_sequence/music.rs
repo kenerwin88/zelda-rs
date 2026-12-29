@@ -162,15 +162,7 @@ impl ModernAudioSequencer {
         self.advance_rising_warble_retriggers(&mut frame, &mut stats);
         self.advance_port23_id36_cluster(&mut frame, &mut stats);
         self.advance_port3_id15_actions(&mut frame, &mut stats);
-        self.advance_bank1_id1_actions(&mut frame, &mut stats);
-        self.advance_bank1_id45_actions(&mut frame, &mut stats);
-        self.advance_bank1_id95_actions(&mut frame, &mut stats);
-        self.advance_bank1_id41_actions(&mut frame, &mut stats);
-        self.advance_bank1_id60_actions(&mut frame, &mut stats);
-        self.advance_bank2_id28_actions(&mut frame, &mut stats);
-        self.advance_bank2_id9_actions(&mut frame, &mut stats);
-        self.advance_bank2_id14_actions(&mut frame, &mut stats);
-        self.advance_bank2_id11_actions(&mut frame, &mut stats);
+        self.advance_bank_actions(&mut frame, &mut stats);
         self.advance_secondary_sfx_keyoffs(&mut frame, &mut stats);
         self.advance_sfx_ownership(&mut frame, &mut stats);
         self.advance_sfx_pitch_changes(&mut frame);

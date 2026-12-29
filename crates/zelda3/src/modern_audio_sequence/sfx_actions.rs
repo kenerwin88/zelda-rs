@@ -2,7 +2,85 @@
 
 use super::*;
 
+const SFX_FRAME_SAMPLES: u32 = MUSIC_NATIVE_FRAME_SAMPLES as u32;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub(super) struct PendingAction<A> {
+    pub(super) samples_remaining: u32,
+    pub(super) action: A,
+}
+
+/// Return the current frame's offset, or queue the action for a later frame.
+/// An action exactly at the boundary belongs to the next frame at offset zero.
+pub(super) fn schedule_action<A>(
+    queue: &mut Vec<PendingAction<A>>,
+    samples_remaining: u32,
+    action: A,
+) -> Option<(i32, A)> {
+    if samples_remaining < SFX_FRAME_SAMPLES {
+        Some((samples_remaining as i32, action))
+    } else {
+        queue.push(PendingAction {
+            samples_remaining,
+            action,
+        });
+        None
+    }
+}
+
+/// Keep insertion order in both groups, even for coincident or unsorted events.
+/// Finish updating the queue before any emitter can modify sequencer state.
+fn advance_actions<A: Copy>(queue: &mut Vec<PendingAction<A>>) -> Vec<(i32, A)> {
+    let mut ready = Vec::new();
+    queue.retain_mut(|pending| {
+        let remaining = pending.samples_remaining.saturating_sub(SFX_FRAME_SAMPLES);
+        pending.samples_remaining = remaining;
+        if remaining < SFX_FRAME_SAMPLES {
+            ready.push((remaining as i32, pending.action));
+            false
+        } else {
+            true
+        }
+    });
+    ready
+}
+
 impl ModernAudioSequencer {
+    pub(super) fn advance_bank_actions(
+        &mut self,
+        frame: &mut AudioEventFrame,
+        stats: &mut ModernAudioSequenceStats,
+    ) {
+        // Bank order determines the order of writes at the same sample.
+        for (offset, action) in advance_actions(&mut self.pending_bank1_id1_actions) {
+            self.emit_bank1_id1_action(frame, offset, action, stats);
+        }
+        for (offset, action) in advance_actions(&mut self.pending_bank1_id45_actions) {
+            self.emit_bank1_id45_action(frame, offset, action, stats);
+        }
+        for (offset, action) in advance_actions(&mut self.pending_bank1_id95_actions) {
+            self.emit_bank1_id95_action(frame, offset, action, stats);
+        }
+        for (offset, action) in advance_actions(&mut self.pending_bank1_id41_actions) {
+            self.emit_bank1_id41_action(frame, offset, action, stats);
+        }
+        for (offset, action) in advance_actions(&mut self.pending_bank1_id60_actions) {
+            self.emit_bank1_id60_action(frame, offset, action, stats);
+        }
+        for (offset, action) in advance_actions(&mut self.pending_bank2_id28_actions) {
+            self.emit_bank2_id28_action(frame, offset, action, stats);
+        }
+        for (offset, action) in advance_actions(&mut self.pending_bank2_id9_actions) {
+            self.emit_bank2_id9_action(frame, offset, action, stats);
+        }
+        for (offset, action) in advance_actions(&mut self.pending_bank2_id14_actions) {
+            self.emit_bank2_id14_action(frame, offset, action, stats);
+        }
+        for (offset, action) in advance_actions(&mut self.pending_bank2_id11_actions) {
+            self.emit_bank2_id11_action(frame, offset, action, stats);
+        }
+    }
+
     pub(super) fn synchronize_sfx_ownership_from_engine(
         &mut self,
         spc: Option<crate::game_output::SpcSequencerState>,
@@ -522,21 +600,8 @@ impl ModernAudioSequencer {
         frame: &mut AudioEventFrame,
         stats: &mut ModernAudioSequenceStats,
     ) {
-        let mut ready = Vec::new();
-        for action in &mut self.pending_port3_id15_actions {
-            action.samples_remaining = action.samples_remaining.saturating_sub(534);
-        }
-        let mut index = 0;
-        while index < self.pending_port3_id15_actions.len() {
-            if self.pending_port3_id15_actions[index].samples_remaining < 534 {
-                ready.push(self.pending_port3_id15_actions.remove(index));
-            } else {
-                index += 1;
-            }
-        }
-        for pending in ready {
-            let sample_offset = pending.samples_remaining as i32;
-            match pending.action {
+        for (sample_offset, action) in advance_actions(&mut self.pending_port3_id15_actions) {
+            match action {
                 Port3Id15Action::KeyOff { mask, release } => {
                     for voice in 0..8u8 {
                         if mask & (1 << voice) == 0 {
@@ -664,33 +729,6 @@ impl ModernAudioSequencer {
         }
     }
 
-    pub(super) fn advance_bank1_id1_actions(
-        &mut self,
-        frame: &mut AudioEventFrame,
-        stats: &mut ModernAudioSequenceStats,
-    ) {
-        for pending in &mut self.pending_bank1_id1_actions {
-            pending.samples_remaining = pending.samples_remaining.saturating_sub(534);
-        }
-        let mut ready = Vec::new();
-        let mut index = 0;
-        while index < self.pending_bank1_id1_actions.len() {
-            if self.pending_bank1_id1_actions[index].samples_remaining < 534 {
-                ready.push(self.pending_bank1_id1_actions.remove(index));
-            } else {
-                index += 1;
-            }
-        }
-        for pending in ready {
-            self.emit_bank1_id1_action(
-                frame,
-                pending.samples_remaining as i32,
-                pending.action,
-                stats,
-            );
-        }
-    }
-
     pub(super) fn emit_bank1_id1_action(
         &mut self,
         frame: &mut AudioEventFrame,
@@ -781,33 +819,6 @@ impl ModernAudioSequencer {
                     pitch_word,
                 },
             ),
-        }
-    }
-
-    pub(super) fn advance_bank1_id45_actions(
-        &mut self,
-        frame: &mut AudioEventFrame,
-        stats: &mut ModernAudioSequenceStats,
-    ) {
-        for pending in &mut self.pending_bank1_id45_actions {
-            pending.samples_remaining = pending.samples_remaining.saturating_sub(534);
-        }
-        let mut ready = Vec::new();
-        let mut index = 0;
-        while index < self.pending_bank1_id45_actions.len() {
-            if self.pending_bank1_id45_actions[index].samples_remaining < 534 {
-                ready.push(self.pending_bank1_id45_actions.remove(index));
-            } else {
-                index += 1;
-            }
-        }
-        for pending in ready {
-            self.emit_bank1_id45_action(
-                frame,
-                pending.samples_remaining as i32,
-                pending.action,
-                stats,
-            );
         }
     }
 
@@ -905,33 +916,6 @@ impl ModernAudioSequencer {
         }
     }
 
-    pub(super) fn advance_bank1_id95_actions(
-        &mut self,
-        frame: &mut AudioEventFrame,
-        stats: &mut ModernAudioSequenceStats,
-    ) {
-        for pending in &mut self.pending_bank1_id95_actions {
-            pending.samples_remaining = pending.samples_remaining.saturating_sub(534);
-        }
-        let mut ready = Vec::new();
-        let mut index = 0;
-        while index < self.pending_bank1_id95_actions.len() {
-            if self.pending_bank1_id95_actions[index].samples_remaining < 534 {
-                ready.push(self.pending_bank1_id95_actions.remove(index));
-            } else {
-                index += 1;
-            }
-        }
-        for pending in ready {
-            self.emit_bank1_id95_action(
-                frame,
-                pending.samples_remaining as i32,
-                pending.action,
-                stats,
-            );
-        }
-    }
-
     pub(super) fn emit_bank1_id95_action(
         &mut self,
         frame: &mut AudioEventFrame,
@@ -1006,33 +990,6 @@ impl ModernAudioSequencer {
                 self.bank1_id95_active = true;
                 stats.note_events += 1;
             }
-        }
-    }
-
-    pub(super) fn advance_bank1_id41_actions(
-        &mut self,
-        frame: &mut AudioEventFrame,
-        stats: &mut ModernAudioSequenceStats,
-    ) {
-        for pending in &mut self.pending_bank1_id41_actions {
-            pending.samples_remaining = pending.samples_remaining.saturating_sub(534);
-        }
-        let mut ready = Vec::new();
-        let mut index = 0;
-        while index < self.pending_bank1_id41_actions.len() {
-            if self.pending_bank1_id41_actions[index].samples_remaining < 534 {
-                ready.push(self.pending_bank1_id41_actions.remove(index));
-            } else {
-                index += 1;
-            }
-        }
-        for pending in ready {
-            self.emit_bank1_id41_action(
-                frame,
-                pending.samples_remaining as i32,
-                pending.action,
-                stats,
-            );
         }
     }
 
@@ -1137,33 +1094,6 @@ impl ModernAudioSequencer {
         }
     }
 
-    pub(super) fn advance_bank1_id60_actions(
-        &mut self,
-        frame: &mut AudioEventFrame,
-        stats: &mut ModernAudioSequenceStats,
-    ) {
-        for pending in &mut self.pending_bank1_id60_actions {
-            pending.samples_remaining = pending.samples_remaining.saturating_sub(534);
-        }
-        let mut ready = Vec::new();
-        let mut index = 0;
-        while index < self.pending_bank1_id60_actions.len() {
-            if self.pending_bank1_id60_actions[index].samples_remaining < 534 {
-                ready.push(self.pending_bank1_id60_actions.remove(index));
-            } else {
-                index += 1;
-            }
-        }
-        for pending in ready {
-            self.emit_bank1_id60_action(
-                frame,
-                pending.samples_remaining as i32,
-                pending.action,
-                stats,
-            );
-        }
-    }
-
     pub(super) fn emit_bank1_id60_action(
         &mut self,
         frame: &mut AudioEventFrame,
@@ -1242,33 +1172,6 @@ impl ModernAudioSequencer {
                 self.bank1_id60_active = true;
                 stats.note_events += 1;
             }
-        }
-    }
-
-    pub(super) fn advance_bank2_id28_actions(
-        &mut self,
-        frame: &mut AudioEventFrame,
-        stats: &mut ModernAudioSequenceStats,
-    ) {
-        for pending in &mut self.pending_bank2_id28_actions {
-            pending.samples_remaining = pending.samples_remaining.saturating_sub(534);
-        }
-        let mut ready = Vec::new();
-        let mut index = 0;
-        while index < self.pending_bank2_id28_actions.len() {
-            if self.pending_bank2_id28_actions[index].samples_remaining < 534 {
-                ready.push(self.pending_bank2_id28_actions.remove(index));
-            } else {
-                index += 1;
-            }
-        }
-        for pending in ready {
-            self.emit_bank2_id28_action(
-                frame,
-                pending.samples_remaining as i32,
-                pending.action,
-                stats,
-            );
         }
     }
 
@@ -1367,33 +1270,6 @@ impl ModernAudioSequencer {
         }
     }
 
-    pub(super) fn advance_bank2_id9_actions(
-        &mut self,
-        frame: &mut AudioEventFrame,
-        stats: &mut ModernAudioSequenceStats,
-    ) {
-        for pending in &mut self.pending_bank2_id9_actions {
-            pending.samples_remaining = pending.samples_remaining.saturating_sub(534);
-        }
-        let mut ready = Vec::new();
-        let mut index = 0;
-        while index < self.pending_bank2_id9_actions.len() {
-            if self.pending_bank2_id9_actions[index].samples_remaining < 534 {
-                ready.push(self.pending_bank2_id9_actions.remove(index));
-            } else {
-                index += 1;
-            }
-        }
-        for pending in ready {
-            self.emit_bank2_id9_action(
-                frame,
-                pending.samples_remaining as i32,
-                pending.action,
-                stats,
-            );
-        }
-    }
-
     pub(super) fn emit_bank2_id9_action(
         &mut self,
         frame: &mut AudioEventFrame,
@@ -1475,33 +1351,6 @@ impl ModernAudioSequencer {
                 sample_offset,
                 AudioEventKind::SetPitchWord { voice, pitch_word },
             ),
-        }
-    }
-
-    pub(super) fn advance_bank2_id14_actions(
-        &mut self,
-        frame: &mut AudioEventFrame,
-        stats: &mut ModernAudioSequenceStats,
-    ) {
-        for pending in &mut self.pending_bank2_id14_actions {
-            pending.samples_remaining = pending.samples_remaining.saturating_sub(534);
-        }
-        let mut ready = Vec::new();
-        let mut index = 0;
-        while index < self.pending_bank2_id14_actions.len() {
-            if self.pending_bank2_id14_actions[index].samples_remaining < 534 {
-                ready.push(self.pending_bank2_id14_actions.remove(index));
-            } else {
-                index += 1;
-            }
-        }
-        for pending in ready {
-            self.emit_bank2_id14_action(
-                frame,
-                pending.samples_remaining as i32,
-                pending.action,
-                stats,
-            );
         }
     }
 
@@ -1591,33 +1440,6 @@ impl ModernAudioSequencer {
                 self.bank2_id14_active = true;
                 stats.note_events += 1;
             }
-        }
-    }
-
-    pub(super) fn advance_bank2_id11_actions(
-        &mut self,
-        frame: &mut AudioEventFrame,
-        stats: &mut ModernAudioSequenceStats,
-    ) {
-        for pending in &mut self.pending_bank2_id11_actions {
-            pending.samples_remaining = pending.samples_remaining.saturating_sub(534);
-        }
-        let mut ready = Vec::new();
-        let mut index = 0;
-        while index < self.pending_bank2_id11_actions.len() {
-            if self.pending_bank2_id11_actions[index].samples_remaining < 534 {
-                ready.push(self.pending_bank2_id11_actions.remove(index));
-            } else {
-                index += 1;
-            }
-        }
-        for pending in ready {
-            self.emit_bank2_id11_action(
-                frame,
-                pending.samples_remaining as i32,
-                pending.action,
-                stats,
-            );
         }
     }
 
@@ -1844,5 +1666,37 @@ impl ModernAudioSequencer {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sfx_actions_preserve_offsets_and_insertion_order_across_frames() {
+        let mut queue = Vec::new();
+        let immediate: Vec<_> = [533, 1068, 535, 534, 1067, 534, 0, 1070]
+            .into_iter()
+            .enumerate()
+            .filter_map(|(id, sample)| schedule_action(&mut queue, sample, id))
+            .collect();
+        assert_eq!(immediate, [(533, 0), (0, 6)]);
+        assert_eq!(advance_actions(&mut queue), [(1, 2), (0, 3), (533, 4), (0, 5)]);
+        assert_eq!(advance_actions(&mut queue), [(0, 1), (2, 7)]);
+        assert!(queue.is_empty());
+    }
+
+    #[test]
+    fn sfx_actions_clamp_overdue_offsets_and_keep_long_delays() {
+        let mut queue = [0, 533, 534, u32::MAX]
+            .map(|samples_remaining| PendingAction {
+                samples_remaining,
+                action: samples_remaining,
+            })
+            .to_vec();
+        assert_eq!(advance_actions(&mut queue), [(0, 0), (0, 533), (0, 534)]);
+        assert_eq!(queue.len(), 1);
+        assert_eq!(queue[0].samples_remaining, u32::MAX - 534);
     }
 }

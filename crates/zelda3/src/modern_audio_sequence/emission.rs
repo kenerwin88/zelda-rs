@@ -2078,7 +2078,7 @@ impl ModernAudioSequencer {
             );
             self.pending_port3_id15_actions
                 .extend(actions.into_iter().map(|(overflow_index, action)| {
-                    PendingPort3Id15Action {
+                    PendingAction {
                         samples_remaining: positions[overflow_index],
                         action,
                     }
@@ -2151,15 +2151,11 @@ impl ModernAudioSequencer {
                 (16, Bank1Id1Action::Pitch { pitch_word: 3_212 }),
                 (18, Bank1Id1Action::KeyOff { release: true }),
             ];
-            for (overflow_index, action) in actions {
-                let samples_remaining = positions[overflow_index];
-                if samples_remaining < 534 {
-                    self.emit_bank1_id1_action(frame, samples_remaining as i32, action, stats);
-                } else {
-                    self.pending_bank1_id1_actions.push(PendingBank1Id1Action {
-                        samples_remaining,
-                        action,
-                    });
+            for (index, action) in actions {
+                if let Some((offset, action)) =
+                    schedule_action(&mut self.pending_bank1_id1_actions, positions[index], action)
+                {
+                    self.emit_bank1_id1_action(frame, offset, action, stats);
                 }
             }
         }

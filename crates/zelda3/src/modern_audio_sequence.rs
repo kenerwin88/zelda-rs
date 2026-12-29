@@ -78,22 +78,10 @@ enum Port3Id15Action {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-struct PendingPort3Id15Action {
-    samples_remaining: u32,
-    action: Port3Id15Action,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 enum Bank1Id1Action {
     KeyOff { release: bool },
     KeyOn { pitch_word: u16, volume: i8 },
     Pitch { pitch_word: u16 },
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-struct PendingBank1Id1Action {
-    samples_remaining: u32,
-    action: Bank1Id1Action,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -102,12 +90,6 @@ enum Bank1Id45Action {
     KeyOn,
     Pitch { pitch_word: u16 },
     PitchAndVolume { pitch_word: u16, volume: i8 },
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-struct PendingBank1Id45Action {
-    samples_remaining: u32,
-    action: Bank1Id45Action,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -124,12 +106,6 @@ enum Bank1Id95Action {
         right: i8,
         write_volume: bool,
     },
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-struct PendingBank1Id95Action {
-    samples_remaining: u32,
-    action: Bank1Id95Action,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -152,12 +128,6 @@ enum Bank1Id41Action {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-struct PendingBank1Id41Action {
-    samples_remaining: u32,
-    action: Bank1Id41Action,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 enum Bank1Id60Action {
     KeyOff {
         release: bool,
@@ -170,22 +140,10 @@ enum Bank1Id60Action {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-struct PendingBank1Id60Action {
-    samples_remaining: u32,
-    action: Bank1Id60Action,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 enum Bank2Id28Action {
     KeyOff { release: bool },
     KeyOn { pitch_word: u16, rate_counter: u16 },
     Pitch { pitch_word: u16 },
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-struct PendingBank2Id28Action {
-    samples_remaining: u32,
-    action: Bank2Id28Action,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -204,21 +162,9 @@ enum Bank2Id9Action {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-struct PendingBank2Id9Action {
-    samples_remaining: u32,
-    action: Bank2Id9Action,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 enum Bank2Id14Action {
     KeyOff { release: bool },
     KeyOn { pitch_word: u16, volume: i8 },
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-struct PendingBank2Id14Action {
-    samples_remaining: u32,
-    action: Bank2Id14Action,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -234,12 +180,6 @@ enum Bank2Id11Action {
     Pitch {
         pitch_word: u16,
     },
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-struct PendingBank2Id11Action {
-    samples_remaining: u32,
-    action: Bank2Id11Action,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -418,7 +358,7 @@ pub struct ModernAudioSequencer {
     #[serde(skip)]
     frame_port23_id36_voice7_retrigger: bool,
     #[serde(default)]
-    pending_port3_id15_actions: Vec<PendingPort3Id15Action>,
+    pending_port3_id15_actions: Vec<PendingAction<Port3Id15Action>>,
     #[serde(default)]
     port3_id15_owned_mask: u8,
     #[serde(default)]
@@ -428,47 +368,47 @@ pub struct ModernAudioSequencer {
     #[serde(default = "default_port3_id15_voices")]
     port3_id15_voices: [u8; 5],
     #[serde(default)]
-    pending_bank1_id1_actions: Vec<PendingBank1Id1Action>,
+    pending_bank1_id1_actions: Vec<PendingAction<Bank1Id1Action>>,
     #[serde(default)]
     bank1_id1_active: bool,
     #[serde(default)]
-    pending_bank1_id45_actions: Vec<PendingBank1Id45Action>,
+    pending_bank1_id45_actions: Vec<PendingAction<Bank1Id45Action>>,
     #[serde(default)]
     bank1_id45_active: bool,
     #[serde(default)]
     bank1_id45_voice: u8,
     #[serde(default)]
-    pending_bank1_id95_actions: Vec<PendingBank1Id95Action>,
+    pending_bank1_id95_actions: Vec<PendingAction<Bank1Id95Action>>,
     #[serde(default)]
     bank1_id95_active: bool,
     #[serde(default)]
     bank1_id95_voice: u8,
     #[serde(default)]
-    pending_bank1_id41_actions: Vec<PendingBank1Id41Action>,
+    pending_bank1_id41_actions: Vec<PendingAction<Bank1Id41Action>>,
     #[serde(default)]
     bank1_id41_active: bool,
     #[serde(default)]
-    pending_bank1_id60_actions: Vec<PendingBank1Id60Action>,
+    pending_bank1_id60_actions: Vec<PendingAction<Bank1Id60Action>>,
     #[serde(default)]
     bank1_id60_active: bool,
     #[serde(default)]
-    pending_bank2_id28_actions: Vec<PendingBank2Id28Action>,
+    pending_bank2_id28_actions: Vec<PendingAction<Bank2Id28Action>>,
     #[serde(default)]
     bank2_id28_active: bool,
     #[serde(default)]
-    pending_bank2_id9_actions: Vec<PendingBank2Id9Action>,
+    pending_bank2_id9_actions: Vec<PendingAction<Bank2Id9Action>>,
     #[serde(default)]
     bank2_id9_active: bool,
     #[serde(default)]
     bank2_id9_voice: u8,
     #[serde(default)]
-    pending_bank2_id14_actions: Vec<PendingBank2Id14Action>,
+    pending_bank2_id14_actions: Vec<PendingAction<Bank2Id14Action>>,
     #[serde(default)]
     bank2_id14_active: bool,
     #[serde(default)]
     bank2_id14_voice: u8,
     #[serde(default)]
-    pending_bank2_id11_actions: Vec<PendingBank2Id11Action>,
+    pending_bank2_id11_actions: Vec<PendingAction<Bank2Id11Action>>,
     #[serde(default)]
     bank2_id11_active: bool,
     #[serde(default)]
@@ -606,6 +546,7 @@ impl Default for ModernAudioSequencer {
 mod music;
 #[path = "modern_audio_sequence/sfx_actions.rs"]
 mod sfx_actions;
+use sfx_actions::{schedule_action, PendingAction};
 #[path = "modern_audio_sequence/emission.rs"]
 mod emission;
 #[path = "modern_audio_sequence/reconcile_and_steps.rs"]

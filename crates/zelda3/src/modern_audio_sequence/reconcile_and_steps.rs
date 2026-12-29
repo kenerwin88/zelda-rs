@@ -76,16 +76,11 @@ impl ModernAudioSequencer {
                 .map(|(index, pitch_word)| (index + 21, Bank1Id45Action::Pitch { pitch_word })),
             );
             actions.push((34, Bank1Id45Action::KeyOff { release: true }));
-            for (overflow_index, action) in actions {
-                let samples_remaining = positions[overflow_index];
-                if samples_remaining < 534 {
-                    self.emit_bank1_id45_action(frame, samples_remaining as i32, action, stats);
-                } else {
-                    self.pending_bank1_id45_actions
-                        .push(PendingBank1Id45Action {
-                            samples_remaining,
-                            action,
-                        });
+            for (index, action) in actions {
+                if let Some((offset, action)) =
+                    schedule_action(&mut self.pending_bank1_id45_actions, positions[index], action)
+                {
+                    self.emit_bank1_id45_action(frame, offset, action, stats);
                 }
             }
         }
@@ -148,16 +143,11 @@ impl ModernAudioSequencer {
             }
             actions.push((54, Bank1Id95Action::KeyOff { release: true }));
             actions.sort_by_key(|(index, _)| *index);
-            for (overflow_index, action) in actions {
-                let samples_remaining = positions[overflow_index];
-                if samples_remaining < 534 {
-                    self.emit_bank1_id95_action(frame, samples_remaining as i32, action, stats);
-                } else {
-                    self.pending_bank1_id95_actions
-                        .push(PendingBank1Id95Action {
-                            samples_remaining,
-                            action,
-                        });
+            for (index, action) in actions {
+                if let Some((offset, action)) =
+                    schedule_action(&mut self.pending_bank1_id95_actions, positions[index], action)
+                {
+                    self.emit_bank1_id95_action(frame, offset, action, stats);
                 }
             }
         }
@@ -229,16 +219,11 @@ impl ModernAudioSequencer {
                 (36, Bank1Id41Action::Volume { volume: 22 }),
                 (42, Bank1Id41Action::KeyOff { release: true }),
             ]);
-            for (overflow_index, action) in actions {
-                let samples_remaining = positions[overflow_index];
-                if samples_remaining < 534 {
-                    self.emit_bank1_id41_action(frame, samples_remaining as i32, action, stats);
-                } else {
-                    self.pending_bank1_id41_actions
-                        .push(PendingBank1Id41Action {
-                            samples_remaining,
-                            action,
-                        });
+            for (index, action) in actions {
+                if let Some((offset, action)) =
+                    schedule_action(&mut self.pending_bank1_id41_actions, positions[index], action)
+                {
+                    self.emit_bank1_id41_action(frame, offset, action, stats);
                 }
             }
         }
@@ -297,16 +282,11 @@ impl ModernAudioSequencer {
                 ),
                 (56, Bank1Id60Action::KeyOff { release: true }),
             ];
-            for (overflow_index, action) in actions {
-                let samples_remaining = positions[overflow_index];
-                if samples_remaining < 534 {
-                    self.emit_bank1_id60_action(frame, samples_remaining as i32, action, stats);
-                } else {
-                    self.pending_bank1_id60_actions
-                        .push(PendingBank1Id60Action {
-                            samples_remaining,
-                            action,
-                        });
+            for (index, action) in actions {
+                if let Some((offset, action)) =
+                    schedule_action(&mut self.pending_bank1_id60_actions, positions[index], action)
+                {
+                    self.emit_bank1_id60_action(frame, offset, action, stats);
                 }
             }
         }
@@ -368,16 +348,11 @@ impl ModernAudioSequencer {
                 (22, Bank2Id28Action::Pitch { pitch_word: 3_575 }),
                 (24, Bank2Id28Action::KeyOff { release: true }),
             ];
-            for (overflow_index, action) in actions {
-                let samples_remaining = positions[overflow_index];
-                if samples_remaining < 534 {
-                    self.emit_bank2_id28_action(frame, samples_remaining as i32, action, stats);
-                } else {
-                    self.pending_bank2_id28_actions
-                        .push(PendingBank2Id28Action {
-                            samples_remaining,
-                            action,
-                        });
+            for (index, action) in actions {
+                if let Some((offset, action)) =
+                    schedule_action(&mut self.pending_bank2_id28_actions, positions[index], action)
+                {
+                    self.emit_bank2_id28_action(frame, offset, action, stats);
                 }
             }
         }
@@ -469,15 +444,11 @@ impl ModernAudioSequencer {
                 (49, Bank2Id9Action::Pitch { pitch_word: 2_404 }),
                 (50, Bank2Id9Action::KeyOff { release: true }),
             ]);
-            for (overflow_index, action) in actions {
-                let samples_remaining = positions[overflow_index];
-                if samples_remaining < 534 {
-                    self.emit_bank2_id9_action(frame, samples_remaining as i32, action, stats);
-                } else {
-                    self.pending_bank2_id9_actions.push(PendingBank2Id9Action {
-                        samples_remaining,
-                        action,
-                    });
+            for (index, action) in actions {
+                if let Some((offset, action)) =
+                    schedule_action(&mut self.pending_bank2_id9_actions, positions[index], action)
+                {
+                    self.emit_bank2_id9_action(frame, offset, action, stats);
                 }
             }
         }
@@ -556,16 +527,11 @@ impl ModernAudioSequencer {
                 ),
                 (14, Bank2Id14Action::KeyOff { release: true }),
             ];
-            for (overflow_index, action) in actions {
-                let samples_remaining = positions[overflow_index];
-                if samples_remaining < 534 {
-                    self.emit_bank2_id14_action(frame, samples_remaining as i32, action, stats);
-                } else {
-                    self.pending_bank2_id14_actions
-                        .push(PendingBank2Id14Action {
-                            samples_remaining,
-                            action,
-                        });
+            for (index, action) in actions {
+                if let Some((offset, action)) =
+                    schedule_action(&mut self.pending_bank2_id14_actions, positions[index], action)
+                {
+                    self.emit_bank2_id14_action(frame, offset, action, stats);
                 }
             }
         }
@@ -625,16 +591,11 @@ impl ModernAudioSequencer {
                 (17, Bank2Id11Action::Pitch { pitch_word: 9_666 }),
                 (18, Bank2Id11Action::KeyOff { release: true }),
             ];
-            for (overflow_index, action) in actions {
-                let samples_remaining = positions[overflow_index];
-                if samples_remaining < 534 {
-                    self.emit_bank2_id11_action(frame, samples_remaining as i32, action, stats);
-                } else {
-                    self.pending_bank2_id11_actions
-                        .push(PendingBank2Id11Action {
-                            samples_remaining,
-                            action,
-                        });
+            for (index, action) in actions {
+                if let Some((offset, action)) =
+                    schedule_action(&mut self.pending_bank2_id11_actions, positions[index], action)
+                {
+                    self.emit_bank2_id11_action(frame, offset, action, stats);
                 }
             }
         }
