@@ -352,6 +352,7 @@ impl ZeldaState {
                 .write_owned_byte(address, value)
             && !self.game_state.inventory.write_owned_byte(address, value)
         {
+            self.game_state.player.follower_link.import_position_byte(address, value);
             self.ram[address] = value;
         }
     }
@@ -368,6 +369,20 @@ impl ZeldaState {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn movement_position_imports_partial_writes_without_reloading_the_other_byte() {
+        use crate::game_state::constants::{LINK_X_COORD, LINK_Y_COORD};
+        let mut state = ZeldaState::new();
+        state.write_wram_word(LINK_X_COORD, 0x1234);
+        state.write_wram_word(LINK_Y_COORD, 0xabcd);
+        state.ram[LINK_X_COORD] = 0xee;
+        state.ram[LINK_Y_COORD + 1] = 0xee;
+        state.write_wram_byte(LINK_X_COORD + 1, 0x56);
+        state.write_wram_byte(LINK_Y_COORD, 0x78);
+        assert_eq!(state.game_state.player.follower_link.x(), 0x5634);
+        assert_eq!(state.game_state.player.follower_link.y(), 0xab78);
+    }
 
     #[test]
     fn dialogue_survives_poisoned_backing_and_imports_partial_writes() {

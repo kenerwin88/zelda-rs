@@ -249,9 +249,22 @@ impl FollowerLinkState {
         );
     }
 
-    // Ordinary motion starts from native state. Only suspended operations
-    // need to re-import intervening compatibility writes through the bridge.
+    pub(crate) fn import_position_byte(&mut self, address: usize, value: u8) {
+        let coordinate = match address & !1 {
+            LINK_X_COORD => &mut self.movement.x,
+            LINK_Y_COORD => &mut self.movement.y,
+            _ => return,
+        };
+        let mut bytes = coordinate.to_le_bytes();
+        bytes[address & 1] = value;
+        *coordinate = u16::from_le_bytes(bytes);
+    }
+
     pub(crate) fn begin_motion(&mut self, ram: &mut [u8]) -> (u16, u16) {
+        // Drag can arrive directly in the compatibility image between steps.
+        // Import these two inputs without replacing the native coordinates.
+        self.movement.drag_player_x = read_le_u16(ram, DRAG_PLAYER_X);
+        self.movement.drag_player_y = read_le_u16(ram, DRAG_PLAYER_Y);
         self.movement.cache_safe_return_position_from_current();
         self.publish_safe_return(ram);
         (self.x(), self.y())
