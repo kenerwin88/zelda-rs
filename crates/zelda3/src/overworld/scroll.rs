@@ -428,100 +428,74 @@ impl ZeldaState {
         vd
     }
 
+    fn advance_transition_background(&mut self, horizontal: bool, delta: i16) -> u16 {
+        if horizontal {
+            self.set_overworld_horizontal_scroll_delta_low(delta as u8);
+        } else {
+            self.set_overworld_vertical_scroll_delta_low(delta as u8);
+        }
+
+        let vertical = !horizontal;
+        self.add_bg2_copy2_for_axis_signed(vertical, delta);
+        let scroll = self
+            .game_state
+            .display
+            .ppu_scroll_copy
+            .bg2_copy2_for_axis(vertical);
+        let screen = self.game_state.world.location.overworld_screen_index();
+        if !matches!(screen, 0x1b | 0x5b) {
+            if horizontal {
+                self.set_bg1_x(scroll);
+            } else {
+                self.set_bg1_y(scroll);
+            }
+        }
+        scroll
+    }
+
+    fn set_transition_player_position(&mut self, horizontal: bool, position: u16) {
+        if horizontal {
+            self.follower_link_state_mut().set_x(position);
+        } else {
+            self.follower_link_state_mut().set_y(position);
+        }
+    }
+
     pub(in crate::zelda_rtl) fn overworld_scroll_transition(&mut self) -> i32 {
         self.increment_transition_counter();
         let index = usize::from(self.screen_transition());
         let direction = ScrollDirection::BY_INDEX[index];
-        let d = OVERWORLD_TRANSITION_SCROLL_DELTAS[index];
-        let rv;
-        if !direction.horizontal() {
-            self.set_overworld_vertical_scroll_delta_low(d as u8);
-            rv = self
-                .game_state
-                .display
-                .ppu_scroll_copy
-                .bg2_v_copy2()
-                .wrapping_add_signed(d);
-            self.set_bg2_y(rv);
-            if self.game_state.world.location.overworld_screen_index() != 0x1b
-                && self.game_state.world.location.overworld_screen_index() != 0x5b
-            {
-                self.set_bg1_y(rv);
-            }
-            if self.transition_counter() >= OVERWORLD_TRANSITION_PLAYER_MOVE_FRAMES[index] {
-                let link_y = self
-                    .game_state
-                    .player
-                    .follower_link
-                    .y()
-                    .wrapping_add_signed(d);
-                self.follower_link_state_mut().set_y(link_y);
-            }
-            if rv
-                != self
-                    .game_state
-                    .world
-                    .camera_boundaries
-                    .up_down_scroll_target(index)
-            {
-                return rv as i32;
-            }
-            if direction == ScrollDirection::North {
-                let bg2 = self
-                    .game_state
-                    .display
-                    .ppu_scroll_copy
-                    .bg2_v_copy2()
-                    .wrapping_sub(2);
-                self.set_bg2_y(bg2);
-            }
-            let link_y = self.game_state.player.follower_link.y() & !7;
-            self.follower_link_state_mut().set_y(link_y);
-            let camera_hi = link_y
-                .wrapping_add_signed(OVERWORLD_TRANSITION_CAMERA_OFFSETS[index])
-                .wrapping_add(11);
-            self.set_camera_scroll_from_link_for_axis(false, camera_hi);
-            self.clear_opposed_scroll_counters(0);
-        } else {
-            self.set_overworld_horizontal_scroll_delta_low(d as u8);
-            rv = self
-                .game_state
-                .display
-                .ppu_scroll_copy
-                .bg2_h_copy2()
-                .wrapping_add_signed(d);
-            self.set_bg2_x(rv);
-            if self.game_state.world.location.overworld_screen_index() != 0x1b
-                && self.game_state.world.location.overworld_screen_index() != 0x5b
-            {
-                self.set_bg1_x(rv);
-            }
-            if self.transition_counter() >= OVERWORLD_TRANSITION_PLAYER_MOVE_FRAMES[index] {
-                let link_x = self
-                    .game_state
-                    .player
-                    .follower_link
-                    .x()
-                    .wrapping_add_signed(d);
-                self.follower_link_state_mut().set_x(link_x);
-            }
-            if rv
-                != self
-                    .game_state
-                    .world
-                    .camera_boundaries
-                    .up_down_scroll_target(index)
-            {
-                return rv as i32;
-            }
-            let link_x = self.game_state.player.follower_link.x() & !7;
-            self.follower_link_state_mut().set_x(link_x);
-            let camera_hi = link_x
-                .wrapping_add_signed(OVERWORLD_TRANSITION_CAMERA_OFFSETS[index])
-                .wrapping_add(11);
-            self.set_camera_scroll_from_link_for_axis(true, camera_hi);
-            self.clear_opposed_scroll_counters(2);
+        let horizontal = direction.horizontal();
+        let delta = OVERWORLD_TRANSITION_SCROLL_DELTAS[index];
+        let scroll = self.advance_transition_background(horizontal, delta);
+
+        let link = &self.game_state.player.follower_link;
+        let mut position = if horizontal { link.x() } else { link.y() };
+        if self.transition_counter() >= OVERWORLD_TRANSITION_PLAYER_MOVE_FRAMES[index] {
+            position = position.wrapping_add_signed(delta);
+            self.set_transition_player_position(horizontal, position);
         }
+
+        let target = self
+            .game_state
+            .world
+            .camera_boundaries
+            .up_down_scroll_target(index);
+        if scroll != target {
+            return i32::from(scroll);
+        }
+
+        // Only BG2 receives the northbound correction. Callers use the unadjusted scroll.
+        if direction == ScrollDirection::North {
+            self.set_bg2_y(scroll.wrapping_sub(2));
+        }
+        let aligned = position & !7;
+        self.set_transition_player_position(horizontal, aligned);
+        let camera_hi = aligned
+            .wrapping_add_signed(OVERWORLD_TRANSITION_CAMERA_OFFSETS[index])
+            .wrapping_add(11);
+        self.set_camera_scroll_from_link_for_axis(horizontal, camera_hi);
+        self.clear_opposed_scroll_counters(if horizontal { 2 } else { 0 });
 
         let area = ((self.game_state.world.region.current_area_of_player_word() >> 1) as i16)
             + OVERWORLD_ADJACENT_AREA_DELTAS[index];
@@ -534,7 +508,7 @@ impl ZeldaState {
         self.set_subsubmodule(0);
         self.set_transition_counter(0);
         self.sprite_initialize_slots();
-        rv as i32
+        i32::from(scroll)
     }
 
     /// ROM: `Overworld_FinalizeEntryOntoScreen`

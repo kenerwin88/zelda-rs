@@ -83,3 +83,57 @@ fn overworld_ease_off_finishes_on_the_direction_specific_frame() {
         assert_eq!(state.edge_transition_direction_bits(), 0);
     }
 }
+
+#[test]
+fn overworld_transition_moves_link_only_after_the_camera_head_start() {
+    for (direction, first_move, delta) in [
+        (ScrollDirection::North, 27, -8),
+        (ScrollDirection::South, 27, 8),
+        (ScrollDirection::West, 30, -8),
+        (ScrollDirection::East, 30, 8),
+    ] {
+        for screen in [0, 0x1b, 0x5b] {
+            let mut state = ZeldaState::new();
+            state.set_overworld_screen(screen);
+            state.set_screen_transition(direction as u8);
+            state.set_transition_counter(first_move - 2);
+            state.follower_link_state_mut().set_position(0x100, 0x100);
+            state.set_bg2_x(0x100);
+            state.set_bg2_y(0x100);
+            let horizontal = matches!(direction, ScrollDirection::West | ScrollDirection::East);
+            for step in 1..=3 {
+                let scroll = 0x100u16.wrapping_add_signed(step * delta);
+                assert_eq!(state.overworld_scroll_transition(), i32::from(scroll));
+                let position = 0x100u16.wrapping_add_signed((step - 1) * delta);
+                let link = &state.game_state.player.follower_link;
+                let bg = &state.game_state.display.ppu_scroll_copy;
+                let bg1 = if screen == 0 { scroll } else { 0 };
+                if horizontal {
+                    assert_eq!((link.x(), link.y()), (position, 0x100));
+                    assert_eq!((bg.bg1_h_copy2(), bg.bg1_v_copy2()), (bg1, 0));
+                } else {
+                    assert_eq!((link.x(), link.y()), (0x100, position));
+                    assert_eq!((bg.bg1_h_copy2(), bg.bg1_v_copy2()), (0, bg1));
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn overworld_north_transition_corrects_only_bg2_on_arrival() {
+    let mut state = ZeldaState::new();
+    state.set_current_area_of_player_word(0x20);
+    state.set_screen_transition(ScrollDirection::North as u8);
+    state.set_transition_counter(26);
+    state.set_up_down_scroll_target(0x100);
+    state.set_bg2_y(0x108);
+    state.follower_link_state_mut().set_y(0x10f);
+
+    assert_eq!(state.overworld_scroll_transition(), 0x100);
+    let bg = &state.game_state.display.ppu_scroll_copy;
+    assert_eq!(bg.bg1_v_copy2(), 0x100);
+    assert_eq!(bg.bg2_v_copy2(), 0xfe);
+    assert_eq!(state.game_state.player.follower_link.y(), 0x100);
+    assert_eq!(state.transition_counter(), 0);
+}
