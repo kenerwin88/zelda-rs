@@ -230,6 +230,60 @@ impl FollowerLinkState {
         }
     }
 
+    fn publish_safe_return<R: RamTarget + ?Sized>(&self, ram: &mut R) {
+        ram.write_byte(
+            LINK_X_COORD_SAFE_RETURN_LO,
+            self.movement.safe_return_x as u8,
+        );
+        ram.write_byte(
+            LINK_X_COORD_SAFE_RETURN_HI,
+            (self.movement.safe_return_x >> 8) as u8,
+        );
+        ram.write_byte(
+            LINK_Y_COORD_SAFE_RETURN_LO,
+            self.movement.safe_return_y as u8,
+        );
+        ram.write_byte(
+            LINK_Y_COORD_SAFE_RETURN_HI,
+            (self.movement.safe_return_y >> 8) as u8,
+        );
+    }
+
+    // Ordinary motion starts from native state. Only suspended operations
+    // need to re-import intervening compatibility writes through the bridge.
+    pub(crate) fn begin_motion(&mut self, ram: &mut [u8]) -> (u16, u16) {
+        self.movement.cache_safe_return_position_from_current();
+        self.publish_safe_return(ram);
+        (self.x(), self.y())
+    }
+
+    pub(crate) fn advance_motion(&mut self, ram: &mut [u8]) {
+        let x = self.actual_x_velocity();
+        let y = self.actual_y_velocity();
+        let airborne = self.auxiliary_state() != 0;
+        let z = self.actual_z_velocity();
+        let mut player = NativeFollowerLinkBridgeMut { state: self, ram };
+        player.move_x_by_velocity(x);
+        player.move_y_by_velocity(y);
+        if airborne {
+            player.move_z_by_velocity(z);
+        }
+    }
+
+    pub(crate) fn finish_motion(&mut self, ram: &mut [u8], old_x: u16, old_y: u16) {
+        let movement = &mut self.movement;
+        movement.apply_drag_and_measure_velocity(old_x, old_y);
+        ram.write_word(LINK_Y_COORD, movement.y);
+        ram.write_word(LINK_X_COORD, movement.x);
+        ram.write_byte(LINK_Y_VELOCITY, movement.y_velocity);
+        ram.write_byte(LINK_X_VELOCITY, movement.x_velocity);
+    }
+
+    pub(crate) fn tick_dash_counter(&mut self, ram: &mut [u8]) {
+        self.movement.decrement_dash_counter_clamped_to_minimum(32);
+        ram.write_byte(LINK_DASH_COUNTER, self.movement.dash_counter);
+    }
+
     pub(crate) fn write_to_ram<R: RamTarget + ?Sized>(&self, ram: &mut R) {
         ram.write_word(LINK_X_COORD, self.movement.x);
         ram.write_word(LINK_Y_COORD, self.movement.y);
@@ -561,22 +615,7 @@ impl FollowerLinkState {
         ram.write_word(LINK_Y_COORD_COPY, self.movement.copied_y);
         ram.write_word(LINK_X_COORD_PREV, self.movement.previous_x);
         ram.write_word(LINK_Y_COORD_PREV, self.movement.previous_y);
-        ram.write_byte(
-            LINK_X_COORD_SAFE_RETURN_LO,
-            self.movement.safe_return_x as u8,
-        );
-        ram.write_byte(
-            LINK_X_COORD_SAFE_RETURN_HI,
-            (self.movement.safe_return_x >> 8) as u8,
-        );
-        ram.write_byte(
-            LINK_Y_COORD_SAFE_RETURN_LO,
-            self.movement.safe_return_y as u8,
-        );
-        ram.write_byte(
-            LINK_Y_COORD_SAFE_RETURN_HI,
-            (self.movement.safe_return_y >> 8) as u8,
-        );
+        self.publish_safe_return(ram);
         ram.write_word(BIT9_OF_XCOORD, self.movement.bit9_of_xcoord);
         ram.write_byte(
             PLAYER_POSE_DRAW_COUNTER,
@@ -700,7 +739,6 @@ impl<'a> NativeFollowerLinkBridgeMut<'a> {
         let (subpixel_offset, coord_offset) = Self::axis_offsets(axis);
         self.ram[subpixel_offset] = position.subpixel;
         write_le_u16(self.ram, coord_offset, position.coordinate);
-        self.sync();
         position.coordinate
     }
 
@@ -1315,7 +1353,6 @@ impl<'a> NativeFollowerLinkBridgeMut<'a> {
         fn decrement_dash_countdown() -> u8;
         fn set_dash_counter(value: u8);
         fn prime_dash_counter();
-        fn decrement_dash_counter_clamped_to_minimum(minimum: u8);
         fn cancel_dash_state();
         fn set_tile_below(value: u8);
         fn set_tile_action_index(value: u8);

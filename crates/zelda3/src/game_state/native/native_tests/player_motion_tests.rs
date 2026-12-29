@@ -68,3 +68,33 @@ fn player_motion_matches_frozen_byte_publication() {
         include_str!("../../../../testdata/player-motion-69183423.txt")
     );
 }
+
+#[test]
+fn player_motion_uses_native_coordinates_and_only_publishes_motion_fields() {
+    let mut ram = vec![0; WRAM_SIZE];
+    ram[LINK_DASH_COUNTER] = 32;
+    ram[LINK_X_SUBPIXEL] = 0xf0;
+    ram[DRAG_PLAYER_Y] = 1;
+    let mut player = FollowerLinkState::load_from_ram(&ram);
+    let mut bridge = NativeFollowerLinkBridgeMut::new(&mut player, &mut ram);
+    bridge.set_position(0xffff, 0);
+    bridge.set_actual_velocity_xy(1, 0xff);
+
+    ram[LINK_X_COORD] = 7;
+    ram[LINK_DASH_COUNTER] = 55;
+    ram[LINK_FACING] = 0xaa;
+    ram[LINK_Z_SUBPIXEL] = 0x77;
+    let (x, y) = player.begin_motion(&mut ram);
+    assert_eq!((x, y), (0xffff, 0));
+    player.advance_motion(&mut ram);
+    assert_eq!((player.x(), player.y()), (0, 0xffff));
+    player.finish_motion(&mut ram, x, y);
+    player.tick_dash_counter(&mut ram);
+    assert_eq!((player.x(), player.y()), (0, 0));
+    assert_eq!((ram[LINK_X_VELOCITY], ram[LINK_Y_VELOCITY]), (1, 0));
+    assert_eq!((ram[LINK_X_SUBPIXEL], ram[LINK_Y_SUBPIXEL]), (0, 0xf0));
+    assert_eq!(ram[LINK_DASH_COUNTER], 32);
+    assert_eq!(ram[LINK_FACING], 0xaa);
+    assert_eq!(player.facing(), 0);
+    assert_eq!(ram[LINK_Z_SUBPIXEL], 0x77);
+}

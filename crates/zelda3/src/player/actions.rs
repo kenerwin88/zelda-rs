@@ -1186,10 +1186,7 @@ impl ZeldaState {
 
         self.follower_link_state_mut()
             .clear_animation_step_if_at_least(6);
-        let _decremented_counter = self.game_state.player.follower_link.dash_counter().wrapping_sub(1);
-        self.follower_link_state_mut()
-            .decrement_dash_counter_clamped_to_minimum(32);
-
+        self.game_state.player.follower_link.tick_dash_counter(&mut self.ram);
 
         self.ancilla_add_dash_dust(30, 0);
 

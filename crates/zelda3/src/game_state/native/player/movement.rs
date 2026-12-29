@@ -1450,6 +1450,12 @@ impl PlayerMovementState {
         self.hop_origin_coord
     }
 
+    pub(super) fn apply_drag_and_measure_velocity(&mut self, old_x: u16, old_y: u16) {
+        self.x = self.x.wrapping_add(self.drag_player_x);
+        self.y = self.y.wrapping_add(self.drag_player_y);
+        self.set_movement_velocity_from_position_delta(self.x, self.y, old_x, old_y);
+    }
+
     pub(super) fn set_movement_velocity_from_position_delta(
         &mut self,
         x: u16,

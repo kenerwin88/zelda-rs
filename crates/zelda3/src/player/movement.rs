@@ -789,10 +789,7 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn link_move_position(&mut self) {
-        let x = self.game_state.player.follower_link.x();
-        let y = self.game_state.player.follower_link.y();
-        self.follower_link_state_mut()
-            .store_safe_return_position(x, y);
+        let (x, y) = self.game_state.player.follower_link.begin_motion(&mut self.ram);
 
         if self.game_state.player.follower_link.handler_state() != 10
             && self.game_state.player.follower_link.on_somaria_platform() == 2
@@ -801,17 +798,7 @@ impl ZeldaState {
             return;
         }
 
-        let actual_x_velocity = self.game_state.player.follower_link.actual_x_velocity();
-        let actual_y_velocity = self.game_state.player.follower_link.actual_y_velocity();
-        let airborne = self.game_state.player.follower_link.auxiliary_state() != 0;
-        let actual_z_velocity = self.game_state.player.follower_link.actual_z_velocity();
-        let mut player = self.follower_link_state_mut();
-        player.move_x_by_velocity(actual_x_velocity);
-        player.move_y_by_velocity(actual_y_velocity);
-        if airborne {
-            player.move_z_by_velocity(actual_z_velocity);
-        }
-
+        self.game_state.player.follower_link.advance_motion(&mut self.ram);
         self.link_handle_moving_floor();
         self.link_apply_conveyor();
         self.link_handle_velocity_and_sand_drag(x, y);
@@ -822,22 +809,7 @@ impl ZeldaState {
     }
 
     pub(super) fn link_handle_velocity_and_sand_drag(&mut self, old_x: u16, old_y: u16) {
-        let y = self
-            .game_state
-            .player
-            .follower_link
-            .y()
-            .wrapping_add(self.game_state.player.follower_link.drag_player_y());
-        let x = self
-            .game_state
-            .player
-            .follower_link
-            .x()
-            .wrapping_add(self.game_state.player.follower_link.drag_player_x());
-        let mut player = self.follower_link_state_mut();
-        player.set_y(y);
-        player.set_x(x);
-        player.set_movement_velocity_from_position_delta(x, y, old_x, old_y);
+        self.game_state.player.follower_link.finish_motion(&mut self.ram, old_x, old_y);
     }
 
     pub(super) fn link_handle_moving_floor(&mut self) {
