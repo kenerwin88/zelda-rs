@@ -110,6 +110,17 @@ impl ZeldaState {
 
     pub(in crate::zelda_rtl) fn sprite_timers_and_oam(&mut self, k: usize) {
         self.sprite_get16_bit_coords(k);
+        self.allocate_sprite_oam(k);
+        if self.game_state.frame.submodule == 0 && self.game_state.frame.modal_pause_flag == 0 {
+            self.sprite_slot_view_mut(k).tick_delays_before_hit();
+            self.tick_sprite_hit(k);
+            // Damage handlers can replace aux4 before its countdown.
+            self.sprite_slot_view_mut(k).tick_delay_after_hit();
+        }
+        self.apply_sprite_floor_priority(k);
+    }
+
+    fn allocate_sprite_oam(&mut self, k: usize) {
         let num = ((self.sprite_slot_view(k).flags2() & 0x1f).wrapping_add(1)).wrapping_mul(4);
         if self.game_state.oam.has_sprite_sorting() {
             if self.sprite_slot_view(k).floor() != 0 {
@@ -120,51 +131,36 @@ impl ZeldaState {
         } else {
             self.oam_allocate_from_region_a(num);
         }
+    }
 
-        if (self.game_state.frame.submodule | self.game_state.frame.modal_pause_flag) == 0 {
-            if self.sprite_slot_view(k).delay_main() != 0 {
-                let value = self.sprite_slot_view(k).delay_main().wrapping_sub(1);
-                self.sprite_slot_view_mut(k).set_delay_main(value);
-            }
-            if self.sprite_slot_view(k).delay_aux1() != 0 {
-                let value = self.sprite_slot_view(k).delay_aux1().wrapping_sub(1);
-                self.sprite_slot_view_mut(k).set_delay_aux1(value);
-            }
-            if self.sprite_slot_view(k).delay_aux2() != 0 {
-                let value = self.sprite_slot_view(k).delay_aux2().wrapping_sub(1);
-                self.sprite_slot_view_mut(k).set_delay_aux2(value);
-            }
-            if self.sprite_slot_view(k).delay_aux3() != 0 {
-                let value = self.sprite_slot_view(k).delay_aux3().wrapping_sub(1);
-                self.sprite_slot_view_mut(k).set_delay_aux3(value);
-            }
-
-            let timer = self.sprite_slot_view(k).hit_timer() & 0x7f;
-            if timer != 0 {
-                if self.sprite_slot_view(k).state() >= 9 {
-                    if timer == 31 {
-                        self.sprite_hit_timer31(k);
-                    } else if timer == 24 {
-                        self.sprite_mini_moldorm_recoil(k);
-                    }
-                }
-                if self.sprite_slot_view(k).incoming_damage() < 251 {
-                    let value = ((u16::from(self.sprite_slot_view(k).hit_timer()) * 2) & 0x0e) as u8;
-                    self.sprite_slot_view_mut(k).set_object_priority(value);
-                }
-                let value = self.sprite_slot_view(k).hit_timer().wrapping_sub(1);
-                self.sprite_slot_view_mut(k).set_hit_timer(value);
-            } else {
-                self.sprite_slot_view_mut(k).set_hit_timer(0);
-                self.sprite_slot_view_mut(k).set_object_priority(0);
-            }
-
-            if self.sprite_slot_view(k).delay_aux4() != 0 {
-                let value = self.sprite_slot_view(k).delay_aux4().wrapping_sub(1);
-                self.sprite_slot_view_mut(k).set_delay_aux4(value);
-            }
+    fn tick_sprite_hit(&mut self, k: usize) {
+        let timer = self.sprite_slot_view(k).hit_timer() & 0x7f;
+        if timer == 0 {
+            self.sprite_slot_view_mut(k).set_hit_timer(0);
+            self.sprite_slot_view_mut(k).set_object_priority(0);
+            return;
         }
 
+        if self.sprite_slot_view(k).state() >= 9 {
+            match timer {
+                31 => self.sprite_hit_timer31(k),
+                24 => self.sprite_mini_moldorm_recoil(k),
+                _ => {}
+            }
+        }
+        self.update_sprite_hit_flash(k);
+    }
+
+    fn update_sprite_hit_flash(&mut self, k: usize) {
+        // Read the full timer again after damage, including the high bit.
+        let timer = self.sprite_slot_view(k).hit_timer();
+        if self.sprite_slot_view(k).incoming_damage() < 251 {
+            self.sprite_slot_view_mut(k).set_object_priority((timer << 1) & 0x0e);
+        }
+        self.sprite_slot_view_mut(k).set_hit_timer(timer.wrapping_sub(1));
+    }
+
+    fn apply_sprite_floor_priority(&mut self, k: usize) {
         let mut floor = self.game_state.player.follower_link.lower_level_state() as usize;
         if floor != 3 {
             floor = self.sprite_slot_view(k).floor() as usize;

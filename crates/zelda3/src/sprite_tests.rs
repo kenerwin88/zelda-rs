@@ -1347,3 +1347,49 @@ fn sprite_bounce_from_tile_collision_returns_zero_without_collision() {
 }
 
 // Batch 32 fixtures run the unmodified cartridge on the in-repo CPU.
+
+#[test]
+fn sprite_timers_pause_without_suppressing_floor_priority() {
+    let mut s = fresh_state();
+    let mut slot = s.sprite_slot_view_mut(0);
+    slot.set_floor(1);
+    slot.set_delay_main(1);
+    slot.set_delay_aux1(0);
+    slot.set_delay_aux2(2);
+    slot.set_delay_aux3(3);
+    slot.set_delay_aux4(4);
+    slot.set_hit_timer(0x80);
+    for (module, pause) in [(1, 0), (0, 1), (0, 0)] {
+        s.set_submodule(module);
+        s.set_modal_pause_flag(pause);
+        s.sprite_timers_and_oam(0);
+        let slot = s.sprite_slot_view(0);
+        assert_eq!(slot.object_priority(), 0x10);
+        let delays = [
+            slot.delay_main(), slot.delay_aux1(), slot.delay_aux2(),
+            slot.delay_aux3(), slot.delay_aux4(), slot.hit_timer(),
+        ];
+        if module != 0 || pause != 0 {
+            assert_eq!(delays, [1, 0, 2, 3, 4, 0x80]);
+        } else {
+            assert_eq!(delays, [0, 0, 1, 2, 3, 0]);
+        }
+    }
+}
+
+#[test]
+fn sprite_timers_apply_damage_on_tick_24_before_flashing() {
+    let mut s = fresh_state();
+    let mut slot = s.sprite_slot_view_mut(0);
+    slot.set_state(9);
+    slot.set_hit_timer(0x80 | 25);
+    slot.set_health(8);
+    slot.set_incoming_damage(3);
+    for (timer, health, priority) in [(24, 8, 0x22), (23, 5, 0x20), (22, 5, 0x2e)] {
+        s.sprite_timers_and_oam(0);
+        let slot = s.sprite_slot_view(0);
+        assert_eq!(slot.hit_timer(), 0x80 | timer);
+        assert_eq!(slot.health(), health);
+        assert_eq!(slot.object_priority(), priority);
+    }
+}

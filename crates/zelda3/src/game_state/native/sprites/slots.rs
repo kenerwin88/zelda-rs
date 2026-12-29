@@ -458,6 +458,32 @@ impl<'a> NativeSpriteSlotBridgeMut<'a> {
         self.add_byte(SPRITE_AI_STATE, value);
     }
 
+    pub(crate) fn tick_delays_before_hit(&mut self) {
+        let mut changed = false;
+        for base in [
+            SPRITE_DELAY_MAIN,
+            SPRITE_DELAY_AUX1,
+            SPRITE_DELAY_AUX2,
+            SPRITE_DELAY_AUX3,
+        ] {
+            let delay = self.state.byte(self.slot, base);
+            if delay != 0 {
+                self.state.set_byte(self.slot, base, delay - 1);
+                changed = true;
+            }
+        }
+        if changed {
+            self.sync();
+        }
+    }
+
+    pub(crate) fn tick_delay_after_hit(&mut self) {
+        let delay = self.state.byte(self.slot, SPRITE_DELAY_AUX4);
+        if delay != 0 {
+            self.set_delay_aux4(delay - 1);
+        }
+    }
+
     pub(crate) fn increment_delay_main(&mut self) {
         self.add_byte(SPRITE_DELAY_MAIN, 1);
     }
