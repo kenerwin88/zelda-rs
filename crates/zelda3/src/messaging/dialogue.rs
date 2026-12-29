@@ -453,69 +453,27 @@ impl ZeldaState {
         let Some(dialogue_font) = self.asset_memblk(95, self.dialogue_font_blk_index) else {
             return;
         };
-        let font_data = find_index_in_memblk(dialogue_font, 0).ptr.to_vec();
-        let widths = find_index_in_memblk(dialogue_font, 1).ptr.to_vec();
-        let width = widths.get(c as usize).copied().unwrap_or(0);
+        let font = find_index_in_memblk(dialogue_font, 0).ptr;
+        let widths = find_index_in_memblk(dialogue_font, 1).ptr;
+        let width = widths.get(usize::from(c)).copied().unwrap_or(0);
         assert!(width <= 8);
 
-        let i = self.game_state.messaging.vwf_render.glyph_cursor_usize();
-        let arrval = self.vwf_glyph_advance_prefix_sum(i);
-        self.set_vwf_next_glyph_advance_prefix_sum(i, arrval.wrapping_add(width));
+        // Each row of 16 characters occupies two rows of tiles in the font.
+        let top = usize::from(c & 0x70) * 2 + usize::from(c & 0x0f);
+        let halves = [top, top + 16].map(|tile| font_tile_rows(font, tile));
+
+        let cursor = self.game_state.messaging.vwf_render.glyph_cursor_usize();
+        let advance = self.vwf_glyph_advance_prefix_sum(cursor);
+        self.set_vwf_next_glyph_advance_prefix_sum(cursor, advance.wrapping_add(width));
         self.increment_vwf_glyph_cursor();
 
-        let r10 = ((c as usize & 0x70) * 2) + (c as usize & 0x0f);
-        let r0 = arrval as usize * 2;
-        let line_ptr = self.game_state.messaging.vwf_render.line_render_offset() as usize;
-        self.record_bg3_vwf_glyph_run(c, arrval, line_ptr, width, dialogue_offset);
-        self.messaging_vwf_render_half(&font_data, r10, r0, line_ptr, width);
-        self.messaging_vwf_render_half(&font_data, r10 + 16, r0, line_ptr + 0x150, width);
-    }
-
-    pub(super) fn messaging_vwf_render_half(
-        &mut self,
-        font_data: &[u8],
-        r10: usize,
-        r0: usize,
-        line_ptr: usize,
-        width: u8,
-    ) {
-        let mut src = r10 * 16;
-        for i in (0..16).step_by(2) {
-            if src + 1 >= font_data.len() {
-                return;
-            }
-            let mut r4 = u16::from_le_bytes([font_data[src], font_data[src + 1]]);
-            src += 2;
-            let y_base = r0 + line_ptr;
-            let mut x = (y_base & 0xff0) + i;
-            let mut y = (y_base >> 1) & 7;
-            let mut r3 = width;
-            while r3 != 0 {
-                if r4 & 0x0080 != 0 {
-                    self.xor_messaging_render_buffer_mask(x, VWF_RENDER_CHARACTER_SET_MASKS[y]);
-                } else {
-                    self.clear_messaging_render_buffer_mask(x, VWF_RENDER_CHARACTER_SET_MASKS[y]);
-                }
-                if r4 & 0x8000 != 0 {
-                    self.xor_messaging_render_buffer_mask(x + 1, VWF_RENDER_CHARACTER_SET_MASKS[y]);
-                } else {
-                    self.clear_messaging_render_buffer_mask(
-                        x + 1,
-                        VWF_RENDER_CHARACTER_SET_MASKS[y],
-                    );
-                }
-                r4 = (r4 & !0x8080) << 1;
-                r3 -= 1;
-                y += 1;
-                if y == 8 {
-                    break;
-                }
-            }
-            x += 16;
-            if r4 != 0 {
-                self.set_messaging_render_buffer_word_at_byte_offset(x, r4);
-            }
-        }
+        let line = usize::from(self.game_state.messaging.vwf_render.line_render_offset());
+        self.record_bg3_vwf_glyph_run(c, advance, line, width, dialogue_offset);
+        self.messaging_render_buffer_mut().draw(|buffer| {
+            let start = line + usize::from(advance) * 2;
+            draw_font_tile(buffer, halves[0], start, width);
+            draw_font_tile(buffer, halves[1], start + 0x150, width);
+        });
     }
 
     /// ROM: `RenderText_Draw_Choose2LowOr3`
@@ -988,4 +946,59 @@ fn dialogue_pointers_include_terminators_and_restart_at_the_bank_boundary() {
     assert_eq!(pointers[358], 0x1c8000 + 358);
     assert_eq!(pointers[359], 0x0edf40);
     assert_eq!(pointers[360], 0x0edf45);
+}
+
+fn font_tile_rows(font: &[u8], tile: usize) -> [Option<u16>; 8] {
+    std::array::from_fn(|row| {
+        let offset = tile * 16 + row * 2;
+        let bytes = font.get(offset..offset + 2)?;
+        Some(u16::from_le_bytes([bytes[0], bytes[1]]))
+    })
+}
+
+fn draw_font_tile(
+    buffer: &mut crate::game_state::MessagingRenderBufferState,
+    rows: [Option<u16>; 8],
+    start: usize,
+    width: u8,
+) {
+    let tile_offset = start & 0xff0;
+    let first_pixel = (start >> 1) & 7;
+    let masks = &VWF_RENDER_CHARACTER_SET_MASKS[first_pixel..];
+    for (row, mut planes) in rows.into_iter().flatten().enumerate() {
+        let offset = tile_offset + row * 2;
+        for &mask in masks.iter().take(usize::from(width)) {
+            for (byte, bit) in [(offset, 0x0080), (offset + 1, 0x8000)] {
+                if planes & bit != 0 {
+                    buffer.xor_mask(byte, mask);
+                } else {
+                    buffer.clear_mask(byte, mask);
+                }
+            }
+            // Shift the two bitplanes independently.
+            planes = (planes & !0x8080) << 1;
+        }
+        // Preserve the next tile when no pixels spill into it.
+        if planes != 0 {
+            buffer.set_word_at_byte_offset(offset + 16, planes);
+        }
+    }
+}
+
+#[test]
+fn dialogue_glyph_crosses_a_tile_boundary_without_mixing_planes() {
+    let mut state = ZeldaState::new();
+    let rows = font_tile_rows(&[0xa0, 0x50, 0x80, 0, 0xff], 0);
+    state.messaging_render_buffer_mut().draw(|buffer| {
+        buffer.set_word(0, 0xffff);
+        buffer.set_word(9, 0xabcd);
+        buffer.set_word(2, 0x1234);
+        draw_font_tile(buffer, rows, 12, 4);
+    });
+    let buffer = &state.game_state.messaging.render_buffer;
+    assert_eq!(buffer.word(0), 0xfcfc);
+    assert_eq!(buffer.word(8), 0x4080);
+    assert_eq!(buffer.word(1), 0x0002);
+    assert_eq!(buffer.word(9), 0xabcd);
+    assert_eq!(buffer.word(2), 0x1234); // Incomplete font row.
 }

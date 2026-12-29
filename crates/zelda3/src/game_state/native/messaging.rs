@@ -1405,12 +1405,13 @@ impl<'a> NativeMessagingRuntimeBridgeMut<'a> {
 adopting_bridge!(NativeMessagingRenderBufferBridgeMut, render_buffer: MessagingRenderBufferState);
 
 impl<'a> NativeMessagingRenderBufferBridgeMut<'a> {
-    forward_synced! {
-        render_buffer;
-        fn xor_mask(offset: usize, mask: u8);
-        fn clear_mask(offset: usize, mask: u8);
-        fn set_word(index: usize, value: u16);
+    // Adopt the shared WRAM region once, then publish the complete drawing operation.
+    pub(crate) fn draw(&mut self, draw: impl FnOnce(&mut MessagingRenderBufferState)) {
+        draw(self.render_buffer);
+        self.sync();
     }
+
+    forward_synced! { render_buffer; fn set_word(index: usize, value: u16); }
 
     forward_synced! { render_buffer; fn clear_range(byte_count: usize); }
 

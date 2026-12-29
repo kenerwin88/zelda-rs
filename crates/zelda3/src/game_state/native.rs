@@ -82,9 +82,9 @@ pub(crate) use ending::{
 pub(crate) use frame::FrameState;
 pub(crate) use inventory::{DungeonItem, EquipmentItem, InventoryState};
 #[cfg(test)]
-pub(crate) use messaging::{MessagingRenderBufferState, SelectFileMenuState, VwfRenderState};
+pub(crate) use messaging::{SelectFileMenuState, VwfRenderState};
 pub(crate) use messaging::{
-    MessagingState, MultiselectChoiceRead, NativeDecodedMessageTextBridgeMut,
+    MessagingRenderBufferState, MessagingState, MultiselectChoiceRead, NativeDecodedMessageTextBridgeMut,
     NativeMessagingRenderBufferBridgeMut,
     NativeMessagingRuntimeBridgeMut, NativeSelectFileMenuBridgeMut, NativeVwfRenderBridgeMut,
 };

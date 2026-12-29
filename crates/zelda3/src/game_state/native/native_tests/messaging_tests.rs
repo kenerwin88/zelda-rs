@@ -389,8 +389,10 @@ fn native_messaging_render_buffer_bridge_syncs_seeded_ram_and_dual_writes_change
         let mut bridge = NativeMessagingRenderBufferBridgeMut::new(&mut render_buffer, &mut ram);
         bridge.set_word(1, 0x2222);
         bridge.set_word_at_byte_offset(4, 0x3333);
-        bridge.xor_mask(6, 0x0f);
-        bridge.clear_mask(6, 0xf0);
+        bridge.draw(|buffer| {
+            buffer.xor_mask(6, 0x0f);
+            buffer.clear_mask(6, 0xf0);
+        });
         bridge.fill_word_range(4, 2, 0x4444);
         bridge.clear_range(2);
     }

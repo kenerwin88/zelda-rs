@@ -1494,14 +1494,6 @@ pub(crate) fn scratch_word_mut() -> NativeDungeonScratchWordBridgeMut {
             .set_word_at_byte_offset(byte_offset, value);
     }
 
-    pub(crate) fn xor_messaging_render_buffer_mask(&mut self, offset: usize, mask: u8) {
-        self.messaging_render_buffer_mut().xor_mask(offset, mask);
-    }
-
-    pub(crate) fn clear_messaging_render_buffer_mask(&mut self, offset: usize, mask: u8) {
-        self.messaging_render_buffer_mut().clear_mask(offset, mask);
-    }
-
     pub(crate) fn fill_messaging_render_buffer_word_range(
         &mut self,
         start_index: usize,
