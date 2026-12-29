@@ -1248,8 +1248,10 @@ impl<'a> NativeDecodedMessageTextBridgeMut<'a> {
         len
     }
 
-    pub(crate) fn set_dialogue_pointer(&mut self, index: usize, pointer: u32) {
-        self.messaging.dialogue_pointers.set_pointer(index, pointer);
+    pub(crate) fn set_dialogue_pointers(&mut self, pointers: [u32; DIALOGUE_POINTER_COUNT]) {
+        for (index, pointer) in pointers.into_iter().enumerate() {
+            self.messaging.dialogue_pointers.set_pointer(index, pointer);
+        }
         self.sync();
     }
 }

@@ -811,16 +811,9 @@ impl ZeldaState {
         let Some(dialogue_blk) = self.asset_memblk(94, self.dialogue_blk_index) else {
             return;
         };
-        let dialogue = find_index_in_memblk(dialogue_blk, 1).ptr.to_vec();
-        let mut p = 0x1c8000u32;
-        for i in 0..398 {
-            if i == 359 {
-                p = 0x0edf40;
-            }
-            self.messaging_text_mut().set_dialogue_pointer(i, p);
-            let entry = find_index_in_memblk(MemBlk { ptr: &dialogue }, i);
-            p = p.wrapping_add(entry.ptr.len() as u32 + 1);
-        }
+        let messages = find_index_in_memblk(dialogue_blk, 1);
+        let pointers = dialogue_pointers(|index| find_index_in_memblk(messages, index).ptr.len());
+        self.messaging_text_mut().set_dialogue_pointers(pointers);
     }
 
     /// ROM: `Death_PlayerSwoon`
@@ -972,4 +965,27 @@ impl ZeldaState {
             self.game_state.player.follower_link.filtered_joypad_l() & 0x40 != 0
         }
     }
+}
+
+
+fn dialogue_pointers<const N: usize>(message_len: impl Fn(usize) -> usize) -> [u32; N] {
+    let mut address = 0x1c8000u32;
+    std::array::from_fn(|index| {
+        // Message 359 starts a separate ROM bank.
+        if index == 359 {
+            address = 0x0edf40;
+        }
+        let start = address;
+        address = address.wrapping_add(message_len(index) as u32 + 1); // Include terminator.
+        start
+    })
+}
+
+#[test]
+fn dialogue_pointers_include_terminators_and_restart_at_the_bank_boundary() {
+    let pointers: [u32; 361] = dialogue_pointers(|index| if index == 359 { 4 } else { 0 });
+    assert_eq!(pointers[0], 0x1c8000);
+    assert_eq!(pointers[358], 0x1c8000 + 358);
+    assert_eq!(pointers[359], 0x0edf40);
+    assert_eq!(pointers[360], 0x0edf45);
 }
