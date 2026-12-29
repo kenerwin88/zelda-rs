@@ -2,26 +2,76 @@
 
 use super::*;
 
+// The normal and mosaic routes share handlers but advance different
+// submodule bytes. Decode for dispatch only, preserving the original byte.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum TransitionPhase {
+    LoadAuxGraphics,
+    FinishGraphics,
+    LoadMap,
+    LoadSprites,
+    StartScroll,
+    Scroll,
+    EaseOff,
+    Finalize,
+    StartMosaic,
+    FadeIn,
+}
+
+impl TransitionPhase {
+    fn decode(submodule: u8) -> Option<Self> {
+        match submodule {
+            1 | 15 | 26 | 38 => Some(Self::LoadAuxGraphics),
+            2 | 16 | 27 | 39 => Some(Self::FinishGraphics),
+            3 | 17 => Some(Self::LoadMap),
+            4 | 18 => Some(Self::LoadSprites),
+            5 | 19 => Some(Self::StartScroll),
+            6 | 20 => Some(Self::Scroll),
+            7 | 21 => Some(Self::EaseOff),
+            8 => Some(Self::Finalize),
+            13 | 23 | 36 => Some(Self::StartMosaic),
+            22 | 41 => Some(Self::FadeIn),
+            _ => None,
+        }
+    }
+}
+
 impl ZeldaState {
     /// ROM: `Module09_Overworld`
     pub(in crate::zelda_rtl) fn module09_overworld(&mut self) {
-        match self.game_state.frame.submodule {
+        let submodule = self.game_state.frame.submodule;
+        if let Some(phase) = TransitionPhase::decode(submodule) {
+            self.run_transition_phase(phase);
+        } else {
+            self.run_overworld_action(submodule);
+        }
+        self.complete_module09_overworld_after_submodule();
+    }
+
+    fn run_transition_phase(&mut self, phase: TransitionPhase) {
+        use TransitionPhase::*;
+        match phase {
+            LoadAuxGraphics => self.module09_load_aux_gfx(),
+            FinishGraphics => self.overworld_finish_trans_gfx(),
+            LoadMap => self.module09_load_new_map_and_gfx(),
+            LoadSprites => self.module09_load_new_sprites(),
+            StartScroll => self.overworld_start_scroll_transition(),
+            Scroll => self.overworld_run_scroll_transition(),
+            EaseOff => self.overworld_ease_off_scroll_transition(),
+            Finalize => self.overworld_finalize_entry_onto_screen(),
+            StartMosaic => self.overworld_start_mosaic_transition(),
+            FadeIn => self.module09_fade_back_in_from_mosaic(),
+        }
+    }
+
+    fn run_overworld_action(&mut self, submodule: u8) {
+        match submodule {
             0 => self.module09_00_player_control(),
-            1 | 15 | 26 | 38 => self.module09_load_aux_gfx(),
-            2 | 16 | 27 | 39 => self.overworld_finish_trans_gfx(),
-            3 | 17 => self.module09_load_new_map_and_gfx(),
-            4 | 18 => self.module09_load_new_sprites(),
-            5 | 19 => self.overworld_start_scroll_transition(),
-            6 | 20 => self.overworld_run_scroll_transition(),
-            7 | 21 => self.overworld_ease_off_scroll_transition(),
-            8 => self.overworld_finalize_entry_onto_screen(),
             9 => self.module09_09_open_big_door_from_exiting(),
             10 => self.module09_0a_walk_from_exiting_facing_down(),
             11 => self.module09_0b_walk_from_exiting_facing_up(),
             12 => self.module09_0c_open_big_door(),
-            13 | 23 | 36 => self.overworld_start_mosaic_transition(),
             14 => self.pre_overworld_load_overlays(),
-            22 | 41 => self.module09_fade_back_in_from_mosaic(),
             24 => self.overworld_func18(),
             25 => self.overworld_func19(),
             28 => self.overworld_func1c(),
@@ -41,7 +91,6 @@ impl ZeldaState {
             47 => self.overworld_func2f(),
             submodule => panic!("Module09_Overworld invalid submodule_index: {submodule}"),
         }
-        self.complete_module09_overworld_after_submodule();
     }
 
     pub(in crate::zelda_rtl) fn complete_module09_overworld_after_submodule(&mut self) {
@@ -703,15 +752,6 @@ impl ZeldaState {
         }
     }
 
-    pub(in crate::zelda_rtl) fn dir_to_enum(&self, mut dir: i32) -> i32 {
-        let mut xx = 3;
-        while dir & 1 == 0 {
-            xx -= 1;
-            dir >>= 1;
-        }
-        xx
-    }
-
     pub(in crate::zelda_rtl) fn get_overworld_hibytes(&self, i: i32) -> Vec<u8> {
         self.asset_memblk(105, i as usize)
             .unwrap_or_else(|| panic!("get_overworld_hibytes missing block {i}"))
@@ -1144,4 +1184,20 @@ impl ZeldaState {
         let map8 = read_word_from_slice(map16_to_map8, t * 2);
         tile_attrs[(map8 & 0x01ff) as usize]
     }
+}
+
+#[test]
+fn overworld_transition_phases_share_handlers_across_routes() {
+    use TransitionPhase::*;
+    for (offset, phase) in [LoadAuxGraphics, FinishGraphics, LoadMap, LoadSprites, StartScroll, Scroll, EaseOff]
+        .into_iter().enumerate()
+    {
+        for start in [1, 15] {
+            assert_eq!(TransitionPhase::decode(start + offset as u8), Some(phase));
+        }
+    }
+    assert_eq!(TransitionPhase::decode(8), Some(Finalize));
+    assert_eq!(TransitionPhase::decode(22), Some(FadeIn));
+    assert_eq!(TransitionPhase::decode(0), None);
+    assert_eq!(TransitionPhase::decode(255), None);
 }

@@ -173,17 +173,18 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn create_initial_new_screen_map_to_scroll(&mut self) {
-        let dir = self.screen_transition_direction_bits();
-        assert!(matches!(dir, 1 | 2 | 4 | 8), "invalid initial scroll direction {dir}");
+        use ScrollDirection::*;
+        let bits = self.screen_transition_direction_bits();
+        let dir = ScrollDirection::from_bits(bits)
+            .unwrap_or_else(|| panic!("invalid initial scroll direction {bits}"));
         let small = self.overworld_map_is_small();
         let map = self.game_state.world.overworld.map16.active_load;
         if small {
             let (src_off, dst_off, y_unit) = match dir {
-                8 => (map.src_off.wrapping_sub(0x700), map.dst_off, 10),
-                4 => (map.src_off & 0xff, map.dst_off, 24),
-                2 => (map.src_off.wrapping_sub(0x20), 8, map.y_unit),
-                1 => (map.src_off.wrapping_sub(0x60), 0x18, map.y_unit),
-                _ => unreachable!(),
+                North => (map.src_off.wrapping_sub(0x700), map.dst_off, 10),
+                South => (map.src_off & 0xff, map.dst_off, 24),
+                West => (map.src_off.wrapping_sub(0x20), 8, map.y_unit),
+                East => (map.src_off.wrapping_sub(0x60), 0x18, map.y_unit),
             };
             self.store_small_overworld_map16_scroll_backup(SmallOverworldMap16ScrollBackupState {
                 src_off,
@@ -192,31 +193,31 @@ impl ZeldaState {
             });
         }
         let src = match (small, dir) {
-            (true, 8) => 0x1390,
-            (true, 4) => 0x0790,
-            (true, 2) => 0x044e,
-            (true, 1) => 0x041e,
-            (false, 8) => map.src_off.wrapping_add(0x380),
-            (false, 4) => (map.src_off & 0x7f).wrapping_add(0x780),
-            (false, 2) => map.src_off.wrapping_add(14),
-            (false, 1) => map.src_off.wrapping_sub(0x60).wrapping_add(0x1e),
-            _ => unreachable!(),
+            (true, North) => 0x1390,
+            (true, South) => 0x0790,
+            (true, West) => 0x044e,
+            (true, East) => 0x041e,
+            (false, North) => map.src_off.wrapping_add(0x380),
+            (false, South) => (map.src_off & 0x7f).wrapping_add(0x780),
+            (false, West) => map.src_off.wrapping_add(14),
+            (false, East) => map.src_off.wrapping_sub(0x60).wrapping_add(0x1e),
         };
         self.set_overworld_map16_src_off(src);
-        let horizontal = dir < 4;
-        let stripes: u16 = if matches!(dir, 1 | 4) { 8 } else { 7 };
+        let horizontal = dir.horizontal();
+        let stripes: u16 = if matches!(dir, East | South) { 8 } else { 7 };
         if horizontal {
             if small {
                 self.set_overworld_map16_y_unit(0);
             }
-            self.set_overworld_map16_dst_off(if dir == 1 { 7 } else { 31 });
+            self.set_overworld_map16_dst_off(if dir == East { 7 } else { 31 });
         } else {
             if small {
                 self.set_overworld_map16_dst_off(0);
             }
-            self.set_overworld_map16_y_unit(if dir == 4 { 7 } else { 31 });
+            self.set_overworld_map16_y_unit(if dir == South { 7 } else { 31 });
         }
-        self.set_screen_transition_direction_bits(if horizontal { 2 } else { 8 });
+        let scan = if horizontal { West } else { North };
+        self.set_screen_transition_direction_bits(scan.bits());
         self.set_pending_nmi_subroutine(3);
         self.write_overworld_vram_word(0, if horizontal { 0x8040 } else { 0x0080 });
 
@@ -232,7 +233,7 @@ impl ZeldaState {
                     &map8,
                 );
             }
-            self.advance_stripe(if horizontal { ScrollDirection::West } else { ScrollDirection::North });
+            self.advance_stripe(scan);
         }
         self.write_overworld_vram_word(1 + usize::from(stripes) * span, 0xffff);
         if stripes == 8 {

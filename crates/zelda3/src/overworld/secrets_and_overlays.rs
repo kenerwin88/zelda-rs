@@ -547,7 +547,8 @@ impl ZeldaState {
                 self.set_edge_transition_direction_bits(direction);
                 self.set_screen_transition_direction_bits(direction);
                 self.follower_link_state_mut().set_direction(direction);
-                let trans = self.dir_to_enum(direction as i32) as u16;
+                let trans = ScrollDirection::from_bits(direction)
+                    .expect("special switch exit must be cardinal") as u16;
                 self.set_screen_transition_word(trans);
                 self.set_transition_direction_enum(trans as u8);
                 self.set_submodule(23);
@@ -576,18 +577,8 @@ impl ZeldaState {
             if SPECIAL_SWITCH_AREA_B_SCREENS[i] == u16::from(self.game_state.world.location.overworld_screen_index()) {
                 let direction = SPECIAL_SWITCH_AREA_B_DIRECTIONS[i];
                 self.follower_link_state_mut().set_direction(direction);
-                // The ROM inlines the same direction scan twice, for 0418
-                // and 069C. Neither loop is an additional semantic child.
-                for (_head,_branch) in [(0x0edf12,0x0edf14),(0x0edf1e,0x0edf20)] {
-                    let mut shift = direction;
-                    loop {
-                        if shift & 1 != 0 { break; }
-                         shift >>= 1;
-                    }
-
-                }
-
-                let trans = self.dir_to_enum(direction as i32) as u16;
+                let trans = ScrollDirection::from_bits(direction)
+                    .expect("special switch exit must be cardinal") as u16;
                 self.set_screen_transition_word(trans);
                 self.set_transition_direction_enum(trans as u8);
                 self.set_submodule(36);

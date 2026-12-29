@@ -47,3 +47,39 @@ fn overworld_rain_triggers_thunder_and_scrolls_overlay() {
     assert_eq!(state.game_state.display.ppu_scroll_copy.bg1_h_copy2(), 0x00aa);
     assert_eq!(state.game_state.display.ppu_scroll_copy.bg1_v_copy2(), 0xfebb);
 }
+
+#[test]
+fn overworld_direction_encodings_and_diagonal_order() {
+    use ScrollDirection::*;
+    for (index, bits, direction, frames) in [
+        (0, 8, North, 9), (1, 4, South, 8), (2, 2, West, 9), (3, 1, East, 8),
+    ] {
+        assert_eq!(ScrollDirection::BY_INDEX[index], direction);
+        assert_eq!(direction.bits(), bits);
+        assert_eq!(ScrollDirection::next_scroll(bits), Some((direction, 0)));
+        assert_eq!(direction.ease_frames(), frames);
+    }
+    for (bits, vertical, remaining) in [(5, South, 1), (6, South, 2), (9, North, 1), (10, North, 2)] {
+        assert_eq!(ScrollDirection::next_scroll(bits), Some((vertical, remaining)));
+    }
+    for bits in [0, 3, 7, 11, 12, 13, 14, 15, 16, 255] {
+        assert_eq!(ScrollDirection::next_scroll(bits), None);
+    }
+}
+
+#[test]
+fn overworld_ease_off_finishes_on_the_direction_specific_frame() {
+    for (bits, frames) in [(8, 9), (4, 8), (2, 9), (1, 8)] {
+        let mut state = ZeldaState::new();
+        state.set_submodule(7);
+        state.set_edge_transition_direction_bits(bits);
+        state.set_subsubmodule(frames - 2);
+        state.overworld_ease_off_scroll_transition();
+        assert_eq!(state.game_state.frame.submodule, 7);
+        assert_eq!(state.edge_transition_direction_bits(), bits);
+        state.overworld_ease_off_scroll_transition();
+        assert_eq!(state.game_state.frame.submodule, 8);
+        assert_eq!(state.game_state.frame.subsubmodule, 0);
+        assert_eq!(state.edge_transition_direction_bits(), 0);
+    }
+}

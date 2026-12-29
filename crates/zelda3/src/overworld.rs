@@ -7,21 +7,37 @@ mod overworld_shared;
 use overworld_shared::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
 enum ScrollDirection {
-    North,
-    South,
-    West,
-    East,
+    North = 0,
+    South = 1,
+    West = 2,
+    East = 3,
 }
 
 impl ScrollDirection {
+    const BY_INDEX: [Self; 4] = [Self::North, Self::South, Self::West, Self::East];
+
+    fn bits(self) -> u8 {
+        8 >> self as u8
+    }
+
     fn from_bits(bits: u8) -> Option<Self> {
+        Self::BY_INDEX.into_iter().find(|dir| dir.bits() == bits)
+    }
+
+    // A diagonal camera update consumes its vertical component first.
+    fn next_scroll(bits: u8) -> Option<(Self, u8)> {
         match bits {
-            8 => Some(Self::North),
-            4 => Some(Self::South),
-            2 => Some(Self::West),
-            1 => Some(Self::East),
-            _ => None,
+            5 | 6 | 9 | 10 => Some((Self::from_bits(bits & 12)?, bits & 3)),
+            _ => Some((Self::from_bits(bits)?, 0)),
+        }
+    }
+
+    fn ease_frames(self) -> u8 {
+        match self {
+            Self::North | Self::West => 9,
+            Self::South | Self::East => 8,
         }
     }
 
@@ -60,7 +76,6 @@ const MIRE_ENTRANCE_MASK_BITS: [u8; 26] = [
 ];
 const OVERWORLD_RAIN_X_OFFSETS: [u8; 4] = [1, 0, 1, 0];
 const OVERWORLD_RAIN_Y_OFFSETS: [u8; 4] = [0, 17, 0, 17];
-const OVERWORLD_SCREEN_TRANSITION_DIRECTION_BITS: [u8; 4] = [8, 4, 2, 1];
 const OVERWORLD_SECRET_TILE_BY_TYPE: [u16; 4] = [0x0dcc, 0x0212, 0xffff, 0x0db4];
 const LW_TURTLE_ROCK_PEG_POSITIONS: [u16; 3] = [0x0826, 0x05a0, 0x081a];
 const PACKED_ENEMY_DAMAGE_SOURCE_BYTES: usize = 0x800;

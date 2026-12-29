@@ -646,7 +646,7 @@ impl ZeldaState {
             };
         }
 
-        let dir = OVERWORLD_SCREEN_TRANSITION_DIRECTION_BITS[i];
+        let dir = ScrollDirection::BY_INDEX[i].bits();
         self.follower_link_state_mut()
             .set_direction_and_last_direction(dir);
         self.link_handle_moving_animation_full_long_entry();
