@@ -123,66 +123,48 @@ impl ZeldaState {
         }
     }
 
-    /// ROM: `BuildFullStripeDuringTransition_North`
-    pub(in crate::zelda_rtl) fn build_full_stripe_during_transition_north(&mut self, dst: usize) -> usize {
-        self.write_overworld_vram_word(dst, 0x0080);
-        let dst = self.buffer_and_build_map16_stripes_y(dst + 1);
-        let src = self.overworld_map16_src_off().wrapping_sub(0x80);
-        self.set_overworld_map16_src_off(src);
-        let y_unit = self.overworld_map16_y_unit().wrapping_sub(1) & 0x1f;
-        self.set_overworld_map16_y_unit(y_unit);
-        dst
+    fn advance_stripe(&mut self, direction: ScrollDirection) {
+        let step = direction.step();
+        let stride = if direction.horizontal() { 2 } else { 0x80 };
+        self.set_overworld_map16_src_off(self.overworld_map16_src_off().wrapping_add_signed(step * stride));
+        if direction.horizontal() {
+            self.set_overworld_map16_dst_off(self.overworld_map16_dst_off().wrapping_add_signed(step) & 31);
+        } else {
+            self.set_overworld_map16_y_unit(self.overworld_map16_y_unit().wrapping_add_signed(step) & 31);
+        }
     }
 
-    /// ROM: `BuildFullStripeDuringTransition_South`
-    pub(in crate::zelda_rtl) fn build_full_stripe_during_transition_south(&mut self, dst: usize) -> usize {
-        // $02:F325..F344; conversion body belongs to F482/F50A.
-
-        self.write_overworld_vram_word(dst, 0x0080);
-        let dst = self.buffer_and_build_map16_stripes_y(dst + 1);
-        let src = self.overworld_map16_src_off().wrapping_add(0x80);
-        self.set_overworld_map16_src_off(src);
-        let y_unit = self.overworld_map16_y_unit().wrapping_add(1) & 0x1f;
-        self.set_overworld_map16_y_unit(y_unit);
-        dst
+    fn build_scroll_stripe(&mut self, direction: ScrollDirection) -> usize {
+        // The builder reads the current offsets. Advance only after the final VRAM store.
+        let end = if direction.horizontal() {
+            self.write_overworld_vram_word(0, 0x8040);
+            self.buffer_and_build_map16_stripes_x(1)
+        } else {
+            self.write_overworld_vram_word(0, 0x0080);
+            self.buffer_and_build_map16_stripes_y(1)
+        };
+        self.advance_stripe(direction);
+        end
     }
 
-    /// ROM: `BuildFullStripeDuringTransition_West`
-    pub(in crate::zelda_rtl) fn build_full_stripe_during_transition_west(&mut self, dst: usize) -> usize {
-        self.write_overworld_vram_word(dst, 0x8040);
-        let dst = self.buffer_and_build_map16_stripes_x(dst + 1);
-        let src = self.overworld_map16_src_off().wrapping_sub(2);
-        self.set_overworld_map16_src_off(src);
-        let off = self.overworld_map16_dst_off().wrapping_sub(1) & 0x1f;
-        self.set_overworld_map16_dst_off(off);
-        dst
-    }
-
-    /// ROM: `BuildFullStripeDuringTransition_East`
-    pub(in crate::zelda_rtl) fn build_full_stripe_during_transition_east(&mut self, dst: usize) -> usize {
-        self.write_overworld_vram_word(dst, 0x8040);
-        let dst = self.buffer_and_build_map16_stripes_x(dst + 1);
-        let src = self.overworld_map16_src_off().wrapping_add(2);
-        self.set_overworld_map16_src_off(src);
-        let off = self.overworld_map16_dst_off().wrapping_add(1) & 0x1f;
-        self.set_overworld_map16_dst_off(off);
-        dst
+    pub(super) fn scroll_new_map_area(&mut self, direction: ScrollDirection) -> usize {
+        if !direction.can_scroll(self.overworld_map16_src_off()) {
+            return 0;
+        }
+        if self.overworld_map_is_small() {
+            self.advance_stripe(direction);
+            return 0;
+        }
+        self.build_scroll_stripe(direction)
     }
 
     pub(in crate::zelda_rtl) fn overworld_transition_scroll_and_load_map(&mut self) {
-        let dst = match self.screen_transition_direction_bits() {
-            1 => self.build_full_stripe_during_transition_east(0),
-            2 => self.build_full_stripe_during_transition_west(0),
-            4 => self.build_full_stripe_during_transition_south(0),
-            8 => self.build_full_stripe_during_transition_north(0),
-            _ => {
-                self.set_submodule(0);
-                panic!(
-                    "overworld_transition_scroll_and_load_map invalid direction {}",
-                    self.screen_transition_direction_bits()
-                );
-            }
+        let bits = self.screen_transition_direction_bits();
+        let Some(direction) = ScrollDirection::from_bits(bits) else {
+            self.set_submodule(0);
+            panic!("overworld_transition_scroll_and_load_map invalid direction {bits}");
         };
+        let dst = self.build_scroll_stripe(direction);
         self.write_overworld_vram_word(dst, 0xffff);
         self.write_overworld_vram_word(dst + 1, 0xffff);
         if dst != 0 {
@@ -239,7 +221,6 @@ impl ZeldaState {
         self.write_overworld_vram_word(0, if horizontal { 0x8040 } else { 0x0080 });
 
         let map8 = self.get_map16_to_map8_table();
-        let stripe_steps: u16 = if horizontal { 167 } else { 164 };
         let stores: u16 = if horizontal { 164 } else { 162 };
         let span = if horizontal { 132 } else { 130 };
         for stripe in 0..stripes {
@@ -251,21 +232,8 @@ impl ZeldaState {
                     &map8,
                 );
             }
-            if horizontal {
-                self.set_overworld_map16_src_off(self.overworld_map16_src_off().wrapping_sub(2));
-                self.set_overworld_map16_dst_off(
-                    self.overworld_map16_dst_off().wrapping_sub(1) & 31,
-                );
-            } else {
-                self.set_overworld_map16_src_off(
-                    self.overworld_map16_src_off().wrapping_sub(0x80),
-                );
-                self.set_overworld_map16_y_unit(
-                    self.overworld_map16_y_unit().wrapping_sub(1) & 31,
-                );
-            }
+            self.advance_stripe(if horizontal { ScrollDirection::West } else { ScrollDirection::North });
         }
-        let _ = stripe_steps;
         self.write_overworld_vram_word(1 + usize::from(stripes) * span, 0xffff);
         if stripes == 8 {
             if horizontal {
@@ -590,98 +558,28 @@ impl ZeldaState {
                 .set_bg2_tile_by_byte_pos(pos, value);
         }
     }
+}
 
-    /// ROM: `CheckForNewlyLoadedMapAreas_North`
-    pub(in crate::zelda_rtl) fn check_for_newly_loaded_map_areas_north(&mut self, dst: usize) -> usize {
-        let src = self.overworld_map16_src_off();
-        if (src as i16).wrapping_sub(0x80) < 0 {
-            return dst;
-        }
-
-        let mut dst = dst;
-        if !self.overworld_map_is_small() {
-            self.write_overworld_vram_word(dst, 0x0080);
-            dst = self.buffer_and_build_map16_stripes_y(dst + 1);
-        }
-
-        self.set_overworld_map16_src_off(src.wrapping_sub(0x80));
-        let y_unit = self.overworld_map16_y_unit().wrapping_sub(1) & 0x1f;
-        self.set_overworld_map16_y_unit(y_unit);
-
-        dst
+#[test]
+fn overworld_stripe_offsets_wrap_only_on_the_active_axis() {
+    use ScrollDirection::*;
+    let mut state = ZeldaState::new();
+    for (dir, start, src, col, row) in [
+        (North, 0, 0xff80, 0, 31),
+        (South, 31, 0x80, 31, 0),
+        (West, 0, 0xfffe, 31, 0),
+        (East, 31, 2, 0, 31),
+    ] {
+        state.set_overworld_map16_src_off(0);
+        state.set_overworld_map16_dst_off(start);
+        state.set_overworld_map16_y_unit(start);
+        state.advance_stripe(dir);
+        assert_eq!(state.overworld_map16_src_off(), src);
+        assert_eq!(state.overworld_map16_dst_off(), col);
+        assert_eq!(state.overworld_map16_y_unit(), row);
     }
-
-    /// ROM: `CheckForNewlyLoadedMapAreas_South`
-    pub(in crate::zelda_rtl) fn check_for_newly_loaded_map_areas_south(&mut self, dst: usize) -> usize {
-        let src = self.overworld_map16_src_off();
-        if src >= 0x1800 {
-            return dst;
-        }
-
-        let mut dst = dst;
-        if !self.overworld_map_is_small() {
-            self.write_overworld_vram_word(dst, 0x0080);
-            dst = self.buffer_and_build_map16_stripes_y(dst + 1);
-        }
-
-        self.set_overworld_map16_src_off(src.wrapping_add(0x80));
-        let y_unit = self.overworld_map16_y_unit().wrapping_add(1) & 0x1f;
-        self.set_overworld_map16_y_unit(y_unit);
-
-        dst
-    }
-
-    /// ROM: `CheckForNewlyLoadedMapAreas_West`
-    pub(in crate::zelda_rtl) fn check_for_newly_loaded_map_areas_west(&mut self, dst: usize) -> usize {
-        let mut pos = self.overworld_map16_src_off();
-
-        while pos >= 0x80 {
-            pos = pos.wrapping_sub(0x80);
-
-        }
-
-        if pos == 0 {
-            return dst;
-        }
-
-        let mut dst = dst;
-        if !self.overworld_map_is_small() {
-            self.write_overworld_vram_word(dst, 0x8040);
-            dst = self.buffer_and_build_map16_stripes_x(dst + 1);
-        }
-
-        let src = self.overworld_map16_src_off().wrapping_sub(2);
-        self.set_overworld_map16_src_off(src);
-        let off = self.overworld_map16_dst_off().wrapping_sub(1) & 0x1f;
-        self.set_overworld_map16_dst_off(off);
-
-        dst
-    }
-
-    /// ROM: `CheckForNewlyLoadedMapAreas_East`
-    pub(in crate::zelda_rtl) fn check_for_newly_loaded_map_areas_east(&mut self, dst: usize) -> usize {
-        let mut pos = self.overworld_map16_src_off();
-
-        while pos >= 0x80 {
-            pos = pos.wrapping_sub(0x80);
-
-        }
-
-        if pos >= 0x60 {
-            return dst;
-        }
-
-        let mut dst = dst;
-        if !self.overworld_map_is_small() {
-            self.write_overworld_vram_word(dst, 0x8040);
-            dst = self.buffer_and_build_map16_stripes_x(dst + 1);
-        }
-
-        let src = self.overworld_map16_src_off().wrapping_add(2);
-        self.set_overworld_map16_src_off(src);
-        let off = self.overworld_map16_dst_off().wrapping_add(1) & 0x1f;
-        self.set_overworld_map16_dst_off(off);
-
-        dst
-    }
+    assert!(!North.can_scroll(0x7e) && North.can_scroll(0x80));
+    assert!(South.can_scroll(0x17fe) && !South.can_scroll(0x1800));
+    assert!(!West.can_scroll(0x180) && West.can_scroll(0x182));
+    assert!(East.can_scroll(0x1de) && !East.can_scroll(0x1e0));
 }

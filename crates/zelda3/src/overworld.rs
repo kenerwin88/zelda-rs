@@ -6,6 +6,47 @@ use crate::types::{sign16, Point16U};
 mod overworld_shared;
 use overworld_shared::*;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ScrollDirection {
+    North,
+    South,
+    West,
+    East,
+}
+
+impl ScrollDirection {
+    fn from_bits(bits: u8) -> Option<Self> {
+        match bits {
+            8 => Some(Self::North),
+            4 => Some(Self::South),
+            2 => Some(Self::West),
+            1 => Some(Self::East),
+            _ => None,
+        }
+    }
+
+    fn horizontal(self) -> bool {
+        matches!(self, Self::West | Self::East)
+    }
+
+    fn step(self) -> i16 {
+        match self {
+            Self::North | Self::West => -1,
+            Self::South | Self::East => 1,
+        }
+    }
+
+    fn can_scroll(self, src: u16) -> bool {
+        // Each map16 row occupies 128 bytes.
+        match self {
+            Self::North => (src as i16).wrapping_sub(0x80) >= 0,
+            Self::South => src < 0x1800,
+            Self::West => src & 0x7f != 0,
+            Self::East => src % 0x80 < 0x60,
+        }
+    }
+}
+
 const TURTLE_ROCK_ENTRANCE_DRAW_POSITIONS: [u16; 16] = [
     0x099e, 0x09a0, 0x09a2, 0x09a4, 0x0a1e, 0x0a20, 0x0a22, 0x0a24, 0x0a9e, 0x0aa0, 0x0aa2, 0x0aa4,
     0x0b1e, 0x0b20, 0x0b22, 0x0b24,

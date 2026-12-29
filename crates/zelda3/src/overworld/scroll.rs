@@ -10,32 +10,32 @@ impl ZeldaState {
 
         let dst = match dir {
             1 => {
-                let dst = self.check_for_newly_loaded_map_areas_east(0);
+                let dst = self.scroll_new_map_area(ScrollDirection::East);
                 self.clear_screen_transition_direction_bits();
                 dst
             }
             2 => {
-                let dst = self.check_for_newly_loaded_map_areas_west(0);
+                let dst = self.scroll_new_map_area(ScrollDirection::West);
                 self.clear_screen_transition_direction_bits();
                 dst
             }
             4 => {
-                let dst = self.check_for_newly_loaded_map_areas_south(0);
+                let dst = self.scroll_new_map_area(ScrollDirection::South);
                 self.clear_screen_transition_direction_bits();
                 dst
             }
             5 | 6 => {
-                let dst = self.check_for_newly_loaded_map_areas_south(0);
+                let dst = self.scroll_new_map_area(ScrollDirection::South);
                 self.and_screen_transition_direction_bits(3);
                 dst
             }
             8 => {
-                let dst = self.check_for_newly_loaded_map_areas_north(0);
+                let dst = self.scroll_new_map_area(ScrollDirection::North);
                 self.clear_screen_transition_direction_bits();
                 dst
             }
             9 | 10 => {
-                let dst = self.check_for_newly_loaded_map_areas_north(0);
+                let dst = self.scroll_new_map_area(ScrollDirection::North);
                 self.and_screen_transition_direction_bits(3);
                 dst
             }
