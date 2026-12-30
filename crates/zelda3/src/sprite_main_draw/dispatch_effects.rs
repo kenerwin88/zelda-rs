@@ -345,12 +345,12 @@ impl ZeldaState {
         if self.sprite_slot_view(k).delay_main() != 0 {
             return;
         }
-        let value = 5;
-        self.sprite_slot_view_mut(k).set_delay_main(value);
+        self.sprite_slot_view_mut(k).set_delay_main(5);
         let a = self.sprite_slot_view(k).a() as usize;
         if !sign8(DUST_CLOUD_GRAPHICS[a]) {
-            self.sprite_slot_view_mut(k).set_graphics(DUST_CLOUD_GRAPHICS[a]);
-            self.sprite_slot_view_mut(k).add_a(1);
+            let mut sprite = self.sprite_slot_view_mut(k);
+            sprite.set_graphics(DUST_CLOUD_GRAPHICS[a]);
+            sprite.add_a(1);
         } else {
             self.sprite_slot_view_mut(k).set_state(0);
         }

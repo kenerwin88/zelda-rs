@@ -296,6 +296,29 @@ fn ganon_head_direction(link_x: u16, sprite_x: u16) -> u8 {
     }
 }
 
+mod ganon_phase {
+    pub(super) const INTRO: u8 = 0;
+    pub(super) const THROW_TRIDENT: u8 = 1;
+    pub(super) const AWAIT_RETURN: u8 = 2;
+    pub(super) const SPIN_RECOVERY: u8 = 3;
+    pub(super) const SHAKE_AND_WARP: u8 = 4;
+    pub(super) const TRIDENT_WARP: u8 = 5;
+    pub(super) const CHECK_PHASE: u8 = 6;
+    pub(super) const SUMMON_BATS: u8 = 7;
+    pub(super) const RELEASE_BATS: u8 = 8;
+    pub(super) const WAIT_FOR_BATS: u8 = 9;
+    pub(super) const BAT_WARP: u8 = 10;
+    pub(super) const AFTER_BAT_WARP: u8 = 11;
+    pub(super) const PREPARE_JUMP: u8 = 12;
+    pub(super) const FLOOR_WARP: u8 = 13;
+    pub(super) const AFTER_FLOOR_WARP: u8 = 14;
+    pub(super) const ASCEND: u8 = 15;
+    pub(super) const COLLAPSE_FLOOR: u8 = 16;
+    pub(super) const DARK_ROOM: u8 = 17;
+    pub(super) const DARK_WARP: u8 = 18;
+    pub(super) const RECOVER_FROM_HIT: u8 = 19;
+}
+
 impl ZeldaState {
     pub(super) fn swish_every16_frames(&mut self, k: usize) {
         if (self.game_state.frame.frame_counter & 15) == 0 {
@@ -331,8 +354,9 @@ impl ZeldaState {
             let y = self.sprite_get_y(0).wrapping_sub(16);
             if self.ganon_attempt_trident_catch(x, y) {
                 self.sprite_slot_view_mut(k).set_state(0);
-                self.sprite_slot_view_mut(0).set_ai_state(3);
-                self.sprite_slot_view_mut(0).set_delay_main(16);
+                let mut slot = self.sprite_slot_view_mut(0);
+                slot.set_ai_state(ganon_phase::SPIN_RECOVERY);
+                slot.set_delay_main(16);
             }
             // ROM $1D:8B42
             let pt = self.sprite_project_speed_towards_location_long_marked(k, x, y, 32);
@@ -369,28 +393,32 @@ impl ZeldaState {
     }
 
     pub(super) fn sprite_fire_bat_launched(&mut self, k: usize) {
+        const POSITION: u8 = 0;
+        const WAIT_TO_LAUNCH: u8 = 1;
+        const FLY: u8 = 2;
+
         self.fire_bat_draw(k);
         if self.sprite_return_if_inactive(k) {
             return;
         }
         self.sprite_check_damage_to_link(k);
         match self.sprite_slot_view(k).ai_state() {
-            0 => {
+            POSITION => {
                 self.get_position_relative_to_the_great_overlord_ganon(k);
                 if self.sprite_slot_view(k).delay_main() == 0 {
-                    self.sprite_slot_view_mut(k).set_ai_state(1);
+                    self.sprite_slot_view_mut(k).set_ai_state(WAIT_TO_LAUNCH);
                 } else {
                     let graphics = (self.sprite_slot_view(k).delay_main() >> 2) & 1;
                     self.sprite_slot_view_mut(k).set_graphics(graphics);
                 }
             }
-            1 => {
+            WAIT_TO_LAUNCH => {
                 self.get_position_relative_to_the_great_overlord_ganon(k);
                 self.sprite_slot_view_mut(k).increment_subtype2();
                 let graphics = (self.sprite_slot_view(k).subtype2() >> 2) & 1;
                 self.sprite_slot_view_mut(k).set_graphics(graphics);
             }
-            2 => {
+            FLY => {
                 self.sprite_move_xy(k);
                 self.sprite_slot_view_mut(k).set_deflection_bits(64);
                 if self.sprite_slot_view(k).delay_aux1() == 0 {
@@ -421,6 +449,8 @@ impl ZeldaState {
     }
 
     pub(super) fn sprite_d6_ganon(&mut self, k: usize) {
+        use ganon_phase::*;
+
         if sign8(self.sprite_slot_view(k).ai_state()) {
             if self.sprite_return_if_inactive(k) {
                 return;
@@ -495,24 +525,31 @@ impl ZeldaState {
         self.sprite_slot_view_mut(k).set_ignore_projectile(0);
 
         match self.sprite_slot_view(k).ai_state() {
-            0 => self.ganon_ai_intro(k),
-            1 => self.ganon_ai_phase1_trident(k),
-            2 => self.ganon_ai_phase1_await_return(k),
-            3 => self.ganon_ai_phase1_spin_recover(k),
-            4 => self.ganon_ai_phase1_shake_and_warp(k),
-            5 | 10 | 13 | 18 => self.ganon_ai_warp_and_catch_trident(k),
-            6 => self.ganon_ai_phase1_transition_check(k),
-            7..=9 | 11 => self.ganon_ai_fire_bat_phase(k),
-            12 | 14..=16 => self.ganon_ai_floor_collapse_phase(k),
-            17 | 19 => self.ganon_ai_dark_room_phase(k),
+            INTRO => self.ganon_ai_intro(k),
+            THROW_TRIDENT => self.ganon_ai_phase1_trident(k),
+            AWAIT_RETURN => self.ganon_ai_phase1_await_return(k),
+            SPIN_RECOVERY => self.ganon_ai_phase1_spin_recover(k),
+            SHAKE_AND_WARP => self.ganon_ai_phase1_shake_and_warp(k),
+            TRIDENT_WARP | BAT_WARP | FLOOR_WARP | DARK_WARP => self.ganon_ai_warp_and_catch_trident(k),
+            CHECK_PHASE => self.ganon_ai_phase1_transition_check(k),
+            SUMMON_BATS | RELEASE_BATS | WAIT_FOR_BATS | AFTER_BAT_WARP => {
+                self.ganon_ai_fire_bat_phase(k)
+            }
+            PREPARE_JUMP | AFTER_FLOOR_WARP | ASCEND | COLLAPSE_FLOOR => {
+                self.ganon_ai_floor_collapse_phase(k)
+            }
+            DARK_ROOM | RECOVER_FROM_HIT => self.ganon_ai_dark_room_phase(k),
             _ => {}
         }
     }
 
     fn ganon_ai_intro(&mut self, k: usize) {
+        use ganon_phase::*;
+
         if self.sprite_slot_view(k).delay_main() == 0 {
-            self.sprite_slot_view_mut(k).set_ai_state(1);
-            self.sprite_slot_view_mut(k).set_delay_main(128);
+            let mut sprite = self.sprite_slot_view_mut(k);
+            sprite.set_ai_state(THROW_TRIDENT);
+            sprite.set_delay_main(128);
         } else if self.sprite_slot_view(k).delay_main() == 32 {
             self.set_music_control(0x1f);
         } else if self.sprite_slot_view(k).delay_main() == 64 {
@@ -525,12 +562,14 @@ impl ZeldaState {
     }
 
     fn ganon_ai_phase1_trident(&mut self, k: usize) {
+        use ganon_phase::*;
+
         if self.sprite_slot_view(k).health() < 209 {
             self.sprite_slot_view_mut(k).set_health(208);
         }
         if self.sprite_slot_view(k).delay_main() < 64 {
             if self.sprite_slot_view(k).delay_main() == 0 {
-                self.ganon_select_warp_location(k, 5);
+                self.ganon_select_warp_location(k, TRIDENT_WARP);
             } else {
                 let graphics = GANON_PHASE1_WARP_GRAPHICS
                     [(self.sprite_slot_view(k).direction() & 1) as usize];
@@ -569,14 +608,15 @@ impl ZeldaState {
                 .set_x_velocity(GANON_PHASE1_TRIDENT_X_VELOCITIES[vi] as u8);
             self.sprite_slot_view_mut(j)
                 .set_y_velocity(GANON_PHASE1_TRIDENT_Y_VELOCITIES[vi] as u8);
-            self.sprite_slot_view_mut(j).set_delay_main(112);
-            self.sprite_slot_view_mut(j).set_anim_clock(2);
-            self.sprite_slot_view_mut(j).set_oam_flags(1);
-            self.sprite_slot_view_mut(j).set_flags2(4);
-            self.sprite_slot_view_mut(j).set_deflection_bits(0x84);
-            self.sprite_slot_view_mut(j).set_direction(2);
-            self.sprite_slot_view_mut(j).set_bump_damage(7);
-            self.sprite_slot_view_mut(j).set_ignore_projectile(7);
+            let mut slot = self.sprite_slot_view_mut(j);
+            slot.set_delay_main(112);
+            slot.set_anim_clock(2);
+            slot.set_oam_flags(1);
+            slot.set_flags2(4);
+            slot.set_deflection_bits(0x84);
+            slot.set_direction(2);
+            slot.set_bump_damage(7);
+            slot.set_ignore_projectile(7);
         }
     }
 
@@ -596,31 +636,38 @@ impl ZeldaState {
     }
 
     fn ganon_ai_phase1_spin_recover(&mut self, k: usize) {
+        use ganon_phase::*;
+
         if self.sprite_slot_view(k).health() < 209 {
             self.sprite_slot_view_mut(k).set_health(208);
         }
         if self.sprite_slot_view(k).delay_main() != 0 {
             self.ganon_phase1_animate_trident_spin(k);
         } else {
-            self.sprite_slot_view_mut(k).set_ai_state(6);
-            self.sprite_slot_view_mut(k).set_delay_main(127);
+            let mut sprite = self.sprite_slot_view_mut(k);
+            sprite.set_ai_state(CHECK_PHASE);
+            sprite.set_delay_main(127);
             self.ganon_handle_animation_idle(k);
         }
     }
 
     fn ganon_ai_phase1_shake_and_warp(&mut self, k: usize) {
+        use ganon_phase::*;
+
         if self.sprite_slot_view(k).health() < 209 {
             self.sprite_slot_view_mut(k).set_health(208);
         }
         if self.sprite_slot_view(k).delay_main() != 0 {
             self.ganon_shake_head(k);
         } else {
-            self.ganon_select_warp_location(k, 5);
+            self.ganon_select_warp_location(k, TRIDENT_WARP);
         }
     }
 
     fn ganon_ai_warp_and_catch_trident(&mut self, k: usize) {
-        if self.sprite_slot_view(k).ai_state() == 13 {
+        use ganon_phase::*;
+
+        if self.sprite_slot_view(k).ai_state() == FLOOR_WARP {
             self.sprite_slot_view_mut(k).set_health(100);
         }
         self.sprite_slot_view_mut(k).increment_ignore_projectile();
@@ -643,18 +690,22 @@ impl ZeldaState {
         if self.ganon_attempt_trident_catch(x, y) {
             let direction = self.sprite_slot_view(k).subtype() >> 2;
             self.sprite_slot_view_mut(k).set_direction(direction);
-            if self.sprite_slot_view(k).ai_state() == 5 {
-                self.sprite_slot_view_mut(k).set_ai_state(2);
-                self.sprite_slot_view_mut(k).set_delay_main(32);
+            if self.sprite_slot_view(k).ai_state() == TRIDENT_WARP {
+                let mut actor = self.sprite_slot_view_mut(k);
+                actor.set_ai_state(AWAIT_RETURN);
+                actor.set_delay_main(32);
             } else if self.sprite_slot_view(k).health() >= 161 {
-                self.sprite_slot_view_mut(k).set_ai_state(11);
-                self.sprite_slot_view_mut(k).set_delay_main(40);
+                let mut actor = self.sprite_slot_view_mut(k);
+                actor.set_ai_state(AFTER_BAT_WARP);
+                actor.set_delay_main(40);
             } else if self.sprite_slot_view(k).health() >= 97 {
-                self.sprite_slot_view_mut(k).set_ai_state(14);
-                self.sprite_slot_view_mut(k).set_delay_main(40);
+                let mut actor = self.sprite_slot_view_mut(k);
+                actor.set_ai_state(AFTER_FLOOR_WARP);
+                actor.set_delay_main(40);
             } else {
-                self.sprite_slot_view_mut(k).set_ai_state(17);
-                self.sprite_slot_view_mut(k).set_delay_main(104);
+                let mut actor = self.sprite_slot_view_mut(k);
+                actor.set_ai_state(DARK_ROOM);
+                actor.set_delay_main(104);
             }
         } else {
             let pt = self.sprite_project_speed_towards_location(k, x, y, 32);
@@ -675,9 +726,10 @@ impl ZeldaState {
                 if j >= 0 {
                     let j = j as usize;
                     self.sprite_set_spawned_coordinates(j, &info);
-                    self.sprite_slot_view_mut(j).set_ignore_projectile(24);
-                    self.sprite_slot_view_mut(j).set_delay_main(24);
-                    self.sprite_slot_view_mut(j).set_ai_state(255);
+                    let mut slot = self.sprite_slot_view_mut(j);
+                    slot.set_ignore_projectile(24);
+                    slot.set_delay_main(24);
+                    slot.set_ai_state(255);
                     let graphics = self.sprite_slot_view(k).graphics();
                     let head_direction = self.sprite_slot_view(k).head_direction();
                     self.sprite_slot_view_mut(j).set_graphics(graphics);
@@ -689,16 +741,20 @@ impl ZeldaState {
     }
 
     fn ganon_ai_phase1_transition_check(&mut self, k: usize) {
+        use ganon_phase::*;
+
         if self.sprite_slot_view(k).health() < 209 {
             self.sprite_slot_view_mut(k).set_health(208);
         }
         if self.sprite_slot_view(k).delay_main() == 0 {
             if self.sprite_slot_view(k).health() >= 209 {
-                self.sprite_slot_view_mut(k).set_ai_state(1);
-                self.sprite_slot_view_mut(k).set_delay_main(128);
+                let mut sprite = self.sprite_slot_view_mut(k);
+                sprite.set_ai_state(THROW_TRIDENT);
+                sprite.set_delay_main(128);
             } else {
-                self.sprite_slot_view_mut(k).set_delay_main(255);
-                self.sprite_slot_view_mut(k).set_ai_state(7);
+                let mut sprite = self.sprite_slot_view_mut(k);
+                sprite.set_delay_main(255);
+                sprite.set_ai_state(SUMMON_BATS);
             }
         } else {
             self.ganon_shake_head(k);
@@ -706,15 +762,18 @@ impl ZeldaState {
     }
 
     fn ganon_ai_fire_bat_phase(&mut self, k: usize) {
+        use ganon_phase::*;
+
         match self.sprite_slot_view(k).ai_state() {
-            7 => {
+            SUMMON_BATS => {
                 if self.sprite_slot_view(k).health() < 161 {
                     self.sprite_slot_view_mut(k).set_health(160);
                 }
                 self.overlord_slot_view_mut(2).set_x_low(40);
                 if self.sprite_slot_view(k).delay_main() == 0 {
-                    self.sprite_slot_view_mut(k).set_ai_state(8);
-                    self.sprite_slot_view_mut(k).set_delay_main(255);
+                    let mut sprite = self.sprite_slot_view_mut(k);
+                    sprite.set_ai_state(RELEASE_BATS);
+                    sprite.set_delay_main(255);
                 } else {
                     if self.sprite_slot_view(k).delay_main() < 0xc0
                         && (self.sprite_slot_view(k).delay_main() & 0x0f) == 0
@@ -725,13 +784,14 @@ impl ZeldaState {
                     self.ganon_handle_fire_bat_circle(k);
                 }
             }
-            8 => {
+            RELEASE_BATS => {
                 if self.sprite_slot_view(k).health() < 161 {
                     self.sprite_slot_view_mut(k).set_health(160);
                 }
                 if self.sprite_slot_view(k).delay_main() == 0 {
-                    self.sprite_slot_view_mut(k).set_ai_state(9);
-                    self.sprite_slot_view_mut(k).set_delay_main(127);
+                    let mut sprite = self.sprite_slot_view_mut(k);
+                    sprite.set_ai_state(WAIT_FOR_BATS);
+                    sprite.set_delay_main(127);
                     self.ganon_handle_animation_idle(k);
                     for j in (1..=8usize).rev() {
                         self.sprite_slot_view_mut(j).set_ai_state(2);
@@ -746,22 +806,23 @@ impl ZeldaState {
                     self.ganon_handle_fire_bat_circle(k);
                 }
             }
-            9 => {
+            WAIT_FOR_BATS => {
                 if self.sprite_slot_view(k).health() < 161 {
                     self.sprite_slot_view_mut(k).set_health(160);
                 }
                 if self.sprite_slot_view(k).delay_main() == 0 {
-                    self.ganon_select_warp_location(k, 10);
+                    self.ganon_select_warp_location(k, BAT_WARP);
                 } else {
                     self.ganon_shake_head(k);
                 }
             }
-            11 => {
+            AFTER_BAT_WARP => {
                 self.sprite_slot_view_mut(k).increment_ignore_projectile();
                 self.ganon_handle_animation_idle(k);
                 if self.sprite_slot_view(k).delay_main() == 0 {
-                    self.sprite_slot_view_mut(k).set_delay_main(255);
-                    self.sprite_slot_view_mut(k).set_ai_state(7);
+                    let mut sprite = self.sprite_slot_view_mut(k);
+                    sprite.set_delay_main(255);
+                    sprite.set_ai_state(SUMMON_BATS);
                 } else if (self.sprite_slot_view(k).delay_main() & 1) != 0 {
                     self.sprite_slot_view_mut(k).set_graphics(255);
                 }
@@ -771,11 +832,13 @@ impl ZeldaState {
     }
 
     fn ganon_ai_floor_collapse_phase(&mut self, k: usize) {
+        use ganon_phase::*;
+
         match self.sprite_slot_view(k).ai_state() {
-            12 => {
+            PREPARE_JUMP => {
                 let j = self.sprite_slot_view(k).delay_main();
                 if j == 0 {
-                    self.ganon_select_warp_location(k, 13);
+                    self.ganon_select_warp_location(k, FLOOR_WARP);
                     return;
                 }
                 let mut t = 0usize;
@@ -794,31 +857,34 @@ impl ZeldaState {
                 self.sprite_slot_view_mut(k)
                     .set_graphics(GANON_PHASE12_GRAPHICS[t]);
                 if (self.sprite_slot_view(k).hit_timer() & 127) == 1 {
-                    self.sprite_slot_view_mut(k).set_ai_state(15);
-                    self.sprite_slot_view_mut(k).set_z_velocity(24);
-                    self.sprite_slot_view_mut(k).set_delay_main(0);
+                    let mut sprite = self.sprite_slot_view_mut(k);
+                    sprite.set_ai_state(ASCEND);
+                    sprite.set_z_velocity(24);
+                    sprite.set_delay_main(0);
                 }
             }
-            14 => {
+            AFTER_FLOOR_WARP => {
                 self.sprite_slot_view_mut(k).increment_ignore_projectile();
                 self.ganon_handle_animation_idle(k);
                 self.sprite_slot_view_mut(k).set_g(0);
                 if self.sprite_slot_view(k).delay_main() == 0 {
                     if (self.get_random_number() & 1) != 0 {
-                        self.ganon_select_warp_location(k, 13);
+                        self.ganon_select_warp_location(k, FLOOR_WARP);
                     } else {
-                        self.sprite_slot_view_mut(k).set_delay_main(127);
-                        self.sprite_slot_view_mut(k).set_ai_state(12);
+                        let mut sprite = self.sprite_slot_view_mut(k);
+                        sprite.set_delay_main(127);
+                        sprite.set_ai_state(PREPARE_JUMP);
                     }
                 } else if (self.sprite_slot_view(k).delay_main() & 1) != 0 {
                     self.sprite_slot_view_mut(k).set_graphics(255);
                 }
             }
-            15 => {
+            ASCEND => {
                 if self.sprite_slot_view(k).delay_main() != 0 {
                     if self.sprite_slot_view(k).delay_main() == 1 {
-                        self.sprite_slot_view_mut(k).set_ai_state(16);
-                        self.sprite_slot_view_mut(k).set_z_velocity(160);
+                        let mut sprite = self.sprite_slot_view_mut(k);
+                        sprite.set_ai_state(COLLAPSE_FLOOR);
+                        sprite.set_z_velocity(160);
                         return;
                     }
                 } else {
@@ -832,18 +898,19 @@ impl ZeldaState {
                     GANON_PHASE15_GRAPHICS[(self.sprite_slot_view(k).direction() & 1) as usize];
                 self.sprite_slot_view_mut(k).set_graphics(graphics);
             }
-            16 => {
+            COLLAPSE_FLOOR => {
                 self.set_bg1_y_offset(0);
                 if self.sprite_slot_view(k).delay_main() != 0 {
                     if self.sprite_slot_view(k).delay_main() == 1 {
                         self.set_ambient_sound_effect(5);
-                        self.ganon_select_warp_location(k, 13);
+                        self.ganon_select_warp_location(k, FLOOR_WARP);
                         self.follower_link_state_mut().clear_immobilized();
                         self.ganon_spawn_falling_tiles_overlord(k);
                         if self.sprite_slot_view(k).anim_clock() >= 4 {
-                            self.ganon_select_warp_location(k, 10);
-                            self.sprite_slot_view_mut(k).set_health(96);
-                            self.sprite_slot_view_mut(k).set_delay_aux2(224);
+                            self.ganon_select_warp_location(k, BAT_WARP);
+                            let mut sprite = self.sprite_slot_view_mut(k);
+                            sprite.set_health(96);
+                            sprite.set_delay_aux2(224);
                             self.game_state
                                 .messaging
                                 .dialogue_message_index
@@ -862,9 +929,10 @@ impl ZeldaState {
                 } else {
                     self.sprite_move_z(k);
                     if sign8(self.sprite_slot_view(k).z()) {
-                        self.sprite_slot_view_mut(k).set_z_velocity(0);
-                        self.sprite_slot_view_mut(k).set_z(0);
-                        self.sprite_slot_view_mut(k).set_delay_main(96);
+                        let mut sprite = self.sprite_slot_view_mut(k);
+                        sprite.set_z_velocity(0);
+                        sprite.set_z(0);
+                        sprite.set_delay_main(96);
                         self.set_ambient_sound_effect(7);
                         self.sprite_sfx_queue_sfx2_with_pan(k, 0x0c);
                     }
@@ -878,13 +946,15 @@ impl ZeldaState {
     }
 
     fn ganon_ai_dark_room_phase(&mut self, k: usize) {
+        use ganon_phase::*;
+
         match self.sprite_slot_view(k).ai_state() {
-            17 => {
+            DARK_ROOM => {
                 let graphics = GANON_PHASE17_START_GRAPHICS
                     [(self.sprite_slot_view(k).direction() & 1) as usize];
                 self.sprite_slot_view_mut(k).set_graphics(graphics);
                 if self.sprite_slot_view(k).delay_main() == 0 {
-                    self.ganon_select_warp_location(k, 0x12);
+                    self.ganon_select_warp_location(k, DARK_WARP);
                     return;
                 } else if self.sprite_slot_view(k).delay_main() == 52 {
                     self.ganon_func1(k, 5);
@@ -903,14 +973,16 @@ impl ZeldaState {
                 }
                 self.ganon_enable_invincibility(k);
             }
-            19 => {
-                self.sprite_slot_view_mut(k).set_oam_flags(5);
-                self.sprite_slot_view_mut(k).set_flags(2);
+            RECOVER_FROM_HIT => {
+                let mut sprite = self.sprite_slot_view_mut(k);
+                sprite.set_oam_flags(5);
+                sprite.set_flags(2);
                 if self.sprite_slot_view(k).delay_main() == 0 {
                     self.sprite_slot_view_mut(k).set_oam_flags(1);
-                    self.ganon_select_warp_location(k, 18);
-                    self.sprite_slot_view_mut(k).set_sprite_type(0xd6);
-                    self.sprite_slot_view_mut(k).set_hit_timer(0);
+                    self.ganon_select_warp_location(k, DARK_WARP);
+                    let mut sprite = self.sprite_slot_view_mut(k);
+                    sprite.set_sprite_type(0xd6);
+                    sprite.set_hit_timer(0);
                 } else {
                     let graphics =
                         GANON_PHASE19_GRAPHICS[(self.sprite_slot_view(k).direction() & 1) as usize];
@@ -938,10 +1010,11 @@ impl ZeldaState {
         );
         let j = j as usize;
         self.sprite_set_spawned_coordinates(j, &info);
-        self.sprite_slot_view_mut(j).set_flags2(2);
-        self.sprite_slot_view_mut(j).set_ignore_projectile(2);
-        self.sprite_slot_view_mut(j).set_anim_clock(1);
-        self.sprite_slot_view_mut(j).set_oam_flags(0);
+        let mut slot = self.sprite_slot_view_mut(j);
+        slot.set_flags2(2);
+        slot.set_ignore_projectile(2);
+        slot.set_anim_clock(1);
+        slot.set_oam_flags(0);
     }
 
     pub(super) fn sprite_phantom_ganon(&mut self, k: usize) {
@@ -965,9 +1038,10 @@ impl ZeldaState {
                     let y = self.sprite_get_y(j).wrapping_sub(20);
                     self.sprite_set_y(j, y);
                 } else if self.sprite_slot_view(k).y_velocity() == 251 {
-                    self.sprite_slot_view_mut(k).increment_ai_state();
-                    self.sprite_slot_view_mut(k).set_delay_main(255);
-                    self.sprite_slot_view_mut(k).set_y_velocity((-4i8) as u8);
+                    let mut sprite = self.sprite_slot_view_mut(k);
+                    sprite.increment_ai_state();
+                    sprite.set_delay_main(255);
+                    sprite.set_y_velocity((-4i8) as u8);
                 }
             }
         } else {
@@ -1026,13 +1100,15 @@ impl ZeldaState {
                 self.sprite_slot_view_mut(k)
                     .set_y_velocity(yvel.wrapping_add(pt.y));
                 self.sprite_move_xy(k);
-                self.sprite_slot_view_mut(k).set_x_velocity(xvel);
-                self.sprite_slot_view_mut(k).set_y_velocity(yvel);
+                let mut sprite = self.sprite_slot_view_mut(k);
+                sprite.set_x_velocity(xvel);
+                sprite.set_y_velocity(yvel);
             } else {
                 self.sprite_move_xy(k);
                 if self.sprite_slot_view(k).x_velocity() != 64 {
-                    self.sprite_slot_view_mut(k).add_x_velocity(1);
-                    self.sprite_slot_view_mut(k).add_y_velocity((-1i8) as u8);
+                    let mut sprite = self.sprite_slot_view_mut(k);
+                    sprite.add_x_velocity(1);
+                    sprite.add_y_velocity((-1i8) as u8);
                 }
             }
         }
@@ -1080,24 +1156,26 @@ impl ZeldaState {
     pub(super) fn ganon_spawn_spiral_bat(&mut self, k: usize) {
         if let Some((j, info)) = self.spawn_sprite_dynamically_ex(k, 0xc9, 8) {
             self.sprite_set_spawned_coordinates(j, &info);
-            self.sprite_slot_view_mut(j).set_anim_clock(4);
-            self.sprite_slot_view_mut(j).set_oam_flags(3);
-            self.sprite_slot_view_mut(j).set_flags3(0x40);
-            self.sprite_slot_view_mut(j).set_flags2(1);
-            self.sprite_slot_view_mut(j).set_deflection_bits(0x80);
-            self.sprite_slot_view_mut(j).set_y_high(128);
-            self.sprite_slot_view_mut(j).set_delay_main(48);
-            self.sprite_slot_view_mut(j).set_bump_damage(7);
-            self.sprite_slot_view_mut(j).set_ignore_projectile(7);
+            let mut bat = self.sprite_slot_view_mut(j);
+            bat.set_anim_clock(4);
+            bat.set_oam_flags(3);
+            bat.set_flags3(0x40);
+            bat.set_flags2(1);
+            bat.set_deflection_bits(0x80);
+            bat.set_y_high(128);
+            bat.set_delay_main(48);
+            bat.set_bump_damage(7);
+            bat.set_ignore_projectile(7);
         }
     }
 
     pub(super) fn ganon_enable_invincibility(&mut self, k: usize) {
         if (self.sprite_slot_view(k).hit_timer() & 127) == 26 {
-            self.sprite_slot_view_mut(k).set_hit_timer(0);
-            self.sprite_slot_view_mut(k).set_ai_state(19);
-            self.sprite_slot_view_mut(k).set_delay_main(127);
-            self.sprite_slot_view_mut(k).set_sprite_type(215);
+            let mut sprite = self.sprite_slot_view_mut(k);
+            sprite.set_hit_timer(0);
+            sprite.set_ai_state(ganon_phase::RECOVER_FROM_HIT);
+            sprite.set_delay_main(127);
+            sprite.set_sprite_type(215);
         }
     }
 
@@ -1142,12 +1220,13 @@ impl ZeldaState {
         if let Some((j, info)) = self.spawn_sprite_dynamically_ex(k, 0xC9, 8) {
             self.sprite_sfx_queue_sfx2_with_pan(k, 0x2a);
             self.sprite_set_spawned_coordinates(j, &info);
-            self.sprite_slot_view_mut(j).set_ignore_projectile(t);
-            self.sprite_slot_view_mut(j).set_anim_clock(t);
-            self.sprite_slot_view_mut(j).set_oam_flags(3);
-            self.sprite_slot_view_mut(j).set_flags3(0x40);
-            self.sprite_slot_view_mut(j).set_flags2(0x21);
-            self.sprite_slot_view_mut(j).set_deflection_bits(0x40);
+            let mut slot = self.sprite_slot_view_mut(j);
+            slot.set_ignore_projectile(t);
+            slot.set_anim_clock(t);
+            slot.set_oam_flags(3);
+            slot.set_flags3(0x40);
+            slot.set_flags2(0x21);
+            slot.set_deflection_bits(0x40);
             let d = self.sprite_slot_view(k).direction() as usize;
             let y = info.r2_y.wrapping_add(GANON_FUNC1_16X16_Y_OFFSETS[d] as i16 as u16);
             self.sprite_set_y(j, y);
@@ -1163,8 +1242,9 @@ impl ZeldaState {
             sprite.set_b(x_high);
             sprite.set_c(y_low);
             sprite.set_e(y_high);
-            self.sprite_slot_view_mut(j).set_bump_damage(7);
-            self.sprite_slot_view_mut(j).set_ignore_projectile(7);
+            let mut slot = self.sprite_slot_view_mut(j);
+            slot.set_bump_damage(7);
+            slot.set_ignore_projectile(7);
         }
     }
 
@@ -1204,10 +1284,11 @@ impl ZeldaState {
             .set_x_low(GANON_WARP_TARGET_X_LOW[ju]);
         self.swamola_target_mut(0)
             .set_y_low(GANON_WARP_TARGET_Y_LOW[ju]);
-        self.sprite_slot_view_mut(k).set_ai_state(a);
-        self.sprite_slot_view_mut(k).set_x_velocity(0);
-        self.sprite_slot_view_mut(k).set_y_velocity(0);
-        self.sprite_slot_view_mut(k).set_delay_main(48);
+        let mut sprite = self.sprite_slot_view_mut(k);
+        sprite.set_ai_state(a);
+        sprite.set_x_velocity(0);
+        sprite.set_y_velocity(0);
+        sprite.set_delay_main(48);
         self.sprite_sfx_queue_sfx3_with_pan(k, 0x28);
     }
 
@@ -1258,8 +1339,9 @@ impl ZeldaState {
         self.oam_state_mut().set_current_pointer(0x9f4);
         self.oam_state_mut().set_current_extended_pointer(0xa9d);
         let bak = self.sprite_slot_view(k).oam_flags();
-        self.sprite_slot_view_mut(k).set_oam_flags(0);
-        self.sprite_slot_view_mut(k).set_object_priority(48);
+        let mut sprite = self.sprite_slot_view_mut(k);
+        sprite.set_oam_flags(0);
+        sprite.set_object_priority(48);
         self.sprite_draw_large_shadow_for_ganon(k, frame as usize);
         self.sprite_slot_view_mut(k).set_oam_flags(bak);
         self.sprite_get16_bit_coords(k);

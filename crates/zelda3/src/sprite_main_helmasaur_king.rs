@@ -64,6 +64,11 @@ impl ZeldaState {
     }
 
     pub(super) fn sprite_92_helmasaur_king(&mut self, k: usize) {
+        const CHOOSE_MOVE: u8 = 0;
+        const MOVE: u8 = 1;
+        const PAUSE: u8 = 2;
+        const RESUME_MOVEMENT: u8 = 3;
+
         if sign8(self.sprite_slot_view(k).c()) {
             if self.sprite_slot_view(k).delay_main() == 0 {  }
             else {
@@ -195,7 +200,7 @@ impl ZeldaState {
 
 
         match self.sprite_slot_view(k).ai_state() {
-            0 => {
+            CHOOSE_MOVE => {
                 if self.sprite_slot_view(k).hit_timer()!=0 {  }
                 else {  if self.sprite_slot_view(k).delay_main()!=0 {  } }
                 let sprite = self.sprite_slot_view(k);
@@ -218,7 +223,7 @@ impl ZeldaState {
 
                   }
             }
-            1 => {
+            MOVE => {
                 self.helmasaur_king_handle_movement(k);
 
                 if self.sprite_slot_view(k).delay_main() == 0 {
@@ -228,7 +233,7 @@ impl ZeldaState {
                 }
 
             }
-            2 => {
+            PAUSE => {
                 if self.sprite_slot_view(k).hit_timer()!=0 {  }
                 else {  if self.sprite_slot_view(k).delay_main()!=0 {  } }
                 let sprite = self.sprite_slot_view(k);
@@ -247,7 +252,7 @@ impl ZeldaState {
 
                   }
             }
-            3 => {
+            RESUME_MOVEMENT => {
                 self.helmasaur_king_handle_movement(k);
 
                 if self.sprite_slot_view(k).delay_main() == 0 {

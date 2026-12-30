@@ -1076,6 +1076,13 @@ impl ZeldaState {
 
     // ------------------------------------------------------------------
     pub(super) fn soldier_throwing_common(&mut self, k: usize) {
+        const REST: u8 = 0;
+        const WALK: u8 = 1;
+        const SCAN: u8 = 2;
+        const AIM: u8 = 3;
+        const PURSUE: u8 = 4;
+        const THROW: u8 = 5;
+
         if self.sprite_return_if_inactive(k) {
             return;
         }
@@ -1084,7 +1091,7 @@ impl ZeldaState {
         let alert = self.game_state.sprites.system.alert_flag() != 0;
 
         if (hit || alert)
-            && self.sprite_slot_view(k).ai_state() < 3
+            && self.sprite_slot_view(k).ai_state() < AIM
         {
             let mut sprite = self.sprite_slot_view_mut(k);
             sprite.set_ai_state(3);
@@ -1107,7 +1114,7 @@ impl ZeldaState {
         self.sprite_check_tile_collision(k);
 
         match self.sprite_slot_view(k).ai_state() {
-            0 => {
+            REST => {
                 self.guard_zero_velocity_marked(k);
 
                 if self.sprite_slot_view(k).delay_main() == 0 {
@@ -1131,11 +1138,11 @@ impl ZeldaState {
                 }
 
             }
-            1 => self.archer_walking(k),
-            2 => {
+            WALK => self.archer_walking(k),
+            SCAN => {
                 self.archer_scanning(k);
             }
-            3 => {
+            AIM => {
                 self.guard_zero_velocity_marked(k);
 
                 let direction = self.guard_direction_to_face_link_marked(k);
@@ -1149,7 +1156,7 @@ impl ZeldaState {
                 }
 
             }
-            4 => {
+            PURSUE => {
                 let mut j = usize::from(self.sprite_slot_view(k).direction() & 3);
                 let blocked = self.sprite_slot_view(k).wall_collision() & SOLDIER_THROWING_ATTACK_DIRECTION_FLAGS[j] != 0;
                 if blocked {  }
@@ -1214,7 +1221,7 @@ impl ZeldaState {
                 self.soldier_throwing_agitated_step(k);
 
             }
-            5 => {
+            THROW => {
                 let dir = usize::from(self.sprite_slot_view(k).direction() & 3);
                 self.sprite_slot_view_mut(k)
                     .set_anim_clock(SOLDIER_REACQUIRE_ANIM_CLOCK_BY_DIRECTION[dir]);

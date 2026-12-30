@@ -111,8 +111,7 @@ impl ZeldaState {
     /// Coordinates and pause precede KillSelf; draw scratch belongs to the
     /// shared return path and must remain unpublished while that call is parked.
     fn sprite_prep_oam_coord_prefix(&mut self, k: usize) -> (bool, bool) {
-        let value = 0;
-        self.sprite_slot_view_mut(k).set_pause(value);
+        self.sprite_slot_view_mut(k).set_pause(0);
         let cur_x = self.game_state.sprites.workspace.current_sprite_x();
         let cur_y = self.game_state.sprites.workspace.current_sprite_y();
         let x = cur_x.wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_h_copy2());
@@ -143,8 +142,8 @@ impl ZeldaState {
         let out = x.wrapping_add(0x40 + xt) >= 0x170 + xt * 2
             || (y.wrapping_add(0x40) >= 0x170 && self.sprite_slot_view(k).flags4() & 0x20 == 0);
         if out {
-            let value = self.sprite_slot_view(k).pause().wrapping_add(1);
-            self.sprite_slot_view_mut(k).set_pause(value);
+            let pause = self.sprite_slot_view(k).pause().wrapping_add(1);
+            self.sprite_slot_view_mut(k).set_pause(pause);
             if (self.sprite_slot_view(k).deflection_bits() & 0x80) == 0 {
                 return (true, true);
             }

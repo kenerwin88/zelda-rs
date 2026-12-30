@@ -136,8 +136,9 @@ impl ZeldaState {
     fn tick_sprite_hit(&mut self, k: usize) {
         let timer = self.sprite_slot_view(k).hit_timer() & 0x7f;
         if timer == 0 {
-            self.sprite_slot_view_mut(k).set_hit_timer(0);
-            self.sprite_slot_view_mut(k).set_object_priority(0);
+            let mut sprite = self.sprite_slot_view_mut(k);
+            sprite.set_hit_timer(0);
+            sprite.set_object_priority(0);
             return;
         }
 

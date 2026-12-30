@@ -81,8 +81,9 @@ impl ZeldaState {
         let y = bird.y.wrapping_add(8);
         self.sprite_set_x(ju, x);
         self.sprite_set_y(ju, y);
-        self.sprite_slot_view_mut(ju).set_floor(0);
-        self.sprite_slot_view_mut(ju).set_ignore_projectile(1);
+        let mut slot = self.sprite_slot_view_mut(ju);
+        slot.set_floor(0);
+        slot.set_ignore_projectile(1);
     }
 
     pub(in crate::zelda_rtl) fn sprite_reset_all(&mut self) {
@@ -501,11 +502,12 @@ impl ZeldaState {
             }
             let k = k as usize;
             self.set_overworld_sprite_loaded_mask(blk, loadedmask);
-            self.sprite_slot_view_mut(k).set_n_word(blk);
-            self.sprite_slot_view_mut(k).set_sprite_type(sprite_to_spawn.wrapping_sub(1));
-            self.sprite_slot_view_mut(k).set_state(8);
-            self.sprite_slot_view_mut(k).set_x_low(((blk << 4) & 0x00f0) as u8);
-            self.sprite_slot_view_mut(k).set_y_low((blk & 0x00f0) as u8);
+            let mut sprite = self.sprite_slot_view_mut(k);
+            sprite.set_n_word(blk);
+            sprite.set_sprite_type(sprite_to_spawn.wrapping_sub(1));
+            sprite.set_state(8);
+            sprite.set_x_low(((blk << 4) & 0x00f0) as u8);
+            sprite.set_y_low((blk & 0x00f0) as u8);
             let value = (((blk >> 8) & 3) as u8).wrapping_add(
                 (self.game_state.sprites.garnish_runtime.sprcoll_x_word() >> 8) as u8,
             );
@@ -513,10 +515,11 @@ impl ZeldaState {
             let value = ((blk >> 10) as u8).wrapping_add(
                 (self.game_state.sprites.garnish_runtime.sprcoll_y_word() >> 8) as u8,
             );
-            self.sprite_slot_view_mut(k).set_y_high(value);
-            self.sprite_slot_view_mut(k).set_floor(0);
-            self.sprite_slot_view_mut(k).set_subtype(0);
-            self.sprite_slot_view_mut(k).set_die_action(0);
+            let mut sprite = self.sprite_slot_view_mut(k);
+            sprite.set_y_high(value);
+            sprite.set_floor(0);
+            sprite.set_subtype(0);
+            sprite.set_die_action(0);
         }
     }
 

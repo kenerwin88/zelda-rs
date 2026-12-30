@@ -37,11 +37,15 @@ impl ZeldaState {
     // ----- Bee cluster ---------------------------------------------------
 
     pub(super) fn sprite_79_bee(&mut self, k: usize) {
+        const DORMANT: u8 = 0;
+        const FLY: u8 = 1;
+        const BOTTLE: u8 = 2;
+
 
         match self.sprite_slot_view(k).ai_state() {
-            0 => self.bee_dormant_hive(k),
-            1 => self.bee_main(k),
-            2 => self.bee_put_in_bottle(k),
+            DORMANT => self.bee_dormant_hive(k),
+            FLY => self.bee_main(k),
+            BOTTLE => self.bee_put_in_bottle(k),
             _ => {}
         }
     }
@@ -267,8 +271,12 @@ impl ZeldaState {
     }
 
     pub(super) fn sprite_b2_player_bee(&mut self, k: usize) {
+        const RELEASE: u8 = 0;
+        const FLY: u8 = 1;
+        const BOTTLE: u8 = 2;
+
         match self.sprite_slot_view(k).ai_state() {
-            0 => {
+            RELEASE => {
                 if self.sprite_slot_view(k).e() == 0 {
                     self.sprite_slot_view_mut(k).clear();
                     let or_bottle = self.game_state.inventory.items.bottle(0)
@@ -280,7 +288,7 @@ impl ZeldaState {
                     }
                 }
             }
-            1 => {
+            FLY => {
                 self.sprite_slot_view_mut(k).set_ignore_projectile(1);
                 self.bee_handle_z(k);
                 self.sprite_draw_single_small(k);
@@ -340,7 +348,7 @@ impl ZeldaState {
                 sprite.set_y_velocity(pt.y);
                 sprite.set_oam_flags((oam_flags & !0x40) | if (pt.x as i8) < 0 { 0 } else { 0x40 });
             }
-            2 => self.bee_put_in_bottle(k),
+            BOTTLE => self.bee_put_in_bottle(k),
             _ => {}
         }
     }

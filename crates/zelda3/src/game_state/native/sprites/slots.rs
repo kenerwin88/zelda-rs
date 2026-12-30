@@ -318,6 +318,10 @@ pub(crate) struct NativeSpriteSlotBridgeMut<'a> {
 }
 
 impl<'a> NativeSpriteSlotBridgeMut<'a> {
+    pub(crate) fn view(&self) -> NativeSpriteSlotView<'_> {
+        self.state.slot(self.slot)
+    }
+
     pub(super) fn sync(&mut self) {
         for (base, width) in SPRITE_SLOTS_FIELD_RANGES.iter().copied() {
             let offset = base + self.slot;
