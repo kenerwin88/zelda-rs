@@ -71,6 +71,7 @@ const VITREOUS_SMALL_EYE_Y_OFFSETS: [i8; 13] =
 const VITREOUS_SMALL_EYE_GRAPHICS: [u8; 13] = [1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 
 // kVitreous_Dmd (sprite_main.c:18572) — 24 entries used by Vitreous_Draw.
+sprite_frames! {
 const VITREOUS_DRAW_FRAMES: [[DrawMultipleData; 4]; 6] = [
     [
         large_sprite(-8, -8, 0xc0).toggle_bank(),
@@ -109,6 +110,7 @@ const VITREOUS_DRAW_FRAMES: [[DrawMultipleData; 4]; 6] = [
         large_sprite(7, 7, 0xe4).toggle_bank().flip_x(),
     ],
 ];
+}
 const LIGHTNING_GRAPHICS_BY_PHASE: [u8; 8] = [0, 1, 2, 3, 0, 1, 2, 3];
 const LIGHTNING_OAM_FLAGS_BY_PHASE: [u8; 8] = [0, 0, 0, 0, 0x40, 0x40, 0x40, 0x40];
 const LIGHTNING_RANDOM_X_OFFSETS: [i8; 64] = [
@@ -160,6 +162,7 @@ const YELLOW_STALFOS_NEUTRALIZED_HEAD_Y_OFFSETS: [u8; 16] =
     [10, 10, 10, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7];
 const YELLOW_STALFOS_HEAD_CHARS: [u8; 4] = [2, 2, 0, 4];
 const YELLOW_STALFOS_HEAD_FLAGS: [u8; 4] = [0x40, 0, 0, 0];
+sprite_frames! {
 const YELLOW_STALFOS_DRAW_FRAMES: [[DrawMultipleData; 2]; 11] = [
     [large_sprite(0, 0, 0x0a), large_sprite(0, 0, 0x0a)],
     [large_sprite(0, 0, 0x0c), large_sprite(0, 0, 0x0c)],
@@ -173,6 +176,7 @@ const YELLOW_STALFOS_DRAW_FRAMES: [[DrawMultipleData; 2]; 11] = [
     [large_sprite(0, 0, 0x2a), large_sprite(0, 0, 0x2a)],
     [large_sprite(0, 0, 0x2a), large_sprite(0, 0, 0x2a)],
 ];
+}
 
 // Sprite_DrawMultiple records for the graphics values only the
 // past-the-table reads above produce: `$C5A5 + graphics * 16` in bank $9E
@@ -1234,7 +1238,7 @@ impl ZeldaState {
         }
 
         let g = self.sprite_slot_view(k).graphics() as usize;
-        let frames = VITREOUS_DRAW_FRAMES.get(g).map_or(&[][..], |frame| frame.as_slice());
+        let frames = VITREOUS_DRAW_FRAMES.get(g).copied().unwrap_or_default();
         self.sprite_draw_multiple(k, frames);
 
         if self.sprite_slot_view(k).ai_state() == 2 {
@@ -1857,7 +1861,7 @@ impl ZeldaState {
             .set_current_extended_pointer(old_ext.wrapping_add(1));
         let g = self.sprite_slot_view(k).graphics();
         let info = match YELLOW_STALFOS_DRAW_FRAMES.get(usize::from(g)) {
-            Some(frames) => self.sprite_draw_multiple(k, frames),
+            Some(&frame) => self.sprite_draw_multiple(k, frame),
             None => {
                 let records = YELLOW_STALFOS_DRAW_RECORDS_PAST_TABLE
                     .iter()

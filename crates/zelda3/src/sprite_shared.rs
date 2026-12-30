@@ -396,6 +396,7 @@ pub(super) const SPRITE_MODULE_POOF_FLAGS: [u8; 16] = [
 pub(super) const SPRITE_MODULE_POOF_EXT_SIZES: [u8; 16] =
     [0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2];
 
+sprite_frames! {
 pub(super) const SPRITE_MODULE_DROWN_DROWN_DRAW_FRAMES: [[DrawMultipleData; 2]; 4] = [
     [small_sprite(-7, -7, 0x80).xor_palette(2), small_sprite(14, -6, 0x83).xor_palette(2)],
     [small_sprite(-6, -6, 0xcf).xor_palette(2), small_sprite(13, -5, 0xdf).xor_palette(2)],
@@ -405,6 +406,7 @@ pub(super) const SPRITE_MODULE_DROWN_DROWN_DRAW_FRAMES: [[DrawMultipleData; 2]; 
     ],
     [large_sprite(0, 0, 0xe7).xor_palette(2), large_sprite(0, 0, 0xe7).xor_palette(2)],
 ];
+}
 
 pub(super) const SPRITE_MODULE_DROWN_OAM_FLAGS: [u8; 4] = [0, 0x40, 0xc0, 0x80];
 
@@ -412,6 +414,7 @@ pub(super) const SPRITE_MODULE_DROWN_OAM_CHARS: [u8; 11] = [
     0xc0, 0xc0, 0xc0, 0xc0, 0xcd, 0xcd, 0xcd, 0xcb, 0xcb, 0xcb, 0xcb,
 ];
 
+sprite_frames! {
 pub(super) const SPRITE_MODULE_EXPLODE_SPRITE_EXPLODE_DRAW_FRAMES: [[DrawMultipleData; 4]; 8] = [
     [
         large_sprite(0, 0, 0x60),
@@ -462,6 +465,7 @@ pub(super) const SPRITE_MODULE_EXPLODE_SPRITE_EXPLODE_DRAW_FRAMES: [[DrawMultipl
         large_sprite(8, 8, 0x4e).flip_x().flip_y(),
     ],
 ];
+}
 
 pub(super) const SPRITE_MODULE_FALL2_FALLING_HUMANOID_GFX_BY_DELAY: [u8; 32] = [
     13, 13, 13, 13, 13, 13, 13, 12, 12, 12, 12, 12, 3, 3, 3, 3, 3, 2, 2, 2, 2, 1, 1, 1, 1, 0, 0, 0,
@@ -573,20 +577,22 @@ pub(super) const SPRITE_DRAW_DISTRESS_CUSTOM_X_OFFSETS: [i8; 4] = [-3, 2, 7, 11]
 
 pub(super) const SPRITE_DRAW_DISTRESS_CUSTOM_Y_OFFSETS: [i8; 4] = [-5, -7, -7, -5];
 
-pub(super) const SPRITE_DRAW_FALLING_HELMA_BEETLE_FALL0: [DrawMultipleData; 12] = [
-    large_sprite(0, 0, 0x46).toggle_bank(),
-    large_sprite(0, 0, 0x48).toggle_bank(),
-    large_sprite(0, 0, 0x4a).toggle_bank(),
-    small_sprite(4, 4, 0x4c).toggle_bank(),
-    small_sprite(4, 4, 0xb7),
-    small_sprite(4, 4, 0x80),
-    large_sprite(0, 0, 0x6c).toggle_bank(),
-    large_sprite(0, 0, 0x6e).toggle_bank(),
-    large_sprite(0, 0, 0x4e).toggle_bank(),
-    small_sprite(4, 4, 0x5c).toggle_bank(),
-    small_sprite(4, 4, 0xb7),
-    small_sprite(4, 4, 0x80),
+sprite_frames! {
+pub(super) const FALLING_HELMA_BEETLE_DRAW_FRAMES: [[DrawMultipleData; 1]; 12] = [
+    [large_sprite(0, 0, 0x46).toggle_bank()],
+    [large_sprite(0, 0, 0x48).toggle_bank()],
+    [large_sprite(0, 0, 0x4a).toggle_bank()],
+    [small_sprite(4, 4, 0x4c).toggle_bank()],
+    [small_sprite(4, 4, 0xb7)],
+    [small_sprite(4, 4, 0x80)],
+    [large_sprite(0, 0, 0x6c).toggle_bank()],
+    [large_sprite(0, 0, 0x6e).toggle_bank()],
+    [large_sprite(0, 0, 0x4e).toggle_bank()],
+    [small_sprite(4, 4, 0x5c).toggle_bank()],
+    [small_sprite(4, 4, 0xb7)],
+    [small_sprite(4, 4, 0x80)],
 ];
+}
 
 pub(super) const SPRITE_DRAW_FALLING_HUMANOID_X_OFFSETS: [i8; 56] = [
     -4, 4, -4, 12, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, -4, 12, -4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0,

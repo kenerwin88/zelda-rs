@@ -932,8 +932,9 @@ impl ZeldaState {
         self.oam_allocate_from_region_a(a.wrapping_mul(4));
         self.sprite_get16_bit_coords(k);
         let entries = END_SEQUENCE_DRAW_FRAME_SETS[(j >> 1) as usize];
-        let start = a as usize * self.sprite_slot_view(k).graphics() as usize;
-        let info = self.sprite_draw_multiple(k, &entries[start..start + a as usize]);
+        let frame = entries[usize::from(self.sprite_slot_view(k).graphics())];
+        debug_assert_eq!(frame.parts.len(), usize::from(a));
+        let info = self.sprite_draw_multiple(k, frame);
         self.ending_coords = info;
     }
 

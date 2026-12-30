@@ -721,7 +721,7 @@ impl ZeldaState {
 
     // -----------------------------------------------------------------------
     pub(in crate::zelda_rtl) fn spike_trap_draw(&mut self, k: usize) {
-        self.sprite_draw_multiple(k, &SPIKE_TRAP_DRAW_FRAMES);
+        self.sprite_draw_multiple(k, SPIKE_TRAP_DRAW_FRAMES[0]);
     }
 
     // -----------------------------------------------------------------------

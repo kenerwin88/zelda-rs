@@ -32,6 +32,7 @@ pub(in crate::zelda_rtl::sprite_main_draw) const PLAYER_STATE_OPENING_DESERT_PAL
 // kLargeShadow_Dmd from sprite_main.c:373 — 15-entry shadow table used by
 // SpriteDraw_BigShadow.
 // ---------------------------------------------------------------------------
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const LARGE_SHADOW_DRAW_FRAMES: [[DrawMultipleData; 3]; 5] = [
     [
         large_sprite(-6, 19, 0x6c).xor_palette(4),
@@ -59,6 +60,7 @@ pub(in crate::zelda_rtl::sprite_main_draw) const LARGE_SHADOW_DRAW_FRAMES: [[Dra
         large_sprite(2, 19, 0x6c).xor_palette(4),
     ],
 ];
+}
 pub(in crate::zelda_rtl::sprite_main_draw) const ABSORB_BIG_KEY_MASKS_DRAW: [u16; 2] = [0x40, 0x20];
 pub(in crate::zelda_rtl::sprite_main_draw) const HEART_REFILL_X_ACCELERATIONS: [i8; 2] = [1, -1];
 pub(in crate::zelda_rtl::sprite_main_draw) const HEART_REFILL_X_VELOCITY_TARGETS: [i8; 2] = [10, -10];
@@ -74,6 +76,7 @@ pub(in crate::zelda_rtl::sprite_main_draw) const SCATTER_DEBRIS_X_OFFSETS: [i16;
 pub(in crate::zelda_rtl::sprite_main_draw) const SCATTER_DEBRIS_Y_OFFSETS: [i16; 4] = [-8, -8, 8, 8];
 
 // Shared draw tables promoted from sprite_main_draw.rs method bodies.
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const MASTER_SWORD_LIGHT_BALL_DRAW_FRAMES: [[DrawMultipleData; 1]; 12] = [
     [large_sprite(-6, 4, 0x82)],
     [large_sprite(-6, 4, 0x82).flip_x()],
@@ -88,6 +91,7 @@ pub(in crate::zelda_rtl::sprite_main_draw) const MASTER_SWORD_LIGHT_BALL_DRAW_FR
     [large_sprite(-6, 4, 0x80).flip_x().flip_y()],
     [large_sprite(-6, 4, 0x80).flip_y()],
 ];
+}
 
 pub(in crate::zelda_rtl::sprite_main_draw) const BEAMOS_EYEBALL_DRAW_X_OFFSETS: [i8; 32] = [
     -1, 0, 1, 2, 3, 4, 5, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17, 15, 14, 13, 12, 11, 10, 8, 7, 5, 4,
@@ -121,6 +125,7 @@ pub(in crate::zelda_rtl::sprite_main_draw) const OCTOSTONE_DRAW_FLAGS: [u8; 16] 
     0, 0x40, 0x80, 0xc0, 0, 0x40, 0x80, 0xc0, 0, 0x40, 0x80, 0xc0, 0, 0x40, 0x80, 0xc0,
 ];
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const DRAW_FOUR_AROUND_ONE_DRAW_FRAMES: [[DrawMultipleData; 5]; 6] = [
     [
         small_sprite(4, 2, 0xe1).xor_palette(1),
@@ -165,7 +170,9 @@ pub(in crate::zelda_rtl::sprite_main_draw) const DRAW_FOUR_AROUND_ONE_DRAW_FRAME
         small_sprite(3, 7, 0xe3).xor_palette(1),
     ],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const SHOP_KEEPER_ITEM_WITH_PRICE_DRAW_FRAMES: [[DrawMultipleData; 5]; 7] = [
     [
         small_sprite(-4, 16, 0x31).xor_palette(1),
@@ -217,11 +224,13 @@ pub(in crate::zelda_rtl::sprite_main_draw) const SHOP_KEEPER_ITEM_WITH_PRICE_DRA
         small_sprite(4, 11, 0x38).toggle_bank().xor_palette(1),
     ],
 ];
+}
 
 pub(in crate::zelda_rtl::sprite_main_draw) const BEAMOS_DRAW_Y_OFFSETS: [i8; 2] = [-16, 0];
 
 pub(in crate::zelda_rtl::sprite_main_draw) const BEAMOS_DRAW_CHARS: [u8; 2] = [0x48, 0x68];
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const DUST_CLOUD_DRAW_FRAMES: [[DrawMultipleData; 4]; 6] = [
     [
         small_sprite(0, -3, 0x8b),
@@ -260,14 +269,17 @@ pub(in crate::zelda_rtl::sprite_main_draw) const DUST_CLOUD_DRAW_FRAMES: [[DrawM
         large_sprite(0, 7, 0x86).flip_x(),
     ],
 ];
+}
 
 pub(in crate::zelda_rtl::sprite_main_draw) const DUST_CLOUD_GRAPHICS: [u8; 9] = [0, 1, 2, 3, 4, 5, 1, 0, 0xff];
 
-pub(in crate::zelda_rtl::sprite_main_draw) const LANDMINE_DRAW_FRAMES: [DrawMultipleData; 2] = [
-    small_sprite(0, 4, 0x70),
-    small_sprite(8, 4, 0x70).flip_x(),
+sprite_frames! {
+pub(in crate::zelda_rtl::sprite_main_draw) const LANDMINE_DRAW_FRAMES: [[DrawMultipleData; 2]; 1] = [
+    [small_sprite(0, 4, 0x70), small_sprite(8, 4, 0x70).flip_x()],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const FLAME_DRAW_FRAMES: [[DrawMultipleData; 2]; 6] = [
     [large_sprite(0, 0, 0x8e).toggle_bank(), large_sprite(0, 0, 0x8e).toggle_bank()],
     [large_sprite(0, 0, 0xa0).toggle_bank(), large_sprite(0, 0, 0xa0).toggle_bank()],
@@ -282,7 +294,9 @@ pub(in crate::zelda_rtl::sprite_main_draw) const FLAME_DRAW_FRAMES: [[DrawMultip
     [large_sprite(0, 0, 0xa2).toggle_bank(), large_sprite(0, 0, 0xa2).toggle_bank()],
     [small_sprite(0, -6, 0xa4).toggle_bank(), small_sprite(8, -6, 0xa5).toggle_bank()],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const ENERGY_BALL_DRAW_FRAMES: [[DrawMultipleData; 4]; 2] = [
     [
         small_sprite(4, -3, 0xce),
@@ -297,14 +311,18 @@ pub(in crate::zelda_rtl::sprite_main_draw) const ENERGY_BALL_DRAW_FRAMES: [[Draw
         small_sprite(9, 9, 0xce),
     ],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const WIZZBEAM_DRAW_FRAMES: [[DrawMultipleData; 2]; 4] = [
     [small_sprite(0, -4, 0xc5), small_sprite(0, 4, 0xc5).flip_y()],
     [small_sprite(0, -4, 0xc5).flip_x(), small_sprite(0, 4, 0xc5).flip_x().flip_y()],
     [small_sprite(-4, 0, 0xd2).flip_x(), small_sprite(4, 0, 0xd2)],
     [small_sprite(-4, 0, 0xd2).flip_x().flip_y(), small_sprite(4, 0, 0xd2).flip_y()],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const PENGATOR_DRAW_FRAMES0: [[DrawMultipleData; 2]; 20] = [
     [large_sprite(-1, -8, 0x82), large_sprite(0, 0, 0x88)],
     [large_sprite(-1, -7, 0x82), large_sprite(0, 0, 0x8a)],
@@ -327,11 +345,14 @@ pub(in crate::zelda_rtl::sprite_main_draw) const PENGATOR_DRAW_FRAMES0: [[DrawMu
     [large_sprite(0, 0, 0x8c).flip_x(), large_sprite(0, -6, 0x84).flip_x()],
     [large_sprite(-8, 0, 0xa0), large_sprite(8, 0, 0xa0).flip_x()],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const PENGATOR_DRAW_FRAMES1: [[DrawMultipleData; 2]; 2] = [
     [small_sprite(0, 16, 0xb5), small_sprite(8, 16, 0xb5).flip_x()],
     [small_sprite(0, -8, 0xa5), small_sprite(8, -8, 0xa5).flip_x()],
 ];
+}
 
 pub(in crate::zelda_rtl::sprite_main_draw) const SPIKE_ROLLER_DRAW_X_OFFSETS: [u8; 32] = [
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x10, 0x20, 0x30, 0x40, 0x50, 0x60, 0x70, 0,
@@ -353,6 +374,7 @@ pub(in crate::zelda_rtl::sprite_main_draw) const SPIKE_ROLLER_DRAW_FLAGS: [u8; 3
     0, 0, 0x40, 0x80, 0x80, 0x80, 0xc0, 0x80, 0x80, 0x80, 0xc0,
 ];
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const MEDALLION_TABLET_DRAW_FRAMES: [[DrawMultipleData; 4]; 5] = [
     [
         large_sprite(-8, -16, 0x8c),
@@ -385,6 +407,7 @@ pub(in crate::zelda_rtl::sprite_main_draw) const MEDALLION_TABLET_DRAW_FRAMES: [
         large_sprite(8, 0, 0xaa).flip_x(),
     ],
 ];
+}
 
 pub(in crate::zelda_rtl::sprite_main_draw) const MOVABLE_STATUE_DIRECTIONS: [u8; 4] = [4, 6, 0, 2];
 
@@ -398,11 +421,11 @@ pub(in crate::zelda_rtl::sprite_main_draw) const MOVABLE_STATUE_SWITCH_X_OFFSETS
 
 pub(in crate::zelda_rtl::sprite_main_draw) const MOVABLE_STATUE_SWITCH_Y_OFFSETS: [u8; 4] = [3, 3, 12, 12];
 
-pub(in crate::zelda_rtl::sprite_main_draw) const MOVABLE_STATUE_DRAW_FRAMES: [DrawMultipleData; 3] = [
-    small_sprite(0, -8, 0xc2),
-    small_sprite(8, -8, 0xc2).flip_x(),
-    large_sprite(0, 0, 0xc0),
+sprite_frames! {
+pub(in crate::zelda_rtl::sprite_main_draw) const MOVABLE_STATUE_DRAW_FRAMES: [[DrawMultipleData; 3]; 1] = [
+    [small_sprite(0, -8, 0xc2), small_sprite(8, -8, 0xc2).flip_x(), large_sprite(0, 0, 0xc0)],
 ];
+}
 
 pub(in crate::zelda_rtl::sprite_main_draw) const MOVABLE_MANTLE_X_OFFSETS: [u8; 6] = [0, 0x10, 0x20, 0, 0x10, 0x20];
 
@@ -412,30 +435,43 @@ pub(in crate::zelda_rtl::sprite_main_draw) const MOVABLE_MANTLE_CHARS: [u8; 6] =
 
 pub(in crate::zelda_rtl::sprite_main_draw) const MOVABLE_MANTLE_FLAGS: [u8; 6] = [0x31, 0x31, 0x71, 0x31, 0x31, 0x71];
 
-pub(in crate::zelda_rtl::sprite_main_draw) const MAGIC_POWDER_DRAW_FRAMES: [DrawMultipleData; 2] = [
-    large_sprite(0, 0, 0xe6).xor_palette(2),
-    large_sprite(0, 0, 0xe6).xor_palette(2),
+sprite_frames! {
+pub(in crate::zelda_rtl::sprite_main_draw) const MAGIC_POWDER_DRAW_FRAMES: [[DrawMultipleData; 2]; 1] = [
+    [large_sprite(0, 0, 0xe6).xor_palette(2), large_sprite(0, 0, 0xe6).xor_palette(2)],
 ];
+}
 
-pub(in crate::zelda_rtl::sprite_main_draw) const GREEN_POTION_ITEM_DRAW_FRAMES: [DrawMultipleData; 3] = [
-    large_sprite(0, 0, 0xc0).xor_palette(4),
-    small_sprite(8, 18, 0x30).xor_palette(5),
-    small_sprite(-1, 18, 0x22).xor_palette(5),
+sprite_frames! {
+pub(in crate::zelda_rtl::sprite_main_draw) const GREEN_POTION_ITEM_DRAW_FRAMES: [[DrawMultipleData; 3]; 1] = [
+    [
+        large_sprite(0, 0, 0xc0).xor_palette(4),
+        small_sprite(8, 18, 0x30).xor_palette(5),
+        small_sprite(-1, 18, 0x22).xor_palette(5),
+    ],
 ];
+}
 
-pub(in crate::zelda_rtl::sprite_main_draw) const BLUE_POTION_ITEM_DRAW_FRAMES: [DrawMultipleData; 4] = [
-    large_sprite(0, 0, 0xc0).xor_palette(2),
-    small_sprite(13, 18, 0x30).xor_palette(5),
-    small_sprite(5, 18, 0x22).xor_palette(5),
-    small_sprite(-3, 18, 0x31).xor_palette(5),
+sprite_frames! {
+pub(in crate::zelda_rtl::sprite_main_draw) const BLUE_POTION_ITEM_DRAW_FRAMES: [[DrawMultipleData; 4]; 1] = [
+    [
+        large_sprite(0, 0, 0xc0).xor_palette(2),
+        small_sprite(13, 18, 0x30).xor_palette(5),
+        small_sprite(5, 18, 0x22).xor_palette(5),
+        small_sprite(-3, 18, 0x31).xor_palette(5),
+    ],
 ];
+}
 
-pub(in crate::zelda_rtl::sprite_main_draw) const RED_POTION_ITEM_DRAW_FRAMES: [DrawMultipleData; 4] = [
-    large_sprite(0, 0, 0xc0).xor_palette(1),
-    small_sprite(13, 18, 0x30).xor_palette(5),
-    small_sprite(5, 18, 0x02).xor_palette(5),
-    small_sprite(-3, 18, 0x31).xor_palette(5),
+sprite_frames! {
+pub(in crate::zelda_rtl::sprite_main_draw) const RED_POTION_ITEM_DRAW_FRAMES: [[DrawMultipleData; 4]; 1] = [
+    [
+        large_sprite(0, 0, 0xc0).xor_palette(1),
+        small_sprite(13, 18, 0x30).xor_palette(5),
+        small_sprite(5, 18, 0x02).xor_palette(5),
+        small_sprite(-3, 18, 0x31).xor_palette(5),
+    ],
 ];
+}
 
 pub(in crate::zelda_rtl::sprite_main_draw) const UP_PULL_ANIMATION_DELAYS: [u8; 10] = [8, 24, 4, 4, 4, 4, 4, 4, 2, 10];
 
@@ -464,6 +500,7 @@ pub(in crate::zelda_rtl::sprite_main_draw) const BAD_PULL_SWITCH_TOP_Y_OFFSETS: 
 pub(in crate::zelda_rtl::sprite_main_draw) const GOOD_PULL_SWITCH_BOTTOM_Y_OFFSETS: [u8; 14] =
     [1, 1, 2, 3, 2, 3, 4, 5, 6, 7, 6, 7, 7, 7];
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const BUMPER_DRAW_FRAMES: [[DrawMultipleData; 4]; 2] = [
     [
         large_sprite(-8, -8, 0xec),
@@ -478,11 +515,13 @@ pub(in crate::zelda_rtl::sprite_main_draw) const BUMPER_DRAW_FRAMES: [[DrawMulti
         large_sprite(7, 7, 0xec).flip_x().flip_y(),
     ],
 ];
+}
 
-pub(in crate::zelda_rtl::sprite_main_draw) const FAKE_SWORD_DRAW_FRAMES: [DrawMultipleData; 2] = [
-    small_sprite(4, 0, 0xf4),
-    small_sprite(4, 8, 0xf5),
+sprite_frames! {
+pub(in crate::zelda_rtl::sprite_main_draw) const FAKE_SWORD_DRAW_FRAMES: [[DrawMultipleData; 2]; 1] = [
+    [small_sprite(4, 0, 0xf4), small_sprite(4, 8, 0xf5)],
 ];
+}
 
 pub(in crate::zelda_rtl::sprite_main_draw) const RABBIT_BEAM_GFX: [u8; 6] = [0xd7, 0xd7, 0xd7, 0x91, 0x91, 0x91];
 
@@ -496,6 +535,7 @@ pub(in crate::zelda_rtl::sprite_main_draw) const FIREBAT_DRAW_FLAGS: [u8; 14] = 
     0, 0xc0, 0x80, 0x40, 0, 0x40, 0, 0x40, 0, 0x40, 0, 0x40, 0, 0x40,
 ];
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const FIRE_PHLEGM_DRAW_FRAMES: [[DrawMultipleData; 2]; 8] = [
     [small_sprite(0, 0, 0xc3), small_sprite(-8, 0, 0xc2)],
     [small_sprite(0, 0, 0xc3).flip_y(), small_sprite(-8, 0, 0xc2).flip_y()],
@@ -506,7 +546,9 @@ pub(in crate::zelda_rtl::sprite_main_draw) const FIRE_PHLEGM_DRAW_FRAMES: [[Draw
     [small_sprite(0, 0, 0xd4).flip_y(), small_sprite(0, 8, 0xd3).flip_y()],
     [small_sprite(0, 0, 0xd4).flip_x().flip_y(), small_sprite(0, 8, 0xd3).flip_x().flip_y()],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const FLYING_TILE_DRAW_FRAMES: [[DrawMultipleData; 4]; 2] = [
     [
         small_sprite(0, 0, 0xd3),
@@ -521,6 +563,7 @@ pub(in crate::zelda_rtl::sprite_main_draw) const FLYING_TILE_DRAW_FRAMES: [[Draw
         small_sprite(8, 8, 0xc3).flip_x().flip_y(),
     ],
 ];
+}
 
 pub(in crate::zelda_rtl::sprite_main_draw) const DASH_TREE_TOP_GRID_CHAR_FLAGS: [u16; 16] = [
     0x3100, 0x3102, 0x7102, 0x7100, 0x3120, 0x3122, 0x7122, 0x7120, 0x3104, 0x3106, 0x7106, 0x7104,
@@ -559,6 +602,7 @@ pub(in crate::zelda_rtl::sprite_main_draw) const SOLDIER_B_FAST_NEXT_DIRECTIONS:
 
 pub(in crate::zelda_rtl::sprite_main_draw) const SOLDIER_B_NEXT_DIRECTIONS: [u8; 8] = [3, 0, 1, 2, 7, 4, 5, 6];
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const TRIDENT_DRAW_FRAMES: [[DrawMultipleData; 5]; 10] = [
     [
         small_sprite(10, -10, 0x64).xor_palette(4),
@@ -631,7 +675,9 @@ pub(in crate::zelda_rtl::sprite_main_draw) const TRIDENT_DRAW_FRAMES: [[DrawMult
         small_sprite(-4, -24, 0x64).xor_palette(4).flip_x().flip_y(),
     ],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const DIGGING_GAME_GUY_DRAW_FRAMES: [[DrawMultipleData; 3]; 3] = [
     [
         large_sprite(0, -8, 0x40).xor_palette(5),
@@ -649,7 +695,9 @@ pub(in crate::zelda_rtl::sprite_main_draw) const DIGGING_GAME_GUY_DRAW_FRAMES: [
         large_sprite(-1, 0, 0x44).xor_palette(5),
     ],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const BOMB_SHOP_ENTITY_DRAW_FRAMES: [[DrawMultipleData; 1]; 6] = [
     [large_sprite(0, 0, 0x48).xor_palette(5)],
     [large_sprite(0, 0, 0x4c).xor_palette(5)],
@@ -658,7 +706,9 @@ pub(in crate::zelda_rtl::sprite_main_draw) const BOMB_SHOP_ENTITY_DRAW_FRAMES: [
     [large_sprite(0, 0, 0x4e).xor_palette(4)],
     [large_sprite(0, 0, 0x4e).xor_palette(4)],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const BIG_FAERIE_DRAW_FRAMES: [[DrawMultipleData; 4]; 4] = [
     [
         large_sprite(-4, -8, 0x8e),
@@ -685,20 +735,29 @@ pub(in crate::zelda_rtl::sprite_main_draw) const BIG_FAERIE_DRAW_FRAMES: [[DrawM
         large_sprite(4, 8, 0xac).flip_x(),
     ],
 ];
+}
 
-pub(in crate::zelda_rtl::sprite_main_draw) const DESERT_BARRIER_DRAW_FRAMES: [DrawMultipleData; 4] = [
-    large_sprite(-8, -8, 0x8e),
-    large_sprite(8, -8, 0x8e).flip_x(),
-    large_sprite(-8, 8, 0xae),
-    large_sprite(8, 8, 0xae).flip_x(),
+sprite_frames! {
+pub(in crate::zelda_rtl::sprite_main_draw) const DESERT_BARRIER_DRAW_FRAMES: [[DrawMultipleData; 4]; 1] = [
+    [
+        large_sprite(-8, -8, 0x8e),
+        large_sprite(8, -8, 0x8e).flip_x(),
+        large_sprite(-8, 8, 0xae),
+        large_sprite(8, 8, 0xae).flip_x(),
+    ],
 ];
+}
 
-pub(in crate::zelda_rtl::sprite_main_draw) const SAGE_MANTLE_DRAW_FRAMES: [DrawMultipleData; 4] = [
-    large_sprite(0, 0, 0x2c).xor_palette(3).xor_priority(1),
-    large_sprite(16, 0, 0x2c).xor_palette(3).xor_priority(1).flip_x(),
-    large_sprite(0, 16, 0x2e).xor_palette(3),
-    large_sprite(16, 16, 0x2e).xor_palette(3).flip_x(),
+sprite_frames! {
+pub(in crate::zelda_rtl::sprite_main_draw) const SAGE_MANTLE_DRAW_FRAMES: [[DrawMultipleData; 4]; 1] = [
+    [
+        large_sprite(0, 0, 0x2c).xor_palette(3).xor_priority(1),
+        large_sprite(16, 0, 0x2c).xor_palette(3).xor_priority(1).flip_x(),
+        large_sprite(0, 16, 0x2e).xor_palette(3),
+        large_sprite(16, 16, 0x2e).xor_palette(3).flip_x(),
+    ],
 ];
+}
 
 pub(in crate::zelda_rtl::sprite_main_draw) const SPRITE_SPAWN_PROBE_ALWAYS_LOCAL_X_VELOCITIES: [i8; 64] = [
     -16, -16, -16, -16, -16, -16, -16, -16, -16, -14, -12, -10, -8, -6, -4, -2, 0, 2, 4, 6, 8, 10,

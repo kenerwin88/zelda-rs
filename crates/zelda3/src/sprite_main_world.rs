@@ -33,6 +33,7 @@ const SOMARIA_PLATFORM_X_VELOCITIES: [i8; 8] = [0, 0, -16, 16, -16, 16, 16, -16]
 const SOMARIA_PLATFORM_Y_VELOCITIES: [i8; 8] = [-16, 16, 0, 0, -16, 16, -16, 16];
 
 // SomariaPlatform draw atlas (sprite_main.c:25539-25555).
+sprite_frames! {
 const SOMARIA_PLATFORM_DRAW_FRAMES: [[DrawMultipleData; 4]; 4] = [
     [
         large_sprite(-16, -16, 0xac),
@@ -59,6 +60,7 @@ const SOMARIA_PLATFORM_DRAW_FRAMES: [[DrawMultipleData; 4]; 4] = [
         large_sprite(-8, -8, 0xac).flip_x().flip_y(),
     ],
 ];
+}
 
 // MasterSword draw constants (sprite_main.c:2354-2356).
 const MASTER_SWORD_DRAW_X_OFFSETS: [i8; 6] = [-8, 0, -8, 0, -8, 0];
@@ -215,7 +217,7 @@ impl ZeldaState {
     pub(super) fn somaria_platform_draw(&mut self, k: usize) {
         self.oam_allocate_from_region_b(0x10);
         let frame = usize::from((self.sprite_slot_view(k).delay_aux4() >> 2) & 3);
-        self.sprite_draw_multiple(k, &SOMARIA_PLATFORM_DRAW_FRAMES[frame]);
+        self.sprite_draw_multiple(k, SOMARIA_PLATFORM_DRAW_FRAMES[frame]);
     }
 
     pub(super) fn somaria_platform_handle_junctions(&mut self, k: usize) {

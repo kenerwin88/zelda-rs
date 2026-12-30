@@ -9,7 +9,7 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn flute_boy_draw(&mut self, k: usize) -> u8 {
         self.oam_allocate_from_region_b(0x10);
         let frame = self.two_frame_direction_index(k);
-        let info = self.sprite_draw_multiple(k, &FLUTE_BOY_DRAW_FRAMES[frame]);
+        let info = self.sprite_draw_multiple(k, FLUTE_BOY_DRAW_FRAMES[frame]);
         ((info.x | info.y) >> 8) as u8
     }
 
@@ -253,7 +253,7 @@ impl ZeldaState {
     // -----------------------------------------------------------------------
     pub(super) fn bully_draw(&mut self, k: usize) {
         let frame = self.two_frame_direction_index(k);
-        let mut info = self.sprite_draw_multiple_player_deferred(k, &BULLY_DRAW_FRAMES[frame]);
+        let mut info = self.sprite_draw_multiple_player_deferred(k, BULLY_DRAW_FRAMES[frame]);
         // ROM $1E:EDBD
         self.sprite_draw_shadow_custom(k, &mut info, 10);
     }
@@ -492,7 +492,7 @@ impl ZeldaState {
     // -----------------------------------------------------------------------
     pub(super) fn lady_draw(&mut self, k: usize) {
         let frame = self.two_frame_direction_index(k);
-        let mut info = self.sprite_draw_multiple_player_deferred(k, &LADY_DRAW_FRAMES[frame]);
+        let mut info = self.sprite_draw_multiple_player_deferred(k, LADY_DRAW_FRAMES[frame]);
         // ROM $1A:F94E
         self.sprite_draw_shadow_custom(k, &mut info, 10);
     }
@@ -500,7 +500,7 @@ impl ZeldaState {
     // -----------------------------------------------------------------------
     pub(super) fn young_snitch_lady_draw(&mut self, k: usize) {
         let frame = self.two_frame_direction_index(k);
-        let mut info = self.sprite_draw_multiple_player_deferred(k, &YOUNG_SNITCH_LADY_DRAW_FRAMES[frame]);
+        let mut info = self.sprite_draw_multiple_player_deferred(k, YOUNG_SNITCH_LADY_DRAW_FRAMES[frame]);
         // ROM $05:E39E
         self.sprite_draw_shadow_custom(k, &mut info, 10);
     }
@@ -928,7 +928,7 @@ impl ZeldaState {
         // bodies remain separate. Valid direction/graphics indices stay in-page.
 
         let frame = self.two_frame_direction_index(k) & 7;
-        let mut info = self.sprite_draw_multiple_player_deferred(k, &RUNNING_MAN_DRAW_FRAMES[frame]);
+        let mut info = self.sprite_draw_multiple_player_deferred(k, RUNNING_MAN_DRAW_FRAMES[frame]);
         // ROM $05:EA6C
 
         self.sprite_draw_shadow_custom(k, &mut info, 10);
@@ -972,15 +972,15 @@ impl ZeldaState {
             let frame = self.two_frame_direction_index(k);
             self.set_sprite_dma_head_pointer(OLD_MOUNTAIN_MAN_DRAW_DMA[frame * 2]);
             self.set_sprite_dma_body_pointer(OLD_MOUNTAIN_MAN_DRAW_DMA[frame * 2 + 1]);
-            self.sprite_draw_multiple_player_deferred(k, &OLD_MOUNTAIN_MAN_DRAW_FRAMES_1[frame]);
+            self.sprite_draw_multiple_player_deferred(k, OLD_MOUNTAIN_MAN_DRAW_FRAMES_1[frame]);
         } else {
-            self.sprite_draw_multiple_player_deferred(k, &OLD_MOUNTAIN_MAN_DRAW_FRAMES_0);
+            self.sprite_draw_multiple_player_deferred(k, OLD_MOUNTAIN_MAN_DRAW_FRAMES_0[0]);
         }
     }
 
     // -----------------------------------------------------------------------
     pub(super) fn inn_keeper_draw(&mut self, k: usize) {
-        let mut info = self.sprite_draw_multiple_player_deferred(k, &INN_KEEPER_DRAW_FRAMES);
+        let mut info = self.sprite_draw_multiple_player_deferred(k, INN_KEEPER_DRAW_FRAMES[0]);
         // ROM $05:E3EE
 
         self.sprite_draw_shadow_custom(k, &mut info, 10);
@@ -1177,7 +1177,7 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn middle_aged_man_draw(&mut self, k: usize) {
         // $06:BDAC..BDC0, plus its DC64 selector, excluding child bodies.
 
-        let mut info = self.sprite_draw_multiple_player_deferred(k, &MIDDLE_AGED_MAN_DRAW_FRAMES);
+        let mut info = self.sprite_draw_multiple_player_deferred(k, MIDDLE_AGED_MAN_DRAW_FRAMES[0]);
 
         self.sprite_draw_shadow_custom(k, &mut info, 10);
     }
@@ -1185,7 +1185,7 @@ impl ZeldaState {
     // -----------------------------------------------------------------------
     pub(super) fn blind_hideout_guy_draw(&mut self, k: usize) {
         let frame = self.two_frame_direction_index(k);
-        let mut info = self.sprite_draw_multiple_player_deferred(k, &BLIND_HIDEOUT_GUY_DRAW_FRAMES[frame]);
+        let mut info = self.sprite_draw_multiple_player_deferred(k, BLIND_HIDEOUT_GUY_DRAW_FRAMES[frame]);
         // ROM $0D:C4A0
         self.sprite_draw_shadow_custom(k, &mut info, 10);
     }
@@ -1506,7 +1506,7 @@ impl ZeldaState {
         let j = usize::from((self.game_state.inventory.save_progress.dark_world_state() >> 6) & 1)
             * 2
             + usize::from(self.sprite_slot_view(k).graphics());
-        self.sprite_draw_multiple(k, &FORTUNE_TELLER_DRAW_FRAMES[j]);
+        self.sprite_draw_multiple(k, FORTUNE_TELLER_DRAW_FRAMES[j]);
     }
 
     // -----------------------------------------------------------------------
@@ -1648,7 +1648,7 @@ impl ZeldaState {
     // -----------------------------------------------------------------------
     pub(super) fn maze_game_guy_draw(&mut self, k: usize) {
         let frame = self.two_frame_direction_index(k);
-        let mut info = self.sprite_draw_multiple_player_deferred(k, &MAZE_GAME_GUY_DRAW_FRAMES[frame]);
+        let mut info = self.sprite_draw_multiple_player_deferred(k, MAZE_GAME_GUY_DRAW_FRAMES[frame]);
         // ROM $0D:CDC9
         self.sprite_draw_shadow_custom(k, &mut info, 10);
     }
@@ -1805,7 +1805,7 @@ impl ZeldaState {
             // not modeled yet; skip the draw instead of indexing out of range.
             return;
         }
-        self.sprite_draw_multiple_player_deferred(k, &TALKING_TREE_DRAW_FRAMES[frame]);
+        self.sprite_draw_multiple_player_deferred(k, TALKING_TREE_DRAW_FRAMES[frame]);
     }
 
     // -----------------------------------------------------------------------
@@ -1930,13 +1930,13 @@ impl ZeldaState {
     pub(super) fn story_teller_1_draw(&mut self, k: usize) {
         let base = usize::from(self.sprite_slot_view(k).subtype2()) * 2
             + usize::from(self.sprite_slot_view(k).graphics());
-        let mut info = self.sprite_draw_multiple_player_deferred(k, &STORY_TELLER_1_DRAW_FRAMES[base]);
+        let mut info = self.sprite_draw_multiple_player_deferred(k, STORY_TELLER_1_DRAW_FRAMES[base]);
         self.sprite_draw_shadow_custom(k, &mut info, 10);
     }
 
     // -----------------------------------------------------------------------
     pub(in crate::zelda_rtl) fn smithy_frog_draw(&mut self, k: usize) {
-        let mut info = self.sprite_draw_multiple_player_deferred(k, &SMITHY_FROG_DRAW_FRAMES);
+        let mut info = self.sprite_draw_multiple_player_deferred(k, SMITHY_FROG_DRAW_FRAMES[0]);
         self.sprite_draw_shadow_custom(k, &mut info, 10);
     }
 
@@ -2008,7 +2008,7 @@ impl ZeldaState {
     // -----------------------------------------------------------------------
     pub(in crate::zelda_rtl) fn quarrel_bros_draw(&mut self, k: usize) {
         let frame = self.two_frame_direction_index(k);
-        let mut info = self.sprite_draw_multiple_player_deferred(k, &QUARREL_BROS_DRAW_FRAMES[frame]);
+        let mut info = self.sprite_draw_multiple_player_deferred(k, QUARREL_BROS_DRAW_FRAMES[frame]);
         // ROM $05:E19E
         self.sprite_draw_shadow_custom(k, &mut info, 10);
     }
@@ -2089,7 +2089,7 @@ impl ZeldaState {
         // $05:FFDF..FFFE: pointer setup and calls only.
 
         let frame = usize::from(self.sprite_slot_view(k).direction());
-        let mut info = self.sprite_draw_multiple_player_deferred(k, &TROUGH_BOY_DRAW_FRAMES[frame]);
+        let mut info = self.sprite_draw_multiple_player_deferred(k, TROUGH_BOY_DRAW_FRAMES[frame]);
         // ROM $05:FFFA
 
         self.sprite_draw_shadow_custom(k, &mut info, 10);
@@ -2173,7 +2173,7 @@ impl ZeldaState {
             + usize::from(self.sprite_slot_view(k).graphics());
         self.set_sprite_dma_head_pointer(CRYSTAL_MAIDEN_DRAW_DMA[j * 2]);
         self.set_sprite_dma_body_pointer(CRYSTAL_MAIDEN_DRAW_DMA[j * 2 + 1]);
-        self.sprite_draw_multiple_player_deferred(k, &CRYSTAL_MAIDEN_DRAW_FRAMES[j]);
+        self.sprite_draw_multiple_player_deferred(k, CRYSTAL_MAIDEN_DRAW_FRAMES[j]);
     }
 
     // -----------------------------------------------------------------------

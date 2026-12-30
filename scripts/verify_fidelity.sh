@@ -108,9 +108,13 @@ if [[ "$QUICK" -eq 1 ]]; then
 fi
 
 echo "[7/7] Running parallel full-game 1,473,123-frame (749-segment) boot-to-credits playthrough..."
+LEDGER_ARGS=(--smoke-full-ledger "$FULL_LEDGER_DIR" --segment-report "$TMP_SAVE_DIR/segments.tsv")
+if [[ -n "${ZELDA3_SPRITE_TRACE_DIR:-}" ]]; then
+  LEDGER_ARGS+=(--sprite-trace "$ZELDA3_SPRITE_TRACE_DIR")
+fi
 OUT_FULL="$(
   ZELDA3_PALETTE_CGRAM_AUDIT=panic \
-  "$BIN" --smoke-full-ledger "$FULL_LEDGER_DIR" --segment-report "$TMP_SAVE_DIR/segments.tsv"
+  "$BIN" "${LEDGER_ARGS[@]}"
 )"
 EXPECTED_FULL="full ledger smoke completed segments=749 frames=1473123 active_audio_segments=742 rendered_frames=6654 wgpu_rendered=29/30 ram_fnv1a64=2ceb5421d3e2646d sram_fnv1a64=ee0a9cc1c31b0793 audio_fnv1a64=38a6e5f65f45c3da ppu_fnv1a64=399cd44f849df515 rgba_fnv1a64=a55f14177df998a7"
 python3 scripts/compare_ledger.py scripts/inputs/full-ledger.tsv "$TMP_SAVE_DIR/segments.tsv"

@@ -8,28 +8,28 @@ impl ZeldaState {
     // -----------------------------------------------------------------------
     pub(in crate::zelda_rtl) fn sprite_draw_shop_item(&mut self, k: usize) {
         let frame = self.sprite_slot_view(k).subtype2().wrapping_sub(7) as usize;
-        self.sprite_draw_multiple_player_deferred(k, &SHOP_KEEPER_ITEM_WITH_PRICE_DRAW_FRAMES[frame]);
+        self.sprite_draw_multiple_player_deferred(k, SHOP_KEEPER_ITEM_WITH_PRICE_DRAW_FRAMES[frame]);
 
     }
 
     // -----------------------------------------------------------------------
     pub(super) fn magic_powder_item_draw(&mut self, k: usize) {
-        self.sprite_draw_multiple_player_deferred(k, &MAGIC_POWDER_DRAW_FRAMES);
+        self.sprite_draw_multiple_player_deferred(k, MAGIC_POWDER_DRAW_FRAMES[0]);
     }
 
     // -----------------------------------------------------------------------
     pub(super) fn green_potion_item_draw(&mut self, k: usize) {
-        self.sprite_draw_multiple_player_deferred(k, &GREEN_POTION_ITEM_DRAW_FRAMES);
+        self.sprite_draw_multiple_player_deferred(k, GREEN_POTION_ITEM_DRAW_FRAMES[0]);
     }
 
     // -----------------------------------------------------------------------
     pub(super) fn blue_potion_item_draw(&mut self, k: usize) {
-        self.sprite_draw_multiple_player_deferred(k, &BLUE_POTION_ITEM_DRAW_FRAMES);
+        self.sprite_draw_multiple_player_deferred(k, BLUE_POTION_ITEM_DRAW_FRAMES[0]);
     }
 
     // -----------------------------------------------------------------------
     pub(super) fn red_potion_item_draw(&mut self, k: usize) {
-        self.sprite_draw_multiple_player_deferred(k, &RED_POTION_ITEM_DRAW_FRAMES);
+        self.sprite_draw_multiple_player_deferred(k, RED_POTION_ITEM_DRAW_FRAMES[0]);
     }
 
     // -----------------------------------------------------------------------
@@ -171,7 +171,7 @@ impl ZeldaState {
 
     // -----------------------------------------------------------------------
     pub(super) fn fake_sword_draw(&mut self, k: usize) {
-        self.sprite_draw_multiple_player_deferred(k, &FAKE_SWORD_DRAW_FRAMES);
+        self.sprite_draw_multiple_player_deferred(k, FAKE_SWORD_DRAW_FRAMES[0]);
 
     }
 
@@ -676,7 +676,7 @@ impl ZeldaState {
     pub(super) fn bomb_shop_entity_draw(&mut self, k: usize) {
         let base = usize::from(self.sprite_slot_view(k).subtype2()) * 2
             + usize::from(self.sprite_slot_view(k).graphics());
-        let mut info = self.sprite_draw_multiple_player_deferred(k, &BOMB_SHOP_ENTITY_DRAW_FRAMES[base]);
+        let mut info = self.sprite_draw_multiple_player_deferred(k, BOMB_SHOP_ENTITY_DRAW_FRAMES[base]);
 
         // ROM $1E:E2E4
         self.sprite_draw_shadow_custom(k, &mut info, 10);

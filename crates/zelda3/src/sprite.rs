@@ -8,6 +8,9 @@ use crate::types::{
     SpriteHitBox,
 };
 
+#[cfg(feature = "parity-debug")]
+#[path = "sprite/sprite_trace.rs"]
+pub mod sprite_trace;
 mod sprite_shared;
 use sprite_shared::*;
 
@@ -20,6 +23,36 @@ pub(super) struct DrawMultipleData<Offset = i8> {
     tile: u8,
     flags_xor: u8,
     ext: u8,
+}
+
+#[derive(Clone, Copy, Default)]
+pub(super) struct SpriteFrame {
+    pub(super) parts: &'static [DrawMultipleData],
+    #[cfg(feature = "parity-debug")]
+    table: &'static str,
+    #[cfg(feature = "parity-debug")]
+    index: usize,
+}
+
+impl SpriteFrame {
+    pub(super) const fn new(
+        _table: &'static str,
+        _index: usize,
+        parts: &'static [DrawMultipleData],
+    ) -> Self {
+        Self {
+            parts,
+            #[cfg(feature = "parity-debug")]
+            table: _table,
+            #[cfg(feature = "parity-debug")]
+            index: _index,
+        }
+    }
+
+    pub(super) fn prefix(mut self, count: usize) -> Self {
+        self.parts = &self.parts[..count];
+        self
+    }
 }
 
 type DrawMultipleWordData = DrawMultipleData<u16>;

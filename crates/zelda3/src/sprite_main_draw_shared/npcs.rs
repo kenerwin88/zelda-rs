@@ -6,6 +6,7 @@ pub(in crate::zelda_rtl::sprite_main_draw) const HUD_ITEM_FLUTE_DRAW: u8 = 13;
 // hud.h:7 — kHudItem_Mushroom.
 pub(in crate::zelda_rtl::sprite_main_draw) const HUD_ITEM_MUSHROOM_DRAW: u8 = 5;
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const FLUTE_BOY_DRAW_FRAMES: [[DrawMultipleData; 4]; 4] = {
     // In the grove (iter-474000), inherited slot 0 XOR 5 selects Green & Gold.
     let grove_palette_xor = 5;
@@ -19,14 +20,18 @@ pub(in crate::zelda_rtl::sprite_main_draw) const FLUTE_BOY_DRAW_FRAMES: [[DrawMu
     let tapping = [instrument_or_sleeve, alternate_foot, head, body];
     [resting, tapping, resting, tapping]
 };
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const FLUTE_AARDVARK_DRAW_FRAMES: [[DrawMultipleData; 2]; 4] = [
     [large_sprite(0, -16, 0xe6).xor_palette(3), large_sprite(0, -8, 0xc8).xor_palette(3)],
     [large_sprite(0, -16, 0xe6).xor_palette(3), large_sprite(0, -8, 0xca).xor_palette(3)],
     [large_sprite(0, -16, 0xe8).xor_palette(3), large_sprite(0, -8, 0xca).xor_palette(3)],
     [large_sprite(0, -16, 0xcc), large_sprite(0, -8, 0xdc)],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const BUG_NET_KID_DRAW_FRAMES: [[DrawMultipleData; 6]; 3] = [
     [
         small_sprite(4, 0, 0x27),
@@ -53,7 +58,9 @@ pub(in crate::zelda_rtl::sprite_main_draw) const BUG_NET_KID_DRAW_FRAMES: [[Draw
         large_sprite(8, 14, 0x0a).xor_palette(2).flip_x().flip_y(),
     ],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const BULLY_DRAW_FRAMES: [[DrawMultipleData; 2]; 4] = [
     [
         large_sprite(0, -7, 0xe0).xor_palette(3).flip_x(),
@@ -66,11 +73,13 @@ pub(in crate::zelda_rtl::sprite_main_draw) const BULLY_DRAW_FRAMES: [[DrawMultip
     [large_sprite(0, -7, 0xe0).xor_palette(3), large_sprite(0, 0, 0xe2).xor_palette(3)],
     [large_sprite(0, -7, 0xe0).xor_palette(3), large_sprite(0, 0, 0xc4).xor_palette(3)],
 ];
+}
 
 pub(in crate::zelda_rtl::sprite_main_draw) const RUNNING_MAN_RECOIL_X_VELOCITIES: [i8; 2] = [-24, 24];
 
 pub(in crate::zelda_rtl::sprite_main_draw) const TALKING_TREE_EYE_BASE_X_OFFSETS: [i8; 2] = [9, -9];
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const LADY_DRAW_FRAMES: [[DrawMultipleData; 2]; 8] = [
     [large_sprite(0, -8, 0xe0), large_sprite(0, 0, 0xe8)],
     [large_sprite(0, -7, 0xe0), large_sprite(0, 1, 0xe8).flip_x()],
@@ -81,7 +90,9 @@ pub(in crate::zelda_rtl::sprite_main_draw) const LADY_DRAW_FRAMES: [[DrawMultipl
     [large_sprite(0, -8, 0xe2).flip_x(), large_sprite(0, 0, 0xe4).flip_x()],
     [large_sprite(0, -7, 0xe2).flip_x(), large_sprite(0, 1, 0xe6).flip_x()],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const YOUNG_SNITCH_LADY_DRAW_FRAMES: [[DrawMultipleData; 2]; 8] = [
     [large_sprite(0, -8, 0x26), large_sprite(0, 0, 0xe8)],
     [large_sprite(0, -7, 0x26), large_sprite(0, 1, 0xe8).flip_x()],
@@ -92,7 +103,9 @@ pub(in crate::zelda_rtl::sprite_main_draw) const YOUNG_SNITCH_LADY_DRAW_FRAMES: 
     [large_sprite(0, -8, 0x28).flip_x(), large_sprite(0, 0, 0xe4).flip_x()],
     [large_sprite(0, -7, 0x28).flip_x(), large_sprite(0, 1, 0xe6).flip_x()],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const HOBO_DRAW_FRAMES: [[DrawMultipleData; 4]; 3] = [
     [
         large_sprite(-5, 3, 0xa6),
@@ -113,7 +126,9 @@ pub(in crate::zelda_rtl::sprite_main_draw) const HOBO_DRAW_FRAMES: [[DrawMultipl
         large_sprite(-5, 3, 0xa6),
     ],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const RUNNING_MAN_DRAW_FRAMES: [[DrawMultipleData; 2]; 8] = [
     [large_sprite(0, -8, 0x2c), large_sprite(0, 0, 0xee).xor_palette(4)],
     [large_sprite(0, -7, 0x2c), large_sprite(0, 1, 0xee).xor_palette(4).flip_x()],
@@ -124,12 +139,16 @@ pub(in crate::zelda_rtl::sprite_main_draw) const RUNNING_MAN_DRAW_FRAMES: [[Draw
     [large_sprite(0, -8, 0x2e).flip_x(), large_sprite(0, 0, 0xcc).xor_palette(4).flip_x()],
     [large_sprite(0, -7, 0x2e).flip_x(), large_sprite(0, 1, 0xce).xor_palette(4).flip_x()],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const ELDER_DRAW_FRAMES: [[DrawMultipleData; 2]; 2] = [
     [large_sprite(0, -9, 0xa0), large_sprite(0, 0, 0xa2)],
     [large_sprite(0, -8, 0xa0), large_sprite(0, 0, 0xa4).flip_x()],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const SHOPKEEPER_DRAW_FRAMES: [[DrawMultipleData; 2]; 2] = [
     [large_sprite(0, -8, 0x00).xor_palette(6), large_sprite(0, 0, 0x10).xor_palette(6)],
     [
@@ -137,13 +156,17 @@ pub(in crate::zelda_rtl::sprite_main_draw) const SHOPKEEPER_DRAW_FRAMES: [[DrawM
         large_sprite(0, 0, 0x10).xor_palette(6).flip_x(),
     ],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const FLUTE_BOY_FATHER_DRAW_FRAMES: [[DrawMultipleData; 2]; 3] = [
     [large_sprite(0, -7, 0x86), large_sprite(0, 0, 0x88)],
     [large_sprite(0, -6, 0x86), large_sprite(0, 0, 0x88)],
     [large_sprite(0, -8, 0x84), large_sprite(0, 0, 0x88)],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const FLUTE_BOY_OSTRICH_DRAW_FRAMES: [[DrawMultipleData; 4]; 4] = [
     [
         large_sprite(-4, -8, 0x80),
@@ -170,12 +193,15 @@ pub(in crate::zelda_rtl::sprite_main_draw) const FLUTE_BOY_OSTRICH_DRAW_FRAMES: 
         large_sprite(4, 9, 0xa4),
     ],
 ];
+}
 
-pub(in crate::zelda_rtl::sprite_main_draw) const OLD_MOUNTAIN_MAN_DRAW_FRAMES_0: [DrawMultipleData; 2] = [
-    large_sprite(0, 0, 0xac),
-    large_sprite(0, 8, 0xae),
+sprite_frames! {
+pub(in crate::zelda_rtl::sprite_main_draw) const OLD_MOUNTAIN_MAN_DRAW_FRAMES_0: [[DrawMultipleData; 2]; 1] = [
+    [large_sprite(0, 0, 0xac), large_sprite(0, 8, 0xae)],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const OLD_MOUNTAIN_MAN_DRAW_FRAMES_1: [[DrawMultipleData; 2]; 8] = [
     [large_sprite(0, 0, 0x20).toggle_bank(), large_sprite(0, 8, 0x22).toggle_bank()],
     [large_sprite(0, 1, 0x20).toggle_bank(), large_sprite(0, 9, 0x22).toggle_bank().flip_x()],
@@ -192,22 +218,28 @@ pub(in crate::zelda_rtl::sprite_main_draw) const OLD_MOUNTAIN_MAN_DRAW_FRAMES_1:
         large_sprite(0, 9, 0x22).toggle_bank().flip_x(),
     ],
 ];
+}
 
-pub(in crate::zelda_rtl::sprite_main_draw) const INN_KEEPER_DRAW_FRAMES: [DrawMultipleData; 2] = [
-    large_sprite(0, -8, 0xc4),
-    large_sprite(0, 0, 0xca),
+sprite_frames! {
+pub(in crate::zelda_rtl::sprite_main_draw) const INN_KEEPER_DRAW_FRAMES: [[DrawMultipleData; 2]; 1] = [
+    [large_sprite(0, -8, 0xc4), large_sprite(0, 0, 0xca)],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const ELDER_WIFE_DRAW_FRAMES: [[DrawMultipleData; 2]; 2] = [
     [large_sprite(0, -5, 0x8e), large_sprite(0, 5, 0x28)],
     [large_sprite(0, -4, 0x8e), large_sprite(0, 5, 0x28).flip_x()],
 ];
+}
 
-pub(in crate::zelda_rtl::sprite_main_draw) const MIDDLE_AGED_MAN_DRAW_FRAMES: [DrawMultipleData; 2] = [
-    large_sprite(0, -8, 0xea),
-    large_sprite(0, 0, 0xec),
+sprite_frames! {
+pub(in crate::zelda_rtl::sprite_main_draw) const MIDDLE_AGED_MAN_DRAW_FRAMES: [[DrawMultipleData; 2]; 1] = [
+    [large_sprite(0, -8, 0xea), large_sprite(0, 0, 0xec)],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const BLIND_HIDEOUT_GUY_DRAW_FRAMES: [[DrawMultipleData; 2]; 8] = [
     [large_sprite(0, -8, 0x0c), large_sprite(0, 0, 0xca)],
     [large_sprite(0, -8, 0x0c), large_sprite(0, 0, 0xca).flip_x()],
@@ -218,12 +250,16 @@ pub(in crate::zelda_rtl::sprite_main_draw) const BLIND_HIDEOUT_GUY_DRAW_FRAMES: 
     [large_sprite(0, -8, 0x0e).flip_x(), large_sprite(0, 0, 0xca)],
     [large_sprite(0, -8, 0x0e).flip_x(), large_sprite(0, 0, 0xca).flip_x()],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const SWEEPING_LADY_DRAW_FRAMES: [[DrawMultipleData; 2]; 2] = [
     [large_sprite(0, -7, 0x8e), large_sprite(0, 5, 0x8a)],
     [large_sprite(0, -8, 0x8e), large_sprite(0, 4, 0x8c)],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const FORTUNE_TELLER_DRAW_FRAMES: [[DrawMultipleData; 3]; 4] = [
     [
         large_sprite(0, -48, 0x0c),
@@ -246,7 +282,9 @@ pub(in crate::zelda_rtl::sprite_main_draw) const FORTUNE_TELLER_DRAW_FRAMES: [[D
         large_sprite(-4, -40, 0x68),
     ],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const MAZE_GAME_GUY_DRAW_FRAMES: [[DrawMultipleData; 2]; 8] = {
     let head = large_sprite(0, -10, 0x00);
     let body = large_sprite(0, 0, 0x20);
@@ -257,7 +295,9 @@ pub(in crate::zelda_rtl::sprite_main_draw) const MAZE_GAME_GUY_DRAW_FRAMES: [[Dr
     let left = [left_head, body];
     [forward, forward, forward, forward, right, right, left, left]
 };
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const DRINKING_GUY_DRAW_FRAMES: [[DrawMultipleData; 3]; 2] = [
     [
         small_sprite(8, 2, 0xae),
@@ -270,7 +310,9 @@ pub(in crate::zelda_rtl::sprite_main_draw) const DRINKING_GUY_DRAW_FRAMES: [[Dra
         large_sprite(0, 0, 0x06),
     ],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const TALKING_TREE_DRAW_FRAMES: [[DrawMultipleData; 4]; 3] = [
     [
         small_sprite(1, -1, 0xe8),
@@ -291,7 +333,9 @@ pub(in crate::zelda_rtl::sprite_main_draw) const TALKING_TREE_DRAW_FRAMES: [[Dra
         small_sprite(8, 7, 0xf8).flip_x(),
     ],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const STORY_TELLER_1_DRAW_FRAMES: [[DrawMultipleData; 1]; 10] = [
     [large_sprite(0, 0, 0x4a).xor_palette(5)],
     [large_sprite(0, 0, 0x6e).xor_palette(5).flip_x()],
@@ -304,10 +348,15 @@ pub(in crate::zelda_rtl::sprite_main_draw) const STORY_TELLER_1_DRAW_FRAMES: [[D
     [large_sprite(0, 0, 0x0e).xor_palette(5)],
     [large_sprite(0, 0, 0x2e).xor_palette(5)],
 ];
+}
 
-pub(in crate::zelda_rtl::sprite_main_draw) const SMITHY_FROG_DRAW_FRAMES: [DrawMultipleData; 1] =
-    [large_sprite(0, 0, 0xc8)];
+sprite_frames! {
+pub(in crate::zelda_rtl::sprite_main_draw) const SMITHY_FROG_DRAW_FRAMES: [[DrawMultipleData; 1]; 1] = [
+    [large_sprite(0, 0, 0xc8)],
+];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const SMITHY_SPARK_DRAW_FRAMES: [[DrawMultipleData; 2]; 3] = [
     [
         large_sprite(0, 3, 0xaa).toggle_bank().flip_x(),
@@ -316,7 +365,9 @@ pub(in crate::zelda_rtl::sprite_main_draw) const SMITHY_SPARK_DRAW_FRAMES: [[Dra
     [small_sprite(-4, 0, 0x90).toggle_bank(), small_sprite(12, 0, 0x90).toggle_bank().flip_x()],
     [small_sprite(-5, -2, 0x91).toggle_bank(), small_sprite(13, -2, 0x91).toggle_bank()],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const QUARREL_BROS_DRAW_FRAMES: [[DrawMultipleData; 2]; 8] = [
     [large_sprite(0, -12, 0x04), large_sprite(0, 0, 0x0a)],
     [large_sprite(0, -11, 0x04), large_sprite(0, 1, 0x0a).flip_x()],
@@ -327,7 +378,9 @@ pub(in crate::zelda_rtl::sprite_main_draw) const QUARREL_BROS_DRAW_FRAMES: [[Dra
     [large_sprite(0, -12, 0x08).flip_x(), large_sprite(0, 0, 0x0a)],
     [large_sprite(0, -11, 0x08).flip_x(), large_sprite(0, 1, 0x0a).flip_x()],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const LUMBERJACKS_DRAW_FRAMES: [[DrawMultipleData; 11]; 3] = [
     [
         small_sprite(-23, 5, 0xbe).xor_palette(1),
@@ -369,7 +422,9 @@ pub(in crate::zelda_rtl::sprite_main_draw) const LUMBERJACKS_DRAW_FRAMES: [[Draw
         large_sprite(31, 4, 0xa6),
     ],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const TROUGH_BOY_DRAW_FRAMES: [[DrawMultipleData; 2]; 4] = [
     [large_sprite(0, -8, 0x82).xor_palette(4), large_sprite(0, 0, 0xaa).xor_palette(5)],
     [large_sprite(0, -8, 0x82).xor_palette(4), large_sprite(0, 0, 0xaa).xor_palette(5)],
@@ -379,7 +434,9 @@ pub(in crate::zelda_rtl::sprite_main_draw) const TROUGH_BOY_DRAW_FRAMES: [[DrawM
     ],
     [large_sprite(0, -8, 0x80).xor_palette(4), large_sprite(0, 0, 0xaa).xor_palette(5)],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const RETREAT_BAT_DRAW_FRAMES: [&[DrawMultipleData]; 20] = {
     let single_a: &[DrawMultipleData] = &[small_sprite(0, 0, 0x4b).xor_palette(2)];
     let single_b: &[DrawMultipleData] = &[small_sprite(5, -4, 0x5b).xor_palette(2)];
@@ -432,7 +489,9 @@ pub(in crate::zelda_rtl::sprite_main_draw) const RETREAT_BAT_DRAW_FRAMES: [&[Dra
         spread,
     ]
 };
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const GANON_BAT_DRAW_FRAMES: [[DrawMultipleData; 2]; 3] = [
     [
         large_sprite(-8, 0, 0x60).toggle_bank().xor_palette(2),
@@ -447,7 +506,9 @@ pub(in crate::zelda_rtl::sprite_main_draw) const GANON_BAT_DRAW_FRAMES: [[DrawMu
         large_sprite(8, 0, 0x44).toggle_bank().xor_palette(2).flip_x(),
     ],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const EVIL_BARRIER_DRAW_FRAMES: [[DrawMultipleData; 9]; 5] = {
     let center_a = large_sprite(0, 0, 0xe8);
     let top_left_a = small_sprite(-29, 3, 0xca);
@@ -517,7 +578,9 @@ pub(in crate::zelda_rtl::sprite_main_draw) const EVIL_BARRIER_DRAW_FRAMES: [[Dra
         ],
     ]
 };
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const CHATTY_AGAHNIM_DRAW_FRAMES: [[DrawMultipleData; 4]; 4] = [
     [
         large_sprite(-8, -8, 0x82).toggle_bank().xor_palette(5),
@@ -544,7 +607,9 @@ pub(in crate::zelda_rtl::sprite_main_draw) const CHATTY_AGAHNIM_DRAW_FRAMES: [[D
         large_sprite(8, 8, 0xa0).toggle_bank().xor_palette(5).flip_x(),
     ],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const FAERIE_QUEEN_DRAW_FRAMES: [[DrawMultipleData; 10]; 2] = [
     [
         large_sprite(0, 0, 0xe9),
@@ -571,7 +636,9 @@ pub(in crate::zelda_rtl::sprite_main_draw) const FAERIE_QUEEN_DRAW_FRAMES: [[Dra
         large_sprite(16, 32, 0xed).flip_x(),
     ],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const CRYSTAL_MAIDEN_DRAW_FRAMES: [[DrawMultipleData; 2]; 8] = [
     [large_sprite(1, -7, 0x20).toggle_bank(), large_sprite(1, 3, 0x22).toggle_bank()],
     [large_sprite(1, -7, 0x20).toggle_bank(), large_sprite(1, 3, 0x22).toggle_bank().flip_x()],
@@ -588,6 +655,7 @@ pub(in crate::zelda_rtl::sprite_main_draw) const CRYSTAL_MAIDEN_DRAW_FRAMES: [[D
         large_sprite(1, 3, 0x22).toggle_bank().flip_x(),
     ],
 ];
+}
 
 pub(in crate::zelda_rtl::sprite_main_draw) const SPRITE_BAT_CRASH_X_POSITIONS: [u16; 4] = [0x07dc, 0x07f0, 0x0820, 0x0818];
 

@@ -12,6 +12,7 @@ from pathlib import Path
 import re
 import struct
 
+from sprite_playback import add_playback, segments, write_coverage
 from sprite_palettes import SEEDS, catalog, matching_names
 from chr_editable_sheets import decode_planar_tile_indices, read_editable_chr_sheet
 
@@ -72,6 +73,16 @@ def animation_tables():
             yield match[1], match
 
 
+def frame_names(match):
+    """Preserve Rust pose bindings, including repeated frames."""
+    body = re.sub(r"//[^\n]*", "", match[4])
+    order = body[1:-1].split(";")[-1] if body.startswith("{") else body
+    return [
+        item.replace("_", " ") if item.isidentifier() else ""
+        for item in array_items(order.strip())
+    ]
+
+
 def parse_animation(match, width=None):
     table, fixed, count, body = match.groups()
     body = re.sub(r"//[^\n]*", "", body)
@@ -89,7 +100,7 @@ def parse_animation(match, width=None):
         *bindings, order = body[1:-1].split(";")
         for binding in bindings:
             assignment = re.fullmatch(
-                r"\s*let\s+(\w+)(?:: &\[DrawMultipleData\])?\s*=\s*(.*?)\s*",
+                r"\s*(?:let|const)\s+(\w+)(?:: (?:&\[DrawMultipleData\]|DrawMultipleData))?\s*=\s*(.*?)\s*",
                 binding,
                 re.S,
             )
@@ -331,6 +342,11 @@ def main():
     parser.add_argument(
         "--all", action="store_true", help="Browse every typed animation table"
     )
+    parser.add_argument(
+        "--trace",
+        type=Path,
+        help="Full --sprite-trace directory from the parallel ledger",
+    )
     parser.add_argument("--table", default="FLUTE_BOY_DRAW_FRAMES")
     parser.add_argument("--width", type=int)
     parser.add_argument("--frame", type=int, default=0)
@@ -338,7 +354,19 @@ def main():
     parser.add_argument("--oam", type=int, default=116)
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
-    if args.all:
+    if args.trace:
+        review = {
+            name: dict(review_data(name, *parse_animation(m)), names=frame_names(m))
+            for name, m in sorted(animation_tables())
+        }
+        add_playback(review, segments(args.trace))
+        print(
+            sum(bool(t["clips"]) for t in review.values()),
+            "of",
+            len(review),
+            "tables with playback",
+        )
+    elif args.all:
         review = all_reviews()
         print(
             sum(bool(item["seed"]) for item in review.values()),
@@ -348,12 +376,17 @@ def main():
         )
     else:
         review = build_review(args.table, args.width, args.seed, args.oam, args.frame)
-    filename = "animations" if args.all else args.table.lower()
+    filename = "animations" if args.all or args.trace else args.table.lower()
     out = args.out or ROOT / "target/sprite-review" / (filename + ".html")
     out.parent.mkdir(parents=True, exist_ok=True)
+    if args.trace:
+        write_coverage(review, out.with_suffix(".tsv"))
     template = Path(__file__).with_suffix(".html").read_text()
     out.write_text(
-        template.replace("__REVIEW__", json.dumps(review).replace("<", r"\u003c"))
+        template.replace(
+            "__REVIEW__",
+            json.dumps(review, separators=(",", ":")).replace("<", r"\u003c"),
+        )
     )
     print(out)
 

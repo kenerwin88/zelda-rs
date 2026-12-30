@@ -22,6 +22,7 @@ button.tile{width:100%;padding:10px;background:#e7eee9;border:2px solid transpar
 .tile canvas{margin:6px auto}
 button.tile:hover,button.tile[aria-pressed=true]{border-color:#14755e}
 b{font-size:20px}
+#poses input{color:#163631}
 #poses code{color:#b0e1cb;display:block;margin:8px 0}
 #parts code{display:block;margin:8px 0;color:#3c6059}
 input{width:100%;cursor:text}
@@ -39,11 +40,33 @@ article,header>*{min-width:0}
 #frames{display:flex;flex-wrap:wrap;gap:5px;margin-top:12px}
 #frames button{padding:5px 10px}
 #frames button[aria-pressed=true]{background:#165847;color:white}
+
+#player{margin:18px 0;background:#fff;border:1px solid #d6ded8;border-radius:12px;overflow:hidden}
+#player:not([hidden]){display:grid;grid-template-columns:260px minmax(0,1fr)}
+#stage{background:#183b36;display:grid;place-items:center;min-height:218px}
+#controls{padding:16px;min-width:0}
+#controls select{width:100%;margin:6px 0}
+#controls input{accent-color:#165847;cursor:pointer;padding:0}
+#controls code{display:block;margin:6px 0}
+#frames [data-missing]{border-style:dashed;color:#815b30}
+#play{color:white;background:#165847;min-width:86px}
+#liveParts{max-height:90px;overflow:auto}
+@media(max-width:700px){#player:not([hidden]){grid-template-columns:1fr}#controls{padding:10px}}
 </style>
 <main>
 <header><div><small>SPRITE REVIEW</small><h1></h1></div><select aria-label="Animation table"></select></header>
+<details id="summary" hidden><summary></summary><div id="gaps"></div></details>
 <code id="source"></code>
 <p id="coverage"></p>
+<section id="player" hidden aria-label="Recorded animation">
+<div id="stage"><canvas id="screen" width="240" height="208"></canvas></div>
+<div id="controls">
+<small>LEDGER PLAYBACK &nbsp; / &nbsp; 60 FPS</small>
+<select id="clip" aria-label="Recorded appearance"></select>
+<input id="seek" type="range" aria-label="Clip tick" min="0" value="0">
+<div class="row"><button id="play">Play</button><button id="prev">−1 tick</button><button id="next">+1 tick</button></div>
+<code id="tick"></code><details><summary>Captured tiles and palette slots</summary><code id="liveParts"></code></details>
+</div></section>
 <nav id="frames" aria-label="Table frame index"></nav>
 <p>Frame numbers follow table order. Gameplay controls timing and playback order.</p>
 <section id="poses" aria-label="Poses"></section>
@@ -57,15 +80,31 @@ article,header>*{min-width:0}
 const review = __REVIEW__;
 const tables = review.table ? {[review.table]:review} : review;
 const $ = selector => document.querySelector(selector);
-const picker = $('select');
+let playback;
+const picker = $('header select');
 for (const item of Object.values(tables)) {
-  picker.add(new Option(item.table+(item.seed?' · OAM':' · layout'),item.table));
+  picker.add(new Option(item.table+(item.clips?' · '+item.examples.filter(Boolean).length+'/'+item.sequence.length:item.seed?' · OAM':' · layout'),item.table));
+}
+if(Object.values(tables)[0].clips){
+  const all=Object.values(tables);
+  const frames=all.flatMap(item=>item.examples);
+  $('#summary').hidden=false;
+  $('#summary summary').textContent=all.filter(t=>t.clips.length).length+'/'+all.length+' tables with playback · '+frames.filter(Boolean).length+'/'+frames.length+' frames captured · Review gaps';
+  for(const item of all){
+    const missing=item.examples.flatMap((example,i)=>example?[]:[i+(item.seen[i]?' (draw only)':'')]);
+    if(!missing.length) continue;
+    const link=document.createElement('a');
+    link.href='#'+item.table;
+    link.textContent=item.table+' · '+missing.join(', ');
+    $('#gaps').append(link,document.createElement('br'));
+  }
 }
 picker.hidden=picker.length===1;
 picker.onchange=()=>{ location.hash=picker.value; };
 window.onhashchange=showTable;
 showTable();
 function showTable(){
+  cancelAnimationFrame(playback);
   const key=location.hash.slice(1);
   const data=Object.hasOwn(tables,key)?tables[key]:tables.FLUTE_BOY_DRAW_FRAMES || Object.values(tables)[0];
   picker.value=data.table;
@@ -80,6 +119,13 @@ function showTable(){
     'Layout only. No reliable capture match. Boxes show part positions and sizes.';
   $('#evidence').textContent = data.seed ? data.seed+'  ·  OAM '+data.start+'–'+(data.start+data.poses[matchedPose].length-1)+'  ·  '+
     [...new Set(data.parts.map(p=>p.sheet+(p.pack===null?'':' / pack '+p.pack)))].join(', ') : 'Palette slots depend on inherited sprite flags.';
+  const traced=!!data.clips;
+  if(traced){
+    const drawn=data.seen.filter(Boolean).length, captured=data.examples.filter(Boolean).length;
+    $('#coverage').textContent=drawn+' frame indices drawn · '+captured+' with captured parts · '+data.clips.length+' continuous clips. Dashed buttons have no captured image.';
+    $('#evidence').textContent='Isolated parts after NMI. Scene lighting, backgrounds and separately drawn overlays are excluded. Part cards show sample colors.';
+  }
+  $('#player').hidden=!data.clips?.length;
   const parts = new Map(data.parts.map(p=>[p.id,p]));
   const left = Math.min(...data.parts.map(p=>p.x)), topY = Math.min(...data.parts.map(p=>p.y));
   const width = Math.max(...data.parts.map(p=>p.x+p.size))-left;
@@ -102,6 +148,19 @@ function showTable(){
       ctx.fillRect((x+i%p.size)*scale,(y+Math.floor(i/p.size))*scale,scale,scale);
     });
   }
+  function capturedParts(frame,example){
+    const ids=data.poses[data.sequence[frame]];
+    return data.images[example.image].map(p=>({...p,id:ids[p.index]}));
+  }
+  function paint(ctx,items,x,y,scale,id){
+    ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);
+    for(const part of [...items].reverse()){
+      ctx.globalAlpha=id?0.22:1;
+      draw(ctx,part,part.x-x,part.y-y,scale);
+    }
+    ctx.globalAlpha=1;
+    for(const part of items) if(part.id===id) draw(ctx,part,part.x-x,part.y-y,scale);
+  }
   const poses=data.poses.map((ids,i)=>{
     const card=document.createElement('article');
     card.innerHTML='<canvas></canvas><div><b>Pose '+(i+1)+'</b><code>'+ids.join(' → ')+'</code>'+
@@ -110,43 +169,116 @@ function showTable(){
     $('#poses').append(card);
     const canvas=card.querySelector('canvas');
     canvas.width=width*zoom; canvas.height=height*zoom;
-    return {ids,card,ctx:canvas.getContext('2d')};
+    const indices=data.sequence.flatMap((pose,j)=>pose===i?[j]:[]);
+    const best=indices.find(j=>data.examples?.[j]) ?? indices.find(j=>data.seen?.[j]) ?? indices[0];
+    if(traced){
+      const input=document.createElement('input');
+      input.placeholder='Name this pose';
+      input.setAttribute('aria-label','Name of pose '+(i+1));
+      input.value=data.names[best];
+      input.oninput=()=>{
+        for(const j of indices) data.names[j]=input.value;
+        refresh();
+      };
+      card.append(input);
+    }
+    return {ids,card,best,ctx:canvas.getContext('2d')};
   });
   for(let i=-1;i<data.sequence.length;i++){
     const button=document.createElement('button');
     button.textContent=i<0?'All poses':String(i);
+    if(traced && i>=0 && !data.examples[i]) button.dataset.missing='';
     button.setAttribute('aria-pressed',i<0);
     button.onclick=()=>{
       for(const item of $('#frames').children) item.setAttribute('aria-pressed',item===button);
       poses.forEach(({card},pose)=>card.hidden=i>=0 && pose!==data.sequence[i]);
+      focusFrame=i;
+      highlight(selected);
+      if(data.examples?.[i]) jumpToExample(data.examples[i]);
     };
     $('#frames').append(button);
   }
-  let selected=null;
+  let selected=null,focusFrame=-1;
+  let refresh=()=>{},jumpToExample=()=>{};
+  if(data.clips?.length){
+    const menu=$('#clip'), seek=$('#seek'), screen=$('#screen'), play=$('#play');
+    menu.replaceChildren();
+    const hex=n=>'0x'+n.toString(16).padStart(2,'0').toUpperCase();
+    data.clips.forEach((c,i)=>menu.add(new Option('Actor '+hex(c.actor)+' · slot '+c.slot+' · track '+c.track+' · tick '+c.start+' · '+c.duration+' ticks',i)));
+    let clip,playing=false;
+    function pause(){
+      cancelAnimationFrame(playback);
+      playing=false;
+      play.textContent='Play';
+    }
+    refresh=()=>{
+      const tick=Number(seek.value);
+      let offset=0;
+      for(const [duration,frame,image,gfx,dir,state] of clip.runs){
+        if(offset+duration>tick){
+          const items=capturedParts(frame,{image});
+          const scale=Math.max(1,Math.min(8,Math.floor(220/width),Math.floor(192/height)));
+          paint(screen.getContext('2d'),items,left-Math.floor((240/scale-width)/2),topY-Math.floor((208/scale-height)/2),scale,selected);
+          const label='Frame '+frame+(data.names[frame]?' · '+data.names[frame]:'');
+          $('#tick').textContent=label+' · tick '+(tick+clip.start)+' · '+(tick-offset+1)+'/'+duration+' in run · graphics '+gfx+' · direction '+dir+' · AI '+state;
+          $('#liveParts').textContent=items.map(p=>p.id+' '+p.tile+' · flags '+hex(p.flags)+' · P'+p.palette+' '+p.paletteNames.join(' / ')).join('  |  ');
+          return;
+        }
+        offset+=duration;
+      }
+    };
+    function loadClip(tick=0){
+      pause();
+      clip=data.clips[menu.selectedIndex];
+      seek.max=clip.duration-1;
+      seek.value=tick;
+      refresh();
+    }
+    jumpToExample=example=>{
+      menu.selectedIndex=data.clips.findIndex(c=>c.actor===example.actor && c.slot===example.slot && c.track===example.track && c.start<=example.tick && example.tick<c.start+c.duration);
+      loadClip(example.tick-data.clips[menu.selectedIndex].start);
+    };
+    menu.onchange=()=>loadClip();
+    seek.oninput=()=>{pause();refresh()};
+    for(const [id,step] of [['#prev',-1],['#next',1]]){
+      $(id).onclick=()=>{pause();seek.value=(Number(seek.value)+clip.duration+step)%clip.duration;refresh()};
+    }
+    play.onclick=()=>{
+      if(playing) return pause();
+      playing=true;
+      play.textContent='Pause';
+      const start=performance.now(),initial=Number(seek.value);
+      function advance(now){
+        const tick=(initial+Math.floor(Math.max(0,now-start)*60/1000))%clip.duration;
+        if(tick!==Number(seek.value)){seek.value=tick;refresh()}
+        playback=requestAnimationFrame(advance);
+      }
+      playback=requestAnimationFrame(advance);
+    };
+    loadClip();
+  }
   function highlight(id){
     selected=id;
     document.querySelectorAll('.tile').forEach(button=>button.setAttribute('aria-pressed',button.dataset.id===id));
-    for(const {ids,ctx} of poses){
-      ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);
-      // Lower OAM indices are in front. Draw selected parts again above dimmed context.
-      for(const key of [...ids].reverse()){
-        const p=parts.get(key);
-        ctx.globalAlpha=id?0.22:1;
-        draw(ctx,p,p.x-left,p.y-topY,zoom);
+    for(const {ids,ctx,card,best} of poses){
+      const frame=focusFrame<0?best:focusFrame;
+      const example=data.examples?.[frame];
+      const items=example?capturedParts(frame,example):ids.map(key=>parts.get(key));
+      if(traced){
+        const note=card.querySelector('div').lastChild;
+        note.textContent=example?'Frame '+frame+' · '+items.length+'/'+ids.length+' parts · tick '+example.tick:
+          data.seen[frame]?'Draw recorded · layout only':'Not observed · layout only';
       }
-      ctx.globalAlpha=1;
-      if(ids.includes(id)){
-        const p=parts.get(id);
-        draw(ctx,p,p.x-left,p.y-topY,zoom);
-      }
+      paint(ctx,traced&&!example?items.map(p=>({...p,pixels:[]})):items,left,topY,zoom,id);
     }
+    refresh();
   }
   for(const p of data.parts){
     const card=document.createElement('article');
     card.innerHTML='<button class="tile"><span class="row"><b>'+p.id+'</b>'+p.tile+'</span>'+
       '<canvas width="128" height="128"></canvas></button><code>'+p.size+'×'+p.size+' · ('+p.x+', '+p.y+') · '+(p.palette===null?'Palette XOR '+((p.mask>>1)&7):'P'+p.palette)+
       '</code><small></small><input aria-label="Identity of '+p.id+'" placeholder="Your label" maxlength="80">';
-    card.querySelector('small').textContent=p.paletteNames.join(' / ') || (data.seed?'No exact match':'Unknown palette');
+    card.querySelector('small').textContent=p.paletteNames.join(' / ') || (p.pixels.length?'No exact match':'Unknown palette');
     card.querySelector('input').value=p.label;
     card.querySelector('input').oninput=e=>p.label=e.target.value;
     $('#parts').append(card);
@@ -160,9 +292,9 @@ function showTable(){
   highlight(null);
   $('#save').onclick=()=>{
     const labels=data.parts.map(({id,tile,pack,x,y,mask,flags,size,palette,paletteNames},i)=>({
-      id,tile,pack,x,y,mask,flags,size,palette,paletteNames,label:document.querySelectorAll('input')[i].value.trim()
+      id,tile,pack,x,y,mask,flags,size,palette,paletteNames,label:document.querySelectorAll('#parts input')[i].value.trim()
     }));
-    const file=new Blob([JSON.stringify({table:data.table,seed:data.seed,frame:data.matched,sequence:data.sequence,poses:data.poses,labels},null,2)],{type:'application/json'});
+    const file=new Blob([JSON.stringify({table:data.table,seed:data.seed,frame:data.matched,examples:data.examples,names:data.names,sequence:data.sequence,poses:data.poses,labels},null,2)],{type:'application/json'});
     const link=document.createElement('a');
     link.href=URL.createObjectURL(file);
     link.download=title.replaceAll(' ','-')+'-review.json';

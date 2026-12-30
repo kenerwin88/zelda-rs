@@ -161,6 +161,27 @@ fn non_empty_path(value: Option<OsString>) -> Option<PathBuf> {
     }
 }
 
+// Keep the table symbol and index attached even when two poses contain
+// identical parts. Without parity-debug only part slices remain.
+macro_rules! sprite_frames {
+    ($vis:vis const $name:ident: [$row:ty; $count:literal] = $parts:expr;) => {
+        $vis const $name: [$crate::zelda_rtl::sprite::SpriteFrame; $count] = {
+            const PARTS: [$row; $count] = $parts;
+            use $crate::zelda_rtl::sprite::SpriteFrame;
+            let mut frames = [SpriteFrame::new(stringify!($name), 0, &PARTS[0]); $count];
+            let mut i = 1;
+            while i < $count {
+                frames[i] = SpriteFrame::new(stringify!($name), i, &PARTS[i]);
+                i += 1;
+            }
+            frames
+        };
+    };
+}
+
+#[cfg(feature = "parity-debug")]
+pub use sprite::sprite_trace;
+
 #[path = "ancilla.rs"]
 mod ancilla;
 #[path = "attract.rs"]

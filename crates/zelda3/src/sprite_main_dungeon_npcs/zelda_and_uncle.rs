@@ -536,7 +536,7 @@ impl ZeldaState {
         self.follower_link_state_mut()
             .set_shield_dma_graphics_index(plan.equipment.shield);
         let mut info = match plan.source {
-            UncleDrawSource::PortedTable { frame } => self.sprite_draw_multiple(k, &UNCLE_DRAW_FRAMES[frame]),
+            UncleDrawSource::PortedTable { frame } => self.sprite_draw_multiple(k, UNCLE_DRAW_FRAMES[frame]),
             UncleDrawSource::WrappedWram { address } => {
                 // The final departure step gives the ROM direction 0xbd. Its
                 // 16-bit table calculation wraps from $0d:d203 to low WRAM at

@@ -1024,7 +1024,7 @@ impl ZeldaState {
             }
 
             let frame = usize::from((self.sprite_slot_view(k).delay_main() & 0x7c) >> 2).min(3);
-            self.sprite_draw_multiple(k, &SPRITE_MODULE_DROWN_DROWN_DRAW_FRAMES[frame]);
+            self.sprite_draw_multiple(k, SPRITE_MODULE_DROWN_DROWN_DRAW_FRAMES[frame]);
 
         }
     }
@@ -1041,7 +1041,7 @@ impl ZeldaState {
                 }
             } else {
                 let frame = usize::from((self.sprite_slot_view(k).delay_main() >> 2) ^ 7);
-                self.sprite_draw_multiple(k, &SPRITE_MODULE_EXPLODE_SPRITE_EXPLODE_DRAW_FRAMES[frame]);
+                self.sprite_draw_multiple(k, SPRITE_MODULE_EXPLODE_SPRITE_EXPLODE_DRAW_FRAMES[frame]);
             }
             return;
         }

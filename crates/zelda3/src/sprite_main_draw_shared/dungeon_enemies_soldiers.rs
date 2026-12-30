@@ -144,6 +144,7 @@ pub(in crate::zelda_rtl::sprite_main_draw) const BARI_BURST_Y_VELOCITIES: [u8; 1
 
 pub(in crate::zelda_rtl::sprite_main_draw) const BARI_GRAPHICS: [u8; 2] = [0, 3];
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const RED_BARI_DRAW_FRAMES: [[DrawMultipleData; 4]; 2] = [
     [
         small_sprite(0, 0, 0x22),
@@ -158,11 +159,14 @@ pub(in crate::zelda_rtl::sprite_main_draw) const RED_BARI_DRAW_FRAMES: [[DrawMul
         small_sprite(8, 8, 0x33).flip_x(),
     ],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const HARD_HAT_BEETLE_DRAW_FRAMES: [[DrawMultipleData; 2]; 2] = [
     [large_sprite(0, -4, 0x40).toggle_bank(), large_sprite(0, 2, 0x42).toggle_bank()],
     [large_sprite(0, -5, 0x40).toggle_bank(), large_sprite(0, 2, 0x44).toggle_bank()],
 ];
+}
 
 pub(in crate::zelda_rtl::sprite_main_draw) const ENEMY_ARROW_X_VELOCITIES: [u8; 8] = [0, 0, 16, 16, 0, 0, 0xf0, 0xf0];
 
@@ -184,11 +188,13 @@ pub(in crate::zelda_rtl::sprite_main_draw) const ENEMY_ARROW_DRAW_FLAGS: [u8; 32
     8, 0x88, 0x88, 0x49, 0x49, 9, 9, 0x89, 0x89, 9, 9,
 ];
 
-pub(in crate::zelda_rtl::sprite_main_draw) const ARMOS_DRAW_FRAMES: [DrawMultipleData; 2] = [
-    large_sprite(0, -16, 0xc0),
-    large_sprite(0, 0, 0xe0),
+sprite_frames! {
+pub(in crate::zelda_rtl::sprite_main_draw) const ARMOS_DRAW_FRAMES: [[DrawMultipleData; 2]; 1] = [
+    [large_sprite(0, -16, 0xc0), large_sprite(0, 0, 0xe0)],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const FREEZOR_DRAW_FRAMES0: [[DrawMultipleData; 4]; 7] = [
     [
         large_sprite(-8, 0, 0xa6),
@@ -233,18 +239,24 @@ pub(in crate::zelda_rtl::sprite_main_draw) const FREEZOR_DRAW_FRAMES0: [[DrawMul
         small_sprite(8, 8, 0xaa).flip_x(),
     ],
 ];
+}
 
-pub(in crate::zelda_rtl::sprite_main_draw) const FREEZOR_DRAW_FRAMES1: [DrawMultipleData; 8] = [
-    small_sprite(0, 0, 0xae),
-    small_sprite(8, 0, 0xae).flip_x(),
-    small_sprite(0, 8, 0xbe),
-    small_sprite(8, 8, 0xbe).flip_x(),
-    small_sprite(-2, 0, 0xae),
-    small_sprite(10, 0, 0xae).flip_x(),
-    small_sprite(-2, 8, 0xbe),
-    small_sprite(10, 8, 0xbe).flip_x(),
+sprite_frames! {
+pub(in crate::zelda_rtl::sprite_main_draw) const FREEZOR_DRAW_FRAMES1: [[DrawMultipleData; 8]; 1] = [
+    [
+        small_sprite(0, 0, 0xae),
+        small_sprite(8, 0, 0xae).flip_x(),
+        small_sprite(0, 8, 0xbe),
+        small_sprite(8, 8, 0xbe).flip_x(),
+        small_sprite(-2, 0, 0xae),
+        small_sprite(10, 0, 0xae).flip_x(),
+        small_sprite(-2, 8, 0xbe),
+        small_sprite(10, 8, 0xbe).flip_x(),
+    ],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const ROPA_DRAW_FRAMES: [[DrawMultipleData; 3]; 4] = [
     [small_sprite(0, -8, 0x26), small_sprite(8, -8, 0x27), large_sprite(0, 0, 0x08)],
     [small_sprite(0, -8, 0x36), small_sprite(8, -8, 0x37), large_sprite(0, 0, 0x0a)],
@@ -259,21 +271,25 @@ pub(in crate::zelda_rtl::sprite_main_draw) const ROPA_DRAW_FRAMES: [[DrawMultipl
         large_sprite(0, 0, 0x08).flip_x(),
     ],
 ];
+}
 
 pub(in crate::zelda_rtl::sprite_main_draw) const ZORO_X_VELOCITIES: [i8; 4] = [16, -16, 0, 0];
 
 pub(in crate::zelda_rtl::sprite_main_draw) const WIZZROBE_BEAM_XY_VELOCITIES: [i8; 6] = [32, -32, 0, 0, 32, -32];
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const STAL_DRAW_FRAMES: [[DrawMultipleData; 2]; 3] = [
     [large_sprite(0, 0, 0x44), small_sprite(4, 11, 0x70)],
     [large_sprite(0, 0, 0x44), small_sprite(4, 12, 0x70)],
     [large_sprite(0, 0, 0x44), small_sprite(4, 13, 0x70)],
 ];
+}
 
 pub(in crate::zelda_rtl::sprite_main_draw) const GIBO_OAM_FLAGS: [u8; 4] = [0, 0x40, 0xc0, 0x80];
 
 pub(in crate::zelda_rtl::sprite_main_draw) const GIBO_ALT_OAM_FLAGS: [u8; 2] = [11, 7];
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const GIBO_DRAW_FRAMES: [[DrawMultipleData; 4]; 8] = [
     [
         large_sprite(4, -4, 0x8a).flip_x(),
@@ -324,7 +340,9 @@ pub(in crate::zelda_rtl::sprite_main_draw) const GIBO_DRAW_FRAMES: [[DrawMultipl
         large_sprite(4, 3, 0x8c),
     ],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const LASER_EYE_DRAW_FRAMES: [[DrawMultipleData; 3]; 8] = [
     [
         small_sprite(8, -4, 0xc8).flip_x(),
@@ -351,7 +369,9 @@ pub(in crate::zelda_rtl::sprite_main_draw) const LASER_EYE_DRAW_FRAMES: [[DrawMu
         small_sprite(12, 0, 0xc6).flip_x().flip_y(),
     ],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const GIBDO_DRAW_FRAMES: [[DrawMultipleData; 2]; 12] = [
     [large_sprite(0, -9, 0x80), large_sprite(0, 0, 0x8a)],
     [large_sprite(0, -8, 0x80), large_sprite(0, 1, 0x8a).flip_x()],
@@ -366,6 +386,7 @@ pub(in crate::zelda_rtl::sprite_main_draw) const GIBDO_DRAW_FRAMES: [[DrawMultip
     [large_sprite(0, -9, 0x86).flip_x(), large_sprite(0, 0, 0xa2).flip_x()],
     [large_sprite(0, -8, 0x82).flip_x(), large_sprite(0, 1, 0x8e).flip_x()],
 ];
+}
 
 pub(in crate::zelda_rtl::sprite_main_draw) const CHOMP_Z_VELOCITY_TARGETS: [i8; 2] = [8, -8];
 
@@ -397,6 +418,7 @@ pub(in crate::zelda_rtl::sprite_main_draw) const RAT_OAM_FLIP_BY_ANIM_STATE: [u8
 
 pub(in crate::zelda_rtl::sprite_main_draw) const KEESE_ORBIT_DIRECTION_STEPS: [i8; 2] = [1, -1];
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const WALL_MASTER_DRAW_FRAMES: [[DrawMultipleData; 4]; 2] = [
     [
         large_sprite(-4, 0, 0xa6).toggle_bank(),
@@ -411,7 +433,9 @@ pub(in crate::zelda_rtl::sprite_main_draw) const WALL_MASTER_DRAW_FRAMES: [[Draw
         large_sprite(4, 8, 0xad).toggle_bank(),
     ],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const WIZZROBE_DRAW_FRAMES: [[DrawMultipleData; 3]; 8] = [
     [small_sprite(0, -8, 0xb2), small_sprite(8, -8, 0xb3), large_sprite(0, 0, 0x88)],
     [small_sprite(0, -8, 0xb2), small_sprite(8, -8, 0xb3), large_sprite(0, 0, 0x86)],
@@ -422,14 +446,18 @@ pub(in crate::zelda_rtl::sprite_main_draw) const WIZZROBE_DRAW_FRAMES: [[DrawMul
     [small_sprite(0, -8, 0xb2), small_sprite(8, -8, 0xb3), large_sprite(0, 0, 0xa4)],
     [small_sprite(0, -8, 0xb2), small_sprite(8, -8, 0xb3), large_sprite(0, 0, 0x8e)],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const STALFOS_BONE_DRAW_FRAMES: [[DrawMultipleData; 2]; 4] = [
     [small_sprite(-4, -2, 0x2f).flip_y(), small_sprite(4, 2, 0x2f).flip_x()],
     [small_sprite(-4, 2, 0x2f), small_sprite(4, -2, 0x2f).flip_x().flip_y()],
     [small_sprite(2, -4, 0x3f).flip_x(), small_sprite(-2, 4, 0x3f).flip_y()],
     [small_sprite(-2, -4, 0x3f), small_sprite(2, 4, 0x3f).flip_x().flip_y()],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const STALFOS_DRAW_FRAMES: [[DrawMultipleData; 3]; 12] = {
     let body = large_sprite(0, 0, 0x06);
     let step = large_sprite(0, 1, 0x06).flip_x();
@@ -455,7 +483,9 @@ pub(in crate::zelda_rtl::sprite_main_draw) const STALFOS_DRAW_FRAMES: [[DrawMult
         [crouched_body, crouched_head, crouched_head],
     ]
 };
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const STALFOS_KNIGHT_DRAW_FRAMES: [[DrawMultipleData; 5]; 7] = [
     [
         small_sprite(-4, -8, 0x64),
@@ -507,7 +537,9 @@ pub(in crate::zelda_rtl::sprite_main_draw) const STALFOS_KNIGHT_DRAW_FRAMES: [[D
         large_sprite(4, 8, 0x4b).flip_x(),
     ],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const BABUSU_DRAW_FRAMES: [[DrawMultipleData; 2]; 20] = [
     [
         small_sprite(0, 4, 0x80).toggle_bank().xor_palette(1).flip_x(),
@@ -584,13 +616,17 @@ pub(in crate::zelda_rtl::sprite_main_draw) const BABUSU_DRAW_FRAMES: [[DrawMulti
         large_sprite(0, 0, 0x6b).xor_palette(5).flip_x().flip_y(),
     ],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const GORIYA_DRAW_FRAMES_2: [[DrawMultipleData; 1]; 3] = [
     [small_sprite(10, 4, 0x77).flip_x()],
     [small_sprite(-2, 4, 0x77)],
     [small_sprite(4, 4, 0x76)],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const GORIYA_DRAW_FRAMES: [&[DrawMultipleData]; 10] = [
     &[
         large_sprite(-4, -8, 0x44),
@@ -633,14 +669,20 @@ pub(in crate::zelda_rtl::sprite_main_draw) const GORIYA_DRAW_FRAMES: [&[DrawMult
     &[large_sprite(2, -8, 0x4e).flip_x(), large_sprite(0, 0, 0x6c).flip_x()],
     &[large_sprite(2, -7, 0x4e).flip_x(), large_sprite(0, 0, 0x6e).flip_x()],
 ];
+}
 
-pub(in crate::zelda_rtl::sprite_main_draw) const SPIKE_TRAP_DRAW_FRAMES: [DrawMultipleData; 4] = [
-    large_sprite(-8, -8, 0xc4),
-    large_sprite(8, -8, 0xc4).flip_x(),
-    large_sprite(-8, 8, 0xc4).flip_y(),
-    large_sprite(8, 8, 0xc4).flip_x().flip_y(),
+sprite_frames! {
+pub(in crate::zelda_rtl::sprite_main_draw) const SPIKE_TRAP_DRAW_FRAMES: [[DrawMultipleData; 4]; 1] = [
+    [
+        large_sprite(-8, -8, 0xc4),
+        large_sprite(8, -8, 0xc4).flip_x(),
+        large_sprite(-8, 8, 0xc4).flip_y(),
+        large_sprite(8, 8, 0xc4).flip_x().flip_y(),
+    ],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const EYEGORE_DRAW_FRAMES: [[DrawMultipleData; 4]; 12] = [
     [
         large_sprite(-4, -4, 0xa2),
@@ -715,6 +757,7 @@ pub(in crate::zelda_rtl::sprite_main_draw) const EYEGORE_DRAW_FRAMES: [[DrawMult
         small_sprite(12, 13, 0xbd).flip_x(),
     ],
 ];
+}
 
 pub(in crate::zelda_rtl::sprite_main_draw) const STALFOS_DRAW_CHARS: [u8; 4] = [2, 2, 0, 4];
 
@@ -866,6 +909,7 @@ pub(in crate::zelda_rtl::sprite_main_draw) const SPRITE_23_RED_BARI_BARI_IDLE_X_
 
 pub(in crate::zelda_rtl::sprite_main_draw) const ZOL_DRAW_OAM_FLAGS: [u8; 4] = [0, 0, 0x40, 0x40];
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const ZOL_DRAW_FRAMES: [[DrawMultipleData; 2]; 4] = [
     [
         small_sprite(0, 8, 0x6c).toggle_bank().xor_palette(1),
@@ -875,6 +919,7 @@ pub(in crate::zelda_rtl::sprite_main_draw) const ZOL_DRAW_FRAMES: [[DrawMultiple
     [small_sprite(0, 8, 0x70).flip_x(), small_sprite(8, 8, 0x60).flip_x()],
     [large_sprite(0, 0, 0x40), large_sprite(0, 0, 0x40)],
 ];
+}
 
 pub(in crate::zelda_rtl::sprite_main_draw) const BOMB_TROOPER_DRAW_ARM_X_OFFSETS: [i8; 8] = [-1, 1, 2, 0, 9, 9, -8, -8];
 

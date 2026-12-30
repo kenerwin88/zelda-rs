@@ -62,24 +62,30 @@ const GANON_SINE_LOOKUP_TABLE: [u16; 256] = [
 
 // PhantomGanon_Draw table (sprite_main.c:14393).
 // Packed as (x:i8, y:i8, char:u16, big:u8).
-const PHANTOM_GANON_DRAW_FRAMES: [DrawMultipleData; 16] = [
-    large_sprite(-16, -8, 0x46).toggle_bank().xor_palette(6),
-    large_sprite(-8, -8, 0x47).toggle_bank().xor_palette(6),
-    large_sprite(8, -8, 0x47).toggle_bank().xor_palette(6).flip_x(),
-    large_sprite(16, -8, 0x46).toggle_bank().xor_palette(6).flip_x(),
-    large_sprite(-16, 8, 0x69).toggle_bank().xor_palette(6),
-    large_sprite(-8, 8, 0x6a).toggle_bank().xor_palette(6),
-    large_sprite(8, 8, 0x6a).toggle_bank().xor_palette(6).flip_x(),
-    large_sprite(16, 8, 0x69).toggle_bank().xor_palette(6).flip_x(),
-    large_sprite(-16, -8, 0x46).toggle_bank().xor_palette(6),
-    large_sprite(-8, -8, 0x47).toggle_bank().xor_palette(6),
-    large_sprite(8, -8, 0x47).toggle_bank().xor_palette(6).flip_x(),
-    large_sprite(16, -8, 0x46).toggle_bank().xor_palette(6).flip_x(),
-    large_sprite(-16, 8, 0x66).toggle_bank().xor_palette(6),
-    large_sprite(-8, 8, 0x67).toggle_bank().xor_palette(6),
-    large_sprite(8, 8, 0x67).toggle_bank().xor_palette(6).flip_x(),
-    large_sprite(16, 8, 0x66).toggle_bank().xor_palette(6).flip_x(),
+sprite_frames! {
+const PHANTOM_GANON_DRAW_FRAMES: [[DrawMultipleData; 8]; 2] = [
+    [
+        large_sprite(-16, -8, 0x46).toggle_bank().xor_palette(6),
+        large_sprite(-8, -8, 0x47).toggle_bank().xor_palette(6),
+        large_sprite(8, -8, 0x47).toggle_bank().xor_palette(6).flip_x(),
+        large_sprite(16, -8, 0x46).toggle_bank().xor_palette(6).flip_x(),
+        large_sprite(-16, 8, 0x69).toggle_bank().xor_palette(6),
+        large_sprite(-8, 8, 0x6a).toggle_bank().xor_palette(6),
+        large_sprite(8, 8, 0x6a).toggle_bank().xor_palette(6).flip_x(),
+        large_sprite(16, 8, 0x69).toggle_bank().xor_palette(6).flip_x(),
+    ],
+    [
+        large_sprite(-16, -8, 0x46).toggle_bank().xor_palette(6),
+        large_sprite(-8, -8, 0x47).toggle_bank().xor_palette(6),
+        large_sprite(8, -8, 0x47).toggle_bank().xor_palette(6).flip_x(),
+        large_sprite(16, -8, 0x46).toggle_bank().xor_palette(6).flip_x(),
+        large_sprite(-16, 8, 0x66).toggle_bank().xor_palette(6),
+        large_sprite(-8, 8, 0x67).toggle_bank().xor_palette(6),
+        large_sprite(8, 8, 0x67).toggle_bank().xor_palette(6).flip_x(),
+        large_sprite(16, 8, 0x66).toggle_bank().xor_palette(6).flip_x(),
+    ],
 ];
+}
 
 // Ganon_HandleFireBatCircle (sprite_main.c:14559..14560).
 const GANON_FIRE_BAT_CIRCLE_X_COMPONENTS: [i8; 16] = [
@@ -173,10 +179,15 @@ const GANON_DRAW_PATCH_CHARS: [u8; 12] = [
 const GANON_DRAW_PATCH_FLAGS: [u8; 12] = [0, 0, 0, 0x40, 0x40, 0x40, 0x40, 0x40, 0, 0x40, 0, 0];
 const GANON_DRAW_OAM_START_OFFSETS: [u8; 17] =
     [1, 1, 1, 1, 1, 1, 15, 1, 4, 4, 4, 4, 4, 4, 4, 15, 15];
-const GANON_DRAW_FRAMES: [DrawMultipleData; 2] = [
-    large_sprite(16, -3, 0x0a).xor_palette(6).flip_x(),
-    large_sprite(16, 5, 0x1a).xor_palette(6).flip_x(),
+sprite_frames! {
+const GANON_DRAW_FRAMES: [[DrawMultipleData; 2]; 1] = [
+    [
+        large_sprite(16, -3, 0x0a).xor_palette(6).flip_x(),
+        large_sprite(16, 5, 0x1a).xor_palette(6).flip_x(),
+    ],
 ];
+}
+sprite_frames! {
 const GANON_LARGE_SHADOW_DRAW_FRAMES: [[DrawMultipleData; 3]; 5] = [
     [
         large_sprite(-6, 19, 0x6c).xor_palette(4),
@@ -204,6 +215,7 @@ const GANON_LARGE_SHADOW_DRAW_FRAMES: [[DrawMultipleData; 3]; 5] = [
         large_sprite(2, 19, 0x6c).xor_palette(4),
     ],
 ];
+}
 
 // Additional Ganon state-machine tables promoted from C-local statics.
 const GANON_FIRE_BAT_SECONDARY_GRAPHICS: [u8; 9] = [4, 4, 4, 3, 3, 3, 2, 2, 2];
@@ -913,10 +925,7 @@ impl ZeldaState {
         self.oam_state_mut().set_current_pointer(0x950);
         self.oam_state_mut().set_current_extended_pointer(0xa74);
         let g = self.sprite_slot_view(k).graphics() as usize;
-        // Sprite_DrawMultiple emits 8 OAM entries starting at index g*8.
-        let frames = PHANTOM_GANON_DRAW_FRAMES
-            .get(g * 8..g * 8 + 8)
-            .unwrap_or(&[]);
+        let frames = PHANTOM_GANON_DRAW_FRAMES.get(g).copied().unwrap_or_default();
         self.sprite_draw_multiple(k, frames);
     }
 
@@ -1313,11 +1322,11 @@ impl ZeldaState {
     }
 
     fn ganon_draw_emit_g9_overlay_for_ganon(&mut self, k: usize) {
-        self.sprite_draw_multiple(k, &GANON_DRAW_FRAMES);
+        self.sprite_draw_multiple(k, GANON_DRAW_FRAMES[0]);
     }
 
     fn sprite_draw_large_shadow_for_ganon(&mut self, k: usize, frame: usize) {
-        self.sprite_draw_multiple(k, &GANON_LARGE_SHADOW_DRAW_FRAMES[frame]);
+        self.sprite_draw_multiple(k, GANON_LARGE_SHADOW_DRAW_FRAMES[frame]);
     }
 }
 

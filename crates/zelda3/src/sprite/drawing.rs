@@ -174,22 +174,22 @@ impl ZeldaState {
         usize::from(sprite.direction()) * 2 + usize::from(sprite.graphics())
     }
 
-    pub(in crate::zelda_rtl) fn draw_animation_frame<const PARTS: usize>(
+    pub(in crate::zelda_rtl) fn draw_animation_frame(
         &mut self,
         k: usize,
-        frames: &[[DrawMultipleData; PARTS]],
+        frames: &[SpriteFrame],
     ) -> PrepOamCoordsRet {
         let frame = usize::from(self.sprite_slot_view(k).graphics());
-        self.sprite_draw_multiple(k, &frames[frame])
+        self.sprite_draw_multiple(k, frames[frame])
     }
 
-    pub(in crate::zelda_rtl) fn draw_animation_frame_deferred<const PARTS: usize>(
+    pub(in crate::zelda_rtl) fn draw_animation_frame_deferred(
         &mut self,
         k: usize,
-        frames: &[[DrawMultipleData; PARTS]],
+        frames: &[SpriteFrame],
     ) -> PrepOamCoordsRet {
         let frame = usize::from(self.sprite_slot_view(k).graphics());
-        self.sprite_draw_multiple_player_deferred(k, &frames[frame])
+        self.sprite_draw_multiple_player_deferred(k, frames[frame])
     }
 
     /// Draw the entries relative to the sprite and return the prepared OAM
@@ -198,14 +198,12 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn sprite_draw_multiple(
         &mut self,
         k: usize,
-        src: &[DrawMultipleData],
+        src: SpriteFrame,
     ) -> PrepOamCoordsRet {
         let (prepared, drawable) = self.sprite_prepare_draw_multiple(k);
-        self.sprite_draw_multiple_body(
-            k,
-            src.iter().map(DrawMultipleData::widened),
-            drawable,
-        );
+        if let Some(info) = drawable {
+            self.sprite_draw_multiple_with_info(k, src, info);
+        }
         prepared
     }
 
@@ -286,12 +284,16 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn sprite_draw_multiple_with_info(
         &mut self,
         k: usize,
-        src: &[DrawMultipleData],
+        src: SpriteFrame,
         info: (u16, u16, u8),
     ) {
+        #[cfg(feature = "parity-debug")]
+        if !src.parts.is_empty() {
+            sprite_trace::record(self, k, src.table, src.index, src.parts, info);
+        }
         self.sprite_draw_multiple_words_with_info_charged(
             k,
-            src.iter().map(DrawMultipleData::widened),
+            src.parts.iter().map(DrawMultipleData::widened),
             info,
         );
     }
@@ -331,7 +333,7 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn sprite_draw_multiple_player_deferred(
         &mut self,
         k: usize,
-        src: &[DrawMultipleData],
+        src: SpriteFrame,
     ) -> PrepOamCoordsRet {
         self.oam_allocate_defer_to_player(k);
         self.sprite_draw_multiple(k, src)
@@ -525,7 +527,7 @@ impl ZeldaState {
         }
         self.sprite_draw_multiple(
             k,
-            &SPRITE_DRAW_FALLING_HELMA_BEETLE_FALL0[base..base + 1],
+            FALLING_HELMA_BEETLE_DRAW_FRAMES[base],
         );
     }
 

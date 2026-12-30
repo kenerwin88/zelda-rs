@@ -20,68 +20,101 @@ use crate::zelda_rtl::sprite::{large_sprite, DrawMultipleData};
 use super::hud::{MAX_ARROWS_BY_UPGRADE_LEVEL, MAX_BOMBS_BY_UPGRADE_LEVEL};
 
 // Hinox_Draw multi-OAM table (sprite_main.c:9053).
+sprite_frames! {
 const HINOX_DRAW_FRAMES: [&[DrawMultipleData]; 12] = {
-    let head = large_sprite(0, -13, 0x00).xor_palette(3);
-    let left_arm = large_sprite(-8, -5, 0x24).xor_palette(3);
-    let right_arm = large_sprite(8, -5, 0x24).xor_palette(3).flip_x();
-    let feet = large_sprite(0, 1, 0x06).xor_palette(3);
-    let raised_left_arm = large_sprite(-8, -6, 0x24).xor_palette(3);
-    let raised_right_arm = large_sprite(8, -6, 0x24).xor_palette(3).flip_x();
-    let back_head = large_sprite(0, -13, 0x04).xor_palette(3);
-    let side_head = large_sprite(-3, -13, 0x02).xor_palette(3);
-    let side_body = large_sprite(0, -8, 0x0c).xor_palette(3);
-    let mirrored_head = large_sprite(3, -13, 0x02).xor_palette(3).flip_x();
-    let mirrored_body = large_sprite(0, -8, 0x0c).xor_palette(3).flip_x();
+    const HEAD: DrawMultipleData = large_sprite(0, -13, 0x00).xor_palette(3);
+    const LEFT_ARM: DrawMultipleData = large_sprite(-8, -5, 0x24).xor_palette(3);
+    const RIGHT_ARM: DrawMultipleData = large_sprite(8, -5, 0x24).xor_palette(3).flip_x();
+    const FEET: DrawMultipleData = large_sprite(0, 1, 0x06).xor_palette(3);
+    const RAISED_LEFT_ARM: DrawMultipleData = large_sprite(-8, -6, 0x24).xor_palette(3);
+    const RAISED_RIGHT_ARM: DrawMultipleData = large_sprite(8, -6, 0x24).xor_palette(3).flip_x();
+    const BACK_HEAD: DrawMultipleData = large_sprite(0, -13, 0x04).xor_palette(3);
+    const SIDE_HEAD: DrawMultipleData = large_sprite(-3, -13, 0x02).xor_palette(3);
+    const SIDE_BODY: DrawMultipleData = large_sprite(0, -8, 0x0c).xor_palette(3);
+    const MIRRORED_HEAD: DrawMultipleData = large_sprite(3, -13, 0x02).xor_palette(3).flip_x();
+    const MIRRORED_BODY: DrawMultipleData = large_sprite(0, -8, 0x0c).xor_palette(3).flip_x();
+
+    let walk_down_a: &[DrawMultipleData] = &[HEAD, LEFT_ARM, RIGHT_ARM, FEET];
+    let walk_down_b: &[DrawMultipleData] = &[
+        HEAD,
+        LEFT_ARM,
+        RIGHT_ARM,
+        large_sprite(0, 1, 0x06).xor_palette(3).flip_x(),
+    ];
+    let walk_up_a: &[DrawMultipleData] = &[
+        RAISED_LEFT_ARM,
+        RAISED_RIGHT_ARM,
+        large_sprite(0, 0, 0x06).xor_palette(3),
+        BACK_HEAD,
+    ];
+    let walk_up_b: &[DrawMultipleData] = &[
+        RAISED_LEFT_ARM,
+        RAISED_RIGHT_ARM,
+        large_sprite(0, 0, 0x06).xor_palette(3).flip_x(),
+        BACK_HEAD,
+    ];
+    let walk_left_a: &[DrawMultipleData] = &[
+        SIDE_HEAD,
+        SIDE_BODY,
+        large_sprite(0, 0, 0x1c).xor_palette(3),
+    ];
+    let walk_left_b: &[DrawMultipleData] = &[
+        large_sprite(-3, -12, 0x02).xor_palette(3),
+        large_sprite(0, -8, 0x0e).xor_palette(3),
+        large_sprite(0, 0, 0x1e).xor_palette(3),
+    ];
+    let walk_right_a: &[DrawMultipleData] = &[
+        MIRRORED_HEAD,
+        MIRRORED_BODY,
+        large_sprite(0, 0, 0x1c).xor_palette(3).flip_x(),
+    ];
+    let walk_right_b: &[DrawMultipleData] = &[
+        large_sprite(3, -12, 0x02).xor_palette(3).flip_x(),
+        large_sprite(0, -8, 0x0e).xor_palette(3).flip_x(),
+        large_sprite(0, 0, 0x1e).xor_palette(3).flip_x(),
+    ];
+    let hold_bomb_down: &[DrawMultipleData] = &[
+        large_sprite(-13, -16, 0x6e).toggle_bank().xor_palette(2),
+        HEAD,
+        large_sprite(-8, -5, 0x20).xor_palette(3),
+        RIGHT_ARM,
+        FEET,
+    ];
+    let hold_bomb_up: &[DrawMultipleData] = &[
+        LEFT_ARM,
+        large_sprite(8, -5, 0x20).xor_palette(3).flip_x(),
+        FEET,
+        BACK_HEAD,
+        large_sprite(13, -16, 0x6e).toggle_bank().xor_palette(2),
+    ];
+    let hold_bomb_left: &[DrawMultipleData] = &[
+        large_sprite(-8, -11, 0x6e).toggle_bank().xor_palette(2),
+        SIDE_HEAD,
+        large_sprite(0, 0, 0x22).xor_palette(3),
+        SIDE_BODY,
+    ];
+    let hold_bomb_right: &[DrawMultipleData] = &[
+        large_sprite(8, -11, 0x6e).toggle_bank().xor_palette(2),
+        MIRRORED_HEAD,
+        large_sprite(0, 0, 0x22).xor_palette(3).flip_x(),
+        MIRRORED_BODY,
+    ];
     [
-        &[head, left_arm, right_arm, feet],
-        &[head, left_arm, right_arm, large_sprite(0, 1, 0x06).xor_palette(3).flip_x()],
-        &[raised_left_arm, raised_right_arm, large_sprite(0, 0, 0x06).xor_palette(3), back_head],
-        &[
-            raised_left_arm,
-            raised_right_arm,
-            large_sprite(0, 0, 0x06).xor_palette(3).flip_x(),
-            back_head,
-        ],
-        &[side_head, side_body, large_sprite(0, 0, 0x1c).xor_palette(3)],
-        &[
-            large_sprite(-3, -12, 0x02).xor_palette(3),
-            large_sprite(0, -8, 0x0e).xor_palette(3),
-            large_sprite(0, 0, 0x1e).xor_palette(3),
-        ],
-        &[mirrored_head, mirrored_body, large_sprite(0, 0, 0x1c).xor_palette(3).flip_x()],
-        &[
-            large_sprite(3, -12, 0x02).xor_palette(3).flip_x(),
-            large_sprite(0, -8, 0x0e).xor_palette(3).flip_x(),
-            large_sprite(0, 0, 0x1e).xor_palette(3).flip_x(),
-        ],
-        &[
-            large_sprite(-13, -16, 0x6e).toggle_bank().xor_palette(2),
-            head,
-            large_sprite(-8, -5, 0x20).xor_palette(3),
-            right_arm,
-            feet,
-        ],
-        &[
-            left_arm,
-            large_sprite(8, -5, 0x20).xor_palette(3).flip_x(),
-            feet,
-            back_head,
-            large_sprite(13, -16, 0x6e).toggle_bank().xor_palette(2),
-        ],
-        &[
-            large_sprite(-8, -11, 0x6e).toggle_bank().xor_palette(2),
-            side_head,
-            large_sprite(0, 0, 0x22).xor_palette(3),
-            side_body,
-        ],
-        &[
-            large_sprite(8, -11, 0x6e).toggle_bank().xor_palette(2),
-            mirrored_head,
-            large_sprite(0, 0, 0x22).xor_palette(3).flip_x(),
-            mirrored_body,
-        ],
+        walk_down_a,
+        walk_down_b,
+        walk_up_a,
+        walk_up_b,
+        walk_left_a,
+        walk_left_b,
+        walk_right_a,
+        walk_right_b,
+        hold_bomb_down,
+        hold_bomb_up,
+        hold_bomb_left,
+        hold_bomb_right,
     ]
 };
+}
 
 
 // Hinox_SetDirection velocity tables (sprite_main.c:9043-9044).

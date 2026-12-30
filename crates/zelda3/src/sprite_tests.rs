@@ -1398,7 +1398,7 @@ fn sprite_timers_apply_damage_on_tick_24_before_flashing() {
 fn sprite_draw_multiple_toggles_inherited_flags_before_palette_override() {
     let mut s = fresh_state();
     s.oam_state_mut().set_current_pointer(OAM_BUF as u16);
-    let parts = [
+    const PARTS: [DrawMultipleData; 2] = [
         large_sprite(-1, 2, 0xbe)
             .toggle_bank()
             .xor_palette(5)
@@ -1407,12 +1407,41 @@ fn sprite_draw_multiple_toggles_inherited_flags_before_palette_override() {
         small_sprite(0, 0, 0x12).flip_y(),
     ];
     let actor = (20, 30, 0x65);
-    s.sprite_draw_multiple_with_info(0, &parts, actor);
+    s.sprite_draw_multiple_with_info(0, SpriteFrame::new("TEST", 0, &PARTS), actor);
     assert_eq!(&s.ram[OAM_BUF..OAM_BUF + 4], &[19, 32, 0xbe, 0x3e]);
     assert_eq!(&s.ram[OAM_BUF + 4..OAM_BUF + 8], &[20, 30, 0x12, 0xe5]);
 
     s.sprite_slot_view_mut(0).set_state(11);
     s.sprite_slot_view_mut(0).set_draw_work_byte_5(1);
-    s.sprite_draw_multiple_with_info(0, &parts, actor);
+    s.sprite_draw_multiple_with_info(0, SpriteFrame::new("TEST", 0, &PARTS), actor);
     assert_eq!(&s.ram[OAM_BUF..OAM_BUF + 4], &[19, 32, 0xbe, 0x34]);
+}
+
+#[cfg(feature = "parity-debug")]
+#[test]
+fn sprite_trace_preserves_frame_identity_and_final_uploaded_flags() {
+    let mut game = fresh_state();
+    game.oam_state_mut().set_current_pointer(OAM_BUF as u16);
+    const PARTS: [DrawMultipleData; 1] = [small_sprite(0, 0, 0x12)];
+    sprite_trace::enable();
+    for frame in [0, 2] {
+        let src = SpriteFrame::new("TEST", frame, &PARTS);
+        game.sprite_draw_multiple_with_info(0, src, (20, 30, 0));
+    }
+    game.oam_state_mut().set_entry_flags(OAM_BUF, 0x4a);
+    game.ppu.forced_blank = false;
+    game.ppu.brightness = 15;
+    game.ppu.obj_size = 0;
+    game.ppu.oam[0] = u16::from_le_bytes([20, 30]);
+    game.ppu.oam[1] = u16::from_le_bytes([0x12, 0x4a]);
+    game.ppu.oam[0x100] = 0;
+    let mut draws = Vec::new();
+    sprite_trace::drain(|draw| draws.push(draw));
+    assert_eq!(draws.len(), 2);
+    assert_eq!((draws[0].frame, draws[1].frame), (0, 2));
+    assert_eq!((draws[0].track, draws[1].track), (0, 1));
+    assert_eq!(draws[0].entries(&game).next(), None);
+    assert_eq!(draws[1].entries(&game).next(), Some((0, 0, 0, 0x12, 0x4a, 8)));
+    game.ppu.oam[1] ^= 0x4000;
+    assert_eq!(draws[1].entries(&game).next(), None);
 }

@@ -770,7 +770,7 @@ impl ZeldaState {
             self.sprite_slot_view_mut(k).set_state(0);
         }
         let frame = usize::from(self.sprite_slot_view(k).delay_main() >> 3);
-        self.sprite_draw_multiple(k, &SPRITE_CATFISH_SPLASH_OF_WATER_DRAW_FRAMES[frame]);
+        self.sprite_draw_multiple(k, SPRITE_CATFISH_SPLASH_OF_WATER_DRAW_FRAMES[frame]);
     }
 
     // -----------------------------------------------------------------------
@@ -1000,7 +1000,7 @@ impl ZeldaState {
         let frame = self.game_state.frame.frame_counter;
         let frame_index = WATER_RIPPLE_FRAME_INDICES[((frame >> 2) & 3) as usize] as usize;
         {
-            self.sprite_draw_multiple(k, &WATER_RIPPLE_DRAW_FRAMES[frame_index]);
+            self.sprite_draw_multiple(k, WATER_RIPPLE_DRAW_FRAMES[frame_index]);
 
         }
 
@@ -1207,7 +1207,7 @@ impl ZeldaState {
         self.oam_allocate_from_region_b(8);
 
         let frame = usize::from((self.sprite_slot_view(k).delay_main() >> 2) & 3);
-        self.sprite_draw_multiple(k, &SWAMOLA_RIPPLES_DRAW_FRAMES[frame]);
+        self.sprite_draw_multiple(k, SWAMOLA_RIPPLES_DRAW_FRAMES[frame]);
     }
 
     // -----------------------------------------------------------------------
@@ -1314,7 +1314,7 @@ impl ZeldaState {
             self.sprite_slot_view_mut(k).set_oam_flags(bak);
         } else {
             let frame = usize::from(j) - 12;
-            self.sprite_draw_multiple(k, &KYAMERON_DRAW_FRAMES[frame]);
+            self.sprite_draw_multiple(k, KYAMERON_DRAW_FRAMES[frame]);
         }
     }
 
@@ -1361,7 +1361,7 @@ impl ZeldaState {
                 return;
             }
             let frame = usize::from(g - 1);
-            self.sprite_draw_multiple(k, &GREAT_CATFISH_DRAW_FRAMES[frame]);
+            self.sprite_draw_multiple(k, GREAT_CATFISH_DRAW_FRAMES[frame]);
         }
     }
 }

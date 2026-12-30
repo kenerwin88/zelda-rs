@@ -77,6 +77,27 @@ Paths below are relative to `crates/zelda3/src/` unless qualified.
   inputs such as `assets/dialogue/messages.toml` and `assets/chr/`. Keep ROMs,
   generated packs, saves, route captures and local caches out of commits.
 
+### Review sprite animations
+
+Use `sprite_frames!` for named multi-part sprite tables. Preserve repeated
+frames and OAM order. A table index can serve several actions. Check the
+caller and recorded state before naming it. Run `python3 scripts/test_sprite_review.py`
+after changing table syntax or playback.
+
+To capture all tables during the required full gate, use a fresh directory
+under an existing parent. Then build the local HTML and TSV from that run.
+
+```sh
+trace="target/sprite-trace-$(date +%s)"
+ZELDA3_SPRITE_TRACE_DIR="$trace" ./scripts/verify_fidelity.sh &&
+  python3 scripts/sprite_review.py --trace "$trace"
+```
+
+Open `target/sprite-review/animations.html`. The viewer isolates uploaded
+parts and plays consecutive ticks within each seed at 60 Hz. Scene effects
+and separately drawn overlays are excluded. Check `animations.tsv` for
+missing images. A zero draw count only describes this route.
+
 ## State ownership and WRAM
 
 - Prefer the existing domain owner in `game_state/native/` and its bridge.

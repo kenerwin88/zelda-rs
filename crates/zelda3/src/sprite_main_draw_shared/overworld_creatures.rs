@@ -9,14 +9,17 @@ pub(in crate::zelda_rtl::sprite_main_draw) const THROWABLE_SCENERY_CHARS: [u8; 1
 ];
 pub(in crate::zelda_rtl::sprite_main_draw) const THROWABLE_SCENERY_FLAGS: [u8; 9] = [0x0c, 0x0c, 0x0c, 0, 0, 0, 0xb0, 0x08, 0xb4];
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const WATER_RIPPLE_DRAW_FRAMES: [[DrawMultipleData; 2]; 3] = [
     [small_sprite(0, 10, 0xd8).toggle_bank(), small_sprite(8, 10, 0xd8).toggle_bank().flip_x()],
     [small_sprite(0, 10, 0xd9).toggle_bank(), small_sprite(8, 10, 0xd9).toggle_bank().flip_x()],
     [small_sprite(0, 10, 0xda).toggle_bank(), small_sprite(8, 10, 0xda).toggle_bank().flip_x()],
 ];
+}
 
 pub(in crate::zelda_rtl::sprite_main_draw) const WATER_RIPPLE_FRAME_INDICES: [u8; 4] = [0, 1, 2, 1];
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const BOMBER_PELLET_DRAW_FRAMES: [[DrawMultipleData; 3]; 5] = [
     [
         small_sprite(-11, 0, 0x9b).toggle_bank(),
@@ -44,6 +47,7 @@ pub(in crate::zelda_rtl::sprite_main_draw) const BOMBER_PELLET_DRAW_FRAMES: [[Dr
         large_sprite(-4, -4, 0xaa).toggle_bank(),
     ],
 ];
+}
 
 pub(in crate::zelda_rtl::sprite_main_draw) const PIKIT_TONGUE_LENGTH_MULTIPLIERS: [u8; 4] = [0x33, 0x66, 0x99, 0xcc];
 
@@ -83,6 +87,7 @@ pub(in crate::zelda_rtl::sprite_main_draw) const OCTOROCK_DRAW_CHARS: [u8; 9] =
 pub(in crate::zelda_rtl::sprite_main_draw) const OCTOROCK_DRAW_FLAGS: [u8; 9] =
     [0x65, 0x25, 0x25, 0x65, 0x25, 0x25, 0x65, 0x25, 0x25];
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const BOULDER_DRAW_FRAMES: [[DrawMultipleData; 4]; 4] = [
     [
         large_sprite(-8, -8, 0xcc).toggle_bank(),
@@ -109,11 +114,13 @@ pub(in crate::zelda_rtl::sprite_main_draw) const BOULDER_DRAW_FRAMES: [[DrawMult
         large_sprite(8, 8, 0xce).toggle_bank().flip_y(),
     ],
 ];
+}
 
 pub(in crate::zelda_rtl::sprite_main_draw) const ZAZAK_DRAW_CHARS: [u8; 8] = [0x82, 0x82, 0x80, 0x84, 0x88, 0x88, 0x86, 0x84];
 
 pub(in crate::zelda_rtl::sprite_main_draw) const ZAZAK_DRAW_FLAGS: [u8; 8] = [0x40, 0, 0, 0, 0x40, 0, 0, 0];
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const ZAZAK_DRAW_FRAMES: [[DrawMultipleData; 3]; 8] = [
     [large_sprite(0, -8, 0x08), large_sprite(-4, 0, 0xa0), large_sprite(4, 0, 0xa1)],
     [
@@ -140,6 +147,7 @@ pub(in crate::zelda_rtl::sprite_main_draw) const ZAZAK_DRAW_FRAMES: [[DrawMultip
         large_sprite(0, 0, 0xa8).flip_x(),
     ],
 ];
+}
 
 pub(in crate::zelda_rtl::sprite_main_draw) const LEEVER_DRAW_COUNTS: [u8; 14] = [1, 1, 1, 3, 3, 3, 3, 3, 3, 1, 1, 1, 1, 1];
 
@@ -173,6 +181,7 @@ pub(in crate::zelda_rtl::sprite_main_draw) const LEEVER_DRAW_SIZES: [u8; 56] = [
 // Shared world, item, and enemy draw tables promoted from sprite_main_draw.rs method bodies.
 pub(in crate::zelda_rtl::sprite_main_draw) const SURFACE_XY: [i8; 8] = [-32, -24, -16, -8, 8, 16, 24, 32];
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const FISH_DRAW_FRAMES: [[DrawMultipleData; 2]; 8] = [
     [small_sprite(-4, 8, 0x5e).xor_palette(2), small_sprite(4, 8, 0x5f).xor_palette(2)],
     [
@@ -201,7 +210,9 @@ pub(in crate::zelda_rtl::sprite_main_draw) const FISH_DRAW_FRAMES: [[DrawMultipl
         small_sprite(0, 8, 0x61).xor_palette(2).flip_x().flip_y(),
     ],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const FISH_DRAW_FRAMES2: [[DrawMultipleData; 3]; 3] = [
     [
         small_sprite(-2, 11, 0x38).xor_palette(2),
@@ -219,7 +230,9 @@ pub(in crate::zelda_rtl::sprite_main_draw) const FISH_DRAW_FRAMES2: [[DrawMultip
         small_sprite(0, 11, 0x38).xor_palette(2),
     ],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const CHIMNEY_SMOKE_DRAW_FRAMES: [[DrawMultipleData; 4]; 2] = [
     [
         small_sprite(0, 0, 0x86),
@@ -234,16 +247,20 @@ pub(in crate::zelda_rtl::sprite_main_draw) const CHIMNEY_SMOKE_DRAW_FRAMES: [[Dr
         small_sprite(7, 7, 0x97),
     ],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const VULTURE_DRAW_FRAMES: [[DrawMultipleData; 2]; 4] = [
     [large_sprite(-8, 0, 0x86), large_sprite(8, 0, 0x86).flip_x()],
     [large_sprite(-8, 0, 0x80), large_sprite(8, 0, 0x80).flip_x()],
     [large_sprite(-8, 0, 0x82), large_sprite(8, 0, 0x82).flip_x()],
     [large_sprite(-8, 0, 0x84), large_sprite(8, 0, 0x84).flip_x()],
 ];
+}
 
 pub(in crate::zelda_rtl::sprite_main_draw) const RAVEN_ASCEND_TIMERS: [u8; 2] = [16, 248];
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const BOMBER_DRAW_FRAMES: [[DrawMultipleData; 2]; 11] = [
     [large_sprite(0, 0, 0xc6).flip_x(), large_sprite(0, 0, 0xc6).flip_x()],
     [large_sprite(0, 0, 0xc4).flip_x(), large_sprite(0, 0, 0xc4).flip_x()],
@@ -257,6 +274,7 @@ pub(in crate::zelda_rtl::sprite_main_draw) const BOMBER_DRAW_FRAMES: [[DrawMulti
     [large_sprite(0, 0, 0xe6).flip_x(), large_sprite(0, 0, 0xe6).flip_x()],
     [large_sprite(0, 0, 0xe6), large_sprite(0, 0, 0xe6)],
 ];
+}
 
 pub(in crate::zelda_rtl::sprite_main_draw) const SWAMOLA_TARGET_X_OFFSETS: [i8; 9] = [0, 0, 32, 32, 32, 0, -32, -32, -32];
 
@@ -298,20 +316,25 @@ pub(in crate::zelda_rtl::sprite_main_draw) const CUCCO_CALM_CIRCLE_Y_VELOCITIES:
 pub(in crate::zelda_rtl::sprite_main_draw) const ALTAR_ZELDA_HEAD_FLAGS: [u8; 4] = [0x40, 0, 0, 0];
 
 // Generic DrawMultipleData tables promoted from sprite_main_draw.rs draw helpers.
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const SPRITE_CATFISH_SPLASH_OF_WATER_DRAW_FRAMES: [[DrawMultipleData; 2]; 4] = [
     [small_sprite(-8, -4, 0x80), small_sprite(18, -7, 0x80)],
     [small_sprite(-5, -2, 0xbf), small_sprite(15, -4, 0xaf).flip_x()],
     [large_sprite(0, -4, 0xe7), large_sprite(0, -4, 0xe7)],
     [large_sprite(0, -4, 0xc0), large_sprite(0, -4, 0xc0)],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const SWAMOLA_RIPPLES_DRAW_FRAMES: [[DrawMultipleData; 2]; 4] = [
     [small_sprite(0, 4, 0xd8), small_sprite(8, 4, 0xd8).flip_x()],
     [small_sprite(0, 4, 0xd9), small_sprite(8, 4, 0xd9).flip_x()],
     [small_sprite(0, 4, 0xda), small_sprite(8, 4, 0xda).flip_x()],
     [small_sprite(0, 4, 0xd9), small_sprite(8, 4, 0xd9).flip_x()],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const CUKEMAN_DRAW_FRAMES: [[DrawMultipleData; 3]; 6] = [
     [
         small_sprite(0, 0, 0xf3).toggle_bank(),
@@ -344,7 +367,9 @@ pub(in crate::zelda_rtl::sprite_main_draw) const CUKEMAN_DRAW_FRAMES: [[DrawMult
         small_sprite(4, 8, 0xe0).toggle_bank().xor_palette(3),
     ],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const SNAP_DRAGON_DRAW_FRAMES: [[DrawMultipleData; 4]; 8] = [
     [
         small_sprite(4, -8, 0x8f),
@@ -395,7 +420,9 @@ pub(in crate::zelda_rtl::sprite_main_draw) const SNAP_DRAGON_DRAW_FRAMES: [[Draw
         large_sprite(4, 0, 0xad).flip_x(),
     ],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const LYNEL_DRAW_FRAMES: [[DrawMultipleData; 3]; 11] = [
     [large_sprite(-5, -11, 0xcc), large_sprite(-4, 0, 0xe4), large_sprite(4, 0, 0xe5)],
     [large_sprite(-5, -10, 0xcc), large_sprite(-4, 0, 0xe7), large_sprite(4, 0, 0xe8)],
@@ -429,7 +456,9 @@ pub(in crate::zelda_rtl::sprite_main_draw) const LYNEL_DRAW_FRAMES: [[DrawMultip
         large_sprite(4, 0, 0xed).flip_x(),
     ],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const KYAMERON_DRAW_FRAMES: [[DrawMultipleData; 4]; 7] = [
     [
         small_sprite(1, 8, 0xb4),
@@ -474,7 +503,9 @@ pub(in crate::zelda_rtl::sprite_main_draw) const KYAMERON_DRAW_FRAMES: [[DrawMul
         small_sprite(8, 8, 0x8d).toggle_bank().flip_x().flip_y(),
     ],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const GREAT_CATFISH_DRAW_FRAMES: [[DrawMultipleData; 4]; 7] = [
     [
         large_sprite(-4, 4, 0x8c),
@@ -519,14 +550,18 @@ pub(in crate::zelda_rtl::sprite_main_draw) const GREAT_CATFISH_DRAW_FRAMES: [[Dr
         large_sprite(8, 0, 0x86).flip_x(),
     ],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const PIKIT_DRAW_FRAMES: [[DrawMultipleData; 2]; 4] = [
     [large_sprite(0, 0, 0xc8), large_sprite(0, 0, 0xc8)],
     [large_sprite(0, 0, 0xca), large_sprite(0, 0, 0xca)],
     [large_sprite(-8, 0, 0xcc), large_sprite(8, 0, 0xcc).flip_x()],
     [large_sprite(-8, 0, 0xce), large_sprite(8, 0, 0xce).flip_x()],
 ];
+}
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const MOBLIN_DRAW_FRAMES: [[DrawMultipleData; 4]; 12] = [
     [
         small_sprite(-2, 3, 0x91).flip_y(),
@@ -601,6 +636,7 @@ pub(in crate::zelda_rtl::sprite_main_draw) const MOBLIN_DRAW_FRAMES: [[DrawMulti
         large_sprite(0, 0, 0xa2).flip_x(),
     ],
 ];
+}
 
 // ---------------------------------------------------------------------------
 // Promoted sprite_main_draw method-local tables. Names retain their owning
@@ -761,10 +797,6 @@ pub(in crate::zelda_rtl::sprite_main_draw) const SPRITE_0_E_SNAPDRAGON_LOCAL_X_V
 pub(in crate::zelda_rtl::sprite_main_draw) const SPRITE_0_E_SNAPDRAGON_LOCAL_Y_VELOCITIES: [i8; 8] =
     [8, 8, -8, -8, 16, 16, -16, -16];
 
-pub(in crate::zelda_rtl::sprite_main_draw) const SPRITE_11_HINOX_WALK_GFX: [u8; 4] = [6, 4, 0, 2];
-
-pub(in crate::zelda_rtl::sprite_main_draw) const SPRITE_11_HINOX_LOCAL_GRAPHICS: [u8; 8] = [11, 10, 8, 9, 7, 5, 1, 3];
-
 pub(in crate::zelda_rtl::sprite_main_draw) const SPRITE_20_SLUGGULA_LOCAL_GRAPHICS: [u8; 8] = [0, 1, 0, 1, 2, 3, 4, 5];
 
 pub(in crate::zelda_rtl::sprite_main_draw) const SPRITE_20_SLUGGULA_OAM_FLAGS: [u8; 8] = [0x40, 0x40, 0, 0, 0, 0, 0, 0];
@@ -836,11 +868,13 @@ pub(in crate::zelda_rtl::sprite_main_draw) const MOBLIN_DRAW_OBJ_OFFS: [u8; 12] 
 
 pub(in crate::zelda_rtl::sprite_main_draw) const MOBLIN_DRAW_HEAD_CHAR: [u8; 4] = [0x88, 0x88, 0x86, 0x84];
 
+sprite_frames! {
 pub(in crate::zelda_rtl::sprite_main_draw) const TEKTITE_DRAW_FRAMES: [[DrawMultipleData; 2]; 3] = [
     [large_sprite(-8, 0, 0xc8), large_sprite(8, 0, 0xc8).flip_x()],
     [large_sprite(-8, 0, 0xca), large_sprite(8, 0, 0xca).flip_x()],
     [large_sprite(-8, 0, 0xea), large_sprite(8, 0, 0xea).flip_x()],
 ];
+}
 
 // ---------------------------------------------------------------------------
 // Promoted SpriteDraw method-local tables. Names retain the owning helper so

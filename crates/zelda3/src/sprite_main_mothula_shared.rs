@@ -2,6 +2,7 @@ use super::sprite::{large_sprite, DrawMultipleData};
 pub(super) const FEATURE_MISC_BUG_FIXES_MOTHULA: u32 = 4096;
 
 // kMothula_Dmd from sprite_main.c:13776 — packed as (x:i8, y:i8, char:u16, big:u8).
+sprite_frames! {
 pub(super) const MOTHULA_DRAW_FRAMES: [[DrawMultipleData; 8]; 3] = [
     [
         large_sprite(-24, -8, 0x80),
@@ -34,6 +35,7 @@ pub(super) const MOTHULA_DRAW_FRAMES: [[DrawMultipleData; 8]; 3] = [
         large_sprite(8, 8, 0xa8).flip_x(),
     ],
 ];
+}
 
 // kMothula_Draw_X from sprite_main.c:13809.
 pub(super) const MOTHULA_DRAW_X_OFFSETS: [i8; 27] = [
@@ -196,21 +198,29 @@ pub(super) const FLOPPING_FISH_A_TARGET_BY_DIRECTION: [u8; 2] = [2, 0];
 pub(super) const FLOPPING_FISH_AIR_GRAPHICS: [u8; 3] = [1, 5, 3];
 pub(super) const FLOPPING_FISH_GROUND_GRAPHICS: [u8; 17] =
     [5, 5, 6, 6, 5, 5, 4, 4, 3, 7, 7, 8, 8, 7, 7, 8, 8];
-pub(super) const LARGE_WATER_TURBULENCE_DRAW_DATA: [DrawMultipleData; 6] = [
-    large_sprite(-10, 14, 0xc0),
-    large_sprite(-5, 16, 0xc0).flip_x(),
-    large_sprite(-2, 18, 0xc0),
-    large_sprite(2, 18, 0xc0).flip_x(),
-    large_sprite(5, 16, 0xc0),
-    large_sprite(10, 14, 0xc0).flip_x(),
+sprite_frames! {
+pub(super) const LARGE_WATER_TURBULENCE_DRAW_FRAMES: [[DrawMultipleData; 6]; 1] = [
+    [
+        large_sprite(-10, 14, 0xc0),
+        large_sprite(-5, 16, 0xc0).flip_x(),
+        large_sprite(-2, 18, 0xc0),
+        large_sprite(2, 18, 0xc0).flip_x(),
+        large_sprite(5, 16, 0xc0),
+        large_sprite(10, 14, 0xc0).flip_x(),
+    ],
 ];
-pub(super) const ARRGHUS_DRAW_DATA: [DrawMultipleData; 5] = [
-    large_sprite(-8, -4, 0x80),
-    large_sprite(8, -4, 0x80).flip_x(),
-    large_sprite(-8, 12, 0xa0),
-    large_sprite(8, 12, 0xa0).flip_x(),
-    large_sprite(0, 24, 0xa8),
+}
+sprite_frames! {
+pub(super) const ARRGHUS_DRAW_FRAMES: [[DrawMultipleData; 5]; 1] = [
+    [
+        large_sprite(-8, -4, 0x80),
+        large_sprite(8, -4, 0x80).flip_x(),
+        large_sprite(-8, 12, 0xa0),
+        large_sprite(8, 12, 0xa0).flip_x(),
+        large_sprite(0, 24, 0xa8),
+    ],
 ];
+}
 pub(super) const BLOB_POPPING_OUT_GRAPHICS: [u8; 16] =
     [0, 1, 7, 7, 6, 6, 5, 5, 6, 6, 5, 5, 4, 4, 4, 4];
 pub(super) const BLOB_FALLING_X_VELOCITIES: [i8; 2] = [-8, 8];

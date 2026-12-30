@@ -11,6 +11,7 @@ pub(super) const BLIND_HEAD_DRAW_FLAGS: [u8; 16] = [
 ];
 
 // kBlindPoof_Dmd from sprite_main.c:15819.
+sprite_frames! {
 pub(super) const BLIND_POOF_DRAW_FRAMES: [&[DrawMultipleData]; 7] = [
     &[large_sprite(-16, -20, 0x86).toggle_bank().xor_palette(2)],
     &[
@@ -62,8 +63,10 @@ pub(super) const BLIND_POOF_DRAW_FRAMES: [&[DrawMultipleData]; 7] = [
         large_sprite(0, 23, 0x22).toggle_bank().xor_palette(5),
     ],
 ];
+}
 
 // kBlind_Dmd from sprite_main.c:15863.
+sprite_frames! {
 pub(super) const BLIND_DRAW_FRAMES: [[DrawMultipleData; 7]; 15] = {
     let upper_left = large_sprite(-8, 7, 0x8e).xor_palette(6);
     let upper_right = large_sprite(8, 7, 0x8e).xor_palette(6).flip_x();
@@ -208,6 +211,7 @@ pub(super) const BLIND_DRAW_FRAMES: [[DrawMultipleData; 7]; 15] = {
         ],
     ]
 };
+}
 
 pub(super) const BLIND_LASER_GRAPHICS_BY_HEAD_DIR: [u8; 16] =
     [7, 7, 8, 9, 10, 9, 8, 7, 7, 7, 8, 9, 10, 9, 8, 7];

@@ -53,6 +53,7 @@ pub(super) const ABSORPTION_SFX: [u8; 15] = [
 ];
 
 // sprite_main.c:80.
+sprite_frames! {
 pub(super) const PRIEST_DRAW_FRAMES: [[DrawMultipleData; 2]; 10] = [
     [large_sprite(0, -8, 0x20).xor_palette(7), large_sprite(0, 0, 0x26).xor_palette(7)],
     [
@@ -74,8 +75,10 @@ pub(super) const PRIEST_DRAW_FRAMES: [[DrawMultipleData; 2]; 10] = [
     [large_sprite(-7, 1, 0x0a).xor_palette(7), large_sprite(3, 3, 0x0c).xor_palette(7)],
     [large_sprite(-7, 1, 0x0a).xor_palette(7), large_sprite(3, 3, 0x0c).xor_palette(7)],
 ];
+}
 
 // sprite_main.c:13127.
+sprite_frames! {
 pub(super) const UNCLE_DRAW_FRAMES: [[DrawMultipleData; 6]; 8] = {
     let head_a = large_sprite(0, -10, 0x00).xor_palette(7);
     let body = large_sprite(0, 0, 0x06).xor_palette(6);
@@ -133,6 +136,7 @@ pub(super) const UNCLE_DRAW_FRAMES: [[DrawMultipleData; 6]; 8] = {
         [high_head, high_head, high_left, high_right, high_left, high_right],
     ]
 };
+}
 pub(super) const UNCLE_DRAW_SWORD_DMA_INDEX: [u8; 8] = [8, 8, 0, 0, 6, 6, 0, 0];
 pub(super) const UNCLE_DRAW_SHIELD_DMA_INDEX: [u8; 8] = [0, 0, 0, 0, 4, 4, 0, 0x8b];
 pub(super) const UNCLE_ROM_DRAW_TABLE: u16 = 0xd203;
@@ -161,6 +165,7 @@ pub(super) struct UncleDrawPlan {
 pub(super) const THIEF_GFX: [u8; 12] = [11, 8, 2, 5, 9, 6, 0, 3, 10, 7, 1, 4];
 pub(super) const THIEF_SPAWN_ITEMS: [u8; 4] = [0xd9, 0xe1, 0xdc, 0xd9];
 pub(super) const THIEF_SPAWN_XVEL: [i8; 6] = [0, 24, 24, 0, -24, -24];
+sprite_frames! {
 pub(super) const THIEF_DRAW_FRAMES: [[DrawMultipleData; 2]; 12] = [
     [large_sprite(0, -6, 0x00), large_sprite(0, 0, 0x06)],
     [large_sprite(0, -6, 0x00), large_sprite(0, 0, 0x06).flip_x()],
@@ -175,6 +180,7 @@ pub(super) const THIEF_DRAW_FRAMES: [[DrawMultipleData; 2]; 12] = [
     [large_sprite(0, -7, 0x02).flip_x(), large_sprite(0, 0, 0x0e).flip_x()],
     [large_sprite(0, -7, 0x02).flip_x(), large_sprite(0, 0, 0x0a).flip_x()],
 ];
+}
 pub(super) const THIEF_DRAW_CHAR: [u8; 4] = [2, 2, 0, 4];
 pub(super) const THIEF_DRAW_FLAGS: [u8; 4] = [0x40, 0, 0, 0];
 
@@ -189,6 +195,7 @@ pub(super) const RETURNING_SMITHY_DELAY: [i8; 3] = [104, 12, 0];
 pub(super) const RETURNING_SMITHY_DIR: [i8; 3] = [0, 2, -1];
 pub(super) const RETURNING_SMITHY_XVEL: [i8; 4] = [0, 0, -13, 13];
 pub(super) const RETURNING_SMITHY_YVEL: [i8; 4] = [-13, 13, 0, 0];
+sprite_frames! {
 pub(super) const RETURNING_SMITHY_DRAW_FRAMES: [[DrawMultipleData; 1]; 8] = [
     [large_sprite(0, 0, 0x22).toggle_bank().flip_x()],
     [large_sprite(0, 0, 0x22).toggle_bank()],
@@ -199,11 +206,13 @@ pub(super) const RETURNING_SMITHY_DRAW_FRAMES: [[DrawMultipleData; 1]; 8] = [
     [large_sprite(0, 0, 0x22).toggle_bank().flip_x()],
     [large_sprite(0, 0, 0x22).toggle_bank().flip_x()],
 ];
+}
 pub(super) const RETURNING_SMITHY_DMA: [u8; 8] = [0xc0, 0xc0, 0xa0, 0xa0, 0x80, 0x60, 0x80, 0x60];
 
 // Smithy_Main animation tables (sprite_main.c:10090..10091).
 pub(super) const SMITHY_GFX: [u8; 8] = [0, 1, 2, 3, 3, 2, 1, 0];
 pub(super) const SMITHY_FRAME_DURATIONS: [u8; 8] = [24, 4, 1, 16, 16, 5, 10, 16];
+sprite_frames! {
 pub(super) const SMITHY_DRAW_FRAMES: [[DrawMultipleData; 2]; 10] = [
     [large_sprite(1, 0, 0x40).flip_x(), large_sprite(-11, -10, 0x60).flip_x()],
     [large_sprite(-1, 0, 0x40), large_sprite(11, -10, 0x60)],
@@ -216,6 +225,7 @@ pub(super) const SMITHY_DRAW_FRAMES: [[DrawMultipleData; 2]; 10] = [
     [large_sprite(0, 0, 0x64).flip_x(), large_sprite(0, 0, 0x62).flip_x()],
     [large_sprite(0, 0, 0x64), large_sprite(0, 0, 0x64)],
 ];
+}
 
 // Smithy_Spark animation tables (sprite_main.c:10259..10260).
 pub(super) const SMITHY_SPARK_GFX: [i8; 7] = [0, 1, 2, 1, 2, 1, -1];
@@ -283,6 +293,7 @@ pub(super) const KIKI_LEAVE_Y_ACCELERATION_BY_TARGET: [i8; 3] = [2, 1, -1i8];
 pub(super) const KIKI_FINAL_LEAVE_HOP_DELAYS: [u8; 2] = [82, 0];
 pub(super) const KIKI_XVEL7: [i8; 4] = [0, 0, -9, 9];
 pub(super) const KIKI_YVEL7: [i8; 4] = [-9, 9, 0, 0];
+sprite_frames! {
 pub(super) const KIKI_DRAW_FRAMES1: [[DrawMultipleData; 2]; 16] = {
     let head = large_sprite(0, -6, 0x20);
     let body = large_sprite(0, 0, 0x22);
@@ -320,6 +331,8 @@ pub(super) const KIKI_DRAW_FRAMES1: [[DrawMultipleData; 2]; 16] = {
         [large_sprite(1, -6, 0xce).toggle_bank(), mirrored_lower_body],
     ]
 };
+}
+sprite_frames! {
 pub(super) const KIKI_DRAW_FRAMES2: [[DrawMultipleData; 6]; 2] = [
     [
         small_sprite(0, -6, 0xca).toggle_bank(),
@@ -338,6 +351,7 @@ pub(super) const KIKI_DRAW_FRAMES2: [[DrawMultipleData; 6]; 2] = [
         small_sprite(8, 10, 0xdd).toggle_bank().flip_x(),
     ],
 ];
+}
 pub(super) const KIKI_DMA: [u8; 32] = [
     0x20, 0xc0, 0x20, 0xc0, 0, 0xa0, 0, 0xa0, 0x40, 0x80, 0x40, 0x60, 0x40, 0x80, 0x40, 0x60, 0, 0,
     0xfa, 0xff, 0x20, 0, 0, 2, 0, 0, 0, 0, 0x22, 0, 0, 2,

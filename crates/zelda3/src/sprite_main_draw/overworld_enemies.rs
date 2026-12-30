@@ -5,6 +5,45 @@ use super::*;
 use crate::tile_definition::NativeTile;
 use crate::types::sign8;
 
+// Discriminants follow HINOX_DRAW_FRAMES. Direction order is right, left, down, up.
+#[derive(Clone, Copy)]
+#[repr(u8)]
+enum HinoxPose {
+    WalkDownA,
+    WalkDownB,
+    WalkUpA,
+    WalkUpB,
+    WalkLeftA,
+    WalkLeftB,
+    WalkRightA,
+    WalkRightB,
+    HoldBombDown,
+    HoldBombUp,
+    HoldBombLeft,
+    HoldBombRight,
+}
+
+impl HinoxPose {
+    fn walk(direction: u8, phase: u8) -> Self {
+        use HinoxPose::*;
+        let steps = [
+            [WalkRightA, WalkRightB],
+            [WalkLeftA, WalkLeftB],
+            [WalkDownA, WalkDownB],
+            [WalkUpA, WalkUpB],
+        ];
+        steps[usize::from(direction)][usize::from(phase & 1)]
+    }
+
+    fn bomb(direction: u8, delay: u8) -> Self {
+        use HinoxPose::*;
+        if delay < 32 {
+            return Self::walk(direction, 1);
+        }
+        [HoldBombRight, HoldBombLeft, HoldBombDown, HoldBombUp][usize::from(direction)]
+    }
+}
+
 impl ZeldaState {
     pub(in crate::zelda_rtl) fn zazak_draw_marked(&mut self, k: usize) {
         self.zazak_draw(k);
@@ -16,7 +55,7 @@ impl ZeldaState {
             self.sprite_slot_view_mut(k).set_state(0);
         }
         let frame = (self.sprite_slot_view(k).delay_main() >> 2) as usize;
-        self.sprite_draw_multiple(k, &BOMBER_PELLET_DRAW_FRAMES[frame]);
+        self.sprite_draw_multiple(k, BOMBER_PELLET_DRAW_FRAMES[frame]);
     }
 
     // -----------------------------------------------------------------------
@@ -155,7 +194,7 @@ impl ZeldaState {
     // -----------------------------------------------------------------------
     pub(in crate::zelda_rtl) fn boulder_draw(&mut self, k: usize) {
         let frame = ((self.sprite_slot_view(k).subtype2() >> 3) & 3) as usize;
-        self.sprite_draw_multiple(k, &BOULDER_DRAW_FRAMES[frame]);
+        self.sprite_draw_multiple(k, BOULDER_DRAW_FRAMES[frame]);
 
         self.sprite_draw_large_shadow2(k);
 
@@ -1085,10 +1124,9 @@ impl ZeldaState {
                     let collision = self.sprite_slot_view(k).wall_collision();
 
                     if collision == 0 {
-                        let value = SPRITE_11_HINOX_WALK_GFX
-                            [usize::from(self.sprite_slot_view(k).direction())]
-                            + (self.sprite_slot_view(k).subtype2() & 1);
-                        self.sprite_slot_view_mut(k).set_graphics(value);
+                        let actor = self.sprite_slot_view(k);
+                        let pose = HinoxPose::walk(actor.direction(), actor.subtype2());
+                        self.sprite_slot_view_mut(k).set_graphics(pose as u8);
                         return;
                     }
 
@@ -1130,16 +1168,9 @@ impl ZeldaState {
                     }
 
                 } else {
-
-                    let i = usize::from(
-                        self.sprite_slot_view(k).direction()
-                            + if self.sprite_slot_view(k).delay_main() < 32 {
-                                4
-                            } else {
-                                0
-                            },
-                    );
-                    self.sprite_slot_view_mut(k).set_graphics(SPRITE_11_HINOX_LOCAL_GRAPHICS[i]);
+                    let actor = self.sprite_slot_view(k);
+                    let pose = HinoxPose::bomb(actor.direction(), actor.delay_main());
+                    self.sprite_slot_view_mut(k).set_graphics(pose as u8);
                 }
             }
             _ => {}
@@ -1759,7 +1790,7 @@ impl ZeldaState {
         // $06:9BC4..9C1F plus DC64's selector; shared drawing/shadow stay separate.
 
         let gfx = usize::from(self.sprite_slot_view(k).graphics());
-        let mut info = self.sprite_draw_multiple(k, &MOBLIN_DRAW_FRAMES[gfx]);
+        let mut info = self.sprite_draw_multiple(k, MOBLIN_DRAW_FRAMES[gfx]);
 
         if self.sprite_slot_view(k).pause() != 0 {
             return;
@@ -1793,5 +1824,17 @@ impl ZeldaState {
         let mut info = self.draw_animation_frame(k, &TEKTITE_DRAW_FRAMES);
         // ROM $1D:C40D
         self.sprite_draw_shadow_custom(k, &mut info, 10);
+    }
+}
+
+#[test]
+fn hinox_bomb_recovery_reuses_the_second_walking_pose() {
+    for direction in 0..4 {
+        let index = usize::from(direction);
+        let first = [6, 4, 0, 2][index];
+        assert_eq!(HinoxPose::walk(direction, 0) as u8, first);
+        assert_eq!(HinoxPose::walk(direction, 255) as u8, first + 1);
+        assert_eq!(HinoxPose::bomb(direction, 31) as u8, first + 1);
+        assert_eq!(HinoxPose::bomb(direction, 32) as u8, [11, 10, 8, 9][index]);
     }
 }

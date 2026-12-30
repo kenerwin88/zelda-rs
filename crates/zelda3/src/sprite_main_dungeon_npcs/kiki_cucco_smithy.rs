@@ -274,10 +274,10 @@ impl ZeldaState {
                 + self.sprite_slot_view(k).graphics() as usize;
             self.set_sprite_dma_head_pointer(KIKI_DMA[j * 2]);
             self.set_sprite_dma_body_pointer(KIKI_DMA[j * 2 + 1]);
-            self.sprite_draw_multiple(k, &KIKI_DRAW_FRAMES1[j])
+            self.sprite_draw_multiple(k, KIKI_DRAW_FRAMES1[j])
         } else {
             let gfx = self.sprite_slot_view(k).graphics() as usize;
-            self.sprite_draw_multiple(k, &KIKI_DRAW_FRAMES2[gfx])
+            self.sprite_draw_multiple(k, KIKI_DRAW_FRAMES2[gfx])
         };
         if self.sprite_slot_view(k).pause() == 0 {
             // ROM $1E:E88D, $1E:E8B1
@@ -500,7 +500,7 @@ impl ZeldaState {
         let j = (self.sprite_slot_view(k).direction() as usize) * 2
             + self.sprite_slot_view(k).graphics() as usize;
         self.set_sprite_dma_body_pointer(RETURNING_SMITHY_DMA[j]);
-        let mut info = self.sprite_draw_multiple_player_deferred(k, &RETURNING_SMITHY_DRAW_FRAMES[j]);
+        let mut info = self.sprite_draw_multiple_player_deferred(k, RETURNING_SMITHY_DRAW_FRAMES[j]);
         self.sprite_draw_shadow_custom(k, &mut info, 10);
     }
 
@@ -699,7 +699,7 @@ impl ZeldaState {
 
     pub(in crate::zelda_rtl) fn smithy_draw(&mut self, k: usize) {
         let frame = usize::from(self.sprite_slot_view(k).graphics()) * 2 + usize::from(self.sprite_slot_view(k).direction());
-        let mut info = self.sprite_draw_multiple_player_deferred(k, &SMITHY_DRAW_FRAMES[frame]);
+        let mut info = self.sprite_draw_multiple_player_deferred(k, SMITHY_DRAW_FRAMES[frame]);
         self.sprite_draw_shadow_custom(k, &mut info, 10);
     }
 

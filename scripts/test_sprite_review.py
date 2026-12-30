@@ -1,11 +1,97 @@
 """Tests for the local sprite identification sheet."""
 
+import re
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 
 import sprite_review as review
 
 
 class SpriteReviewTests(unittest.TestCase):
+    def test_catalog_includes_every_declared_frame_table(self):
+        tables = dict(review.animation_tables())
+        declarations = [
+            name
+            for path in (review.ROOT / "crates/zelda3/src").rglob("*.rs")
+            for name in re.findall(
+                r"sprite_frames!\s*\{\s*(?:pub\([^)]+\) )?const (\w+)", path.read_text()
+            )
+        ]
+        self.assertCountEqual(tables, declarations)
+        self.assertGreaterEqual(len(tables), 166)
+        self.assertEqual(
+            review.frame_names(tables["FLUTE_BOY_DRAW_FRAMES"]),
+            ["resting", "tapping"] * 2,
+        )
+
+    def test_partial_trace_rejected(self):
+        with TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            ledger = directory / "ledger.tsv"
+            ledger.write_text("start\tend_exclusive\n0\t5\n5\t10\n")
+            (directory / "0.json").write_text('{"start":0,"end":5}')
+            with self.assertRaisesRegex(ValueError, "Expected 2 ledger segments"):
+                list(review.segments(directory, ledger))
+
+    def test_playback_preserves_holds_and_splits_on_gaps_slots_and_seeds(self):
+        name = "FLUTE_BOY_DRAW_FRAMES"
+        data = review.review_data(name, *review.read_frames(name))
+        colors = [0] * 16
+        colors[1:8] = list(review.catalog())[3][2].colors
+        part = dict(
+            index=0,
+            tile=0xBE,
+            size=8,
+            flags=0xCA,
+            x=-1,
+            y=-1,
+            colors=colors,
+            tiles=[128] + [0] * 15,
+        )
+
+        def run(start, duration=1, frame=0, image=0, slot=1, track=0):
+            pose = dict(frame=frame, graphics=frame, image=image, direction=1, state=2)
+            return dict(
+                table=name,
+                actor=3,
+                slot=slot,
+                track=track,
+                start=start,
+                duration=duration,
+                pose=pose,
+            )
+
+        review.add_playback(
+            {name: data},
+            [
+                dict(
+                    start=0,
+                    end=7,
+                    images=[[part]],
+                    runs=[
+                        run(0, 3),
+                        run(0, frame=3, track=1),
+                        run(3, frame=2),
+                        run(4, image=None),
+                        run(5),
+                        run(6, slot=2),
+                    ],
+                ),
+                dict(start=7, end=8, images=[[part]], runs=[run(7, slot=2)]),
+            ],
+        )
+        self.assertEqual(data["seen"], [7, 0, 1, 1])
+        self.assertEqual([clip["duration"] for clip in data["clips"]], [4, 1, 1, 1, 1])
+        self.assertEqual(data["examples"][3]["track"], 1)
+        self.assertEqual([r[:2] for r in data["clips"][0]["runs"]], [[3, 0], [1, 2]])
+        self.assertIsNone(data["examples"][1])
+        self.assertEqual(len(data["images"]), 1)
+        captured = data["images"][0][0]
+        self.assertEqual(captured["paletteNames"], ["Green & Gold"])
+        self.assertEqual(captured["pixels"][:-1], [None] * 63)
+        self.assertTrue(captured["pixels"][-1])
+
     def test_palette_rows(self):
         rows = [row for _, _, row in review.catalog()]
         self.assertEqual(len(rows), 55)

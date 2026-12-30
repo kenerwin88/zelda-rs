@@ -26,10 +26,12 @@ const BOTTLE_MERCHANT_REWARD_X_VELOCITIES: [i8; 5] = [-6, -3, 0, 4, 7];
 const BOTTLE_MERCHANT_REWARD_Y_VELOCITIES: [i8; 5] = [11, 14, 16, 14, 11];
 const DAMAGE_FROM_PLAYER_NONZERO_MASK: u8 = 2;
 const SRAM_PROGRESS_INDICATOR_3_NPCS: usize = 0x0f3c9;
+sprite_frames! {
 const BOTTLE_VENDOR_DRAW_FRAMES: [[DrawMultipleData; 2]; 2] = [
     [large_sprite(0, -7, 0xac), large_sprite(0, 0, 0x88)],
     [large_sprite(0, -6, 0xac), large_sprite(0, 0, 0xa2)],
 ];
+}
 
 impl ZeldaState {
     // ----- Bee cluster ---------------------------------------------------

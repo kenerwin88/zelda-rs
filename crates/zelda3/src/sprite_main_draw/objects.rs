@@ -13,7 +13,7 @@ impl ZeldaState {
         let idx = (self.sprite_slot_view(k).graphics() as usize) * 4
             + (self.sprite_slot_view(k).direction() as usize);
 
-        self.sprite_draw_multiple(k, &MASTER_SWORD_LIGHT_BALL_DRAW_FRAMES[idx]);
+        self.sprite_draw_multiple(k, MASTER_SWORD_LIGHT_BALL_DRAW_FRAMES[idx]);
 
     }
 
@@ -301,7 +301,7 @@ impl ZeldaState {
 
     // -----------------------------------------------------------------------
     pub(super) fn movable_statue_draw(&mut self, k: usize) {
-        self.sprite_draw_multiple_player_deferred(k, &MOVABLE_STATUE_DRAW_FRAMES);
+        self.sprite_draw_multiple_player_deferred(k, MOVABLE_STATUE_DRAW_FRAMES[0]);
     }
 
     pub(super) fn statue_block_sprites(&mut self, k: usize) {
@@ -988,7 +988,7 @@ impl ZeldaState {
             }
         }
 
-        self.sprite_draw_multiple(k, &DESERT_BARRIER_DRAW_FRAMES);
+        self.sprite_draw_multiple(k, DESERT_BARRIER_DRAW_FRAMES[0]);
 
     }
 
@@ -998,7 +998,7 @@ impl ZeldaState {
             self.oam_allocate_from_region_b(0x10);
         }
 
-        self.sprite_draw_multiple(k, &SAGE_MANTLE_DRAW_FRAMES);
+        self.sprite_draw_multiple(k, SAGE_MANTLE_DRAW_FRAMES[0]);
 
     }
 

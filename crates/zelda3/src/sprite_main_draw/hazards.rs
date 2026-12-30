@@ -301,14 +301,14 @@ impl ZeldaState {
         if self.game_state.sprites.system.chr_halfslot_state() >= 3 {
             return;
         }
-        self.sprite_draw_multiple(k, &LANDMINE_DRAW_FRAMES);
+        self.sprite_draw_multiple(k, LANDMINE_DRAW_FRAMES[0]);
     }
 
     // -----------------------------------------------------------------------
     pub(in crate::zelda_rtl) fn pengator_draw(&mut self, k: usize) {
         let gfx = self.sprite_slot_view(k).graphics() as usize;
         let frame = gfx.min(PENGATOR_DRAW_FRAMES0.len() - 1);
-        let mut info = self.sprite_draw_multiple(k, &PENGATOR_DRAW_FRAMES0[frame]);
+        let mut info = self.sprite_draw_multiple(k, PENGATOR_DRAW_FRAMES0[frame]);
 
         let extra = if gfx == 14 {
             Some(0usize)
@@ -324,7 +324,7 @@ impl ZeldaState {
             let ext = self.game_state.oam.current_extended_pointer();
             self.oam_state_mut()
                 .set_current_extended_pointer(ext.wrapping_add(2));
-            info = self.sprite_draw_multiple(k, &PENGATOR_DRAW_FRAMES1[extra_frame]);
+            info = self.sprite_draw_multiple(k, PENGATOR_DRAW_FRAMES1[extra_frame]);
         }
 
         // ROM $1E:A45D
@@ -457,7 +457,7 @@ impl ZeldaState {
     // -----------------------------------------------------------------------
     pub(super) fn bumper_draw(&mut self, k: usize) {
         let frame = ((self.sprite_slot_view(k).delay_main() >> 1) & 1) as usize;
-        self.sprite_draw_multiple(k, &BUMPER_DRAW_FRAMES[frame]);
+        self.sprite_draw_multiple(k, BUMPER_DRAW_FRAMES[frame]);
     }
 
     // -----------------------------------------------------------------------
@@ -632,7 +632,7 @@ impl ZeldaState {
         // $1E:9443..945F JMPs to the separately owned $87F0 wrapper.
 
         let frame = self.two_frame_direction_index(k);
-        self.sprite_draw_multiple(k, &FIRE_PHLEGM_DRAW_FRAMES[frame]);
+        self.sprite_draw_multiple(k, FIRE_PHLEGM_DRAW_FRAMES[frame]);
     }
 
     // -----------------------------------------------------------------------

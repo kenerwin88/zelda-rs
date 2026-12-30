@@ -574,7 +574,7 @@ impl ZeldaState {
         self.sprite_slot_view_mut(k).set_oam_flags(value);
         self.sprite_slot_view_mut(k).and_object_priority(!0x0f);
         self.oam_allocate_from_region_c(self.sprite_slot_view(k).object_priority());
-        self.sprite_draw_multiple(k, &LARGE_WATER_TURBULENCE_DRAW_DATA);
+        self.sprite_draw_multiple(k, LARGE_WATER_TURBULENCE_DRAW_FRAMES[0]);
         self.sprite_slot_view_mut(k).set_oam_flags(bak);
     }
 }

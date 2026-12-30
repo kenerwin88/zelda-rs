@@ -8,6 +8,10 @@
 //! - Rendered 256x224 RGBA pixels across Mode 1, Mode 7, sprites, and HDMA (`rgba_fnv1a64`)
 //! - Sampled production `wgpu` shader asset rendering (`wgpu_frames`)
 
+#[cfg(feature = "parity-debug")]
+#[path = "sprite_catalog.rs"]
+mod sprite_catalog;
+
 use std::fs::{self, File};
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
@@ -49,7 +53,7 @@ struct SegmentDigest {
 }
 
 pub(crate) fn run_smoke_full_ledger(args: &[String]) {
-    let usage = "usage: zelda3 --smoke-full-ledger <ledger-dir> [--render-stride <N>] [--threads <N>] [--wgpu-sample-stride <K>] [--segment-stride <S>] [--segment-start <frame>] [--segment-report <new-file>]";
+    let usage = "usage: zelda3 --smoke-full-ledger <ledger-dir> [--render-stride <N>] [--threads <N>] [--wgpu-sample-stride <K>] [--segment-stride <S>] [--segment-start <frame>] [--segment-report <new-file>] [--sprite-trace <new-directory>]";
     let Some(ledger_arg) = args.first() else {
         eprintln!("{usage}");
         process::exit(2);
@@ -64,6 +68,8 @@ pub(crate) fn run_smoke_full_ledger(args: &[String]) {
     let mut segment_stride: usize = 1;
 
     let mut segment_start = None;
+    #[cfg(feature = "parity-debug")]
+    let mut trace_dir = None;
     let mut report_path = None;
     let mut i = 1usize;
     while i < args.len() {
@@ -73,6 +79,8 @@ pub(crate) fn run_smoke_full_ledger(args: &[String]) {
             process::exit(2);
         };
         match flag {
+            #[cfg(feature = "parity-debug")]
+            "--sprite-trace" => trace_dir = Some(Path::new(val)),
             "--segment-report" => report_path = Some(Path::new(val)),
             "--segment-start" => {
                 segment_start = Some(val.parse::<usize>().unwrap_or_else(|_| {
@@ -140,6 +148,13 @@ pub(crate) fn run_smoke_full_ledger(args: &[String]) {
         process::exit(2);
     }
 
+    #[cfg(feature = "parity-debug")]
+    if let Some(path) = trace_dir {
+        fs::create_dir(path).unwrap_or_else(|e| {
+            eprintln!("cannot create sprite trace directory {}: {e}", path.display());
+            process::exit(1);
+        });
+    }
     let cpu_resources = load_cpu_compare_resources().unwrap_or_else(|e| {
         eprintln!("failed to load CPU compare rendering resources: {e}");
         process::exit(1);
@@ -167,6 +182,8 @@ pub(crate) fn run_smoke_full_ledger(args: &[String]) {
                         render_stride,
                         source_atlas,
                         sample_wgpu,
+                        #[cfg(feature = "parity-debug")]
+                        trace_dir,
                     )
                     .unwrap_or_else(|e| {
                         eprintln!(
@@ -267,6 +284,7 @@ fn execute_segment(
     render_stride: usize,
     source_atlas: Option<&renderer::modern_source_atlas::ModernSourceAtlas>,
     retain_final_capture: bool,
+    #[cfg(feature = "parity-debug")] trace_dir: Option<&Path>,
 ) -> Result<(SegmentDigest, Option<LiveGpuFrameCapture>), String> {
     let seed_bytes = fs::read(&seg.seed_path)
         .map_err(|e| format!("read {}: {e}", seg.seed_path.display()))?;
@@ -326,8 +344,15 @@ fn execute_segment(
     let mut has_active_audio = false;
     let mut final_capture = None;
 
+    #[cfg(feature = "parity-debug")]
+    let mut catalog = trace_dir.map(|dir| (dir, sprite_catalog::Catalog::new()));
+
     for (offset, &input) in seg_inputs.iter().enumerate() {
         game.zelda_run_frame(i32::from(input));
+        #[cfg(feature = "parity-debug")]
+        if let Some((_, catalog)) = &mut catalog {
+            catalog.capture(&game, seg.start + offset);
+        }
         game.zelda_render_audio(&mut audio, 735, 2);
         for &sample in &audio {
             if sample != 0 {
@@ -354,6 +379,10 @@ fn execute_segment(
         }
     }
 
+    #[cfg(feature = "parity-debug")]
+    if let Some((dir, catalog)) = catalog {
+        catalog.save(dir, seg.start, seg.end)?;
+    }
     let wram_out = game.wram_image();
     let digest = SegmentDigest {
         frames: seg_inputs.len() as u64,
