@@ -192,7 +192,7 @@ mod tests {
         let p2 = pacing.advance_dialogue_scroll().unwrap();
         assert!(!pacing.is_dialogue_scrolling());
         assert_eq!(pacing.advance_dialogue_scroll(), None);
-        assert_eq!(p0 + p1 + p2, 5);
+        assert_eq!([p0, p1, p2], [2, 2, 1]);
     }
 
     #[test]
@@ -210,6 +210,14 @@ mod tests {
         assert!(!pacing.should_step_spotlight());
         assert!(pacing.should_step_spotlight());
         assert!(!pacing.should_step_spotlight());
+    }
+
+    #[test]
+    fn poly_rotation_advances_every_other_frame_in_authentic_mode() {
+        let mut pacing = PacingState::new(PacingConfig::authentic());
+        for expected in [true, false, true, false, true, false] {
+            assert_eq!(pacing.should_step_poly(), expected);
+        }
     }
 
     #[test]

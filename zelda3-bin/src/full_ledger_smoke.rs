@@ -24,6 +24,7 @@ use crate::gpu_capture::{
     render_capture_cpu_rgba, LiveGpuFrameCapture, ModernAssetGpuReadbackRenderer,
 };
 use crate::{fnv1a64, fnv1a64_extend, load_romless_play_state};
+use zelda3::ZeldaState;
 
 const WRAM_BYTES: usize = 0x2_0000;
 const VRAM_BYTES: usize = 0x1_0000;
@@ -53,7 +54,7 @@ struct SegmentDigest {
 }
 
 pub(crate) fn run_smoke_full_ledger(args: &[String]) {
-    let usage = "usage: zelda3 --smoke-full-ledger <ledger-dir> [--render-stride <N>] [--threads <N>] [--wgpu-sample-stride <K>] [--segment-stride <S>] [--segment-start <frame>] [--segment-report <new-file>] [--sprite-trace <new-directory>]";
+    let usage = "usage: zelda3 --smoke-full-ledger <ledger-dir> [--render-stride <N>] [--threads <N>] [--wgpu-sample-stride <K>] [--segment-stride <S>] [--segment-start <frame>] [--segment-report <new-file>] [--frame-report <new-directory>] [--gpu-report <new-file>] [--continuous] [--sprite-trace <new-directory>]";
     let Some(ledger_arg) = args.first() else {
         eprintln!("{usage}");
         process::exit(2);
@@ -70,10 +71,18 @@ pub(crate) fn run_smoke_full_ledger(args: &[String]) {
     let mut segment_start = None;
     #[cfg(feature = "parity-debug")]
     let mut trace_dir = None;
+    let mut continuous = false;
+    let mut gpu_report = None;
+    let mut frame_dir = None;
     let mut report_path = None;
     let mut i = 1usize;
     while i < args.len() {
         let flag = args[i].as_str();
+        if flag == "--continuous" {
+            continuous = true;
+            i += 1;
+            continue;
+        }
         let Some(val) = args.get(i + 1) else {
             eprintln!("missing value for {flag}\n{usage}");
             process::exit(2);
@@ -81,6 +90,8 @@ pub(crate) fn run_smoke_full_ledger(args: &[String]) {
         match flag {
             #[cfg(feature = "parity-debug")]
             "--sprite-trace" => trace_dir = Some(Path::new(val)),
+            "--gpu-report" => gpu_report = Some(Path::new(val)),
+            "--frame-report" => frame_dir = Some(Path::new(val)),
             "--segment-report" => report_path = Some(Path::new(val)),
             "--segment-start" => {
                 segment_start = Some(val.parse::<usize>().unwrap_or_else(|_| {
@@ -138,11 +149,31 @@ pub(crate) fn run_smoke_full_ledger(args: &[String]) {
         eprintln!("failed to discover ledger segments in {}: {e}", ledger_dir.display());
         process::exit(1);
     });
-    let segments: Vec<LedgerSegment> = all_segments
-        .into_iter()
+    if continuous && (segment_start.is_some() || segment_stride != 1) {
+        eprintln!("continuous replay requires the entire route");
+        process::exit(2);
+    }
+    if let Some(dir) = frame_dir {
+        fs::create_dir(dir).unwrap_or_else(|e| {
+            eprintln!("cannot create frame report {}: {e}", dir.display());
+            process::exit(1);
+        });
+    }
+    let mut segments: Vec<LedgerSegment> = all_segments
+        .iter()
         .step_by(segment_stride)
         .filter(|seg| segment_start.is_none_or(|start| start == seg.start))
+        .cloned()
         .collect();
+    if continuous && segments.len() < 2 {
+        eprintln!("continuous replay requires reference checkpoints");
+        process::exit(2);
+    }
+    if continuous {
+        segments.truncate(1);
+        segments[0].end = inputs.len();
+        wgpu_sample_stride = 0;
+    }
     if segments.is_empty() {
         eprintln!("no matching seed for segment start {segment_start:?}");
         process::exit(2);
@@ -161,6 +192,11 @@ pub(crate) fn run_smoke_full_ledger(args: &[String]) {
     });
     let source_atlas = cpu_resources.source_atlas();
 
+    let verification = Verification {
+        render_stride,
+        frame_dir,
+        checkpoints: if continuous { &all_segments[1..] } else { &[] },
+    };
     let digests: Mutex<Vec<Option<SegmentDigest>>> = Mutex::new(vec![None; segments.len()]);
     let sampled_captures: Mutex<Vec<(usize, LiveGpuFrameCapture)>> = Mutex::new(Vec::new());
     let next_index = AtomicUsize::new(0);
@@ -179,7 +215,7 @@ pub(crate) fn run_smoke_full_ledger(args: &[String]) {
                     let (digest, maybe_capture) = execute_segment(
                         seg,
                         &inputs[seg.start..seg.end],
-                        render_stride,
+                        &verification,
                         source_atlas,
                         sample_wgpu,
                         #[cfg(feature = "parity-debug")]
@@ -201,6 +237,7 @@ pub(crate) fn run_smoke_full_ledger(args: &[String]) {
         }
     });
 
+    let mut gpu_rows = String::from("frame\trgba_fnv1a64\n");
     let mut wgpu_frames: u64 = 0;
     let mut wgpu_supported: u64 = 0;
     if wgpu_sample_stride > 0 {
@@ -212,9 +249,16 @@ pub(crate) fn run_smoke_full_ledger(args: &[String]) {
         });
         for (seg_idx, capture) in &captures {
             wgpu_frames += 1;
+            let frame = segments[*seg_idx].end - 1;
             match wgpu_renderer.render_capture_rgba(capture) {
-                Ok(_) => wgpu_supported += 1,
+                Ok(readback) => {
+                    wgpu_supported += 1;
+                    let hash = fnv1a64(readback.as_slice());
+                    gpu_rows.push_str(&format!("{frame}\t{hash:016x}\n"));
+                }
                 Err(err) => {
+                    let reason = fnv1a64(err.as_bytes());
+                    gpu_rows.push_str(&format!("{frame}\terror-{reason:016x}\n"));
                     if std::env::var_os("ZELDA3_SMOKE_TRACE").is_some() {
                         eprintln!(
                             "wgpu skipped seg_idx={seg_idx} start={}: {err}",
@@ -226,6 +270,14 @@ pub(crate) fn run_smoke_full_ledger(args: &[String]) {
         }
     }
 
+    if let Some(path) = gpu_report {
+        File::create_new(path)
+            .and_then(|mut file| file.write_all(gpu_rows.as_bytes()))
+            .unwrap_or_else(|e| {
+                eprintln!("cannot write {}: {e}", path.display());
+                process::exit(1);
+            });
+    }
     let ordered = digests.into_inner().unwrap();
     if let Some(path) = report_path {
         let result = File::create_new(path).and_then(|mut file| {
@@ -278,14 +330,13 @@ pub(crate) fn run_smoke_full_ledger(args: &[String]) {
     );
 }
 
-fn execute_segment(
-    seg: &LedgerSegment,
-    seg_inputs: &[u16],
+struct Verification<'a> {
     render_stride: usize,
-    source_atlas: Option<&renderer::modern_source_atlas::ModernSourceAtlas>,
-    retain_final_capture: bool,
-    #[cfg(feature = "parity-debug")] trace_dir: Option<&Path>,
-) -> Result<(SegmentDigest, Option<LiveGpuFrameCapture>), String> {
+    frame_dir: Option<&'a Path>,
+    checkpoints: &'a [LedgerSegment],
+}
+
+fn restore_segment(seg: &LedgerSegment) -> Result<ZeldaState, String> {
     let seed_bytes = fs::read(&seg.seed_path)
         .map_err(|e| format!("read {}: {e}", seg.seed_path.display()))?;
     if seed_bytes.len() < MIN_SEED_BYTES {
@@ -335,7 +386,45 @@ fn execute_segment(
         ppu_override,
         dma_override,
     })?;
+    Ok(game)
+}
 
+// Little-endian records in input order. See RECORD in scripts/compare_frames.py.
+const FRAME_BYTES: usize = 48;
+
+fn append_frame(
+    bytes: &mut Vec<u8>,
+    game: &ZeldaState,
+    input: u16,
+    pcm: u64,
+    ppu: u64,
+    rgba: u64,
+) {
+    let ram = game.wram_image();
+    let pacing = &game.pacing;
+    bytes.extend(input.to_le_bytes());
+    bytes.extend([
+        ram[0x10],
+        ram[0x11],
+        pacing.dialogue_scroll_phase.unwrap_or(255),
+        pacing.spotlight_frame_phase,
+        pacing.transition_hold_remaining,
+        pacing.poly_frame_phase,
+    ]);
+    for hash in [fnv1a64(&ram), fnv1a64(&game.sram), pcm, ppu, rgba] {
+        bytes.extend(hash.to_le_bytes());
+    }
+}
+
+fn execute_segment(
+    seg: &LedgerSegment,
+    seg_inputs: &[u16],
+    verification: &Verification,
+    source_atlas: Option<&renderer::modern_source_atlas::ModernSourceAtlas>,
+    retain_final_capture: bool,
+    #[cfg(feature = "parity-debug")] trace_dir: Option<&Path>,
+) -> Result<(SegmentDigest, Option<LiveGpuFrameCapture>), String> {
+    let mut game = restore_segment(seg)?;
     let mut audio = [0i16; 735 * 2];
     let mut audio_hash = FNV_OFFSET_BASIS;
     let mut ppu_hash = FNV_OFFSET_BASIS;
@@ -347,6 +436,11 @@ fn execute_segment(
     #[cfg(feature = "parity-debug")]
     let mut catalog = trace_dir.map(|dir| (dir, sprite_catalog::Catalog::new()));
 
+    let mut mismatches = 0;
+    let mut checkpoints = verification.checkpoints.iter().peekable();
+    let mut records = verification
+        .frame_dir
+        .map(|_| Vec::with_capacity(seg_inputs.len() * FRAME_BYTES));
     for (offset, &input) in seg_inputs.iter().enumerate() {
         game.zelda_run_frame(i32::from(input));
         #[cfg(feature = "parity-debug")]
@@ -354,7 +448,9 @@ fn execute_segment(
             catalog.capture(&game, seg.start + offset);
         }
         game.zelda_render_audio(&mut audio, 735, 2);
+        let mut pcm = FNV_OFFSET_BASIS;
         for &sample in &audio {
+            pcm = fnv1a64_extend(pcm, &sample.to_le_bytes());
             if sample != 0 {
                 has_active_audio = true;
             }
@@ -363,16 +459,37 @@ fn execute_segment(
         game.zelda_discard_unused_audio_frames();
 
         let is_last = offset + 1 == seg_inputs.len();
-        if offset % render_stride == 0 || is_last {
+        let frame = seg.start + offset;
+        // Inspect the next seed without loading it into the running game.
+        if let Some(next) = checkpoints.next_if(|next| next.start == frame + 1) {
+            let seed = fs::read(&next.seed_path).map_err(|e| e.to_string())?;
+            let expected = seed.get(0x10..=0x11).ok_or("short checkpoint seed")?;
+            let actual = &game.wram_image()[0x10..=0x11];
+            if actual != expected {
+                if mismatches == 0 {
+                    eprintln!(
+                        "first continuous module/submodule mismatch before frame {}: expected {expected:02x?}, got {actual:02x?}",
+                        next.start
+                    );
+                }
+                mismatches += 1;
+            }
+        }
+        // Keep the original sparse hashes independent of the dense report.
+        let sample = offset % verification.render_stride == 0 || is_last;
+        if sample || records.is_some() {
             let capture = capture_gpu_frame_from_game(&mut game);
             let p_hash = capture_identity_fnv1a64(&capture);
-            ppu_hash = fnv1a64_extend(ppu_hash, &p_hash.to_le_bytes());
-
             let rgba = render_capture_cpu_rgba(&capture, source_atlas);
             let r_hash = fnv1a64(&rgba);
-            rgba_hash = fnv1a64_extend(rgba_hash, &r_hash.to_le_bytes());
-            rendered_frames += 1;
-
+            if sample {
+                ppu_hash = fnv1a64_extend(ppu_hash, &p_hash.to_le_bytes());
+                rgba_hash = fnv1a64_extend(rgba_hash, &r_hash.to_le_bytes());
+                rendered_frames += 1;
+            }
+            if let Some(bytes) = &mut records {
+                append_frame(bytes, &game, input, pcm, p_hash, r_hash);
+            }
             if is_last && retain_final_capture {
                 final_capture = Some(capture);
             }
@@ -383,7 +500,23 @@ fn execute_segment(
     if let Some((dir, catalog)) = catalog {
         catalog.save(dir, seg.start, seg.end)?;
     }
+    if let (Some(dir), Some(bytes)) = (verification.frame_dir, records) {
+        let path = dir.join(format!("{}.bin", seg.start));
+        File::create_new(&path)
+            .and_then(|mut file| file.write_all(&bytes))
+            .map_err(|e| format!("write {}: {e}", path.display()))?;
+    }
     let wram_out = game.wram_image();
+    if !verification.checkpoints.is_empty() {
+        let module = wram_out[0x10];
+        eprintln!(
+            "continuous replay frames={} mismatched_checkpoints={mismatches}/{} final_module={module:#04x}",
+            seg_inputs.len(), verification.checkpoints.len()
+        );
+        if mismatches != 0 || module != 0x1a {
+            return Err("continuous route did not match the recorded path to credits".into());
+        }
+    }
     let digest = SegmentDigest {
         frames: seg_inputs.len() as u64,
         rendered_frames,

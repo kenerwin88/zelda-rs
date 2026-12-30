@@ -40,18 +40,29 @@ this full gate. The hook's standalone smoke defaults to just 500 frames.
 ### What a pass establishes
 
 `zelda3-bin/src/full_ledger_smoke.rs` restores each segment independently.
-It hashes final WRAM and SRAM per segment, PCM every frame, and PPU state and
-CPU-rendered RGBA at offsets divisible by 250 plus each segment's last frame.
-The current baseline includes 6,654 rendered frames and 29/30 wgpu samples.
-This checks regression against recorded Rust outputs. Continuous play across
-seed boundaries, live emulator equivalence and subjective feel need separate
-evidence. Test short-lived changes at the exact frames where they matter.
+Every frame contributes input, module, submodule, pacing phases, WRAM,
+SRAM, stereo PCM, PPU identity and CPU-rendered RGBA to the ordered streams
+in `scripts/inputs/frame-ledger.tsv`. The 6,654 rendered frames in the legacy
+summary still count only the stride-250 and final-frame samples used for
+`scripts/inputs/full-ledger.tsv`. Keep both checks. Step 4 pins 33 GPU frames.
+Step 7 checks 29 readbacks and the known unresolved-source error at frame
+1,281,999 against `scripts/inputs/gpu-ledger.tsv`.
 
-The runner streams iterations.jsonl directly and checks iteration order.
-Frame k uses the next iteration's bit-reversed joypad value. Step 7 compares
-ordered per-segment hashes with `scripts/inputs/full-ledger.tsv`. Use the
-printed `--segment-start` replay command for a dense diagnostic run. Its
-render hashes use a different stride and cannot replace the full gate.
+The runner streams iterations.jsonl and checks iteration order. Frame k
+uses the next iteration's bit-reversed joypad value. Frames are zero-based.
+The comparator verifies each stream against the tracked digest. It can name
+the exact first changed frame and fields using verified records cached in
+`target/verified-frames/`. With no trusted cache it reports the first segment
+and changed streams. Run the gate on a known-good revision to populate the
+cache. Use the printed replay command with a fresh output directory.
+
+`./scripts/verify_fidelity.sh --continuous` is a separate route diagnostic.
+It loads only the boot seed, checks module and submodule against later seeds
+without restoring them and requires the credits module at the end. The
+recorded route already diverges at the first checkpoint before frame 730
+(recorded 01/01, Rust 00/05). Report this separately. A seeded pass cannot
+establish uninterrupted completion, emulator equivalence, wall-clock frame
+pacing, hardware latency or subjective feel.
 
 ## Where to work
 

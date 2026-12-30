@@ -86,3 +86,38 @@ fn transition_hold_defers_scroll_but_services_audio_on_every_nmi() {
         assert_eq!(state.game_state.messaging.runtime.dialogue_msg_read_pos(), 0);
     }
 }
+
+#[test]
+fn joypad_edges_follow_nmi_latching_through_transition_hold() {
+    let mut state = ZeldaState::new();
+    state.set_animated_tile_data_source_address(0x8000);
+    state.set_pacing(PacingConfig::authentic());
+    state.pacing.arm_area_transition_hold();
+    state.clear_nmi_update_latch();
+
+    // Start and A arrive on the first NMI. A latched update cannot sample again.
+    let buttons = 0x1080_u16.reverse_bits();
+    let pads = |s: &ZeldaState| {
+        let pad = &s.game_state.player.follower_link;
+        (
+            pad.joypad1h_last(),
+            pad.joypad1l_last(),
+            pad.filtered_joypad_h(),
+            pad.filtered_joypad_l(),
+        )
+    };
+    state.run_frame_internal(buttons, crate::RUN_MAIN);
+    assert_eq!(pads(&state), (0x10, 0x80, 0x10, 0x80));
+    for _ in 0..5 {
+        state.run_frame_internal(0, crate::RUN_MAIN);
+        assert_eq!(pads(&state), (0x10, 0x80, 0x10, 0x80));
+    }
+
+    // The first resumed update sees held buttons, then a release and a fresh press.
+    state.run_frame_internal(buttons, crate::RUN_MAIN);
+    assert_eq!(pads(&state), (0x10, 0x80, 0, 0));
+    state.run_frame_internal(0, crate::RUN_MAIN);
+    assert_eq!(pads(&state), (0, 0, 0, 0));
+    state.run_frame_internal(buttons, crate::RUN_MAIN);
+    assert_eq!(pads(&state), (0x10, 0x80, 0x10, 0x80));
+}
