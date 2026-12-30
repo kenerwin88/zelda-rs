@@ -1,0 +1,47 @@
+"""Tests for the local sprite identification sheet."""
+
+import unittest
+
+import sprite_review as review
+
+
+class SpriteReviewTests(unittest.TestCase):
+    def test_flute_boy_poses(self):
+        frames = review.read_frames("FLUTE_BOY_DRAW_FRAMES", 4)
+        self.assertEqual(frames[:2], frames[2:])
+        self.assertEqual(frames[0][0], (-1, -1, 0xBE, 10, 8))
+        self.assertEqual(frames[0][1], frames[0][3])
+        self.assertEqual(frames[1][1], (0, 8, 0xBF, 10, 8))
+
+    def test_requires_matching_visible_oam(self):
+        frame = [(0, 0, 5, 0, 8), (1, -1, 6, 0x40, 16)]
+        oam = bytearray(544)
+        oam[:8] = bytes([10, 10, 5, 1, 11, 9, 6, 0x41])
+        oam[512] = 8
+        self.assertEqual(review.match_oam(oam, 0, frame), 1)
+        for index in (4, 5, 6, 7, 512):
+            invalid = oam.copy()
+            invalid[index] ^= 1
+            with self.assertRaises(ValueError):
+                review.match_oam(invalid, 0, frame)
+        oam[1], oam[5] = 240, 239
+        with self.assertRaises(ValueError):
+            review.match_oam(oam, 0, frame)
+
+    @unittest.skipUnless(
+        (review.SEEDS / "iter-474000.bin").exists(), "requires full ledger seed"
+    )
+    def test_grove_snapshot(self):
+        result = review.build_review(
+            "FLUTE_BOY_DRAW_FRAMES", 4, review.SEEDS / "iter-474000.bin", 116
+        )
+        self.assertEqual(result["poses"], [list("ABCB"), list("ADCB")])
+        for part in result["parts"]:
+            self.assertEqual((part["pack"], part["palette"]), (78, 5))
+            self.assertEqual(len(part["pixels"]), part["size"] ** 2)
+            self.assertIn(None, part["pixels"])
+            self.assertTrue(any(part["pixels"]))
+
+
+if __name__ == "__main__":
+    unittest.main()

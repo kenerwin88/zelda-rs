@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sprite review</title>
+<style>
+*{box-sizing:border-box}
+body{background:#f7f5ef;color:#163631;margin:0;font:16px/1.4 -apple-system,BlinkMacSystemFont,sans-serif}
+main{max-width:1050px;margin:auto;padding:32px}
+header,footer,.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font: bold 38px Georgia;margin:4px 0}
+small,code,summary{font:13px/1.5 ui-monospace,monospace}
+small{color:#326a5e;letter-spacing:1.4px;font-weight:bold}
+#poses,#parts{display:grid;gap:14px;margin:16px 0;grid-template-columns:repeat(2,1fr)}
+#parts{grid-template-columns:repeat(4,1fr)}
+article{background:white;border:1px solid #d6ded8;border-radius:12px;padding:14px}
+#poses article{display:flex;align-items:center;justify-content:center;gap:24px;background:#183b36;color:white}
+canvas{image-rendering:pixelated;display:block}
+button,input{font:inherit;padding:9px 12px;border-radius:7px;border:1px solid #afc2ba;background:white;color:inherit;cursor:pointer}
+button:hover,button[aria-pressed=true]{border-color:#137e65;background:#d9f4e8}
+button.tile{width:100%;padding:10px;background:#e7eee9;border:2px solid transparent}
+.tile canvas{margin:6px auto}
+button.tile:hover,button.tile[aria-pressed=true]{border-color:#14755e}
+b{font-size:20px}
+#poses code{color:#b0e1cb;display:block;margin:8px 0}
+#parts code{display:block;margin:8px 0;color:#3c6059}
+input{width:100%;cursor:text}
+footer{border-top:1px solid #cedbd3;margin-top:20px;padding-top:14px}
+#save{background:#165847;color:white}
+p{margin:4px 0;color:#43605a;font-size:14px}
+@media(max-width:800px){#parts{grid-template-columns:repeat(2,1fr)}#poses{grid-template-columns:1fr}main{padding:12px}}
+@media(max-width:430px){article{padding:6px}button.tile{padding:4px}#parts{gap:6px}.tile canvas{max-width:100%}}
+</style>
+<main>
+<header><div><small>SPRITE REVIEW &nbsp; / &nbsp; NPC</small><h1></h1></div><code id="source"></code></header>
+<section id="poses" aria-label="Poses"></section>
+<div class="row"><div><b>Identify the pieces</b><p>Select a piece to highlight it in both poses. Enter a name or leave it blank.</p></div>
+<button id="reset">Show all</button></div>
+<section id="parts" aria-label="Individual pieces"></section>
+<footer><div><code id="evidence"></code><p id="status" aria-live="polite">Names stay on this page until you save a review file.</p></div>
+<button id="save">Save review ↓</button></footer>
+</main>
+<script>
+const data = __REVIEW__;
+const $ = selector => document.querySelector(selector);
+const title = data.table.replace(/_DRAW_FRAMES$/, '').toLowerCase().split('_').map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');
+$('h1').textContent = document.title = title;
+$('#source').textContent = data.table;
+$('#evidence').textContent = data.seed+'  ·  OAM '+data.start+'–'+(data.start+data.poses[0].length-1)+'  ·  '+
+  [...new Set(data.parts.map(p=>p.sheet+' / pack '+p.pack))].join(', ');
+const parts = new Map(data.parts.map(p=>[p.id,p]));
+const left = Math.min(...data.parts.map(p=>p.x)), topY = Math.min(...data.parts.map(p=>p.y));
+const width = Math.max(...data.parts.map(p=>p.x+p.size))-left;
+const height = Math.max(...data.parts.map(p=>p.y+p.size))-topY;
+const zoom = Math.min(8,Math.floor(210/Math.max(width,height)));
+function draw(ctx,p,x,y,scale){
+  p.pixels.forEach((color,i)=>{
+    if(!color) return;
+    ctx.fillStyle=color;
+    ctx.fillRect((x+i%p.size)*scale,(y+Math.floor(i/p.size))*scale,scale,scale);
+  });
+}
+const poses=data.poses.map((ids,i)=>{
+  const card=document.createElement('article');
+  card.innerHTML='<canvas></canvas><div><b>Pose '+(i+1)+'</b><code>'+ids.join(' → ')+'</code>'+
+    (i?'From draw table':'Matched to OAM')+'</div>';
+  $('#poses').append(card);
+  const canvas=card.querySelector('canvas');
+  canvas.width=width*zoom; canvas.height=height*zoom;
+  return {ids,ctx:canvas.getContext('2d')};
+});
+let selected=null;
+function highlight(id){
+  selected=id;
+  document.querySelectorAll('.tile').forEach(button=>button.setAttribute('aria-pressed',button.dataset.id===id));
+  for(const {ids,ctx} of poses){
+    ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);
+    // Lower OAM indices are in front. Draw selected parts again above dimmed context.
+    for(const key of [...ids].reverse()){
+      const p=parts.get(key);
+      ctx.globalAlpha=id?0.22:1;
+      draw(ctx,p,p.x-left,p.y-topY,zoom);
+    }
+    ctx.globalAlpha=1;
+    if(ids.includes(id)){
+      const p=parts.get(id);
+      draw(ctx,p,p.x-left,p.y-topY,zoom);
+    }
+  }
+}
+for(const p of data.parts){
+  const card=document.createElement('article');
+  card.innerHTML='<button class="tile"><span class="row"><b>'+p.id+'</b>'+p.tile+'</span>'+
+    '<canvas width="128" height="128"></canvas></button><code>'+p.size+'×'+p.size+' · ('+p.x+', '+p.y+') · P'+p.palette+
+    '</code><input aria-label="Identity of '+p.id+'" placeholder="Your label" maxlength="80">';
+  $('#parts').append(card);
+  const button=card.querySelector('button');
+  button.dataset.id=p.id;
+  button.onclick=()=>highlight(selected===p.id?null:p.id);
+  draw(ctxFor(button),p,0,0,128/p.size);
+}
+function ctxFor(button){return button.querySelector('canvas').getContext('2d')}
+$('#reset').onclick=()=>highlight(null);
+highlight(null);
+$('#save').onclick=()=>{
+  const labels=data.parts.map(({id,tile,pack,x,y,flags,size},i)=>({
+    id,tile,pack,x,y,flags,size,label:document.querySelectorAll('input')[i].value.trim()
+  }));
+  const file=new Blob([JSON.stringify({table:data.table,seed:data.seed,labels},null,2)],{type:'application/json'});
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(file);
+  link.download=title.replaceAll(' ','-')+'-review.json';
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+  $('#status').textContent='Share the downloaded JSON to return your labels.';
+};
+</script>
+</html>
