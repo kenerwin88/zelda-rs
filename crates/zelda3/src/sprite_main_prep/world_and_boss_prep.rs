@@ -1,5 +1,6 @@
 //! Haunted Grove, Digging Game, Shopkeeper, town NPCs, Chain Chomp, Hobo, Rollers, boss/item/Zelda prep.
 
+use crate::zelda_rtl::sprite_main_draw::MedallionTabletPose;
 use super::*;
 
 impl ZeldaState {
@@ -1360,11 +1361,11 @@ impl ZeldaState {
         if self.game_state.world.location.overworld_screen_index() != 3 {
             self.sprite_slot_view_mut(k).add_x_low(8);
             if self.game_state.inventory.items.bombos() != 0 {
-                self.sprite_slot_view_mut(k).set_graphics(4);
+                self.sprite_slot_view_mut(k).set_pose(MedallionTabletPose::Rubble);
                 self.sprite_slot_view_mut(k).set_ai_state(3);
             }
         } else if self.game_state.inventory.items.ether() != 0 {
-            self.sprite_slot_view_mut(k).set_graphics(4);
+            self.sprite_slot_view_mut(k).set_pose(MedallionTabletPose::Rubble);
             self.sprite_slot_view_mut(k).set_ai_state(3);
         }
     }

@@ -301,7 +301,7 @@ impl ZeldaState {
 
     // -----------------------------------------------------------------------
     pub(super) fn movable_statue_draw(&mut self, k: usize) {
-        self.sprite_draw_multiple_player_deferred(k, MOVABLE_STATUE_DRAW_FRAMES[0]);
+        self.sprite_draw_multiple_player_deferred(k, MovableStatuePose::Statue.frame());
     }
 
     pub(super) fn statue_block_sprites(&mut self, k: usize) {
@@ -439,6 +439,11 @@ impl ZeldaState {
 
     // -----------------------------------------------------------------------
     pub(super) fn medallion_tablet_main(&mut self, k: usize) {
+        const READ: u8 = 0;
+        const WAIT: u8 = 1;
+        const CRUMBLE: u8 = 2;
+        const RUBBLE: u8 = 3;
+
         self.medallion_tablet_draw(k);
         if self.sprite_return_if_inactive(k) {
             return;
@@ -458,22 +463,22 @@ impl ZeldaState {
             return;
         }
         match self.sprite_slot_view(k).ai_state() {
-            0 => {
+            READ => {
                 if self.game_state.world.location.overworld_screen_index() != 3 {
                     self.bombos_tablet(k);
                 } else {
                     self.ether_tablet(k);
                 }
             }
-            1 => {
+            WAIT => {
                 if self.sprite_slot_view(k).delay_main() == 0 {
-                    self.sprite_slot_view_mut(k).add_ai_state(1);
+                    self.sprite_slot_view_mut(k).set_ai_state(CRUMBLE);
                     self.sprite_slot_view_mut(k).set_delay_main(128);
                 }
             }
-            2 => {
+            CRUMBLE => {
                 if self.sprite_slot_view(k).delay_main() == 0 {
-                    self.sprite_slot_view_mut(k).add_ai_state(1);
+                    self.sprite_slot_view_mut(k).set_ai_state(RUBBLE);
                     self.sprite_slot_view_mut(k).set_delay_main(240);
                 } else {
                     let delay = self.sprite_slot_view(k).delay_main();
@@ -486,8 +491,8 @@ impl ZeldaState {
                     }
                 }
             }
-            3 => {
-                self.sprite_slot_view_mut(k).set_graphics(4);
+            RUBBLE => {
+                self.sprite_slot_view_mut(k).set_pose(MedallionTabletPose::Rubble);
             }
             _ => {}
         }
@@ -988,7 +993,7 @@ impl ZeldaState {
             }
         }
 
-        self.sprite_draw_multiple(k, DESERT_BARRIER_DRAW_FRAMES[0]);
+        self.sprite_draw_multiple(k, DesertBarrierPose::Stone.frame());
 
     }
 
@@ -998,7 +1003,7 @@ impl ZeldaState {
             self.oam_allocate_from_region_b(0x10);
         }
 
-        self.sprite_draw_multiple(k, SAGE_MANTLE_DRAW_FRAMES[0]);
+        self.sprite_draw_multiple(k, SageMantlePose::Mantle.frame());
 
     }
 

@@ -145,27 +145,27 @@ pub(in crate::zelda_rtl::sprite_main_draw) const BARI_BURST_Y_VELOCITIES: [u8; 1
 pub(in crate::zelda_rtl::sprite_main_draw) const BARI_GRAPHICS: [u8; 2] = [0, 3];
 
 sprite_frames! {
-pub(in crate::zelda_rtl::sprite_main_draw) const RED_BARI_DRAW_FRAMES: [[DrawMultipleData; 4]; 2] = [
-    [
-        small_sprite(0, 0, 0x22),
-        small_sprite(8, 0, 0x22).flip_x(),
-        small_sprite(0, 8, 0x32),
-        small_sprite(8, 8, 0x32).flip_x(),
-    ],
-    [
-        small_sprite(0, 0, 0x23),
-        small_sprite(8, 0, 0x23).flip_x(),
-        small_sprite(0, 8, 0x33),
-        small_sprite(8, 8, 0x33).flip_x(),
-    ],
-];
+    pub(in crate::zelda_rtl::sprite_main_draw) const RED_BARI_DRAW_FRAMES: [[DrawMultipleData; 4]; 2] = RedBariPose {
+        Extended => [
+            small_sprite(0, 0, 0x22),
+            small_sprite(8, 0, 0x22).flip_x(),
+            small_sprite(0, 8, 0x32),
+            small_sprite(8, 8, 0x32).flip_x(),
+        ],
+        Contracted => [
+            small_sprite(0, 0, 0x23),
+            small_sprite(8, 0, 0x23).flip_x(),
+            small_sprite(0, 8, 0x33),
+            small_sprite(8, 8, 0x33).flip_x(),
+        ],
+    };
 }
 
 sprite_frames! {
-pub(in crate::zelda_rtl::sprite_main_draw) const HARD_HAT_BEETLE_DRAW_FRAMES: [[DrawMultipleData; 2]; 2] = [
-    [large_sprite(0, -4, 0x40).toggle_bank(), large_sprite(0, 2, 0x42).toggle_bank()],
-    [large_sprite(0, -5, 0x40).toggle_bank(), large_sprite(0, 2, 0x44).toggle_bank()],
-];
+    pub(in crate::zelda_rtl::sprite_main_draw) const HARD_HAT_BEETLE_DRAW_FRAMES: [[DrawMultipleData; 2]; 2] = HardHatBeetlePose {
+        ShellA => [large_sprite(0, -4, 0x40).toggle_bank(), large_sprite(0, 2, 0x42).toggle_bank()],
+        ShellB => [large_sprite(0, -5, 0x40).toggle_bank(), large_sprite(0, 2, 0x44).toggle_bank()],
+    };
 }
 
 pub(in crate::zelda_rtl::sprite_main_draw) const ENEMY_ARROW_X_VELOCITIES: [u8; 8] = [0, 0, 16, 16, 0, 0, 0xf0, 0xf0];
@@ -189,88 +189,88 @@ pub(in crate::zelda_rtl::sprite_main_draw) const ENEMY_ARROW_DRAW_FLAGS: [u8; 32
 ];
 
 sprite_frames! {
-pub(in crate::zelda_rtl::sprite_main_draw) const ARMOS_DRAW_FRAMES: [[DrawMultipleData; 2]; 1] = [
-    [large_sprite(0, -16, 0xc0), large_sprite(0, 0, 0xe0)],
-];
+    pub(in crate::zelda_rtl::sprite_main_draw) const ARMOS_DRAW_FRAMES: [[DrawMultipleData; 2]; 1] = ArmosPose {
+        Statue => [large_sprite(0, -16, 0xc0), large_sprite(0, 0, 0xe0)],
+    };
 }
 
 sprite_frames! {
-pub(in crate::zelda_rtl::sprite_main_draw) const FREEZOR_DRAW_FRAMES0: [[DrawMultipleData; 4]; 7] = [
-    [
-        large_sprite(-8, 0, 0xa6),
-        large_sprite(8, 0, 0xa6).flip_x(),
-        large_sprite(-8, 0, 0xa6),
-        large_sprite(8, 0, 0xa6).flip_x(),
-    ],
-    [
-        large_sprite(-8, 0, 0xa6),
-        large_sprite(8, 0, 0xa6).flip_x(),
-        small_sprite(0, 11, 0xab),
-        small_sprite(8, 11, 0xab).flip_x(),
-    ],
-    [
-        large_sprite(-8, 0, 0xac),
-        large_sprite(8, 0, 0xa8).flip_x(),
-        small_sprite(0, 11, 0xba),
-        small_sprite(8, 11, 0xbb),
-    ],
-    [
-        large_sprite(-8, 0, 0xa8),
-        large_sprite(8, 0, 0xac).flip_x(),
-        small_sprite(0, 11, 0xbb).flip_x(),
-        small_sprite(8, 11, 0xba).flip_x(),
-    ],
-    [
-        small_sprite(0, 2, 0xae),
-        small_sprite(8, 2, 0xae).flip_x(),
-        small_sprite(0, 10, 0xbe),
-        small_sprite(8, 10, 0xbe).flip_x(),
-    ],
-    [
-        small_sprite(0, 4, 0xaf),
-        small_sprite(8, 4, 0xaf).flip_x(),
-        small_sprite(0, 12, 0xbf),
-        small_sprite(8, 12, 0xbf).flip_x(),
-    ],
-    [
-        small_sprite(0, 8, 0xaa),
-        small_sprite(8, 8, 0xaa).flip_x(),
-        small_sprite(0, 8, 0xaa),
-        small_sprite(8, 8, 0xaa).flip_x(),
-    ],
-];
+    pub(in crate::zelda_rtl::sprite_main_draw) const FREEZOR_DRAW_FRAMES0: [[DrawMultipleData; 4]; 7] = Freezor0Pose {
+        Silhouette => [
+            large_sprite(-8, 0, 0xa6),
+            large_sprite(8, 0, 0xa6).flip_x(),
+            large_sprite(-8, 0, 0xa6),
+            large_sprite(8, 0, 0xa6).flip_x(),
+        ],
+        ArmsUp => [
+            large_sprite(-8, 0, 0xa6),
+            large_sprite(8, 0, 0xa6).flip_x(),
+            small_sprite(0, 11, 0xab),
+            small_sprite(8, 11, 0xab).flip_x(),
+        ],
+        ArmsLeft => [
+            large_sprite(-8, 0, 0xac),
+            large_sprite(8, 0, 0xa8).flip_x(),
+            small_sprite(0, 11, 0xba),
+            small_sprite(8, 11, 0xbb),
+        ],
+        ArmsRight => [
+            large_sprite(-8, 0, 0xa8),
+            large_sprite(8, 0, 0xac).flip_x(),
+            small_sprite(0, 11, 0xbb).flip_x(),
+            small_sprite(8, 11, 0xba).flip_x(),
+        ],
+        WideGlow => [
+            small_sprite(0, 2, 0xae),
+            small_sprite(8, 2, 0xae).flip_x(),
+            small_sprite(0, 10, 0xbe),
+            small_sprite(8, 10, 0xbe).flip_x(),
+        ],
+        SmallGlow => [
+            small_sprite(0, 4, 0xaf),
+            small_sprite(8, 4, 0xaf).flip_x(),
+            small_sprite(0, 12, 0xbf),
+            small_sprite(8, 12, 0xbf).flip_x(),
+        ],
+        Spark => [
+            small_sprite(0, 8, 0xaa),
+            small_sprite(8, 8, 0xaa).flip_x(),
+            small_sprite(0, 8, 0xaa),
+            small_sprite(8, 8, 0xaa).flip_x(),
+        ],
+    };
 }
 
 sprite_frames! {
-pub(in crate::zelda_rtl::sprite_main_draw) const FREEZOR_DRAW_FRAMES1: [[DrawMultipleData; 8]; 1] = [
-    [
-        small_sprite(0, 0, 0xae),
-        small_sprite(8, 0, 0xae).flip_x(),
-        small_sprite(0, 8, 0xbe),
-        small_sprite(8, 8, 0xbe).flip_x(),
-        small_sprite(-2, 0, 0xae),
-        small_sprite(10, 0, 0xae).flip_x(),
-        small_sprite(-2, 8, 0xbe),
-        small_sprite(10, 8, 0xbe).flip_x(),
-    ],
-];
+    pub(in crate::zelda_rtl::sprite_main_draw) const FREEZOR_DRAW_FRAMES1: [[DrawMultipleData; 8]; 1] = Freezor1Pose {
+        Glow => [
+            small_sprite(0, 0, 0xae),
+            small_sprite(8, 0, 0xae).flip_x(),
+            small_sprite(0, 8, 0xbe),
+            small_sprite(8, 8, 0xbe).flip_x(),
+            small_sprite(-2, 0, 0xae),
+            small_sprite(10, 0, 0xae).flip_x(),
+            small_sprite(-2, 8, 0xbe),
+            small_sprite(10, 8, 0xbe).flip_x(),
+        ],
+    };
 }
 
 sprite_frames! {
-pub(in crate::zelda_rtl::sprite_main_draw) const ROPA_DRAW_FRAMES: [[DrawMultipleData; 3]; 4] = [
-    [small_sprite(0, -8, 0x26), small_sprite(8, -8, 0x27), large_sprite(0, 0, 0x08)],
-    [small_sprite(0, -8, 0x36), small_sprite(8, -8, 0x37), large_sprite(0, 0, 0x0a)],
-    [
-        small_sprite(0, -8, 0x27).flip_x(),
-        small_sprite(8, -8, 0x26).flip_x(),
-        large_sprite(0, 0, 0x08).flip_x(),
-    ],
-    [
-        small_sprite(0, -8, 0x37).flip_x(),
-        small_sprite(8, -8, 0x36).flip_x(),
-        large_sprite(0, 0, 0x08).flip_x(),
-    ],
-];
+    pub(in crate::zelda_rtl::sprite_main_draw) const ROPA_DRAW_FRAMES: [[DrawMultipleData; 3]; 4] = RopaPose {
+        CurlA => [small_sprite(0, -8, 0x26), small_sprite(8, -8, 0x27), large_sprite(0, 0, 0x08)],
+        CurlB => [small_sprite(0, -8, 0x36), small_sprite(8, -8, 0x37), large_sprite(0, 0, 0x0a)],
+        CurlC => [
+            small_sprite(0, -8, 0x27).flip_x(),
+            small_sprite(8, -8, 0x26).flip_x(),
+            large_sprite(0, 0, 0x08).flip_x(),
+        ],
+        CurlD => [
+            small_sprite(0, -8, 0x37).flip_x(),
+            small_sprite(8, -8, 0x36).flip_x(),
+            large_sprite(0, 0, 0x08).flip_x(),
+        ],
+    };
 }
 
 pub(in crate::zelda_rtl::sprite_main_draw) const ZORO_X_VELOCITIES: [i8; 4] = [16, -16, 0, 0];
@@ -278,11 +278,11 @@ pub(in crate::zelda_rtl::sprite_main_draw) const ZORO_X_VELOCITIES: [i8; 4] = [1
 pub(in crate::zelda_rtl::sprite_main_draw) const WIZZROBE_BEAM_XY_VELOCITIES: [i8; 6] = [32, -32, 0, 0, 32, -32];
 
 sprite_frames! {
-pub(in crate::zelda_rtl::sprite_main_draw) const STAL_DRAW_FRAMES: [[DrawMultipleData; 2]; 3] = [
-    [large_sprite(0, 0, 0x44), small_sprite(4, 11, 0x70)],
-    [large_sprite(0, 0, 0x44), small_sprite(4, 12, 0x70)],
-    [large_sprite(0, 0, 0x44), small_sprite(4, 13, 0x70)],
-];
+    pub(in crate::zelda_rtl::sprite_main_draw) const STAL_DRAW_FRAMES: [[DrawMultipleData; 2]; 3] = StalPose {
+        SkullA => [large_sprite(0, 0, 0x44), small_sprite(4, 11, 0x70)],
+        SkullB => [large_sprite(0, 0, 0x44), small_sprite(4, 12, 0x70)],
+        SkullC => [large_sprite(0, 0, 0x44), small_sprite(4, 13, 0x70)],
+    };
 }
 
 pub(in crate::zelda_rtl::sprite_main_draw) const GIBO_OAM_FLAGS: [u8; 4] = [0, 0x40, 0xc0, 0x80];
@@ -290,102 +290,102 @@ pub(in crate::zelda_rtl::sprite_main_draw) const GIBO_OAM_FLAGS: [u8; 4] = [0, 0
 pub(in crate::zelda_rtl::sprite_main_draw) const GIBO_ALT_OAM_FLAGS: [u8; 2] = [11, 7];
 
 sprite_frames! {
-pub(in crate::zelda_rtl::sprite_main_draw) const GIBO_DRAW_FRAMES: [[DrawMultipleData; 4]; 8] = [
-    [
-        large_sprite(4, -4, 0x8a).flip_x(),
-        small_sprite(-4, -4, 0x8f).flip_x(),
-        small_sprite(12, 12, 0x8e).flip_x(),
-        large_sprite(-4, 4, 0x8c).flip_x(),
-    ],
-    [
-        large_sprite(4, -4, 0xaa).flip_x(),
-        small_sprite(-4, -4, 0x9f).flip_x(),
-        small_sprite(12, 12, 0x9e).flip_x(),
-        large_sprite(-4, 4, 0xac).flip_x(),
-    ],
-    [
-        large_sprite(3, -3, 0xaa).flip_x(),
-        small_sprite(-3, -3, 0x9f).flip_x(),
-        small_sprite(11, 11, 0x9e).flip_x(),
-        large_sprite(-3, 3, 0xac).flip_x(),
-    ],
-    [
-        large_sprite(3, -3, 0x8a).flip_x(),
-        small_sprite(-3, -3, 0x8f).flip_x(),
-        small_sprite(11, 11, 0x8e).flip_x(),
-        large_sprite(-3, 3, 0x8c).flip_x(),
-    ],
-    [
-        large_sprite(-3, -4, 0x8a),
-        small_sprite(13, -4, 0x8f),
-        small_sprite(-3, 12, 0x8e),
-        large_sprite(5, 4, 0x8c),
-    ],
-    [
-        large_sprite(-3, -4, 0xaa),
-        small_sprite(13, -4, 0x9f),
-        small_sprite(-3, 12, 0x9e),
-        large_sprite(5, 4, 0xac),
-    ],
-    [
-        large_sprite(-2, -3, 0xaa),
-        small_sprite(12, -3, 0x9f),
-        small_sprite(-2, 11, 0x9e),
-        large_sprite(4, 3, 0xac),
-    ],
-    [
-        large_sprite(-2, -3, 0x8a),
-        small_sprite(12, -3, 0x8f),
-        small_sprite(-2, 11, 0x8e),
-        large_sprite(4, 3, 0x8c),
-    ],
-];
+    pub(in crate::zelda_rtl::sprite_main_draw) const GIBO_DRAW_FRAMES: [[DrawMultipleData; 4]; 8] = GiboPose {
+        SpinA => [
+            large_sprite(4, -4, 0x8a).flip_x(),
+            small_sprite(-4, -4, 0x8f).flip_x(),
+            small_sprite(12, 12, 0x8e).flip_x(),
+            large_sprite(-4, 4, 0x8c).flip_x(),
+        ],
+        SpinB => [
+            large_sprite(4, -4, 0xaa).flip_x(),
+            small_sprite(-4, -4, 0x9f).flip_x(),
+            small_sprite(12, 12, 0x9e).flip_x(),
+            large_sprite(-4, 4, 0xac).flip_x(),
+        ],
+        SpinC => [
+            large_sprite(3, -3, 0xaa).flip_x(),
+            small_sprite(-3, -3, 0x9f).flip_x(),
+            small_sprite(11, 11, 0x9e).flip_x(),
+            large_sprite(-3, 3, 0xac).flip_x(),
+        ],
+        SpinD => [
+            large_sprite(3, -3, 0x8a).flip_x(),
+            small_sprite(-3, -3, 0x8f).flip_x(),
+            small_sprite(11, 11, 0x8e).flip_x(),
+            large_sprite(-3, 3, 0x8c).flip_x(),
+        ],
+        SpinE => [
+            large_sprite(-3, -4, 0x8a),
+            small_sprite(13, -4, 0x8f),
+            small_sprite(-3, 12, 0x8e),
+            large_sprite(5, 4, 0x8c),
+        ],
+        SpinF => [
+            large_sprite(-3, -4, 0xaa),
+            small_sprite(13, -4, 0x9f),
+            small_sprite(-3, 12, 0x9e),
+            large_sprite(5, 4, 0xac),
+        ],
+        SpinG => [
+            large_sprite(-2, -3, 0xaa),
+            small_sprite(12, -3, 0x9f),
+            small_sprite(-2, 11, 0x9e),
+            large_sprite(4, 3, 0xac),
+        ],
+        SpinH => [
+            large_sprite(-2, -3, 0x8a),
+            small_sprite(12, -3, 0x8f),
+            small_sprite(-2, 11, 0x8e),
+            large_sprite(4, 3, 0x8c),
+        ],
+    };
 }
 
 sprite_frames! {
-pub(in crate::zelda_rtl::sprite_main_draw) const LASER_EYE_DRAW_FRAMES: [[DrawMultipleData; 3]; 8] = [
-    [
-        small_sprite(8, -4, 0xc8).flip_x(),
-        small_sprite(8, 4, 0xd8).flip_x(),
-        small_sprite(8, 12, 0xc8).flip_x().flip_y(),
-    ],
-    [
-        small_sprite(8, -4, 0xc9).flip_x(),
-        small_sprite(8, 4, 0xd9).flip_x(),
-        small_sprite(8, 12, 0xc9).flip_x().flip_y(),
-    ],
-    [small_sprite(0, -4, 0xc8), small_sprite(0, 4, 0xd8), small_sprite(0, 12, 0xc8).flip_y()],
-    [small_sprite(0, -4, 0xc9), small_sprite(0, 4, 0xd9), small_sprite(0, 12, 0xc9).flip_y()],
-    [small_sprite(-4, 8, 0xd6), small_sprite(4, 8, 0xd7), small_sprite(12, 8, 0xd6).flip_x()],
-    [small_sprite(-4, 8, 0xc6), small_sprite(4, 8, 0xc7), small_sprite(12, 8, 0xc6).flip_x()],
-    [
-        small_sprite(-4, 0, 0xd6).flip_y(),
-        small_sprite(4, 0, 0xd7).flip_y(),
-        small_sprite(12, 0, 0xd6).flip_x().flip_y(),
-    ],
-    [
-        small_sprite(-4, 0, 0xc6).flip_y(),
-        small_sprite(4, 0, 0xc7).flip_y(),
-        small_sprite(12, 0, 0xc6).flip_x().flip_y(),
-    ],
-];
+    pub(in crate::zelda_rtl::sprite_main_draw) const LASER_EYE_DRAW_FRAMES: [[DrawMultipleData; 3]; 8] = LaserEyePose {
+        LeftClosed => [
+            small_sprite(8, -4, 0xc8).flip_x(),
+            small_sprite(8, 4, 0xd8).flip_x(),
+            small_sprite(8, 12, 0xc8).flip_x().flip_y(),
+        ],
+        LeftOpen => [
+            small_sprite(8, -4, 0xc9).flip_x(),
+            small_sprite(8, 4, 0xd9).flip_x(),
+            small_sprite(8, 12, 0xc9).flip_x().flip_y(),
+        ],
+        RightClosed => [small_sprite(0, -4, 0xc8), small_sprite(0, 4, 0xd8), small_sprite(0, 12, 0xc8).flip_y()],
+        RightOpen => [small_sprite(0, -4, 0xc9), small_sprite(0, 4, 0xd9), small_sprite(0, 12, 0xc9).flip_y()],
+        BottomClosed => [small_sprite(-4, 8, 0xd6), small_sprite(4, 8, 0xd7), small_sprite(12, 8, 0xd6).flip_x()],
+        BottomOpen => [small_sprite(-4, 8, 0xc6), small_sprite(4, 8, 0xc7), small_sprite(12, 8, 0xc6).flip_x()],
+        Unknown6 => [
+            small_sprite(-4, 0, 0xd6).flip_y(),
+            small_sprite(4, 0, 0xd7).flip_y(),
+            small_sprite(12, 0, 0xd6).flip_x().flip_y(),
+        ],
+        Unknown7 => [
+            small_sprite(-4, 0, 0xc6).flip_y(),
+            small_sprite(4, 0, 0xc7).flip_y(),
+            small_sprite(12, 0, 0xc6).flip_x().flip_y(),
+        ],
+    };
 }
 
 sprite_frames! {
-pub(in crate::zelda_rtl::sprite_main_draw) const GIBDO_DRAW_FRAMES: [[DrawMultipleData; 2]; 12] = [
-    [large_sprite(0, -9, 0x80), large_sprite(0, 0, 0x8a)],
-    [large_sprite(0, -8, 0x80), large_sprite(0, 1, 0x8a).flip_x()],
-    [large_sprite(0, -9, 0x82), large_sprite(0, 0, 0x8c)],
-    [large_sprite(0, -8, 0x82), large_sprite(0, 0, 0x8e)],
-    [large_sprite(0, -9, 0x84), large_sprite(0, 0, 0xa0)],
-    [large_sprite(0, -8, 0x84), large_sprite(0, 1, 0xa0).flip_x()],
-    [large_sprite(0, -9, 0x86), large_sprite(0, 0, 0xa2)],
-    [large_sprite(0, -9, 0x88), large_sprite(0, 0, 0xa4)],
-    [large_sprite(0, -9, 0x88).flip_x(), large_sprite(0, 0, 0xa4).flip_x()],
-    [large_sprite(0, -9, 0x82).flip_x(), large_sprite(0, 0, 0x8c).flip_x()],
-    [large_sprite(0, -9, 0x86).flip_x(), large_sprite(0, 0, 0xa2).flip_x()],
-    [large_sprite(0, -8, 0x82).flip_x(), large_sprite(0, 1, 0x8e).flip_x()],
-];
+    pub(in crate::zelda_rtl::sprite_main_draw) const GIBDO_DRAW_FRAMES: [[DrawMultipleData; 2]; 12] = GibdoPose {
+        FrontA => [large_sprite(0, -9, 0x80), large_sprite(0, 0, 0x8a)],
+        FrontB => [large_sprite(0, -8, 0x80), large_sprite(0, 1, 0x8a).flip_x()],
+        FrontC => [large_sprite(0, -9, 0x82), large_sprite(0, 0, 0x8c)],
+        FrontD => [large_sprite(0, -8, 0x82), large_sprite(0, 0, 0x8e)],
+        LeftA => [large_sprite(0, -9, 0x84), large_sprite(0, 0, 0xa0)],
+        LeftB => [large_sprite(0, -8, 0x84), large_sprite(0, 1, 0xa0).flip_x()],
+        LeftC => [large_sprite(0, -9, 0x86), large_sprite(0, 0, 0xa2)],
+        Unknown7 => [large_sprite(0, -9, 0x88), large_sprite(0, 0, 0xa4)],
+        RightA => [large_sprite(0, -9, 0x88).flip_x(), large_sprite(0, 0, 0xa4).flip_x()],
+        RightB => [large_sprite(0, -9, 0x82).flip_x(), large_sprite(0, 0, 0x8c).flip_x()],
+        RightC => [large_sprite(0, -9, 0x86).flip_x(), large_sprite(0, 0, 0xa2).flip_x()],
+        RightD => [large_sprite(0, -8, 0x82).flip_x(), large_sprite(0, 1, 0x8e).flip_x()],
+    };
 }
 
 pub(in crate::zelda_rtl::sprite_main_draw) const CHOMP_Z_VELOCITY_TARGETS: [i8; 2] = [8, -8];
@@ -419,344 +419,344 @@ pub(in crate::zelda_rtl::sprite_main_draw) const RAT_OAM_FLIP_BY_ANIM_STATE: [u8
 pub(in crate::zelda_rtl::sprite_main_draw) const KEESE_ORBIT_DIRECTION_STEPS: [i8; 2] = [1, -1];
 
 sprite_frames! {
-pub(in crate::zelda_rtl::sprite_main_draw) const WALL_MASTER_DRAW_FRAMES: [[DrawMultipleData; 4]; 2] = [
-    [
-        large_sprite(-4, 0, 0xa6).toggle_bank(),
-        small_sprite(12, 0, 0xaa).toggle_bank(),
-        small_sprite(-4, 16, 0xba).toggle_bank(),
-        large_sprite(4, 8, 0xa8).toggle_bank(),
-    ],
-    [
-        large_sprite(-4, 0, 0xab).toggle_bank(),
-        small_sprite(12, 0, 0xaf).toggle_bank(),
-        small_sprite(-4, 16, 0xbf).toggle_bank(),
-        large_sprite(4, 8, 0xad).toggle_bank(),
-    ],
-];
+    pub(in crate::zelda_rtl::sprite_main_draw) const WALL_MASTER_DRAW_FRAMES: [[DrawMultipleData; 4]; 2] = WallMasterPose {
+        Open => [
+            large_sprite(-4, 0, 0xa6).toggle_bank(),
+            small_sprite(12, 0, 0xaa).toggle_bank(),
+            small_sprite(-4, 16, 0xba).toggle_bank(),
+            large_sprite(4, 8, 0xa8).toggle_bank(),
+        ],
+        Closed => [
+            large_sprite(-4, 0, 0xab).toggle_bank(),
+            small_sprite(12, 0, 0xaf).toggle_bank(),
+            small_sprite(-4, 16, 0xbf).toggle_bank(),
+            large_sprite(4, 8, 0xad).toggle_bank(),
+        ],
+    };
 }
 
 sprite_frames! {
-pub(in crate::zelda_rtl::sprite_main_draw) const WIZZROBE_DRAW_FRAMES: [[DrawMultipleData; 3]; 8] = [
-    [small_sprite(0, -8, 0xb2), small_sprite(8, -8, 0xb3), large_sprite(0, 0, 0x88)],
-    [small_sprite(0, -8, 0xb2), small_sprite(8, -8, 0xb3), large_sprite(0, 0, 0x86)],
-    [small_sprite(0, -8, 0xb2), small_sprite(8, -8, 0xb3), large_sprite(0, 0, 0x8c)],
-    [small_sprite(0, -8, 0xb2), small_sprite(8, -8, 0xb3), large_sprite(0, 0, 0x8a)],
-    [small_sprite(0, -8, 0xb2), small_sprite(8, -8, 0xb3), large_sprite(0, 0, 0x8c).flip_x()],
-    [small_sprite(0, -8, 0xb2), small_sprite(8, -8, 0xb3), large_sprite(0, 0, 0x8a).flip_x()],
-    [small_sprite(0, -8, 0xb2), small_sprite(8, -8, 0xb3), large_sprite(0, 0, 0xa4)],
-    [small_sprite(0, -8, 0xb2), small_sprite(8, -8, 0xb3), large_sprite(0, 0, 0x8e)],
-];
+    pub(in crate::zelda_rtl::sprite_main_draw) const WIZZROBE_DRAW_FRAMES: [[DrawMultipleData; 3]; 8] = WizzrobePose {
+        FrontA => [small_sprite(0, -8, 0xb2), small_sprite(8, -8, 0xb3), large_sprite(0, 0, 0x88)],
+        FrontB => [small_sprite(0, -8, 0xb2), small_sprite(8, -8, 0xb3), large_sprite(0, 0, 0x86)],
+        LeftA => [small_sprite(0, -8, 0xb2), small_sprite(8, -8, 0xb3), large_sprite(0, 0, 0x8c)],
+        LeftB => [small_sprite(0, -8, 0xb2), small_sprite(8, -8, 0xb3), large_sprite(0, 0, 0x8a)],
+        RightA => [small_sprite(0, -8, 0xb2), small_sprite(8, -8, 0xb3), large_sprite(0, 0, 0x8c).flip_x()],
+        RightB => [small_sprite(0, -8, 0xb2), small_sprite(8, -8, 0xb3), large_sprite(0, 0, 0x8a).flip_x()],
+        BackA => [small_sprite(0, -8, 0xb2), small_sprite(8, -8, 0xb3), large_sprite(0, 0, 0xa4)],
+        BackB => [small_sprite(0, -8, 0xb2), small_sprite(8, -8, 0xb3), large_sprite(0, 0, 0x8e)],
+    };
 }
 
 sprite_frames! {
-pub(in crate::zelda_rtl::sprite_main_draw) const STALFOS_BONE_DRAW_FRAMES: [[DrawMultipleData; 2]; 4] = [
-    [small_sprite(-4, -2, 0x2f).flip_y(), small_sprite(4, 2, 0x2f).flip_x()],
-    [small_sprite(-4, 2, 0x2f), small_sprite(4, -2, 0x2f).flip_x().flip_y()],
-    [small_sprite(2, -4, 0x3f).flip_x(), small_sprite(-2, 4, 0x3f).flip_y()],
-    [small_sprite(-2, -4, 0x3f), small_sprite(2, 4, 0x3f).flip_x().flip_y()],
-];
+    pub(in crate::zelda_rtl::sprite_main_draw) const STALFOS_BONE_DRAW_FRAMES: [[DrawMultipleData; 2]; 4] = StalfosBonePose {
+        DiagonalDownA => [small_sprite(-4, -2, 0x2f).flip_y(), small_sprite(4, 2, 0x2f).flip_x()],
+        DiagonalUpA => [small_sprite(-4, 2, 0x2f), small_sprite(4, -2, 0x2f).flip_x().flip_y()],
+        DiagonalUpB => [small_sprite(2, -4, 0x3f).flip_x(), small_sprite(-2, 4, 0x3f).flip_y()],
+        DiagonalDownB => [small_sprite(-2, -4, 0x3f), small_sprite(2, 4, 0x3f).flip_x().flip_y()],
+    };
 }
 
 sprite_frames! {
-pub(in crate::zelda_rtl::sprite_main_draw) const STALFOS_DRAW_FRAMES: [[DrawMultipleData; 3]; 12] = {
-    let body = large_sprite(0, 0, 0x06);
-    let step = large_sprite(0, 1, 0x06).flip_x();
-    let side_head = large_sprite(0, -10, 0x02);
-    let side_body = large_sprite(0, 0, 0x0e);
-    let mirrored_head = large_sprite(0, -10, 0x02).flip_x();
-    let mirrored_lower = large_sprite(0, 0, 0x08).flip_x();
-    let lower = large_sprite(0, 0, 0x08);
-    let crouched_body = large_sprite(0, 0, 0x0a);
-    let crouched_head = large_sprite(0, -6, 0x04);
-    [
-        [large_sprite(0, -10, 0x00), body, body],
-        [large_sprite(0, -9, 0x00), step, step],
-        [large_sprite(0, -10, 0x04), body, body],
-        [large_sprite(0, -9, 0x04), step, step],
-        [side_head, small_sprite(5, 5, 0x2e), large_sprite(0, 0, 0x24)],
-        [side_head, side_body, side_body],
-        [mirrored_head, small_sprite(3, 5, 0x2e).flip_x(), large_sprite(0, 0, 0x24).flip_x()],
-        [mirrored_head, large_sprite(0, 0, 0x0e).flip_x(), side_body],
-        [large_sprite(2, -8, 0x02).flip_x(), mirrored_lower, mirrored_lower],
-        [large_sprite(-2, -8, 0x02), lower, lower],
-        [large_sprite(0, -6, 0x00), crouched_body, crouched_body],
-        [crouched_body, crouched_head, crouched_head],
-    ]
-};
+    pub(in crate::zelda_rtl::sprite_main_draw) const STALFOS_DRAW_FRAMES: [[DrawMultipleData; 3]; 12] = StalfosPose {
+        @parts {
+            let body = large_sprite(0, 0, 0x06);
+            let step = large_sprite(0, 1, 0x06).flip_x();
+            let side_head = large_sprite(0, -10, 0x02);
+            let side_body = large_sprite(0, 0, 0x0e);
+            let mirrored_head = large_sprite(0, -10, 0x02).flip_x();
+            let mirrored_lower = large_sprite(0, 0, 0x08).flip_x();
+            let lower = large_sprite(0, 0, 0x08);
+            let crouched_body = large_sprite(0, 0, 0x0a);
+            let crouched_head = large_sprite(0, -6, 0x04);
+        }
+        WalkDownA => [large_sprite(0, -10, 0x00), body, body],
+        WalkDownB => [large_sprite(0, -9, 0x00), step, step],
+        WalkUpA => [large_sprite(0, -10, 0x04), body, body],
+        WalkUpB => [large_sprite(0, -9, 0x04), step, step],
+        WalkLeftA => [side_head, small_sprite(5, 5, 0x2e), large_sprite(0, 0, 0x24)],
+        WalkLeftB => [side_head, side_body, side_body],
+        WalkRightA => [mirrored_head, small_sprite(3, 5, 0x2e).flip_x(), large_sprite(0, 0, 0x24).flip_x()],
+        WalkRightB => [mirrored_head, large_sprite(0, 0, 0x0e).flip_x(), side_body],
+        CrouchA => [large_sprite(2, -8, 0x02).flip_x(), mirrored_lower, mirrored_lower],
+        CrouchB => [large_sprite(-2, -8, 0x02), lower, lower],
+        CrouchC => [large_sprite(0, -6, 0x00), crouched_body, crouched_body],
+        CrouchD => [crouched_body, crouched_head, crouched_head],
+    };
 }
 
 sprite_frames! {
-pub(in crate::zelda_rtl::sprite_main_draw) const STALFOS_KNIGHT_DRAW_FRAMES: [[DrawMultipleData; 5]; 7] = [
-    [
-        small_sprite(-4, -8, 0x64),
-        large_sprite(-4, 0, 0x61),
-        large_sprite(4, 0, 0x62),
-        small_sprite(-3, 16, 0x74),
-        small_sprite(11, 16, 0x74).flip_x(),
-    ],
-    [
-        small_sprite(-4, -7, 0x64),
-        large_sprite(-4, 1, 0x61),
-        large_sprite(4, 1, 0x62),
-        small_sprite(-3, 16, 0x65),
-        small_sprite(11, 16, 0x65).flip_x(),
-    ],
-    [
-        large_sprite(-4, -8, 0x48),
-        large_sprite(4, -8, 0x49),
-        large_sprite(-4, 8, 0x4b),
-        large_sprite(4, 8, 0x4c),
-        large_sprite(4, 8, 0x4c),
-    ],
-    [
-        large_sprite(-4, 8, 0x68),
-        large_sprite(4, 8, 0x69),
-        large_sprite(4, 8, 0x69),
-        large_sprite(4, 8, 0x69),
-        large_sprite(4, 8, 0x69),
-    ],
-    [
-        small_sprite(12, -7, 0x64).flip_x(),
-        large_sprite(-4, 1, 0x62).flip_x(),
-        large_sprite(4, 1, 0x61).flip_x(),
-        small_sprite(-3, 16, 0x65),
-        small_sprite(11, 16, 0x65).flip_x(),
-    ],
-    [
-        small_sprite(12, -8, 0x64).flip_x(),
-        large_sprite(-4, 0, 0x62).flip_x(),
-        large_sprite(4, 0, 0x61).flip_x(),
-        small_sprite(-3, 16, 0x74),
-        small_sprite(11, 16, 0x74).flip_x(),
-    ],
-    [
-        large_sprite(-4, -8, 0x49).flip_x(),
-        large_sprite(4, -8, 0x48).flip_x(),
-        large_sprite(-4, 8, 0x4c).flip_x(),
-        large_sprite(4, 8, 0x4b).flip_x(),
-        large_sprite(4, 8, 0x4b).flip_x(),
-    ],
-];
+    pub(in crate::zelda_rtl::sprite_main_draw) const STALFOS_KNIGHT_DRAW_FRAMES: [[DrawMultipleData; 5]; 7] = StalfosKnightPose {
+        SwordUp => [
+            small_sprite(-4, -8, 0x64),
+            large_sprite(-4, 0, 0x61),
+            large_sprite(4, 0, 0x62),
+            small_sprite(-3, 16, 0x74),
+            small_sprite(11, 16, 0x74).flip_x(),
+        ],
+        SwordOut => [
+            small_sprite(-4, -7, 0x64),
+            large_sprite(-4, 1, 0x61),
+            large_sprite(4, 1, 0x62),
+            small_sprite(-3, 16, 0x65),
+            small_sprite(11, 16, 0x65).flip_x(),
+        ],
+        SwordDiagonal => [
+            large_sprite(-4, -8, 0x48),
+            large_sprite(4, -8, 0x49),
+            large_sprite(-4, 8, 0x4b),
+            large_sprite(4, 8, 0x4c),
+            large_sprite(4, 8, 0x4c),
+        ],
+        CrumbleStart => [
+            large_sprite(-4, 8, 0x68),
+            large_sprite(4, 8, 0x69),
+            large_sprite(4, 8, 0x69),
+            large_sprite(4, 8, 0x69),
+            large_sprite(4, 8, 0x69),
+        ],
+        Unknown4 => [
+            small_sprite(12, -7, 0x64).flip_x(),
+            large_sprite(-4, 1, 0x62).flip_x(),
+            large_sprite(4, 1, 0x61).flip_x(),
+            small_sprite(-3, 16, 0x65),
+            small_sprite(11, 16, 0x65).flip_x(),
+        ],
+        Unknown5 => [
+            small_sprite(12, -8, 0x64).flip_x(),
+            large_sprite(-4, 0, 0x62).flip_x(),
+            large_sprite(4, 0, 0x61).flip_x(),
+            small_sprite(-3, 16, 0x74),
+            small_sprite(11, 16, 0x74).flip_x(),
+        ],
+        Unknown6 => [
+            large_sprite(-4, -8, 0x49).flip_x(),
+            large_sprite(4, -8, 0x48).flip_x(),
+            large_sprite(-4, 8, 0x4c).flip_x(),
+            large_sprite(4, 8, 0x4b).flip_x(),
+            large_sprite(4, 8, 0x4b).flip_x(),
+        ],
+    };
 }
 
 sprite_frames! {
-pub(in crate::zelda_rtl::sprite_main_draw) const BABUSU_DRAW_FRAMES: [[DrawMultipleData; 2]; 20] = [
-    [
-        small_sprite(0, 4, 0x80).toggle_bank().xor_palette(1).flip_x(),
-        small_sprite(0, 4, 0x80).toggle_bank().xor_palette(1).flip_x(),
-    ],
-    [
-        small_sprite(0, 4, 0xb6).toggle_bank().xor_palette(1).flip_x(),
-        small_sprite(0, 4, 0xb6).toggle_bank().xor_palette(1).flip_x(),
-    ],
-    [
-        small_sprite(0, 4, 0xb7).toggle_bank().xor_palette(1).flip_x(),
-        small_sprite(8, 4, 0x80).toggle_bank().xor_palette(1),
-    ],
-    [
-        small_sprite(0, 4, 0x80).toggle_bank().xor_palette(1).flip_x(),
-        small_sprite(8, 4, 0xb6).toggle_bank().xor_palette(1),
-    ],
-    [
-        small_sprite(8, 4, 0xb7).toggle_bank().xor_palette(1),
-        small_sprite(8, 4, 0xb7).toggle_bank().xor_palette(1),
-    ],
-    [
-        small_sprite(8, 4, 0x80).toggle_bank().xor_palette(1),
-        small_sprite(8, 4, 0x80).toggle_bank().xor_palette(1),
-    ],
-    [
-        small_sprite(4, 0, 0x80).toggle_bank().xor_palette(1).flip_y(),
-        small_sprite(4, 0, 0x80).toggle_bank().xor_palette(1).flip_y(),
-    ],
-    [
-        small_sprite(4, 0, 0xb6).toggle_bank().xor_palette(1).flip_y(),
-        small_sprite(4, 0, 0xb6).toggle_bank().xor_palette(1).flip_y(),
-    ],
-    [
-        small_sprite(4, 0, 0xb7).toggle_bank().xor_palette(1).flip_y(),
-        small_sprite(4, 8, 0x80).toggle_bank().xor_palette(1),
-    ],
-    [
-        small_sprite(4, 0, 0x80).toggle_bank().xor_palette(1).flip_y(),
-        small_sprite(4, 8, 0xb6).toggle_bank().xor_palette(1),
-    ],
-    [
-        small_sprite(4, 8, 0xb7).toggle_bank().xor_palette(1),
-        small_sprite(4, 8, 0xb7).toggle_bank().xor_palette(1),
-    ],
-    [
-        small_sprite(4, 8, 0x80).toggle_bank().xor_palette(1),
-        small_sprite(4, 8, 0x80).toggle_bank().xor_palette(1),
-    ],
-    [large_sprite(0, -8, 0x4e).xor_palette(5), large_sprite(0, 0, 0x5e).xor_palette(5)],
-    [
-        large_sprite(0, -8, 0x4e).xor_palette(5).flip_x(),
-        large_sprite(0, 0, 0x5e).xor_palette(5).flip_x(),
-    ],
-    [large_sprite(8, 0, 0x6c).xor_palette(5), large_sprite(0, 0, 0x6b).xor_palette(5)],
-    [
-        large_sprite(8, 0, 0x6c).xor_palette(5).flip_y(),
-        large_sprite(0, 0, 0x6b).xor_palette(5).flip_y(),
-    ],
-    [
-        large_sprite(0, 8, 0x4e).xor_palette(5).flip_y(),
-        large_sprite(0, 0, 0x5e).xor_palette(5).flip_y(),
-    ],
-    [
-        large_sprite(0, 8, 0x4e).xor_palette(5).flip_x().flip_y(),
-        large_sprite(0, 0, 0x5e).xor_palette(5).flip_x().flip_y(),
-    ],
-    [
-        large_sprite(-8, 0, 0x6c).xor_palette(5).flip_x(),
-        large_sprite(0, 0, 0x6b).xor_palette(5).flip_x(),
-    ],
-    [
-        large_sprite(-8, 0, 0x6c).xor_palette(5).flip_x().flip_y(),
-        large_sprite(0, 0, 0x6b).xor_palette(5).flip_x().flip_y(),
-    ],
-];
+    pub(in crate::zelda_rtl::sprite_main_draw) const BABUSU_DRAW_FRAMES: [[DrawMultipleData; 2]; 20] = BabusuPose {
+        Spark => [
+            small_sprite(0, 4, 0x80).toggle_bank().xor_palette(1).flip_x(),
+            small_sprite(0, 4, 0x80).toggle_bank().xor_palette(1).flip_x(),
+        ],
+        Cross => [
+            small_sprite(0, 4, 0xb6).toggle_bank().xor_palette(1).flip_x(),
+            small_sprite(0, 4, 0xb6).toggle_bank().xor_palette(1).flip_x(),
+        ],
+        TwinSparks => [
+            small_sprite(0, 4, 0xb7).toggle_bank().xor_palette(1).flip_x(),
+            small_sprite(8, 4, 0x80).toggle_bank().xor_palette(1),
+        ],
+        SparkAndCross => [
+            small_sprite(0, 4, 0x80).toggle_bank().xor_palette(1).flip_x(),
+            small_sprite(8, 4, 0xb6).toggle_bank().xor_palette(1),
+        ],
+        LargeSpark => [
+            small_sprite(8, 4, 0xb7).toggle_bank().xor_palette(1),
+            small_sprite(8, 4, 0xb7).toggle_bank().xor_palette(1),
+        ],
+        SmallSpark => [
+            small_sprite(8, 4, 0x80).toggle_bank().xor_palette(1),
+            small_sprite(8, 4, 0x80).toggle_bank().xor_palette(1),
+        ],
+        Unknown6 => [
+            small_sprite(4, 0, 0x80).toggle_bank().xor_palette(1).flip_y(),
+            small_sprite(4, 0, 0x80).toggle_bank().xor_palette(1).flip_y(),
+        ],
+        Unknown7 => [
+            small_sprite(4, 0, 0xb6).toggle_bank().xor_palette(1).flip_y(),
+            small_sprite(4, 0, 0xb6).toggle_bank().xor_palette(1).flip_y(),
+        ],
+        Unknown8 => [
+            small_sprite(4, 0, 0xb7).toggle_bank().xor_palette(1).flip_y(),
+            small_sprite(4, 8, 0x80).toggle_bank().xor_palette(1),
+        ],
+        Unknown9 => [
+            small_sprite(4, 0, 0x80).toggle_bank().xor_palette(1).flip_y(),
+            small_sprite(4, 8, 0xb6).toggle_bank().xor_palette(1),
+        ],
+        Unknown10 => [
+            small_sprite(4, 8, 0xb7).toggle_bank().xor_palette(1),
+            small_sprite(4, 8, 0xb7).toggle_bank().xor_palette(1),
+        ],
+        Unknown11 => [
+            small_sprite(4, 8, 0x80).toggle_bank().xor_palette(1),
+            small_sprite(4, 8, 0x80).toggle_bank().xor_palette(1),
+        ],
+        ShadowDownA => [large_sprite(0, -8, 0x4e).xor_palette(5), large_sprite(0, 0, 0x5e).xor_palette(5)],
+        ShadowDownB => [
+            large_sprite(0, -8, 0x4e).xor_palette(5).flip_x(),
+            large_sprite(0, 0, 0x5e).xor_palette(5).flip_x(),
+        ],
+        Unknown14 => [large_sprite(8, 0, 0x6c).xor_palette(5), large_sprite(0, 0, 0x6b).xor_palette(5)],
+        Unknown15 => [
+            large_sprite(8, 0, 0x6c).xor_palette(5).flip_y(),
+            large_sprite(0, 0, 0x6b).xor_palette(5).flip_y(),
+        ],
+        ShadowUpA => [
+            large_sprite(0, 8, 0x4e).xor_palette(5).flip_y(),
+            large_sprite(0, 0, 0x5e).xor_palette(5).flip_y(),
+        ],
+        ShadowUpB => [
+            large_sprite(0, 8, 0x4e).xor_palette(5).flip_x().flip_y(),
+            large_sprite(0, 0, 0x5e).xor_palette(5).flip_x().flip_y(),
+        ],
+        Unknown18 => [
+            large_sprite(-8, 0, 0x6c).xor_palette(5).flip_x(),
+            large_sprite(0, 0, 0x6b).xor_palette(5).flip_x(),
+        ],
+        Unknown19 => [
+            large_sprite(-8, 0, 0x6c).xor_palette(5).flip_x().flip_y(),
+            large_sprite(0, 0, 0x6b).xor_palette(5).flip_x().flip_y(),
+        ],
+    };
 }
 
 sprite_frames! {
-pub(in crate::zelda_rtl::sprite_main_draw) const GORIYA_DRAW_FRAMES_2: [[DrawMultipleData; 1]; 3] = [
-    [small_sprite(10, 4, 0x77).flip_x()],
-    [small_sprite(-2, 4, 0x77)],
-    [small_sprite(4, 4, 0x76)],
-];
+    pub(in crate::zelda_rtl::sprite_main_draw) const GORIYA_DRAW_FRAMES_2: [[DrawMultipleData; 1]; 3] = Goriya2Pose {
+        Tip => [small_sprite(10, 4, 0x77).flip_x()],
+        Unknown1 => [small_sprite(-2, 4, 0x77)],
+        Unknown2 => [small_sprite(4, 4, 0x76)],
+    };
 }
 
 sprite_frames! {
-pub(in crate::zelda_rtl::sprite_main_draw) const GORIYA_DRAW_FRAMES: [&[DrawMultipleData]; 10] = [
-    &[
-        large_sprite(-4, -8, 0x44),
-        small_sprite(12, -8, 0x44).flip_x(),
-        small_sprite(-4, 8, 0x64),
-        large_sprite(4, 0, 0x54).flip_x(),
-    ],
-    &[
-        large_sprite(-4, -8, 0x44),
-        small_sprite(12, -8, 0x44).flip_x(),
-        small_sprite(-4, 8, 0x74).flip_x(),
-        large_sprite(4, 0, 0x62).flip_x(),
-    ],
-    &[
-        small_sprite(-4, -8, 0x44),
-        large_sprite(4, -8, 0x44).flip_x(),
-        large_sprite(-4, 0, 0x62),
-        small_sprite(12, 8, 0x64).flip_x(),
-    ],
-    &[
-        large_sprite(-4, -8, 0x46),
-        small_sprite(12, -8, 0x46).flip_x(),
-        small_sprite(-4, 8, 0x66),
-        large_sprite(4, 0, 0x56).flip_x(),
-    ],
-    &[
-        large_sprite(-4, -8, 0x46),
-        small_sprite(12, -8, 0x46).flip_x(),
-        small_sprite(-4, 8, 0x75).flip_x(),
-        large_sprite(4, 0, 0x6a).flip_x(),
-    ],
-    &[
-        small_sprite(-4, -8, 0x46),
-        large_sprite(4, -8, 0x46).flip_x(),
-        large_sprite(-4, 0, 0x6a),
-        small_sprite(12, 8, 0x75),
-    ],
-    &[large_sprite(-2, -8, 0x4e), large_sprite(0, 0, 0x6c)],
-    &[large_sprite(-2, -7, 0x4e), large_sprite(0, 0, 0x6e)],
-    &[large_sprite(2, -8, 0x4e).flip_x(), large_sprite(0, 0, 0x6c).flip_x()],
-    &[large_sprite(2, -7, 0x4e).flip_x(), large_sprite(0, 0, 0x6e).flip_x()],
-];
+    pub(in crate::zelda_rtl::sprite_main_draw) const GORIYA_DRAW_FRAMES: [&[DrawMultipleData]; 10] = GoriyaPose {
+        FrontA => &[
+            large_sprite(-4, -8, 0x44),
+            small_sprite(12, -8, 0x44).flip_x(),
+            small_sprite(-4, 8, 0x64),
+            large_sprite(4, 0, 0x54).flip_x(),
+        ],
+        FrontB => &[
+            large_sprite(-4, -8, 0x44),
+            small_sprite(12, -8, 0x44).flip_x(),
+            small_sprite(-4, 8, 0x74).flip_x(),
+            large_sprite(4, 0, 0x62).flip_x(),
+        ],
+        FrontC => &[
+            small_sprite(-4, -8, 0x44),
+            large_sprite(4, -8, 0x44).flip_x(),
+            large_sprite(-4, 0, 0x62),
+            small_sprite(12, 8, 0x64).flip_x(),
+        ],
+        BackA => &[
+            large_sprite(-4, -8, 0x46),
+            small_sprite(12, -8, 0x46).flip_x(),
+            small_sprite(-4, 8, 0x66),
+            large_sprite(4, 0, 0x56).flip_x(),
+        ],
+        BackB => &[
+            large_sprite(-4, -8, 0x46),
+            small_sprite(12, -8, 0x46).flip_x(),
+            small_sprite(-4, 8, 0x75).flip_x(),
+            large_sprite(4, 0, 0x6a).flip_x(),
+        ],
+        BackC => &[
+            small_sprite(-4, -8, 0x46),
+            large_sprite(4, -8, 0x46).flip_x(),
+            large_sprite(-4, 0, 0x6a),
+            small_sprite(12, 8, 0x75),
+        ],
+        LeftA => &[large_sprite(-2, -8, 0x4e), large_sprite(0, 0, 0x6c)],
+        LeftB => &[large_sprite(-2, -7, 0x4e), large_sprite(0, 0, 0x6e)],
+        RightA => &[large_sprite(2, -8, 0x4e).flip_x(), large_sprite(0, 0, 0x6c).flip_x()],
+        RightB => &[large_sprite(2, -7, 0x4e).flip_x(), large_sprite(0, 0, 0x6e).flip_x()],
+    };
 }
 
 sprite_frames! {
-pub(in crate::zelda_rtl::sprite_main_draw) const SPIKE_TRAP_DRAW_FRAMES: [[DrawMultipleData; 4]; 1] = [
-    [
-        large_sprite(-8, -8, 0xc4),
-        large_sprite(8, -8, 0xc4).flip_x(),
-        large_sprite(-8, 8, 0xc4).flip_y(),
-        large_sprite(8, 8, 0xc4).flip_x().flip_y(),
-    ],
-];
+    pub(in crate::zelda_rtl::sprite_main_draw) const SPIKE_TRAP_DRAW_FRAMES: [[DrawMultipleData; 4]; 1] = SpikeTrapPose {
+        Spikes => [
+            large_sprite(-8, -8, 0xc4),
+            large_sprite(8, -8, 0xc4).flip_x(),
+            large_sprite(-8, 8, 0xc4).flip_y(),
+            large_sprite(8, 8, 0xc4).flip_x().flip_y(),
+        ],
+    };
 }
 
 sprite_frames! {
-pub(in crate::zelda_rtl::sprite_main_draw) const EYEGORE_DRAW_FRAMES: [[DrawMultipleData; 4]; 12] = [
-    [
-        large_sprite(-4, -4, 0xa2),
-        large_sprite(4, -4, 0xa2).flip_x(),
-        large_sprite(-4, 4, 0x9c),
-        large_sprite(4, 4, 0x9c).flip_x(),
-    ],
-    [
-        large_sprite(-4, -4, 0xa4),
-        large_sprite(4, -4, 0xa4).flip_x(),
-        large_sprite(-4, 4, 0x9c),
-        large_sprite(4, 4, 0x9c).flip_x(),
-    ],
-    [
-        large_sprite(-4, -4, 0x8c),
-        large_sprite(4, -4, 0x8c).flip_x(),
-        large_sprite(-4, 4, 0x9c),
-        large_sprite(4, 4, 0x9c).flip_x(),
-    ],
-    [
-        large_sprite(-4, -3, 0x8c),
-        small_sprite(12, -3, 0x8c).flip_x(),
-        small_sprite(-4, 13, 0xbc),
-        large_sprite(4, 5, 0x8a).flip_x(),
-    ],
-    [
-        small_sprite(-4, -3, 0x8c),
-        large_sprite(4, -3, 0x8c).flip_x(),
-        large_sprite(-4, 5, 0x8a),
-        small_sprite(12, 13, 0xbc).flip_x(),
-    ],
-    [
-        large_sprite(0, -4, 0xaa),
-        large_sprite(0, 4, 0xa6),
-        large_sprite(0, -4, 0xaa),
-        large_sprite(0, 4, 0xa6),
-    ],
-    [
-        large_sprite(0, -3, 0xaa),
-        large_sprite(0, 4, 0xa8),
-        large_sprite(0, -3, 0xaa),
-        large_sprite(0, 4, 0xa8),
-    ],
-    [
-        large_sprite(0, -4, 0xaa).flip_x(),
-        large_sprite(0, 4, 0xa6).flip_x(),
-        large_sprite(0, -4, 0xaa).flip_x(),
-        large_sprite(0, 4, 0xa6).flip_x(),
-    ],
-    [
-        large_sprite(0, -3, 0xaa).flip_x(),
-        large_sprite(0, 4, 0xa8).flip_x(),
-        large_sprite(0, -3, 0xaa).flip_x(),
-        large_sprite(0, 4, 0xa8).flip_x(),
-    ],
-    [
-        large_sprite(-4, -4, 0x8e),
-        large_sprite(4, -4, 0x8e).flip_x(),
-        large_sprite(-4, 4, 0x9e),
-        large_sprite(4, 4, 0x9e).flip_x(),
-    ],
-    [
-        large_sprite(-4, -3, 0x8e),
-        small_sprite(12, -3, 0x8e).flip_x(),
-        small_sprite(-4, 13, 0xbd),
-        large_sprite(4, 5, 0xa0).flip_x(),
-    ],
-    [
-        small_sprite(-4, -3, 0x8e),
-        large_sprite(4, -3, 0x8e).flip_x(),
-        large_sprite(-4, 5, 0xa0),
-        small_sprite(12, 13, 0xbd).flip_x(),
-    ],
-];
+    pub(in crate::zelda_rtl::sprite_main_draw) const EYEGORE_DRAW_FRAMES: [[DrawMultipleData; 4]; 12] = EyegorePose {
+        EyeClosed => [
+            large_sprite(-4, -4, 0xa2),
+            large_sprite(4, -4, 0xa2).flip_x(),
+            large_sprite(-4, 4, 0x9c),
+            large_sprite(4, 4, 0x9c).flip_x(),
+        ],
+        EyeHalfOpen => [
+            large_sprite(-4, -4, 0xa4),
+            large_sprite(4, -4, 0xa4).flip_x(),
+            large_sprite(-4, 4, 0x9c),
+            large_sprite(4, 4, 0x9c).flip_x(),
+        ],
+        EyeOpen => [
+            large_sprite(-4, -4, 0x8c),
+            large_sprite(4, -4, 0x8c).flip_x(),
+            large_sprite(-4, 4, 0x9c),
+            large_sprite(4, 4, 0x9c).flip_x(),
+        ],
+        FrontA => [
+            large_sprite(-4, -3, 0x8c),
+            small_sprite(12, -3, 0x8c).flip_x(),
+            small_sprite(-4, 13, 0xbc),
+            large_sprite(4, 5, 0x8a).flip_x(),
+        ],
+        FrontB => [
+            small_sprite(-4, -3, 0x8c),
+            large_sprite(4, -3, 0x8c).flip_x(),
+            large_sprite(-4, 5, 0x8a),
+            small_sprite(12, 13, 0xbc).flip_x(),
+        ],
+        LeftA => [
+            large_sprite(0, -4, 0xaa),
+            large_sprite(0, 4, 0xa6),
+            large_sprite(0, -4, 0xaa),
+            large_sprite(0, 4, 0xa6),
+        ],
+        LeftB => [
+            large_sprite(0, -3, 0xaa),
+            large_sprite(0, 4, 0xa8),
+            large_sprite(0, -3, 0xaa),
+            large_sprite(0, 4, 0xa8),
+        ],
+        RightA => [
+            large_sprite(0, -4, 0xaa).flip_x(),
+            large_sprite(0, 4, 0xa6).flip_x(),
+            large_sprite(0, -4, 0xaa).flip_x(),
+            large_sprite(0, 4, 0xa6).flip_x(),
+        ],
+        RightB => [
+            large_sprite(0, -3, 0xaa).flip_x(),
+            large_sprite(0, 4, 0xa8).flip_x(),
+            large_sprite(0, -3, 0xaa).flip_x(),
+            large_sprite(0, 4, 0xa8).flip_x(),
+        ],
+        BackA => [
+            large_sprite(-4, -4, 0x8e),
+            large_sprite(4, -4, 0x8e).flip_x(),
+            large_sprite(-4, 4, 0x9e),
+            large_sprite(4, 4, 0x9e).flip_x(),
+        ],
+        BackB => [
+            large_sprite(-4, -3, 0x8e),
+            small_sprite(12, -3, 0x8e).flip_x(),
+            small_sprite(-4, 13, 0xbd),
+            large_sprite(4, 5, 0xa0).flip_x(),
+        ],
+        BackC => [
+            small_sprite(-4, -3, 0x8e),
+            large_sprite(4, -3, 0x8e).flip_x(),
+            large_sprite(-4, 5, 0xa0),
+            small_sprite(12, 13, 0xbd).flip_x(),
+        ],
+    };
 }
 
 pub(in crate::zelda_rtl::sprite_main_draw) const STALFOS_DRAW_CHARS: [u8; 4] = [2, 2, 0, 4];
@@ -910,15 +910,15 @@ pub(in crate::zelda_rtl::sprite_main_draw) const SPRITE_23_RED_BARI_BARI_IDLE_X_
 pub(in crate::zelda_rtl::sprite_main_draw) const ZOL_DRAW_OAM_FLAGS: [u8; 4] = [0, 0, 0x40, 0x40];
 
 sprite_frames! {
-pub(in crate::zelda_rtl::sprite_main_draw) const ZOL_DRAW_FRAMES: [[DrawMultipleData; 2]; 4] = [
-    [
-        small_sprite(0, 8, 0x6c).toggle_bank().xor_palette(1),
-        small_sprite(8, 8, 0x6d).toggle_bank().xor_palette(1),
-    ],
-    [small_sprite(0, 8, 0x60), small_sprite(8, 8, 0x70)],
-    [small_sprite(0, 8, 0x70).flip_x(), small_sprite(8, 8, 0x60).flip_x()],
-    [large_sprite(0, 0, 0x40), large_sprite(0, 0, 0x40)],
-];
+    pub(in crate::zelda_rtl::sprite_main_draw) const ZOL_DRAW_FRAMES: [[DrawMultipleData; 2]; 4] = ZolPose {
+        ShadowA => [
+            small_sprite(0, 8, 0x6c).toggle_bank().xor_palette(1),
+            small_sprite(8, 8, 0x6d).toggle_bank().xor_palette(1),
+        ],
+        ShadowB => [small_sprite(0, 8, 0x60), small_sprite(8, 8, 0x70)],
+        SmallBlob => [small_sprite(0, 8, 0x70).flip_x(), small_sprite(8, 8, 0x60).flip_x()],
+        Unknown3 => [large_sprite(0, 0, 0x40), large_sprite(0, 0, 0x40)],
+    };
 }
 
 pub(in crate::zelda_rtl::sprite_main_draw) const BOMB_TROOPER_DRAW_ARM_X_OFFSETS: [i8; 8] = [-1, 1, 2, 0, 9, 9, -8, -8];

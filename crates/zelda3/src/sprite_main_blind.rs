@@ -4,10 +4,6 @@ use super::*;
 mod sprite_main_blind_shared;
 use sprite_main_blind_shared::*;
 
-const BATTLE_OPENING: u8 = 7;
-const RETREAT_TO_WALL: u8 = 9;
-const BEHIND_CURTAIN: u8 = 14;
-
 impl ZeldaState {
     pub(super) fn sprite_ce_blind(&mut self, k: usize) {
         let sprite = self.sprite_slot_view(k);
@@ -76,7 +72,7 @@ impl ZeldaState {
             sprite.set_c(1);
             sprite.set_direction(2);
             sprite.set_head_direction(4);
-            sprite.set_graphics(BATTLE_OPENING);
+            sprite.set_pose(BlindPose::BattleOpening);
             self.sprite_system_mut().set_blind_head_anim_counter(0);
         } else {
             self.sprite_slot_view_mut(k).clear();
@@ -303,7 +299,7 @@ impl ZeldaState {
             1 => {
                 // retreat to back wall
                 self.blind_check_bump_damage(k);
-                self.sprite_slot_view_mut(k).set_graphics(RETREAT_TO_WALL);
+                self.sprite_slot_view_mut(k).set_pose(BlindPose::RetreatToWall);
                 if self.sprite_slot_view(k).delay_aux2() == 0 {
                     let mut sprite = self.sprite_slot_view_mut(k);
                     sprite.increment_c();
@@ -434,9 +430,9 @@ impl ZeldaState {
                     self.sprite_sfx_queue_sfx1_with_pan(k, 0x13);
                 } else if aux2 >= 224 {
                     self.sprite_slot_view_mut(k)
-                        .set_graphics(BLIND_BEHIND_CURTAIN_GRAPHICS[((aux2 - 224) >> 3) as usize]);
+                        .set_pose(BLIND_CURTAIN_POSES[((aux2 - 224) >> 3) as usize]);
                 } else {
-                    self.sprite_slot_view_mut(k).set_graphics(BEHIND_CURTAIN);
+                    self.sprite_slot_view_mut(k).set_pose(BlindPose::BehindCurtain);
                 }
             }
             7 => {

@@ -25,6 +25,19 @@ class SpriteReviewTests(unittest.TestCase):
             ["resting", "tapping"] * 2,
         )
 
+    def test_pose_names_follow_frame_order(self):
+        for table, match in review.animation_tables():
+            with self.subTest(table=table):
+                frames, _ = review.parse_animation(match)
+                names = review.frame_names(match)
+                self.assertEqual(len(names), len(frames))
+                self.assertTrue(all(names))
+        tables = dict(review.animation_tables())
+        self.assertEqual(
+            review.frame_names(tables["HINOX_DRAW_FRAMES"])[7:9],
+            ["walk right b", "hold bomb down"],
+        )
+
     def test_partial_trace_rejected(self):
         with TemporaryDirectory() as tmp:
             directory = Path(tmp)

@@ -1,40 +1,41 @@
+use crate::zelda_rtl::sprite_main_draw::{EyegorePose, StalfosKnightPose};
 use super::sprite::{large_sprite, DrawMultipleData};
 pub(super) const FEATURE_MISC_BUG_FIXES_MOTHULA: u32 = 4096;
 
 // kMothula_Dmd from sprite_main.c:13776 — packed as (x:i8, y:i8, char:u16, big:u8).
 sprite_frames! {
-pub(super) const MOTHULA_DRAW_FRAMES: [[DrawMultipleData; 8]; 3] = [
-    [
-        large_sprite(-24, -8, 0x80),
-        large_sprite(-8, -8, 0x82),
-        large_sprite(8, -8, 0x82).flip_x(),
-        large_sprite(24, -8, 0x80).flip_x(),
-        large_sprite(-24, 8, 0xa0),
-        large_sprite(-8, 8, 0xa2),
-        large_sprite(8, 8, 0xa2).flip_x(),
-        large_sprite(24, 8, 0xa0).flip_x(),
-    ],
-    [
-        large_sprite(-24, -8, 0x84),
-        large_sprite(-8, -8, 0x86),
-        large_sprite(8, -8, 0x86).flip_x(),
-        large_sprite(24, -8, 0x84).flip_x(),
-        large_sprite(-24, 8, 0xa4),
-        large_sprite(-8, 8, 0xa6),
-        large_sprite(8, 8, 0xa6).flip_x(),
-        large_sprite(24, 8, 0xa4).flip_x(),
-    ],
-    [
-        large_sprite(-8, -8, 0x88),
-        large_sprite(-8, -8, 0x88),
-        large_sprite(8, -8, 0x88).flip_x(),
-        large_sprite(8, -8, 0x88).flip_x(),
-        large_sprite(-8, 8, 0xa8),
-        large_sprite(-8, 8, 0xa8),
-        large_sprite(8, 8, 0xa8).flip_x(),
-        large_sprite(8, 8, 0xa8).flip_x(),
-    ],
-];
+    pub(super) const MOTHULA_DRAW_FRAMES: [[DrawMultipleData; 8]; 3] = MothulaPose {
+        WingsOut => [
+            large_sprite(-24, -8, 0x80),
+            large_sprite(-8, -8, 0x82),
+            large_sprite(8, -8, 0x82).flip_x(),
+            large_sprite(24, -8, 0x80).flip_x(),
+            large_sprite(-24, 8, 0xa0),
+            large_sprite(-8, 8, 0xa2),
+            large_sprite(8, 8, 0xa2).flip_x(),
+            large_sprite(24, 8, 0xa0).flip_x(),
+        ],
+        WingsIn => [
+            large_sprite(-24, -8, 0x84),
+            large_sprite(-8, -8, 0x86),
+            large_sprite(8, -8, 0x86).flip_x(),
+            large_sprite(24, -8, 0x84).flip_x(),
+            large_sprite(-24, 8, 0xa4),
+            large_sprite(-8, 8, 0xa6),
+            large_sprite(8, 8, 0xa6).flip_x(),
+            large_sprite(24, 8, 0xa4).flip_x(),
+        ],
+        WingsSpread => [
+            large_sprite(-8, -8, 0x88),
+            large_sprite(-8, -8, 0x88),
+            large_sprite(8, -8, 0x88).flip_x(),
+            large_sprite(8, -8, 0x88).flip_x(),
+            large_sprite(-8, 8, 0xa8),
+            large_sprite(-8, 8, 0xa8),
+            large_sprite(8, 8, 0xa8).flip_x(),
+            large_sprite(8, 8, 0xa8).flip_x(),
+        ],
+    };
 }
 
 // kMothula_Draw_X from sprite_main.c:13809.
@@ -76,14 +77,24 @@ pub(super) const PIROGUSU_COLLISION_AXIS_VELOCITIES: [i8; 6] = [2, -2, 0, 0, 2, 
 pub(super) const PIROGUSU_FAST_AXIS_VELOCITIES: [i8; 6] = [24, -24, 0, 0, 24, -24];
 pub(super) const PIROGUSU_DIRECTIONS: [u8; 8] = [2, 3, 2, 3, 0, 1, 0, 1];
 pub(super) const LASER_EYE_DIRECTIONS: [u8; 4] = [2, 3, 0, 1];
-pub(super) const STALFOS_KNIGHT_CASE2_GRAPHICS: [u8; 2] = [0, 1];
+pub(super) const STALFOS_KNIGHT_CASE2_GRAPHICS: [StalfosKnightPose; 2] = {
+    use StalfosKnightPose::*;
+    [
+        SwordUp, SwordOut,
+    ]
+};
 pub(super) const STALFOS_KNIGHT_CASE2_DIRECTIONS: [u8; 16] =
     [0, 0, 0, 2, 1, 1, 1, 2, 0, 0, 0, 2, 1, 1, 1, 2];
 pub(super) const STALFOS_KNIGHT_CASE6_STATES: [u8; 32] = [
     0, 4, 8, 12, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14,
     14, 14, 15, 14, 12, 8, 4, 0,
 ];
-pub(super) const STALFOS_KNIGHT_CASE7_GRAPHICS: [u8; 2] = [1, 4];
+pub(super) const STALFOS_KNIGHT_CASE7_GRAPHICS: [StalfosKnightPose; 2] = {
+    use StalfosKnightPose::*;
+    [
+        SwordOut, Unknown4,
+    ]
+};
 pub(super) const TERRORPIN_X_VELOCITIES: [i8; 8] = [8, -8, 0, 0, 12, -12, 0, 0];
 pub(super) const TERRORPIN_Y_VELOCITIES: [i8; 8] = [0, 0, 8, -8, 0, 0, 12, -12];
 pub(super) const TERRORPIN_OAM_FLAGS: [u8; 2] = [0, 0x40];
@@ -120,10 +131,29 @@ pub(super) const GORIYA_DIRECTIONS: [u8; 32] = [
     0, 0, 1, 0, 3, 3, 3, 0, 2, 2, 2, 0, 0, 0, 0, 0, 0, 1, 0, 0, 3, 3, 3, 0, 2, 2, 2, 0, 0, 0, 0, 0,
 ];
 pub(super) const GORIYA_GRAPHICS: [u8; 16] = [8, 6, 0, 3, 9, 7, 1, 4, 8, 6, 0, 3, 9, 7, 2, 5];
-pub(super) const EYEGORE_CLOSING_GRAPHICS: [u8; 8] = [0, 0, 1, 1, 2, 2, 2, 2];
-pub(super) const EYEGORE_OPENING_GRAPHICS: [u8; 8] = [2, 2, 2, 2, 1, 1, 0, 0];
-pub(super) const EYEGORE_CHASING_GRAPHICS: [u8; 16] =
-    [7, 5, 2, 9, 8, 6, 3, 10, 7, 5, 2, 9, 8, 6, 4, 11];
+pub(super) const EYEGORE_CLOSING_GRAPHICS: [EyegorePose; 8] = {
+    use EyegorePose::*;
+    [
+        EyeClosed, EyeClosed, EyeHalfOpen, EyeHalfOpen,
+        EyeOpen, EyeOpen, EyeOpen, EyeOpen,
+    ]
+};
+pub(super) const EYEGORE_OPENING_GRAPHICS: [EyegorePose; 8] = {
+    use EyegorePose::*;
+    [
+        EyeOpen, EyeOpen, EyeOpen, EyeOpen,
+        EyeHalfOpen, EyeHalfOpen, EyeClosed, EyeClosed,
+    ]
+};
+pub(super) const EYEGORE_CHASING_GRAPHICS: [EyegorePose; 16] = {
+    use EyegorePose::*;
+    [
+        RightA, LeftA, EyeOpen, BackA,
+        RightB, LeftB, FrontA, BackB,
+        RightA, LeftA, EyeOpen, BackA,
+        RightB, LeftB, FrontB, BackC,
+    ]
+};
 pub(super) const EYEGORE_OPENING_DELAYS: [u8; 4] = [0x60, 0x80, 0xa0, 0x80];
 pub(super) const ARMOS_KNIGHT_WAKE_GRAPHICS: [u8; 5] = [5, 4, 3, 2, 1];
 pub(super) const ARMOS_KNIGHT_CHARGE_X_VELOCITIES: [i8; 2] = [16, -16];
@@ -199,27 +229,27 @@ pub(super) const FLOPPING_FISH_AIR_GRAPHICS: [u8; 3] = [1, 5, 3];
 pub(super) const FLOPPING_FISH_GROUND_GRAPHICS: [u8; 17] =
     [5, 5, 6, 6, 5, 5, 4, 4, 3, 7, 7, 8, 8, 7, 7, 8, 8];
 sprite_frames! {
-pub(super) const LARGE_WATER_TURBULENCE_DRAW_FRAMES: [[DrawMultipleData; 6]; 1] = [
-    [
-        large_sprite(-10, 14, 0xc0),
-        large_sprite(-5, 16, 0xc0).flip_x(),
-        large_sprite(-2, 18, 0xc0),
-        large_sprite(2, 18, 0xc0).flip_x(),
-        large_sprite(5, 16, 0xc0),
-        large_sprite(10, 14, 0xc0).flip_x(),
-    ],
-];
+    pub(super) const LARGE_WATER_TURBULENCE_DRAW_FRAMES: [[DrawMultipleData; 6]; 1] = LargeWaterTurbulencePose {
+        Splash => [
+            large_sprite(-10, 14, 0xc0),
+            large_sprite(-5, 16, 0xc0).flip_x(),
+            large_sprite(-2, 18, 0xc0),
+            large_sprite(2, 18, 0xc0).flip_x(),
+            large_sprite(5, 16, 0xc0),
+            large_sprite(10, 14, 0xc0).flip_x(),
+        ],
+    };
 }
 sprite_frames! {
-pub(super) const ARRGHUS_DRAW_FRAMES: [[DrawMultipleData; 5]; 1] = [
-    [
-        large_sprite(-8, -4, 0x80),
-        large_sprite(8, -4, 0x80).flip_x(),
-        large_sprite(-8, 12, 0xa0),
-        large_sprite(8, 12, 0xa0).flip_x(),
-        large_sprite(0, 24, 0xa8),
-    ],
-];
+    pub(super) const ARRGHUS_DRAW_FRAMES: [[DrawMultipleData; 5]; 1] = ArrghusPose {
+        Body => [
+            large_sprite(-8, -4, 0x80),
+            large_sprite(8, -4, 0x80).flip_x(),
+            large_sprite(-8, 12, 0xa0),
+            large_sprite(8, 12, 0xa0).flip_x(),
+            large_sprite(0, 24, 0xa8),
+        ],
+    };
 }
 pub(super) const BLOB_POPPING_OUT_GRAPHICS: [u8; 16] =
     [0, 1, 7, 7, 6, 6, 5, 5, 6, 6, 5, 5, 4, 4, 4, 4];

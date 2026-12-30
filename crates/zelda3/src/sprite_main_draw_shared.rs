@@ -8,18 +8,22 @@ pub(super) use bosses::*;
 
 #[path = "sprite_main_draw_shared/objects_items_effects.rs"]
 mod objects_items_effects;
+pub(in crate::zelda_rtl) use objects_items_effects::MedallionTabletPose;
 pub(super) use objects_items_effects::*;
 
 #[path = "sprite_main_draw_shared/dungeon_enemies_soldiers.rs"]
 mod dungeon_enemies_soldiers;
+pub(in crate::zelda_rtl) use dungeon_enemies_soldiers::{EyegorePose, StalfosKnightPose};
 pub(super) use dungeon_enemies_soldiers::*;
 
 #[path = "sprite_main_draw_shared/overworld_creatures.rs"]
 mod overworld_creatures;
+pub(in crate::zelda_rtl) use overworld_creatures::TektitePose;
 pub(super) use overworld_creatures::*;
 
 #[path = "sprite_main_draw_shared/npcs.rs"]
 mod npcs;
+pub(in crate::zelda_rtl) use npcs::FluteAardvarkPose;
 pub(super) use npcs::*;
 
 // variables.h:1203..1217 — garnish_* tables (paged at 0x1F800+).

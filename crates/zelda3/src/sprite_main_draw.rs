@@ -19,6 +19,9 @@ use super::misc::RandomResult;
 // ---------------------------------------------------------------------------
 mod sprite_main_draw_shared;
 use sprite_main_draw_shared::*;
+pub(super) use sprite_main_draw_shared::{
+    EyegorePose, FluteAardvarkPose, MedallionTabletPose, StalfosKnightPose, TektitePose,
+};
 
 pub(super) use sprite_main_draw_shared::{arrgi_sin, trinexx_head_sin, SHARED_SINE_LOOKUP_TABLE};
 

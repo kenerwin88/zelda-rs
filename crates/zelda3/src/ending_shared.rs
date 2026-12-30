@@ -52,461 +52,461 @@ pub(super) const ENDING_SCENE_SPRITE_RANGES: [usize; 17] = [
 
 
 sprite_frames! {
-pub(super) const END_SEQUENCE_DRAW_FRAMES0: [[DrawMultipleData; 3]; 4] = [
-    [
-        large_sprite(0, -8, 0x2a).toggle_bank().xor_palette(3),
-        large_sprite(0, -8, 0x2a).toggle_bank().xor_palette(3),
-        large_sprite(0, 0, 0xca).toggle_bank().xor_palette(7).flip_x(),
-    ],
-    [
-        large_sprite(0, -8, 0x2a).toggle_bank().xor_palette(3),
-        large_sprite(0, -8, 0x2a).toggle_bank().xor_palette(3),
-        large_sprite(0, 0, 0xca).toggle_bank().xor_palette(7),
-    ],
-    [
-        small_sprite(-2, 0, 0x77).toggle_bank().xor_palette(7),
-        large_sprite(0, -8, 0x2a).toggle_bank().xor_palette(3),
-        large_sprite(0, 0, 0xca).toggle_bank().xor_palette(7).flip_x(),
-    ],
-    [
-        small_sprite(-3, 0, 0x66).toggle_bank().xor_palette(7),
-        large_sprite(0, -8, 0x2a).toggle_bank().xor_palette(3),
-        large_sprite(0, 0, 0xca).toggle_bank().xor_palette(7).flip_x(),
-    ],
-];
+    pub(super) const END_SEQUENCE_DRAW_FRAMES0: [[DrawMultipleData; 3]; 4] = EndSequence0Pose {
+        SideA => [
+            large_sprite(0, -8, 0x2a).toggle_bank().xor_palette(3),
+            large_sprite(0, -8, 0x2a).toggle_bank().xor_palette(3),
+            large_sprite(0, 0, 0xca).toggle_bank().xor_palette(7).flip_x(),
+        ],
+        SideB => [
+            large_sprite(0, -8, 0x2a).toggle_bank().xor_palette(3),
+            large_sprite(0, -8, 0x2a).toggle_bank().xor_palette(3),
+            large_sprite(0, 0, 0xca).toggle_bank().xor_palette(7),
+        ],
+        FrontA => [
+            small_sprite(-2, 0, 0x77).toggle_bank().xor_palette(7),
+            large_sprite(0, -8, 0x2a).toggle_bank().xor_palette(3),
+            large_sprite(0, 0, 0xca).toggle_bank().xor_palette(7).flip_x(),
+        ],
+        FrontB => [
+            small_sprite(-3, 0, 0x66).toggle_bank().xor_palette(7),
+            large_sprite(0, -8, 0x2a).toggle_bank().xor_palette(3),
+            large_sprite(0, 0, 0xca).toggle_bank().xor_palette(7).flip_x(),
+        ],
+    };
 }
 
 sprite_frames! {
-pub(super) const END_SEQUENCE_DRAW_FRAMES1: [[DrawMultipleData; 3]; 2] = [
-    [
-        large_sprite(14, -7, 0x48).toggle_bank().xor_palette(6),
-        large_sprite(0, -6, 0x44).toggle_bank().xor_palette(4),
-        large_sprite(0, 0, 0x4e).toggle_bank().xor_palette(4),
-    ],
-    [
-        large_sprite(13, -14, 0x48).toggle_bank().xor_palette(6),
-        large_sprite(0, -8, 0x44).toggle_bank().xor_palette(4),
-        large_sprite(0, 0, 0x46).toggle_bank().xor_palette(4),
-    ],
-];
+    pub(super) const END_SEQUENCE_DRAW_FRAMES1: [[DrawMultipleData; 3]; 2] = EndSequence1Pose {
+        NetRaisedA => [
+            large_sprite(14, -7, 0x48).toggle_bank().xor_palette(6),
+            large_sprite(0, -6, 0x44).toggle_bank().xor_palette(4),
+            large_sprite(0, 0, 0x4e).toggle_bank().xor_palette(4),
+        ],
+        NetRaisedB => [
+            large_sprite(13, -14, 0x48).toggle_bank().xor_palette(6),
+            large_sprite(0, -8, 0x44).toggle_bank().xor_palette(4),
+            large_sprite(0, 0, 0x46).toggle_bank().xor_palette(4),
+        ],
+    };
 }
 
 sprite_frames! {
-pub(super) const END_SEQUENCE_DRAW_FRAMES2: [[DrawMultipleData; 8]; 2] = [
-    [
-        small_sprite(-2, -16, 0x78).toggle_bank().xor_palette(6).xor_priority(3),
-        large_sprite(0, -24, 0x24).toggle_bank().xor_palette(6).xor_priority(3),
-        large_sprite(0, -16, 0xc2).toggle_bank().xor_palette(6).xor_priority(3),
-        small_sprite(61, -16, 0x77).toggle_bank().xor_palette(3).xor_priority(3),
-        large_sprite(64, -24, 0xc4).toggle_bank().xor_palette(3).xor_priority(3),
-        large_sprite(64, -16, 0xca).toggle_bank().xor_palette(3).xor_priority(3).flip_x(),
-        large_sprite(0, -6, 0x6c).xor_palette(1).xor_priority(3),
-        large_sprite(64, -6, 0x6c).xor_palette(1).xor_priority(3),
-    ],
-    [
-        small_sprite(-2, -16, 0x68).toggle_bank().xor_palette(6).xor_priority(3),
-        large_sprite(0, -24, 0x24).toggle_bank().xor_palette(6).xor_priority(3),
-        large_sprite(0, -16, 0xc2).toggle_bank().xor_palette(6).xor_priority(3),
-        small_sprite(61, -16, 0x66).toggle_bank().xor_palette(3).xor_priority(3),
-        large_sprite(64, -24, 0xc4).toggle_bank().xor_palette(3).xor_priority(3),
-        large_sprite(64, -16, 0xca).toggle_bank().xor_palette(3).xor_priority(3).flip_x(),
-        large_sprite(0, -6, 0x6c).xor_palette(1).xor_priority(3),
-        large_sprite(64, -6, 0x6c).xor_palette(1).xor_priority(3),
-    ],
-];
+    pub(super) const END_SEQUENCE_DRAW_FRAMES2: [[DrawMultipleData; 8]; 2] = EndSequence2Pose {
+        PairA => [
+            small_sprite(-2, -16, 0x78).toggle_bank().xor_palette(6).xor_priority(3),
+            large_sprite(0, -24, 0x24).toggle_bank().xor_palette(6).xor_priority(3),
+            large_sprite(0, -16, 0xc2).toggle_bank().xor_palette(6).xor_priority(3),
+            small_sprite(61, -16, 0x77).toggle_bank().xor_palette(3).xor_priority(3),
+            large_sprite(64, -24, 0xc4).toggle_bank().xor_palette(3).xor_priority(3),
+            large_sprite(64, -16, 0xca).toggle_bank().xor_palette(3).xor_priority(3).flip_x(),
+            large_sprite(0, -6, 0x6c).xor_palette(1).xor_priority(3),
+            large_sprite(64, -6, 0x6c).xor_palette(1).xor_priority(3),
+        ],
+        PairB => [
+            small_sprite(-2, -16, 0x68).toggle_bank().xor_palette(6).xor_priority(3),
+            large_sprite(0, -24, 0x24).toggle_bank().xor_palette(6).xor_priority(3),
+            large_sprite(0, -16, 0xc2).toggle_bank().xor_palette(6).xor_priority(3),
+            small_sprite(61, -16, 0x66).toggle_bank().xor_palette(3).xor_priority(3),
+            large_sprite(64, -24, 0xc4).toggle_bank().xor_palette(3).xor_priority(3),
+            large_sprite(64, -16, 0xca).toggle_bank().xor_palette(3).xor_priority(3).flip_x(),
+            large_sprite(0, -6, 0x6c).xor_palette(1).xor_priority(3),
+            large_sprite(64, -6, 0x6c).xor_palette(1).xor_priority(3),
+        ],
+    };
 }
 
 sprite_frames! {
-pub(super) const END_SEQUENCE_DRAW_FRAMES3: [[DrawMultipleData; 4]; 3] = [
-    [
-        large_sprite(0, 0, 0x22),
-        large_sprite(48, 0, 0x64),
-        large_sprite(0, 10, 0x6c).toggle_bank(),
-        large_sprite(48, 10, 0x6c).toggle_bank(),
-    ],
-    [
-        large_sprite(0, 0, 0x64),
-        large_sprite(48, 0, 0x22),
-        large_sprite(0, 10, 0x6c).toggle_bank(),
-        large_sprite(48, 10, 0x6c).toggle_bank(),
-    ],
-    [
-        large_sprite(0, 0, 0x64),
-        large_sprite(48, 0, 0x64),
-        large_sprite(0, 10, 0x6c).toggle_bank(),
-        large_sprite(48, 10, 0x6c).toggle_bank(),
-    ],
-];
+    pub(super) const END_SEQUENCE_DRAW_FRAMES3: [[DrawMultipleData; 4]; 3] = EndSequence3Pose {
+        LeftPair => [
+            large_sprite(0, 0, 0x22),
+            large_sprite(48, 0, 0x64),
+            large_sprite(0, 10, 0x6c).toggle_bank(),
+            large_sprite(48, 10, 0x6c).toggle_bank(),
+        ],
+        MiddlePair => [
+            large_sprite(0, 0, 0x64),
+            large_sprite(48, 0, 0x22),
+            large_sprite(0, 10, 0x6c).toggle_bank(),
+            large_sprite(48, 10, 0x6c).toggle_bank(),
+        ],
+        RightPair => [
+            large_sprite(0, 0, 0x64),
+            large_sprite(48, 0, 0x64),
+            large_sprite(0, 10, 0x6c).toggle_bank(),
+            large_sprite(48, 10, 0x6c).toggle_bank(),
+        ],
+    };
 }
 
 sprite_frames! {
-pub(super) const END_SEQUENCE_DRAW_FRAMES4: [[DrawMultipleData; 4]; 2] = [
-    [
-        small_sprite(10, 8, 0x32).xor_palette(5).flip_y(),
-        small_sprite(10, 16, 0x22).xor_palette(5).flip_y(),
-        large_sprite(0, -10, 0x00).xor_palette(4),
-        large_sprite(0, 0, 0x2c).xor_palette(4),
-    ],
-    [
-        small_sprite(10, -14, 0x22).xor_palette(5),
-        small_sprite(10, -6, 0x32).xor_palette(5),
-        large_sprite(0, -10, 0x2a).xor_palette(4),
-        large_sprite(0, 0, 0x28).xor_palette(4),
-    ],
-];
+    pub(super) const END_SEQUENCE_DRAW_FRAMES4: [[DrawMultipleData; 4]; 2] = EndSequence4Pose {
+        SwordDown => [
+            small_sprite(10, 8, 0x32).xor_palette(5).flip_y(),
+            small_sprite(10, 16, 0x22).xor_palette(5).flip_y(),
+            large_sprite(0, -10, 0x00).xor_palette(4),
+            large_sprite(0, 0, 0x2c).xor_palette(4),
+        ],
+        SwordUp => [
+            small_sprite(10, -14, 0x22).xor_palette(5),
+            small_sprite(10, -6, 0x32).xor_palette(5),
+            large_sprite(0, -10, 0x2a).xor_palette(4),
+            large_sprite(0, 0, 0x28).xor_palette(4),
+        ],
+    };
 }
 
 sprite_frames! {
-pub(super) const END_SEQUENCE_DRAW_FRAMES5: [[DrawMultipleData; 5]; 2] = [
-    [
-        small_sprite(10, 16, 0x05).xor_palette(5).flip_y(),
-        small_sprite(10, 8, 0x15).xor_palette(5).flip_y(),
-        large_sprite(-4, 2, 0x07).xor_palette(5),
-        large_sprite(0, -7, 0x00).xor_palette(7),
-        large_sprite(0, 1, 0x02).xor_palette(7),
-    ],
-    [
-        small_sprite(10, -20, 0x05).xor_palette(5),
-        small_sprite(10, -12, 0x15).xor_palette(5),
-        large_sprite(-7, 1, 0x07).xor_palette(5).flip_x(),
-        large_sprite(0, -7, 0x00).xor_palette(7),
-        large_sprite(0, 1, 0x02).xor_palette(7),
-    ],
-];
+    pub(super) const END_SEQUENCE_DRAW_FRAMES5: [[DrawMultipleData; 5]; 2] = EndSequence5Pose {
+        BannerA => [
+            small_sprite(10, 16, 0x05).xor_palette(5).flip_y(),
+            small_sprite(10, 8, 0x15).xor_palette(5).flip_y(),
+            large_sprite(-4, 2, 0x07).xor_palette(5),
+            large_sprite(0, -7, 0x00).xor_palette(7),
+            large_sprite(0, 1, 0x02).xor_palette(7),
+        ],
+        Unknown1 => [
+            small_sprite(10, -20, 0x05).xor_palette(5),
+            small_sprite(10, -12, 0x15).xor_palette(5),
+            large_sprite(-7, 1, 0x07).xor_palette(5).flip_x(),
+            large_sprite(0, -7, 0x00).xor_palette(7),
+            large_sprite(0, 1, 0x02).xor_palette(7),
+        ],
+    };
 }
 
 sprite_frames! {
-pub(super) const END_SEQUENCE_DRAW_FRAMES6: [[DrawMultipleData; 3]; 1] = [
-    [
-        large_sprite(-6, -2, 0x06).toggle_bank().xor_palette(3),
-        large_sprite(0, -9, 0x0e).toggle_bank().xor_palette(4),
-        large_sprite(0, -1, 0x08).toggle_bank().xor_palette(4),
-    ],
-];
+    pub(super) const END_SEQUENCE_DRAW_FRAMES6: [[DrawMultipleData; 3]; 1] = EndSequence6Pose {
+        Seated => [
+            large_sprite(-6, -2, 0x06).toggle_bank().xor_palette(3),
+            large_sprite(0, -9, 0x0e).toggle_bank().xor_palette(4),
+            large_sprite(0, -1, 0x08).toggle_bank().xor_palette(4),
+        ],
+    };
 }
 
 sprite_frames! {
-pub(super) const END_SEQUENCE_DRAW_FRAMES7: [[DrawMultipleData; 5]; 2] = [
-    [
-        large_sprite(0, -10, 0x2a).xor_palette(4),
-        large_sprite(0, 0, 0x28).xor_palette(4),
-        small_sprite(10, 16, 0x05).xor_palette(5).flip_y(),
-        small_sprite(10, 8, 0x15).xor_palette(5).flip_y(),
-        large_sprite(-4, 2, 0x07).xor_palette(5),
-    ],
-    [
-        large_sprite(0, -7, 0x00).xor_palette(7),
-        large_sprite(0, 1, 0x02).xor_palette(7),
-        small_sprite(10, -20, 0x05).xor_palette(5),
-        small_sprite(10, -12, 0x15).xor_palette(5),
-        large_sprite(-7, 1, 0x07).xor_palette(5).flip_x(),
-    ],
-];
+    pub(super) const END_SEQUENCE_DRAW_FRAMES7: [[DrawMultipleData; 5]; 2] = EndSequence7Pose {
+        Unknown0 => [
+            large_sprite(0, -10, 0x2a).xor_palette(4),
+            large_sprite(0, 0, 0x28).xor_palette(4),
+            small_sprite(10, 16, 0x05).xor_palette(5).flip_y(),
+            small_sprite(10, 8, 0x15).xor_palette(5).flip_y(),
+            large_sprite(-4, 2, 0x07).xor_palette(5),
+        ],
+        Banner => [
+            large_sprite(0, -7, 0x00).xor_palette(7),
+            large_sprite(0, 1, 0x02).xor_palette(7),
+            small_sprite(10, -20, 0x05).xor_palette(5),
+            small_sprite(10, -12, 0x15).xor_palette(5),
+            large_sprite(-7, 1, 0x07).xor_palette(5).flip_x(),
+        ],
+    };
 }
 
 sprite_frames! {
-pub(super) const END_SEQUENCE_DRAW_FRAMES8: [[DrawMultipleData; 1]; 1] = [
-    [small_sprite(0, -19, 0xaf).toggle_bank().xor_palette(4).xor_priority(3)],
-];
+    pub(super) const END_SEQUENCE_DRAW_FRAMES8: [[DrawMultipleData; 1]; 1] = EndSequence8Pose {
+        Shadow => [small_sprite(0, -19, 0xaf).toggle_bank().xor_palette(4).xor_priority(3)],
+    };
 }
 
 sprite_frames! {
-pub(super) const END_SEQUENCE_DRAW_FRAMES9: [[DrawMultipleData; 2]; 2] = [
-    [
-        large_sprite(-16, -24, 0x04).toggle_bank().xor_palette(3).xor_priority(3),
-        large_sprite(-16, -16, 0x64).toggle_bank().xor_palette(3).xor_priority(3),
-    ],
-    [
-        large_sprite(-16, -24, 0x62).toggle_bank().xor_palette(3).xor_priority(3),
-        large_sprite(-16, -16, 0x64).toggle_bank().xor_palette(3).xor_priority(3),
-    ],
-];
+    pub(super) const END_SEQUENCE_DRAW_FRAMES9: [[DrawMultipleData; 2]; 2] = EndSequence9Pose {
+        Front => [
+            large_sprite(-16, -24, 0x04).toggle_bank().xor_palette(3).xor_priority(3),
+            large_sprite(-16, -16, 0x64).toggle_bank().xor_palette(3).xor_priority(3),
+        ],
+        Back => [
+            large_sprite(-16, -24, 0x62).toggle_bank().xor_palette(3).xor_priority(3),
+            large_sprite(-16, -16, 0x64).toggle_bank().xor_palette(3).xor_priority(3),
+        ],
+    };
 }
 
 sprite_frames! {
-pub(super) const END_SEQUENCE_DRAW_FRAMES10: [[DrawMultipleData; 1]; 4] = [
-    [large_sprite(0, 0, 0x0c).xor_palette(6)],
-    [large_sprite(0, 0, 0x0a).xor_palette(6)],
-    [large_sprite(0, 0, 0xc5).xor_palette(6)],
-    [large_sprite(0, 0, 0xe1).xor_palette(6)],
-];
+    pub(super) const END_SEQUENCE_DRAW_FRAMES10: [[DrawMultipleData; 1]; 4] = EndSequence10Pose {
+        BoundA => [large_sprite(0, 0, 0x0c).xor_palette(6)],
+        BoundB => [large_sprite(0, 0, 0x0a).xor_palette(6)],
+        BoundC => [large_sprite(0, 0, 0xc5).xor_palette(6)],
+        BoundD => [large_sprite(0, 0, 0xe1).xor_palette(6)],
+    };
 }
 
 sprite_frames! {
-pub(super) const END_SEQUENCE_DRAW_FRAMES11: [[DrawMultipleData; 6]; 1] = [
-    [
-        small_sprite(1, 4, 0x2a),
-        small_sprite(1, 12, 0x3a),
-        large_sprite(4, 0, 0x26),
-        large_sprite(0, 9, 0x24),
-        large_sprite(8, 9, 0x24).flip_x(),
-        large_sprite(4, 20, 0x6c).toggle_bank(),
-    ],
-];
+    pub(super) const END_SEQUENCE_DRAW_FRAMES11: [[DrawMultipleData; 6]; 1] = EndSequence11Pose {
+        Seated => [
+            small_sprite(1, 4, 0x2a),
+            small_sprite(1, 12, 0x3a),
+            large_sprite(4, 0, 0x26),
+            large_sprite(0, 9, 0x24),
+            large_sprite(8, 9, 0x24).flip_x(),
+            large_sprite(4, 20, 0x6c).toggle_bank(),
+        ],
+    };
 }
 
 sprite_frames! {
-pub(super) const END_SEQUENCE_DRAW_FRAMES12: [[DrawMultipleData; 3]; 7] = [
-    [
-        large_sprite(0, -7, 0x00).toggle_bank().xor_palette(6),
-        large_sprite(0, -7, 0x00).toggle_bank().xor_palette(6),
-        large_sprite(0, 0, 0x06).toggle_bank().xor_palette(6),
-    ],
-    [
-        large_sprite(0, -7, 0x00).toggle_bank().xor_palette(6),
-        large_sprite(0, -7, 0x00).toggle_bank().xor_palette(6),
-        large_sprite(0, 0, 0x06).toggle_bank().xor_palette(6).flip_x(),
-    ],
-    [
-        large_sprite(0, -8, 0x00).toggle_bank().xor_palette(6),
-        large_sprite(0, -8, 0x00).toggle_bank().xor_palette(6),
-        large_sprite(0, 0, 0x20).toggle_bank().xor_palette(6),
-    ],
-    [
-        large_sprite(0, -8, 0x02).toggle_bank().xor_palette(6),
-        large_sprite(0, -8, 0x02).toggle_bank().xor_palette(6),
-        large_sprite(0, 0, 0x2c).toggle_bank().xor_palette(6),
-    ],
-    [
-        small_sprite(-3, 0, 0x2f).toggle_bank().xor_palette(6),
-        large_sprite(0, -7, 0x02).toggle_bank().xor_palette(6),
-        large_sprite(0, 0, 0x2c).toggle_bank().xor_palette(6),
-    ],
-    [
-        small_sprite(-5, 2, 0x2f).toggle_bank().xor_palette(6),
-        large_sprite(0, -8, 0x02).toggle_bank().xor_palette(6),
-        large_sprite(0, 0, 0x2c).toggle_bank().xor_palette(6),
-    ],
-    [
-        small_sprite(-5, 2, 0x3f).toggle_bank().xor_palette(6),
-        large_sprite(0, -8, 0x02).toggle_bank().xor_palette(6),
-        large_sprite(0, 0, 0x2c).toggle_bank().xor_palette(6),
-    ],
-];
+    pub(super) const END_SEQUENCE_DRAW_FRAMES12: [[DrawMultipleData; 3]; 7] = EndSequence12Pose {
+        FrontA => [
+            large_sprite(0, -7, 0x00).toggle_bank().xor_palette(6),
+            large_sprite(0, -7, 0x00).toggle_bank().xor_palette(6),
+            large_sprite(0, 0, 0x06).toggle_bank().xor_palette(6),
+        ],
+        FrontB => [
+            large_sprite(0, -7, 0x00).toggle_bank().xor_palette(6),
+            large_sprite(0, -7, 0x00).toggle_bank().xor_palette(6),
+            large_sprite(0, 0, 0x06).toggle_bank().xor_palette(6).flip_x(),
+        ],
+        FrontC => [
+            large_sprite(0, -8, 0x00).toggle_bank().xor_palette(6),
+            large_sprite(0, -8, 0x00).toggle_bank().xor_palette(6),
+            large_sprite(0, 0, 0x20).toggle_bank().xor_palette(6),
+        ],
+        SideA => [
+            large_sprite(0, -8, 0x02).toggle_bank().xor_palette(6),
+            large_sprite(0, -8, 0x02).toggle_bank().xor_palette(6),
+            large_sprite(0, 0, 0x2c).toggle_bank().xor_palette(6),
+        ],
+        SideB => [
+            small_sprite(-3, 0, 0x2f).toggle_bank().xor_palette(6),
+            large_sprite(0, -7, 0x02).toggle_bank().xor_palette(6),
+            large_sprite(0, 0, 0x2c).toggle_bank().xor_palette(6),
+        ],
+        SideC => [
+            small_sprite(-5, 2, 0x2f).toggle_bank().xor_palette(6),
+            large_sprite(0, -8, 0x02).toggle_bank().xor_palette(6),
+            large_sprite(0, 0, 0x2c).toggle_bank().xor_palette(6),
+        ],
+        SideD => [
+            small_sprite(-5, 2, 0x3f).toggle_bank().xor_palette(6),
+            large_sprite(0, -8, 0x02).toggle_bank().xor_palette(6),
+            large_sprite(0, 0, 0x2c).toggle_bank().xor_palette(6),
+        ],
+    };
 }
 
 sprite_frames! {
-pub(super) const END_SEQUENCE_DRAW_FRAMES13: [[DrawMultipleData; 2]; 8] = [
-    [large_sprite(0, -7, 0x00).xor_palette(7), large_sprite(0, 1, 0x02).xor_palette(7).flip_x()],
-    [large_sprite(0, -8, 0x00).xor_palette(7), large_sprite(0, 1, 0x02).xor_palette(7)],
-    [large_sprite(0, -9, 0x00).xor_palette(7), large_sprite(0, 1, 0x02).xor_palette(7)],
-    [large_sprite(0, -7, 0x00).xor_palette(7), large_sprite(0, 1, 0x02).xor_palette(7)],
-    [large_sprite(0, -7, 0x00).xor_palette(7), large_sprite(0, 1, 0x02).xor_palette(7).flip_x()],
-    [large_sprite(0, -8, 0x00).xor_palette(7), large_sprite(0, 1, 0x02).xor_palette(7).flip_x()],
-    [large_sprite(0, -9, 0x00).xor_palette(7), large_sprite(0, 1, 0x02).xor_palette(7).flip_x()],
-    [large_sprite(0, -7, 0x00).xor_palette(7), large_sprite(0, 1, 0x02).xor_palette(7).flip_x()],
-];
+    pub(super) const END_SEQUENCE_DRAW_FRAMES13: [[DrawMultipleData; 2]; 8] = EndSequence13Pose {
+        StepA => [large_sprite(0, -7, 0x00).xor_palette(7), large_sprite(0, 1, 0x02).xor_palette(7).flip_x()],
+        StepB => [large_sprite(0, -8, 0x00).xor_palette(7), large_sprite(0, 1, 0x02).xor_palette(7)],
+        StepC => [large_sprite(0, -9, 0x00).xor_palette(7), large_sprite(0, 1, 0x02).xor_palette(7)],
+        StepD => [large_sprite(0, -7, 0x00).xor_palette(7), large_sprite(0, 1, 0x02).xor_palette(7)],
+        StepE => [large_sprite(0, -7, 0x00).xor_palette(7), large_sprite(0, 1, 0x02).xor_palette(7).flip_x()],
+        StepF => [large_sprite(0, -8, 0x00).xor_palette(7), large_sprite(0, 1, 0x02).xor_palette(7).flip_x()],
+        StepG => [large_sprite(0, -9, 0x00).xor_palette(7), large_sprite(0, 1, 0x02).xor_palette(7).flip_x()],
+        StepH => [large_sprite(0, -7, 0x00).xor_palette(7), large_sprite(0, 1, 0x02).xor_palette(7).flip_x()],
+    };
 }
 
 sprite_frames! {
-pub(super) const END_SEQUENCE_DRAW_FRAMES14: [[DrawMultipleData; 1]; 6] = [
-    [small_sprite(0, 0, 0x00)],
-    [small_sprite(0, 0, 0xc7).xor_palette(2).xor_priority(3)],
-    [small_sprite(0, 0, 0x80).xor_palette(2).xor_priority(3)],
-    [small_sprite(0, 0, 0xb6).xor_palette(2).xor_priority(3)],
-    [small_sprite(0, 0, 0xb7).xor_palette(2).xor_priority(3)],
-    [small_sprite(0, 0, 0xa6).xor_palette(2).xor_priority(3)],
-];
+    pub(super) const END_SEQUENCE_DRAW_FRAMES14: [[DrawMultipleData; 1]; 6] = EndSequence14Pose {
+        Unknown0 => [small_sprite(0, 0, 0x00)],
+        SmallCross => [small_sprite(0, 0, 0xc7).xor_palette(2).xor_priority(3)],
+        SmallStar => [small_sprite(0, 0, 0x80).xor_palette(2).xor_priority(3)],
+        LargeCross => [small_sprite(0, 0, 0xb6).xor_palette(2).xor_priority(3)],
+        LargeStar => [small_sprite(0, 0, 0xb7).xor_palette(2).xor_priority(3)],
+        DiagonalStar => [small_sprite(0, 0, 0xa6).xor_palette(2).xor_priority(3)],
+    };
 }
 
 sprite_frames! {
-pub(super) const END_SEQUENCE_DRAW_FRAMES15: [[DrawMultipleData; 6]; 1] = [
-    [
-        small_sprite(-3, 17, 0x2b),
-        small_sprite(-3, 25, 0x3b),
-        large_sprite(0, 0, 0x0e),
-        large_sprite(16, 0, 0x0e).flip_x(),
-        large_sprite(0, 16, 0x2e),
-        large_sprite(16, 16, 0x2e).flip_x(),
-    ],
-];
+    pub(super) const END_SEQUENCE_DRAW_FRAMES15: [[DrawMultipleData; 6]; 1] = EndSequence15Pose {
+        Standing => [
+            small_sprite(-3, 17, 0x2b),
+            small_sprite(-3, 25, 0x3b),
+            large_sprite(0, 0, 0x0e),
+            large_sprite(16, 0, 0x0e).flip_x(),
+            large_sprite(0, 16, 0x2e),
+            large_sprite(16, 16, 0x2e).flip_x(),
+        ],
+    };
 }
 
 sprite_frames! {
-pub(super) const END_SEQUENCE_DRAW_FRAMES16: [[DrawMultipleData; 3]; 1] = [
-    [
-        large_sprite(8, 5, 0x04).xor_palette(5),
-        large_sprite(0, 16, 0x06).xor_palette(4),
-        large_sprite(16, 16, 0x06).xor_palette(4).flip_x(),
-    ],
-];
+    pub(super) const END_SEQUENCE_DRAW_FRAMES16: [[DrawMultipleData; 3]; 1] = EndSequence16Pose {
+        Standing => [
+            large_sprite(8, 5, 0x04).xor_palette(5),
+            large_sprite(0, 16, 0x06).xor_palette(4),
+            large_sprite(16, 16, 0x06).xor_palette(4).flip_x(),
+        ],
+    };
 }
 
 sprite_frames! {
-pub(super) const END_SEQUENCE_DRAW_FRAMES17: [[DrawMultipleData; 2]; 1] = [
-    [large_sprite(0, 0, 0x00), large_sprite(0, 11, 0x02)],
-];
+    pub(super) const END_SEQUENCE_DRAW_FRAMES17: [[DrawMultipleData; 2]; 1] = EndSequence17Pose {
+        Standing => [large_sprite(0, 0, 0x00), large_sprite(0, 11, 0x02)],
+    };
 }
 
 sprite_frames! {
-pub(super) const END_SEQUENCE_DRAW_FRAMES18: [[DrawMultipleData; 2]; 1] = [
-    [large_sprite(0, 0, 0x0e), large_sprite(0, 64, 0x6c)],
-];
+    pub(super) const END_SEQUENCE_DRAW_FRAMES18: [[DrawMultipleData; 2]; 1] = EndSequence18Pose {
+        Shadow => [large_sprite(0, 0, 0x0e), large_sprite(0, 64, 0x6c)],
+    };
 }
 
 sprite_frames! {
-pub(super) const END_SEQUENCE_DRAW_FRAMES19: [[DrawMultipleData; 2]; 4] = [
-    [large_sprite(0, 0, 0x82).xor_palette(4), large_sprite(0, 7, 0x4e).xor_palette(5)],
-    [large_sprite(0, 0, 0x80).xor_palette(4).flip_x(), large_sprite(0, 7, 0x4e).xor_palette(5)],
-    [large_sprite(0, 0, 0x82).xor_palette(4), large_sprite(0, 7, 0x4e).xor_palette(5)],
-    [large_sprite(0, 0, 0x80).xor_palette(4), large_sprite(0, 7, 0x4e).xor_palette(5)],
-];
+    pub(super) const END_SEQUENCE_DRAW_FRAMES19: [[DrawMultipleData; 2]; 4] = EndSequence19Pose {
+        FrontA => [large_sprite(0, 0, 0x82).xor_palette(4), large_sprite(0, 7, 0x4e).xor_palette(5)],
+        SideA => [large_sprite(0, 0, 0x80).xor_palette(4).flip_x(), large_sprite(0, 7, 0x4e).xor_palette(5)],
+        FrontB => [large_sprite(0, 0, 0x82).xor_palette(4), large_sprite(0, 7, 0x4e).xor_palette(5)],
+        SideB => [large_sprite(0, 0, 0x80).xor_palette(4), large_sprite(0, 7, 0x4e).xor_palette(5)],
+    };
 }
 
 sprite_frames! {
-pub(super) const END_SEQUENCE_DRAW_FRAMES20: [[DrawMultipleData; 3]; 2] = [
-    [
-        small_sprite(-4, 1, 0x68).xor_palette(6),
-        large_sprite(0, -8, 0x40).xor_palette(6),
-        large_sprite(0, 1, 0x42).xor_palette(6),
-    ],
-    [
-        small_sprite(-4, 1, 0x78).xor_palette(6),
-        large_sprite(0, -8, 0x40).xor_palette(6),
-        large_sprite(0, 1, 0x42).xor_palette(6),
-    ],
-];
+    pub(super) const END_SEQUENCE_DRAW_FRAMES20: [[DrawMultipleData; 3]; 2] = EndSequence20Pose {
+        ArmRaised => [
+            small_sprite(-4, 1, 0x68).xor_palette(6),
+            large_sprite(0, -8, 0x40).xor_palette(6),
+            large_sprite(0, 1, 0x42).xor_palette(6),
+        ],
+        ArmLowered => [
+            small_sprite(-4, 1, 0x78).xor_palette(6),
+            large_sprite(0, -8, 0x40).xor_palette(6),
+            large_sprite(0, 1, 0x42).xor_palette(6),
+        ],
+    };
 }
 
 sprite_frames! {
-pub(super) const END_SEQUENCE_DRAW_FRAMES21: [[DrawMultipleData; 3]; 2] = [
-    [
-        small_sprite(8, 5, 0x79).xor_palette(3),
-        large_sprite(0, -10, 0x8e).xor_palette(4),
-        large_sprite(0, 0, 0x6e).xor_palette(3),
-    ],
-    [
-        large_sprite(0, -10, 0x8e).xor_palette(4),
-        large_sprite(0, -10, 0x8e).xor_palette(4),
-        large_sprite(0, 0, 0x6e).xor_palette(3),
-    ],
-];
+    pub(super) const END_SEQUENCE_DRAW_FRAMES21: [[DrawMultipleData; 3]; 2] = EndSequence21Pose {
+        StandA => [
+            small_sprite(8, 5, 0x79).xor_palette(3),
+            large_sprite(0, -10, 0x8e).xor_palette(4),
+            large_sprite(0, 0, 0x6e).xor_palette(3),
+        ],
+        StandB => [
+            large_sprite(0, -10, 0x8e).xor_palette(4),
+            large_sprite(0, -10, 0x8e).xor_palette(4),
+            large_sprite(0, 0, 0x6e).xor_palette(3),
+        ],
+    };
 }
 
 sprite_frames! {
-pub(super) const END_SEQUENCE_DRAW_FRAMES22: [[DrawMultipleData; 3]; 2] = [
-    [
-        small_sprite(11, -3, 0x69).xor_palette(4),
-        large_sprite(0, -12, 0x04).xor_palette(4),
-        large_sprite(0, 0, 0x60).xor_palette(4),
-    ],
-    [
-        small_sprite(10, -3, 0x67).xor_palette(4),
-        large_sprite(0, -12, 0x04).xor_palette(4),
-        large_sprite(0, 0, 0x60).xor_palette(4),
-    ],
-];
+    pub(super) const END_SEQUENCE_DRAW_FRAMES22: [[DrawMultipleData; 3]; 2] = EndSequence22Pose {
+        StandA => [
+            small_sprite(11, -3, 0x69).xor_palette(4),
+            large_sprite(0, -12, 0x04).xor_palette(4),
+            large_sprite(0, 0, 0x60).xor_palette(4),
+        ],
+        StandB => [
+            small_sprite(10, -3, 0x67).xor_palette(4),
+            large_sprite(0, -12, 0x04).xor_palette(4),
+            large_sprite(0, 0, 0x60).xor_palette(4),
+        ],
+    };
 }
 
 sprite_frames! {
-pub(super) const END_SEQUENCE_DRAW_FRAMES23: [[DrawMultipleData; 3]; 2] = [
-    [
-        small_sprite(-2, 1, 0x68).xor_palette(4),
-        large_sprite(0, -8, 0xc0).xor_palette(4),
-        large_sprite(0, 0, 0xc2).xor_palette(4),
-    ],
-    [
-        small_sprite(-3, 1, 0x78).xor_palette(4),
-        large_sprite(0, -8, 0xc0).xor_palette(4),
-        large_sprite(0, 0, 0xc2).xor_palette(4),
-    ],
-];
+    pub(super) const END_SEQUENCE_DRAW_FRAMES23: [[DrawMultipleData; 3]; 2] = EndSequence23Pose {
+        ArmRaised => [
+            small_sprite(-2, 1, 0x68).xor_palette(4),
+            large_sprite(0, -8, 0xc0).xor_palette(4),
+            large_sprite(0, 0, 0xc2).xor_palette(4),
+        ],
+        ArmLowered => [
+            small_sprite(-3, 1, 0x78).xor_palette(4),
+            large_sprite(0, -8, 0xc0).xor_palette(4),
+            large_sprite(0, 0, 0xc2).xor_palette(4),
+        ],
+    };
 }
 
 sprite_frames! {
-pub(super) const END_SEQUENCE_DRAW_FRAMES24: [[DrawMultipleData; 2]; 2] = [
-    [large_sprite(0, -10, 0x4c).xor_palette(4), large_sprite(0, 0, 0x6c).xor_palette(5)],
-    [large_sprite(0, -9, 0x4c).xor_palette(4), large_sprite(0, 0, 0xa8).xor_palette(5)],
-];
+    pub(super) const END_SEQUENCE_DRAW_FRAMES24: [[DrawMultipleData; 2]; 2] = EndSequence24Pose {
+        StepA => [large_sprite(0, -10, 0x4c).xor_palette(4), large_sprite(0, 0, 0x6c).xor_palette(5)],
+        StepB => [large_sprite(0, -9, 0x4c).xor_palette(4), large_sprite(0, 0, 0xa8).xor_palette(5)],
+    };
 }
 
 sprite_frames! {
-pub(super) const END_SEQUENCE_DRAW_FRAMES25: [[DrawMultipleData; 2]; 2] = [
-    [large_sprite(0, -7, 0x4a).xor_palette(4), large_sprite(0, 0, 0x6a).xor_palette(6)],
-    [large_sprite(0, -7, 0x4a).xor_palette(4), large_sprite(0, 0, 0xa6).xor_palette(6)],
-];
+    pub(super) const END_SEQUENCE_DRAW_FRAMES25: [[DrawMultipleData; 2]; 2] = EndSequence25Pose {
+        StepA => [large_sprite(0, -7, 0x4a).xor_palette(4), large_sprite(0, 0, 0x6a).xor_palette(6)],
+        StepB => [large_sprite(0, -7, 0x4a).xor_palette(4), large_sprite(0, 0, 0xa6).xor_palette(6)],
+    };
 }
 
 sprite_frames! {
-pub(super) const END_SEQUENCE_DRAW_FRAMES26: [[DrawMultipleData; 3]; 4] = [
-    [
-        large_sprite(-18, -24, 0xa4).toggle_bank().xor_palette(4).xor_priority(3),
-        large_sprite(-16, -16, 0xa8).toggle_bank().xor_palette(4).xor_priority(3),
-        large_sprite(-18, -24, 0xa4).toggle_bank().xor_palette(4).xor_priority(3),
-    ],
-    [
-        large_sprite(-18, -24, 0xa4).toggle_bank().xor_palette(4).xor_priority(3),
-        large_sprite(-16, -16, 0xa6).toggle_bank().xor_palette(4).xor_priority(3),
-        large_sprite(-18, -24, 0xa4).toggle_bank().xor_palette(4).xor_priority(3),
-    ],
-    [
-        small_sprite(-6, -17, 0x2d).toggle_bank().xor_palette(4).xor_priority(3),
-        large_sprite(-16, -24, 0xa0).toggle_bank().xor_palette(4).xor_priority(3),
-        large_sprite(-16, -16, 0xaa).toggle_bank().xor_palette(4).xor_priority(3),
-    ],
-    [
-        small_sprite(-5, -17, 0x2c).toggle_bank().xor_palette(4).xor_priority(3),
-        large_sprite(-16, -24, 0xa0).toggle_bank().xor_palette(4).xor_priority(3),
-        large_sprite(-16, -16, 0xaa).toggle_bank().xor_palette(4).xor_priority(3),
-    ],
-];
+    pub(super) const END_SEQUENCE_DRAW_FRAMES26: [[DrawMultipleData; 3]; 4] = EndSequence26Pose {
+        SideA => [
+            large_sprite(-18, -24, 0xa4).toggle_bank().xor_palette(4).xor_priority(3),
+            large_sprite(-16, -16, 0xa8).toggle_bank().xor_palette(4).xor_priority(3),
+            large_sprite(-18, -24, 0xa4).toggle_bank().xor_palette(4).xor_priority(3),
+        ],
+        SideB => [
+            large_sprite(-18, -24, 0xa4).toggle_bank().xor_palette(4).xor_priority(3),
+            large_sprite(-16, -16, 0xa6).toggle_bank().xor_palette(4).xor_priority(3),
+            large_sprite(-18, -24, 0xa4).toggle_bank().xor_palette(4).xor_priority(3),
+        ],
+        FrontA => [
+            small_sprite(-6, -17, 0x2d).toggle_bank().xor_palette(4).xor_priority(3),
+            large_sprite(-16, -24, 0xa0).toggle_bank().xor_palette(4).xor_priority(3),
+            large_sprite(-16, -16, 0xaa).toggle_bank().xor_palette(4).xor_priority(3),
+        ],
+        FrontB => [
+            small_sprite(-5, -17, 0x2c).toggle_bank().xor_palette(4).xor_priority(3),
+            large_sprite(-16, -24, 0xa0).toggle_bank().xor_palette(4).xor_priority(3),
+            large_sprite(-16, -16, 0xaa).toggle_bank().xor_palette(4).xor_priority(3),
+        ],
+    };
 }
 
 sprite_frames! {
-pub(super) const END_SEQUENCE_DRAW_FRAMES27: [[DrawMultipleData; 2]; 3] = [
-    [large_sprite(0, -4, 0xaa).xor_priority(3), large_sprite(0, -4, 0xaa).xor_priority(3)],
-    [
-        small_sprite(-4, -8, 0x90).xor_priority(3),
-        small_sprite(12, -8, 0x90).xor_priority(3).flip_x(),
-    ],
-    [
-        small_sprite(-6, -10, 0x91).xor_priority(3),
-        small_sprite(14, -10, 0x91).xor_priority(3).flip_x(),
-    ],
-];
+    pub(super) const END_SEQUENCE_DRAW_FRAMES27: [[DrawMultipleData; 2]; 3] = EndSequence27Pose {
+        Flash => [large_sprite(0, -4, 0xaa).xor_priority(3), large_sprite(0, -4, 0xaa).xor_priority(3)],
+        Sparks => [
+            small_sprite(-4, -8, 0x90).xor_priority(3),
+            small_sprite(12, -8, 0x90).xor_priority(3).flip_x(),
+        ],
+        Stars => [
+            small_sprite(-6, -10, 0x91).xor_priority(3),
+            small_sprite(14, -10, 0x91).xor_priority(3).flip_x(),
+        ],
+    };
 }
 
 sprite_frames! {
-pub(super) const END_SEQUENCE_DRAW_FRAMES28: [[DrawMultipleData; 2]; 4] = [
-    [
-        large_sprite(0, 0, 0x22).toggle_bank().xor_palette(3),
-        large_sprite(0, -8, 0xc2).toggle_bank().xor_palette(4),
-    ],
-    [
-        large_sprite(0, 0, 0x22).toggle_bank().xor_palette(3).flip_x(),
-        large_sprite(0, -8, 0xc2).toggle_bank().xor_palette(4),
-    ],
-    [
-        large_sprite(0, -9, 0xc4).toggle_bank().xor_palette(4),
-        large_sprite(0, 0, 0x22).toggle_bank().xor_palette(3),
-    ],
-    [
-        large_sprite(0, -9, 0x24).toggle_bank().xor_palette(4),
-        large_sprite(0, 0, 0x22).toggle_bank().xor_palette(3),
-    ],
-];
+    pub(super) const END_SEQUENCE_DRAW_FRAMES28: [[DrawMultipleData; 2]; 4] = EndSequence28Pose {
+        BackA => [
+            large_sprite(0, 0, 0x22).toggle_bank().xor_palette(3),
+            large_sprite(0, -8, 0xc2).toggle_bank().xor_palette(4),
+        ],
+        BackB => [
+            large_sprite(0, 0, 0x22).toggle_bank().xor_palette(3).flip_x(),
+            large_sprite(0, -8, 0xc2).toggle_bank().xor_palette(4),
+        ],
+        SideA => [
+            large_sprite(0, -9, 0xc4).toggle_bank().xor_palette(4),
+            large_sprite(0, 0, 0x22).toggle_bank().xor_palette(3),
+        ],
+        SideB => [
+            large_sprite(0, -9, 0x24).toggle_bank().xor_palette(4),
+            large_sprite(0, 0, 0x22).toggle_bank().xor_palette(3),
+        ],
+    };
 }
 
 sprite_frames! {
-pub(super) const END_SEQUENCE_DRAW_FRAMES29: [[DrawMultipleData; 3]; 1] = [
-    [
-        large_sprite(-16, -12, 0x08).toggle_bank().xor_palette(7).xor_priority(3),
-        large_sprite(0, -12, 0x20).toggle_bank().xor_palette(7).xor_priority(3),
-        large_sprite(16, -12, 0x20).toggle_bank().xor_palette(7).xor_priority(3),
-    ],
-];
+    pub(super) const END_SEQUENCE_DRAW_FRAMES29: [[DrawMultipleData; 3]; 1] = EndSequence29Pose {
+        Chests => [
+            large_sprite(-16, -12, 0x08).toggle_bank().xor_palette(7).xor_priority(3),
+            large_sprite(0, -12, 0x20).toggle_bank().xor_palette(7).xor_priority(3),
+            large_sprite(16, -12, 0x20).toggle_bank().xor_palette(7).xor_priority(3),
+        ],
+    };
 }
 
 sprite_frames! {
-pub(super) const END_SEQUENCE_DRAW_FRAMES30: [[DrawMultipleData; 1]; 1] = [
-    [large_sprite(0, 0, 0x86)],
-];
+    pub(super) const END_SEQUENCE_DRAW_FRAMES30: [[DrawMultipleData; 1]; 1] = EndSequence30Pose {
+        Panel => [large_sprite(0, 0, 0x86)],
+    };
 }
 
 sprite_frames! {
-pub(super) const END_SEQUENCE_DRAW_FRAMES31: [[DrawMultipleData; 1]; 1] = [
-    [large_sprite(0, 0, 0x60).flip_y()],
-];
+    pub(super) const END_SEQUENCE_DRAW_FRAMES31: [[DrawMultipleData; 1]; 1] = EndSequence31Pose {
+        Tool => [large_sprite(0, 0, 0x60).flip_y()],
+    };
 }
 
 pub(super) const END_SEQUENCE_DRAW_FRAME_SETS: [&[super::sprite::SpriteFrame]; 32] = [

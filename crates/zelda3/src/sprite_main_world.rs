@@ -5,6 +5,7 @@
 //! reproduced as a comment block immediately above each port so a reviewer
 //! can verify behavior line-by-line.
 
+use crate::zelda_rtl::sprite_main_draw::FluteAardvarkPose;
 use super::sprite::{large_sprite, DrawMultipleData};
 use super::*;
 use crate::tile_definition::{NativeTile, PipeJunction};
@@ -34,32 +35,32 @@ const SOMARIA_PLATFORM_Y_VELOCITIES: [i8; 8] = [-16, 16, 0, 0, -16, 16, -16, 16]
 
 // SomariaPlatform draw atlas (sprite_main.c:25539-25555).
 sprite_frames! {
-const SOMARIA_PLATFORM_DRAW_FRAMES: [[DrawMultipleData; 4]; 4] = [
-    [
-        large_sprite(-16, -16, 0xac),
-        large_sprite(0, -16, 0xac).flip_x(),
-        large_sprite(-16, 0, 0xac).flip_y(),
-        large_sprite(0, 0, 0xac).flip_x().flip_y(),
-    ],
-    [
-        large_sprite(-13, -13, 0xac),
-        large_sprite(-3, -13, 0xac).flip_x(),
-        large_sprite(-13, -3, 0xac).flip_y(),
-        large_sprite(-3, -3, 0xac).flip_x().flip_y(),
-    ],
-    [
-        large_sprite(-10, -10, 0xac),
-        large_sprite(-6, -10, 0xac).flip_x(),
-        large_sprite(-10, -6, 0xac).flip_y(),
-        large_sprite(-6, -6, 0xac).flip_x().flip_y(),
-    ],
-    [
-        large_sprite(-8, -8, 0xac),
-        large_sprite(-8, -8, 0xac).flip_x(),
-        large_sprite(-8, -8, 0xac).flip_y(),
-        large_sprite(-8, -8, 0xac).flip_x().flip_y(),
-    ],
-];
+    const SOMARIA_PLATFORM_DRAW_FRAMES: [[DrawMultipleData; 4]; 4] = SomariaPlatformPose {
+        FullA => [
+            large_sprite(-16, -16, 0xac),
+            large_sprite(0, -16, 0xac).flip_x(),
+            large_sprite(-16, 0, 0xac).flip_y(),
+            large_sprite(0, 0, 0xac).flip_x().flip_y(),
+        ],
+        FullB => [
+            large_sprite(-13, -13, 0xac),
+            large_sprite(-3, -13, 0xac).flip_x(),
+            large_sprite(-13, -3, 0xac).flip_y(),
+            large_sprite(-3, -3, 0xac).flip_x().flip_y(),
+        ],
+        CornerA => [
+            large_sprite(-10, -10, 0xac),
+            large_sprite(-6, -10, 0xac).flip_x(),
+            large_sprite(-10, -6, 0xac).flip_y(),
+            large_sprite(-6, -6, 0xac).flip_x().flip_y(),
+        ],
+        CornerB => [
+            large_sprite(-8, -8, 0xac),
+            large_sprite(-8, -8, 0xac).flip_x(),
+            large_sprite(-8, -8, 0xac).flip_y(),
+            large_sprite(-8, -8, 0xac).flip_x().flip_y(),
+        ],
+    };
 }
 
 // MasterSword draw constants (sprite_main.c:2354-2356).
@@ -90,11 +91,20 @@ const MASTER_SWORD_FOUNTAIN_GRAPHICS: [u8; 9] = [0, 1, 1, 2, 2, 2, 1, 1, 0];
 const MASTER_SWORD_FOUNTAIN_LIGHT_BEAM_COUNTS: [u8; 9] = [0, 0, 1, 1, 2, 2, 0, 0, 0];
 
 // FluteKid stumpy animation tables (sprite_main.c:9914-9917).
-const FLUTE_AARDVARK_GRAPHICS_SEQUENCE: [i8; 20] =
-    [1, 1, 1, 1, 2, 1, 2, 1, 2, 1, 2, 3, 2, 3, 2, 3, 2, 3, 2, -1];
-const FLUTE_AARDVARK_FRAME_DELAYS: [i8; 19] = [
-    -1, -1, -1, 16, 2, 12, 6, 8, 10, 4, 14, 2, 10, 6, 6, 10, 2, 14, 2,
-];
+const FLUTE_TRANSFORMATION: [(FluteAardvarkPose, u8); 19] = {
+    use FluteAardvarkPose::*;
+    [
+        (Flash, 255), (Flash, 255), (Flash, 255), (Flash, 16),
+        (SittingAlternate, 2), (Flash, 12),
+        (SittingAlternate, 6), (Flash, 8),
+        (SittingAlternate, 10), (Flash, 4),
+        (SittingAlternate, 14), (Stump, 2),
+        (SittingAlternate, 10), (Stump, 6),
+        (SittingAlternate, 6), (Stump, 10),
+        (SittingAlternate, 2), (Stump, 14),
+        (SittingAlternate, 2),
+    ]
+};
 
 impl ZeldaState {
     // ============================================================
@@ -991,16 +1001,23 @@ impl ZeldaState {
     }
 
     pub(super) fn sprite_flute_kid_stumpy(&mut self, k: usize) {
+        const TALK: u8 = 0;
+        const CHECK_SHOVEL_OFFER: u8 = 1;
+        const GIVE_SHOVEL: u8 = 2;
+        const WAIT_FOR_FLUTE: u8 = 3;
+        const TRANSFORM: u8 = 4;
+        const STUMP: u8 = 5;
+
         self.flute_aardvark_draw(k);
         if self.sprite_return_if_inactive(k) {
             return;
         }
         match self.sprite_slot_view(k).ai_state() {
-            0 => match self.game_state.inventory.items.flute() & 3 {
+            TALK => match self.game_state.inventory.items.flute() & 3 {
                 0 => {
                     // supplicate
                     if (self.sprite_show_solicited_message(k, 0xe5) & 0x100) != 0 {
-                        self.sprite_slot_view_mut(k).set_ai_state(1);
+                        self.sprite_slot_view_mut(k).set_ai_state(CHECK_SHOVEL_OFFER);
                     }
                 }
                 1 => {
@@ -1009,66 +1026,66 @@ impl ZeldaState {
                 }
                 2 => {
                     // thanks
-                    self.sprite_slot_view_mut(k).set_graphics(1);
+                    self.sprite_slot_view_mut(k).set_pose(FluteAardvarkPose::Flash);
                     if (self.sprite_show_solicited_message(k, 0xe9) & 0x100) != 0 {
-                        self.sprite_slot_view_mut(k).set_ai_state(3);
+                        self.sprite_slot_view_mut(k).set_ai_state(WAIT_FOR_FLUTE);
                     }
                 }
                 3 => {
                     // already did
-                    self.sprite_slot_view_mut(k).set_graphics(3);
+                    self.sprite_slot_view_mut(k).set_pose(FluteAardvarkPose::Stump);
                 }
                 _ => {}
             },
-            1 => {
+            CHECK_SHOVEL_OFFER => {
                 if self.multiselect_choice().value() == 0 {
                     self.sprite_show_message_unconditional(0xe6);
-                    self.sprite_slot_view_mut(k).set_ai_state(2);
+                    self.sprite_slot_view_mut(k).set_ai_state(GIVE_SHOVEL);
                 } else {
                     self.sprite_show_message_unconditional(0xe7);
-                    self.sprite_slot_view_mut(k).set_ai_state(0);
+                    self.sprite_slot_view_mut(k).set_ai_state(TALK);
                 }
             }
-            2 => {
+            GIVE_SHOVEL => {
                 // grant shovel
                 self.follower_link_state_mut().set_item_receipt_method(0);
                 self.link_receive_item(0x13, 0);
-                self.sprite_slot_view_mut(k).set_ai_state(0);
+                self.sprite_slot_view_mut(k).set_ai_state(TALK);
             }
-            3 => {
+            WAIT_FOR_FLUTE => {
                 // wait for music
                 if self.game_state.inventory.save_progress.hud_current_item() == HUD_ITEM_FLUTE
                     && (self.game_state.player.follower_link.joypad1h_last() & 0x40) != 0
                 {
-                    self.sprite_slot_view_mut(k).set_ai_state(4);
+                    self.sprite_slot_view_mut(k).set_ai_state(TRANSFORM);
                     self.set_music_control(0xf2);
                     self.set_sound_effect_1(0);
                     self.set_ambient_sound_effect(23);
                     self.follower_link_state_mut().increment_immobilized_flag();
                 }
             }
-            4 => {
+            TRANSFORM => {
                 if self.sprite_slot_view(k).delay_main() == 0 {
                     if self.sprite_slot_view(k).a() >= 3 {
                         self.sprite_sfx_queue_sfx2_with_pan(k, 0x33);
                     }
                     let idx = self.sprite_slot_view(k).a() as usize;
                     self.sprite_slot_view_mut(k).increment_a();
-                    let gfx = FLUTE_AARDVARK_GRAPHICS_SEQUENCE[idx];
-                    if gfx >= 0 {
-                        self.sprite_slot_view_mut(k).set_graphics(gfx as u8);
-                        self.sprite_slot_view_mut(k)
-                            .set_delay_main(FLUTE_AARDVARK_FRAME_DELAYS[idx] as u8);
-                    } else {
+                    if idx == FLUTE_TRANSFORMATION.len() {
                         self.set_music_control(0xf3);
-                        self.sprite_slot_view_mut(k).set_ai_state(5);
+                        self.sprite_slot_view_mut(k).set_ai_state(STUMP);
                         self.follower_link_state_mut().clear_immobilized();
+                    } else {
+                        let (pose, delay) = FLUTE_TRANSFORMATION[idx];
+                        let mut sprite = self.sprite_slot_view_mut(k);
+                        sprite.set_pose(pose);
+                        sprite.set_delay_main(delay);
                     }
                 }
             }
-            5 => {
+            STUMP => {
                 // done
-                self.sprite_slot_view_mut(k).set_graphics(3);
+                self.sprite_slot_view_mut(k).set_pose(FluteAardvarkPose::Stump);
                 self.game_state.inventory.save_progress.or_progress_indicator_3(8);
             }
             _ => {}

@@ -72,44 +72,44 @@ const VITREOUS_SMALL_EYE_GRAPHICS: [u8; 13] = [1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 
 
 // kVitreous_Dmd (sprite_main.c:18572) — 24 entries used by Vitreous_Draw.
 sprite_frames! {
-const VITREOUS_DRAW_FRAMES: [[DrawMultipleData; 4]; 6] = [
-    [
-        large_sprite(-8, -8, 0xc0).toggle_bank(),
-        large_sprite(8, -8, 0xc0).toggle_bank().flip_x(),
-        large_sprite(-8, 8, 0xe0).toggle_bank(),
-        large_sprite(8, 8, 0xe0).toggle_bank().flip_x(),
-    ],
-    [
-        large_sprite(-8, -8, 0xc8).toggle_bank(),
-        large_sprite(8, -8, 0xca).toggle_bank(),
-        large_sprite(-8, 8, 0xe8).toggle_bank(),
-        large_sprite(8, 8, 0xea).toggle_bank(),
-    ],
-    [
-        large_sprite(-8, -8, 0xca).toggle_bank().flip_x(),
-        large_sprite(8, -8, 0xc8).toggle_bank().flip_x(),
-        large_sprite(-8, 8, 0xea).toggle_bank().flip_x(),
-        large_sprite(8, 8, 0xe8).toggle_bank().flip_x(),
-    ],
-    [
-        large_sprite(-8, -8, 0xc2).toggle_bank(),
-        large_sprite(8, -8, 0xc2).toggle_bank().flip_x(),
-        large_sprite(-8, 8, 0xe2).toggle_bank(),
-        large_sprite(8, 8, 0xe2).toggle_bank().flip_x(),
-    ],
-    [
-        large_sprite(-8, -8, 0xc4).toggle_bank(),
-        large_sprite(8, -8, 0xc4).toggle_bank().flip_x(),
-        large_sprite(-8, 8, 0xe4).toggle_bank(),
-        large_sprite(8, 8, 0xe4).toggle_bank().flip_x(),
-    ],
-    [
-        large_sprite(-7, -7, 0xc4).toggle_bank(),
-        large_sprite(7, -7, 0xc4).toggle_bank().flip_x(),
-        large_sprite(-7, 7, 0xe4).toggle_bank(),
-        large_sprite(7, 7, 0xe4).toggle_bank().flip_x(),
-    ],
-];
+    const VITREOUS_DRAW_FRAMES: [[DrawMultipleData; 4]; 6] = VitreousPose {
+        EyeCenter => [
+            large_sprite(-8, -8, 0xc0).toggle_bank(),
+            large_sprite(8, -8, 0xc0).toggle_bank().flip_x(),
+            large_sprite(-8, 8, 0xe0).toggle_bank(),
+            large_sprite(8, 8, 0xe0).toggle_bank().flip_x(),
+        ],
+        EyeRight => [
+            large_sprite(-8, -8, 0xc8).toggle_bank(),
+            large_sprite(8, -8, 0xca).toggle_bank(),
+            large_sprite(-8, 8, 0xe8).toggle_bank(),
+            large_sprite(8, 8, 0xea).toggle_bank(),
+        ],
+        EyeClouded => [
+            large_sprite(-8, -8, 0xca).toggle_bank().flip_x(),
+            large_sprite(8, -8, 0xc8).toggle_bank().flip_x(),
+            large_sprite(-8, 8, 0xea).toggle_bank().flip_x(),
+            large_sprite(8, 8, 0xe8).toggle_bank().flip_x(),
+        ],
+        EyeLeft => [
+            large_sprite(-8, -8, 0xc2).toggle_bank(),
+            large_sprite(8, -8, 0xc2).toggle_bank().flip_x(),
+            large_sprite(-8, 8, 0xe2).toggle_bank(),
+            large_sprite(8, 8, 0xe2).toggle_bank().flip_x(),
+        ],
+        EyeSmall => [
+            large_sprite(-8, -8, 0xc4).toggle_bank(),
+            large_sprite(8, -8, 0xc4).toggle_bank().flip_x(),
+            large_sprite(-8, 8, 0xe4).toggle_bank(),
+            large_sprite(8, 8, 0xe4).toggle_bank().flip_x(),
+        ],
+        EyeDark => [
+            large_sprite(-7, -7, 0xc4).toggle_bank(),
+            large_sprite(7, -7, 0xc4).toggle_bank().flip_x(),
+            large_sprite(-7, 7, 0xe4).toggle_bank(),
+            large_sprite(7, 7, 0xe4).toggle_bank().flip_x(),
+        ],
+    };
 }
 const LIGHTNING_GRAPHICS_BY_PHASE: [u8; 8] = [0, 1, 2, 3, 0, 1, 2, 3];
 const LIGHTNING_OAM_FLAGS_BY_PHASE: [u8; 8] = [0, 0, 0, 0, 0x40, 0x40, 0x40, 0x40];
@@ -163,19 +163,19 @@ const YELLOW_STALFOS_NEUTRALIZED_HEAD_Y_OFFSETS: [u8; 16] =
 const YELLOW_STALFOS_HEAD_CHARS: [u8; 4] = [2, 2, 0, 4];
 const YELLOW_STALFOS_HEAD_FLAGS: [u8; 4] = [0x40, 0, 0, 0];
 sprite_frames! {
-const YELLOW_STALFOS_DRAW_FRAMES: [[DrawMultipleData; 2]; 11] = [
-    [large_sprite(0, 0, 0x0a), large_sprite(0, 0, 0x0a)],
-    [large_sprite(0, 0, 0x0c), large_sprite(0, 0, 0x0c)],
-    [large_sprite(0, 0, 0x2c), large_sprite(0, 0, 0x2c)],
-    [small_sprite(5, 5, 0x2e), large_sprite(0, 0, 0x24)],
-    [small_sprite(4, 1, 0x3e), large_sprite(0, 0, 0x24)],
-    [large_sprite(0, 0, 0x0e), large_sprite(0, 0, 0x0e)],
-    [small_sprite(3, 5, 0x2e).flip_x(), large_sprite(0, 0, 0x24).flip_x()],
-    [small_sprite(4, 1, 0x3e).flip_x(), large_sprite(0, 0, 0x24).flip_x()],
-    [large_sprite(0, 0, 0x0e).flip_x(), large_sprite(0, 0, 0x0e).flip_x()],
-    [large_sprite(0, 0, 0x2a), large_sprite(0, 0, 0x2a)],
-    [large_sprite(0, 0, 0x2a), large_sprite(0, 0, 0x2a)],
-];
+    const YELLOW_STALFOS_DRAW_FRAMES: [[DrawMultipleData; 2]; 11] = YellowStalfosPose {
+        FrontA => [large_sprite(0, 0, 0x0a), large_sprite(0, 0, 0x0a)],
+        FrontB => [large_sprite(0, 0, 0x0c), large_sprite(0, 0, 0x0c)],
+        BackA => [large_sprite(0, 0, 0x2c), large_sprite(0, 0, 0x2c)],
+        BackB => [small_sprite(5, 5, 0x2e), large_sprite(0, 0, 0x24)],
+        LeftA => [small_sprite(4, 1, 0x3e), large_sprite(0, 0, 0x24)],
+        LeftB => [large_sprite(0, 0, 0x0e), large_sprite(0, 0, 0x0e)],
+        RightA => [small_sprite(3, 5, 0x2e).flip_x(), large_sprite(0, 0, 0x24).flip_x()],
+        RightB => [small_sprite(4, 1, 0x3e).flip_x(), large_sprite(0, 0, 0x24).flip_x()],
+        Unknown8 => [large_sprite(0, 0, 0x0e).flip_x(), large_sprite(0, 0, 0x0e).flip_x()],
+        CrouchA => [large_sprite(0, 0, 0x2a), large_sprite(0, 0, 0x2a)],
+        CrouchB => [large_sprite(0, 0, 0x2a), large_sprite(0, 0, 0x2a)],
+    };
 }
 
 // Sprite_DrawMultiple records for the graphics values only the

@@ -14,22 +14,22 @@ impl ZeldaState {
 
     // -----------------------------------------------------------------------
     pub(super) fn magic_powder_item_draw(&mut self, k: usize) {
-        self.sprite_draw_multiple_player_deferred(k, MAGIC_POWDER_DRAW_FRAMES[0]);
+        self.sprite_draw_multiple_player_deferred(k, MagicPowderPose::Item.frame());
     }
 
     // -----------------------------------------------------------------------
     pub(super) fn green_potion_item_draw(&mut self, k: usize) {
-        self.sprite_draw_multiple_player_deferred(k, GREEN_POTION_ITEM_DRAW_FRAMES[0]);
+        self.sprite_draw_multiple_player_deferred(k, GreenPotionItemPose::BottleAndPrice.frame());
     }
 
     // -----------------------------------------------------------------------
     pub(super) fn blue_potion_item_draw(&mut self, k: usize) {
-        self.sprite_draw_multiple_player_deferred(k, BLUE_POTION_ITEM_DRAW_FRAMES[0]);
+        self.sprite_draw_multiple_player_deferred(k, BluePotionItemPose::BottleAndPrice.frame());
     }
 
     // -----------------------------------------------------------------------
     pub(super) fn red_potion_item_draw(&mut self, k: usize) {
-        self.sprite_draw_multiple_player_deferred(k, RED_POTION_ITEM_DRAW_FRAMES[0]);
+        self.sprite_draw_multiple_player_deferred(k, RedPotionItemPose::BottleAndPrice.frame());
     }
 
     // -----------------------------------------------------------------------
@@ -171,7 +171,7 @@ impl ZeldaState {
 
     // -----------------------------------------------------------------------
     pub(super) fn fake_sword_draw(&mut self, k: usize) {
-        self.sprite_draw_multiple_player_deferred(k, FAKE_SWORD_DRAW_FRAMES[0]);
+        self.sprite_draw_multiple_player_deferred(k, FakeSwordPose::Sword.frame());
 
     }
 

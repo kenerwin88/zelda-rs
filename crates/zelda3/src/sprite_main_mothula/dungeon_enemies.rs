@@ -1,5 +1,6 @@
 //! Stalfos, Zazak, Eyegore, Green Zirro, Medusa, Gibo, and Tektite.
 
+use crate::zelda_rtl::sprite_main_draw::{EyegorePose, TektitePose};
 use super::*;
 
 impl ZeldaState {
@@ -378,6 +379,11 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn eyegore_main(&mut self, k: usize) {
+        const DORMANT: u8 = 0;
+        const OPEN_EYE: u8 = 1;
+        const CHASE: u8 = 2;
+        const CLOSE_EYE: u8 = 3;
+
         self.eyegore_draw(k);
         if self.sprite_return_if_inactive(k) {
             return;
@@ -390,37 +396,37 @@ impl ZeldaState {
         self.sprite_slot_view_mut(k).or_deflection_bits(4);
 
         match self.sprite_slot_view(k).ai_state() {
-            0 => {
+            DORMANT => {
                 if self.sprite_slot_view(k).delay_main() == 0 {
                     let (_, pt) = self.sprite_direction_and_offset_to_face_link(k);
                     if pt.x.wrapping_add(48) < 96 && pt.y.wrapping_add(48) < 96 {
-                        self.sprite_slot_view_mut(k).increment_ai_state();
+                        self.sprite_slot_view_mut(k).set_ai_state(OPEN_EYE);
                         self.sprite_slot_view_mut(k).set_delay_main(63);
                     }
                 }
             }
-            1 => {
+            OPEN_EYE => {
                 if self.sprite_slot_view(k).delay_main() == 0 {
                     let value = self.sprite_direction_to_face_link(k);
                     self.sprite_slot_view_mut(k).set_direction(value);
-                    self.sprite_slot_view_mut(k).set_ai_state(2);
+                    self.sprite_slot_view_mut(k).set_ai_state(CHASE);
                     let value = EYEGORE_OPENING_DELAYS[usize::from(self.get_random_number() & 3)];
                     self.sprite_slot_view_mut(k).set_delay_main(value);
                 } else {
                     let value = EYEGORE_OPENING_GRAPHICS
                         [usize::from(self.sprite_slot_view(k).delay_main() >> 3)];
-                    self.sprite_slot_view_mut(k).set_graphics(value);
+                    self.sprite_slot_view_mut(k).set_pose(value);
                 }
             }
-            2 => {
+            CHASE => {
                 self.sprite_slot_view_mut(k).and_flags3(!0x40);
                 if self.sprite_slot_view(k).sprite_type() != 0x84 {
                     self.sprite_slot_view_mut(k).and_deflection_bits(!4);
                 }
                 if self.sprite_slot_view(k).delay_main() == 0 {
                     self.sprite_slot_view_mut(k).set_delay_main(63);
-                    self.sprite_slot_view_mut(k).increment_ai_state();
-                    self.sprite_slot_view_mut(k).set_graphics(0);
+                    self.sprite_slot_view_mut(k).set_ai_state(CLOSE_EYE);
+                    self.sprite_slot_view_mut(k).set_pose(EyegorePose::EyeClosed);
                 } else {
                     if ((k as u8) ^ self.game_state.frame.frame_counter) & 31 == 0 {
                         let value = self.sprite_direction_to_face_link(k);
@@ -441,17 +447,17 @@ impl ZeldaState {
                     );
                     self.sprite_slot_view_mut(k).increment_subtype2();
                     self.sprite_slot_view_mut(k)
-                        .set_graphics(EYEGORE_CHASING_GRAPHICS[gfx_idx]);
+                        .set_pose(EYEGORE_CHASING_GRAPHICS[gfx_idx]);
                 }
             }
-            3 => {
+            CLOSE_EYE => {
                 if self.sprite_slot_view(k).delay_main() == 0 {
-                    self.sprite_slot_view_mut(k).set_ai_state(0);
+                    self.sprite_slot_view_mut(k).set_ai_state(DORMANT);
                     self.sprite_slot_view_mut(k).set_delay_main(96);
                 } else {
                     let value = EYEGORE_CLOSING_GRAPHICS
                         [usize::from(self.sprite_slot_view(k).delay_main() >> 3)];
-                    self.sprite_slot_view_mut(k).set_graphics(value);
+                    self.sprite_slot_view_mut(k).set_pose(value);
                 }
             }
             _ => {}
@@ -880,8 +886,12 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn sprite_tektite(&mut self, k: usize) {
+        const GROUNDED: u8 = 0;
+        const JUMP: u8 = 1;
+        const BOUNCE: u8 = 2;
+
         if self.sprite_slot_view(k).delay_aux1() != 0 {
-            self.sprite_slot_view_mut(k).set_graphics(0);
+            self.sprite_slot_view_mut(k).set_pose(TektitePose::LegsSpread);
         }
         self.tektite_draw(k);
         if self.sprite_return_if_inactive(k) {
@@ -900,7 +910,7 @@ impl ZeldaState {
         }
 
         match self.sprite_slot_view(k).ai_state() {
-            0 => {
+            GROUNDED => {
                 let (mut j, pt) = self.sprite_direction_and_offset_to_face_link(k);
                 if pt.x.wrapping_add(40) < 80
                     && pt.y.wrapping_add(40) < 80
@@ -920,15 +930,15 @@ impl ZeldaState {
                     self.sprite_slot_view_mut(k)
                         .set_y_velocity(pt.y.wrapping_neg());
                     self.sprite_slot_view_mut(k).set_z_velocity(16);
-                    self.sprite_slot_view_mut(k).set_ai_state(1);
+                    self.sprite_slot_view_mut(k).set_ai_state(JUMP);
                     return;
                 }
                 if self.sprite_slot_view(k).delay_main() == 0 {
-                    self.sprite_slot_view_mut(k).increment_ai_state();
+                    self.sprite_slot_view_mut(k).set_ai_state(JUMP);
                     self.sprite_slot_view_mut(k).add_b(1);
                     if self.sprite_slot_view(k).b() == 4 {
                         self.sprite_slot_view_mut(k).set_b(0);
-                        self.sprite_slot_view_mut(k).increment_ai_state();
+                        self.sprite_slot_view_mut(k).set_ai_state(BOUNCE);
                         // ROM Sprite_Tektite $1D:C340: `JSL GetRandomNumber : AND : ADC` consumes the RNG carry-out (the C port drops it).
                         let value = self.get_random_number_with_carry().masked_adc(63, 48);
                         self.sprite_slot_view_mut(k).set_delay_main(value);
@@ -945,25 +955,29 @@ impl ZeldaState {
                     self.sprite_slot_view_mut(k)
                         .set_y_velocity(TEKITE_Y_VELOCITIES[usize::from(j)] as u8);
                 } else {
-                    let value = (self.sprite_slot_view(k).delay_main() >> 4) & 1;
-                    self.sprite_slot_view_mut(k).set_graphics(value);
+                    let pose = if self.sprite_slot_view(k).delay_main() & 16 == 0 {
+                        TektitePose::LegsSpread
+                    } else {
+                        TektitePose::LegsRaised
+                    };
+                    self.sprite_slot_view_mut(k).set_pose(pose);
                 }
             }
-            1 => {
+            JUMP => {
                 if self.sprite_slot_view(k).z() == 0 {
-                    self.sprite_slot_view_mut(k).set_ai_state(0);
+                    self.sprite_slot_view_mut(k).set_ai_state(GROUNDED);
                     // ROM Sprite_Tektite $1D:C390: `JSL GetRandomNumber : AND : ADC` consumes the RNG carry-out (the C port drops it).
                     let value = self.get_random_number_with_carry().masked_adc(63, 72);
                     self.sprite_slot_view_mut(k).set_delay_main(value);
                     self.sprite_slot_view_mut(k).set_y_velocity(0);
                     self.sprite_slot_view_mut(k).set_x_velocity(0);
                 } else {
-                    self.sprite_slot_view_mut(k).set_graphics(2);
+                    self.sprite_slot_view_mut(k).set_pose(TektitePose::LegsTucked);
                 }
             }
-            2 => {
+            BOUNCE => {
                 if self.sprite_slot_view(k).delay_main() == 0 {
-                    self.sprite_slot_view_mut(k).set_ai_state(0);
+                    self.sprite_slot_view_mut(k).set_ai_state(GROUNDED);
                     let value = (self.get_random_number() & 63).wrapping_add(72);
                     self.sprite_slot_view_mut(k).set_delay_main(value);
                     self.sprite_slot_view_mut(k).set_y_velocity(0);
@@ -975,7 +989,7 @@ impl ZeldaState {
                     self.sprite_slot_view_mut(k).add_z(1);
                     self.sprite_slot_view_mut(k).set_delay_aux1(8);
                 }
-                self.sprite_slot_view_mut(k).set_graphics(2);
+                self.sprite_slot_view_mut(k).set_pose(TektitePose::LegsTucked);
             }
             _ => {}
         }

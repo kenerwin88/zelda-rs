@@ -5,23 +5,7 @@ use super::*;
 use crate::tile_definition::NativeTile;
 use crate::types::sign8;
 
-// Discriminants follow HINOX_DRAW_FRAMES. Direction order is right, left, down, up.
-#[derive(Clone, Copy)]
-#[repr(u8)]
-enum HinoxPose {
-    WalkDownA,
-    WalkDownB,
-    WalkUpA,
-    WalkUpB,
-    WalkLeftA,
-    WalkLeftB,
-    WalkRightA,
-    WalkRightB,
-    HoldBombDown,
-    HoldBombUp,
-    HoldBombLeft,
-    HoldBombRight,
-}
+use crate::zelda_rtl::sprite_main_hinox_shop::HinoxPose;
 
 impl HinoxPose {
     fn walk(direction: u8, phase: u8) -> Self {
@@ -1062,6 +1046,10 @@ impl ZeldaState {
 
     // -----------------------------------------------------------------------
     pub(super) fn sprite_11_hinox(&mut self, k: usize) {
+        const CHOOSE_ACTION: u8 = 0;
+        const WALK: u8 = 1;
+        const THROW_BOMB: u8 = 2;
+
         self.hinox_draw(k);
 
         if self.sprite_return_if_inactive(k) {
@@ -1071,7 +1059,7 @@ impl ZeldaState {
         if self.sprite_slot_view(k).f() != 0 {
             self.hinox_face_link(k);
 
-            self.sprite_slot_view_mut(k).set_ai_state(2);
+            self.sprite_slot_view_mut(k).set_ai_state(THROW_BOMB);
             self.sprite_slot_view_mut(k).set_delay_main(48);
         }
 
@@ -1083,12 +1071,12 @@ impl ZeldaState {
 
 
         match self.sprite_slot_view(k).ai_state() {
-            0 => {
+            CHOOSE_ACTION => {
                 if self.sprite_slot_view(k).delay_main() == 0 {
                     let random = self.get_random_number();
 
                     if (random & 3) == 0 {
-                        self.sprite_slot_view_mut(k).set_ai_state(2);
+                        self.sprite_slot_view_mut(k).set_ai_state(THROW_BOMB);
                         self.sprite_slot_view_mut(k).set_delay_main(64);
                     } else {
                         self.sprite_slot_view_mut(k).add_c(1);
@@ -1107,7 +1095,7 @@ impl ZeldaState {
                     }
                 }
             }
-            1 => {
+            WALK => {
                 if self.sprite_slot_view(k).delay_main() != 0 {
                     let new_a = self.sprite_slot_view(k).a().wrapping_sub(1);
                     let value = new_a;
@@ -1126,18 +1114,18 @@ impl ZeldaState {
                     if collision == 0 {
                         let actor = self.sprite_slot_view(k);
                         let pose = HinoxPose::walk(actor.direction(), actor.subtype2());
-                        self.sprite_slot_view_mut(k).set_graphics(pose as u8);
+                        self.sprite_slot_view_mut(k).set_pose(pose);
                         return;
                     }
 
                 }
 
                 self.sprite_slot_view_mut(k).set_delay_main(16);
-                self.sprite_slot_view_mut(k).set_ai_state(0);
+                self.sprite_slot_view_mut(k).set_ai_state(CHOOSE_ACTION);
             }
-            2 => {
+            THROW_BOMB => {
                 if self.sprite_slot_view(k).delay_main() == 0 {
-                    self.sprite_slot_view_mut(k).set_ai_state(0);
+                    self.sprite_slot_view_mut(k).set_ai_state(CHOOSE_ACTION);
                     self.sprite_slot_view_mut(k).set_delay_main(2);
                     return;
                 }
@@ -1170,7 +1158,7 @@ impl ZeldaState {
                 } else {
                     let actor = self.sprite_slot_view(k);
                     let pose = HinoxPose::bomb(actor.direction(), actor.delay_main());
-                    self.sprite_slot_view_mut(k).set_graphics(pose as u8);
+                    self.sprite_slot_view_mut(k).set_pose(pose);
                 }
             }
             _ => {}

@@ -998,9 +998,9 @@ impl ZeldaState {
         // $05:9FFA..A028: complete caller; DF6C and its 8AB1 wrapper are separate.
 
         let frame = self.game_state.frame.frame_counter;
-        let frame_index = WATER_RIPPLE_FRAME_INDICES[((frame >> 2) & 3) as usize] as usize;
+        let ripple = WATER_RIPPLE_CYCLE[((frame >> 2) & 3) as usize];
         {
-            self.sprite_draw_multiple(k, WATER_RIPPLE_DRAW_FRAMES[frame_index]);
+            self.sprite_draw_multiple(k, ripple.frame());
 
         }
 

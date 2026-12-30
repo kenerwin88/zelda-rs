@@ -79,8 +79,13 @@ Paths below are relative to `crates/zelda3/src/` unless qualified.
 
 ### Review sprite animations
 
-Use `sprite_frames!` for named multi-part sprite tables. Preserve repeated
-frames and OAM order. A table index can serve several actions. Check the
+Use `sprite_frames!` for multi-part sprite tables. Each `PoseName => [parts]`
+row defines both a Rust enum variant and its review label. Declaration order
+sets the graphics byte. Keep repeated frames distinct and preserve OAM order.
+Use `UnknownN` for unverified poses, with N equal to the zero-based index.
+Prefer `set_pose` for known poses and keep the delay beside each pose in
+timed sequences. Check whether a graphics byte is a phase or sentinel before
+converting it. A table index can serve several actions. Check the
 caller and recorded state before naming it. Run `python3 scripts/test_sprite_review.py`
 after changing table syntax or playback.
 

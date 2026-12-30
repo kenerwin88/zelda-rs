@@ -200,7 +200,7 @@ impl ZeldaState {
              // JSL DF6C; no child work included.
             
              // RTS back to B805.
-            self.sprite_draw_multiple(k, ARMOS_DRAW_FRAMES[0])
+            self.sprite_draw_multiple(k, ArmosPose::Statue.frame())
         };
 
         self.sprite_draw_shadow_custom(k, &mut info, 10);
@@ -212,7 +212,7 @@ impl ZeldaState {
         if self.sprite_slot_view(k).graphics() != 7 {
             self.draw_animation_frame(k, &FREEZOR_DRAW_FRAMES0);
         } else {
-            self.sprite_draw_multiple(k, FREEZOR_DRAW_FRAMES1[0]);
+            self.sprite_draw_multiple(k, Freezor1Pose::Glow.frame());
         }
     }
 

@@ -301,7 +301,7 @@ impl ZeldaState {
         if self.game_state.sprites.system.chr_halfslot_state() >= 3 {
             return;
         }
-        self.sprite_draw_multiple(k, LANDMINE_DRAW_FRAMES[0]);
+        self.sprite_draw_multiple(k, LandminePose::Shadow.frame());
     }
 
     // -----------------------------------------------------------------------

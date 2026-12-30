@@ -27,10 +27,10 @@ const BOTTLE_MERCHANT_REWARD_Y_VELOCITIES: [i8; 5] = [11, 14, 16, 14, 11];
 const DAMAGE_FROM_PLAYER_NONZERO_MASK: u8 = 2;
 const SRAM_PROGRESS_INDICATOR_3_NPCS: usize = 0x0f3c9;
 sprite_frames! {
-const BOTTLE_VENDOR_DRAW_FRAMES: [[DrawMultipleData; 2]; 2] = [
-    [large_sprite(0, -7, 0xac), large_sprite(0, 0, 0x88)],
-    [large_sprite(0, -6, 0xac), large_sprite(0, 0, 0xa2)],
-];
+    const BOTTLE_VENDOR_DRAW_FRAMES: [[DrawMultipleData; 2]; 2] = BottleVendorPose {
+        Idle => [large_sprite(0, -7, 0xac), large_sprite(0, 0, 0x88)],
+        Glance => [large_sprite(0, -6, 0xac), large_sprite(0, 0, 0xa2)],
+    };
 }
 
 impl ZeldaState {
@@ -403,6 +403,12 @@ impl ZeldaState {
     }
 
     pub(super) fn sprite_bottle_vendor(&mut self, k: usize) {
+        const OFFER_BOTTLE: u8 = 0;
+        const CHECK_PURCHASE: u8 = 1;
+        const GIVE_BOTTLE: u8 = 2;
+        const OFFER_TRADE: u8 = 3;
+        const TRADE_BEE_OR_FISH: u8 = 4;
+
         let draw_state = self.bottle_vendor_draw(k);
         self.sprite_slot_view_mut(k).set_a(draw_state);
         if self.sprite_return_if_inactive(k) {
@@ -416,15 +422,15 @@ impl ZeldaState {
         if self.get_random_number() == 0 {
             let mut sprite = self.sprite_slot_view_mut(k);
             sprite.set_delay_main(20);
-            sprite.set_graphics(1);
+            sprite.set_pose(BottleVendorPose::Glance);
         } else if self.sprite_slot_view(k).delay_main() == 0 {
-            self.sprite_slot_view_mut(k).set_graphics(0);
+            self.sprite_slot_view_mut(k).set_pose(BottleVendorPose::Idle);
         }
         match self.sprite_slot_view(k).ai_state() {
-            0 => {
+            OFFER_BOTTLE => {
                 let sprite = self.sprite_slot_view(k);
                 if sprite.a() == 0 && sprite.e() != 0 {
-                    self.sprite_slot_view_mut(k).set_ai_state(3);
+                    self.sprite_slot_view_mut(k).set_ai_state(OFFER_TRADE);
                 } else if (self
                     .game_state
                     .inventory
@@ -435,34 +441,34 @@ impl ZeldaState {
                 {
                     self.sprite_show_solicited_message(k, 0xd4);
                 } else if (self.sprite_show_solicited_message(k, 0xd1) & 0x100) != 0 {
-                    self.sprite_slot_view_mut(k).set_ai_state(1);
+                    self.sprite_slot_view_mut(k).set_ai_state(CHECK_PURCHASE);
                 }
             }
-            1 => {
+            CHECK_PURCHASE => {
                 if self.multiselect_choice().value() == 0
                     && self.game_state.inventory.player_resources.rupees_goal() >= 100
                 {
                     self.sprite_show_message_unconditional(0xd2);
-                    self.sprite_slot_view_mut(k).set_ai_state(2);
+                    self.sprite_slot_view_mut(k).set_ai_state(GIVE_BOTTLE);
                 } else {
                     self.sprite_show_message_unconditional(0xd3);
-                    self.sprite_slot_view_mut(k).set_ai_state(0);
+                    self.sprite_slot_view_mut(k).set_ai_state(OFFER_BOTTLE);
                 }
             }
-            2 => {
+            GIVE_BOTTLE => {
                 self.follower_link_state_mut().set_item_receipt_method(0);
                 self.link_receive_item(0x16, 0);
                 self.complete_bottle_vendor_item_receipt(k);
             }
-            3 => {
+            OFFER_TRADE => {
                 if (self.sprite_slot_view(k).e() as i8) >= 0 {
                     self.sprite_show_message_unconditional(0xd5);
                 } else {
                     self.sprite_show_message_unconditional(0xd6);
                 }
-                self.sprite_slot_view_mut(k).set_ai_state(4);
+                self.sprite_slot_view_mut(k).set_ai_state(TRADE_BEE_OR_FISH);
             }
-            4 => {
+            TRADE_BEE_OR_FISH => {
                 let j = self.sprite_slot_view(k).e();
                 if (j as i8) >= 0 {
                     self.sprite_slot_view_mut(j as usize - 1).clear();
@@ -473,7 +479,7 @@ impl ZeldaState {
                 }
                 let mut sprite = self.sprite_slot_view_mut(k);
                 sprite.set_e(0);
-                sprite.set_ai_state(0);
+                sprite.set_ai_state(OFFER_BOTTLE);
             }
             _ => {}
         }

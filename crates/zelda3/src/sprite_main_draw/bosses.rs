@@ -1294,7 +1294,7 @@ impl ZeldaState {
         k: usize,
         info: &mut PrepOamCoordsRet,
     ) {
-        *info = self.sprite_draw_multiple(k, HELMASAUR_KING_DRAW_D_DRAW_FRAMES[0]);
+        *info = self.sprite_draw_multiple(k, HelmasaurKingDrawDPose::Body.frame());
 
     }
 

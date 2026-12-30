@@ -397,15 +397,15 @@ pub(super) const SPRITE_MODULE_POOF_EXT_SIZES: [u8; 16] =
     [0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2];
 
 sprite_frames! {
-pub(super) const SPRITE_MODULE_DROWN_DROWN_DRAW_FRAMES: [[DrawMultipleData; 2]; 4] = [
-    [small_sprite(-7, -7, 0x80).xor_palette(2), small_sprite(14, -6, 0x83).xor_palette(2)],
-    [small_sprite(-6, -6, 0xcf).xor_palette(2), small_sprite(13, -5, 0xdf).xor_palette(2)],
-    [
-        small_sprite(-4, -4, 0xae).xor_palette(2),
-        small_sprite(12, -4, 0xaf).xor_palette(2).flip_x(),
-    ],
-    [large_sprite(0, 0, 0xe7).xor_palette(2), large_sprite(0, 0, 0xe7).xor_palette(2)],
-];
+    pub(super) const SPRITE_MODULE_DROWN_DROWN_DRAW_FRAMES: [[DrawMultipleData; 2]; 4] = SpriteModuleDrownDrownPose {
+        Droplets => [small_sprite(-7, -7, 0x80).xor_palette(2), small_sprite(14, -6, 0x83).xor_palette(2)],
+        Spray => [small_sprite(-6, -6, 0xcf).xor_palette(2), small_sprite(13, -5, 0xdf).xor_palette(2)],
+        Splashes => [
+            small_sprite(-4, -4, 0xae).xor_palette(2),
+            small_sprite(12, -4, 0xaf).xor_palette(2).flip_x(),
+        ],
+        Wave => [large_sprite(0, 0, 0xe7).xor_palette(2), large_sprite(0, 0, 0xe7).xor_palette(2)],
+    };
 }
 
 pub(super) const SPRITE_MODULE_DROWN_OAM_FLAGS: [u8; 4] = [0, 0x40, 0xc0, 0x80];
@@ -415,56 +415,56 @@ pub(super) const SPRITE_MODULE_DROWN_OAM_CHARS: [u8; 11] = [
 ];
 
 sprite_frames! {
-pub(super) const SPRITE_MODULE_EXPLODE_SPRITE_EXPLODE_DRAW_FRAMES: [[DrawMultipleData; 4]; 8] = [
-    [
-        large_sprite(0, 0, 0x60),
-        large_sprite(0, 0, 0x60),
-        large_sprite(0, 0, 0x60),
-        large_sprite(0, 0, 0x60),
-    ],
-    [
-        large_sprite(-5, -5, 0x62),
-        large_sprite(5, -5, 0x62).flip_x(),
-        large_sprite(-5, 5, 0x62).flip_y(),
-        large_sprite(5, 5, 0x62).flip_x().flip_y(),
-    ],
-    [
-        large_sprite(-8, -8, 0x62),
-        large_sprite(8, -8, 0x62).flip_x(),
-        large_sprite(-8, 8, 0x62).flip_y(),
-        large_sprite(8, 8, 0x62).flip_x().flip_y(),
-    ],
-    [
-        large_sprite(-8, -8, 0x64),
-        large_sprite(8, -8, 0x64).flip_x(),
-        large_sprite(-8, 8, 0x64).flip_y(),
-        large_sprite(8, 8, 0x64).flip_x().flip_y(),
-    ],
-    [
-        large_sprite(-8, -8, 0x66),
-        large_sprite(8, -8, 0x66).flip_x(),
-        large_sprite(-8, 8, 0x66).flip_y(),
-        large_sprite(8, 8, 0x66).flip_x().flip_y(),
-    ],
-    [
-        large_sprite(-8, -8, 0x68),
-        large_sprite(8, -8, 0x68),
-        large_sprite(-8, 8, 0x68),
-        large_sprite(8, 8, 0x68),
-    ],
-    [
-        large_sprite(-8, -8, 0x6a),
-        large_sprite(8, -8, 0x6a).flip_x(),
-        large_sprite(-8, 8, 0x6a).flip_y(),
-        large_sprite(8, 8, 0x6a).flip_x().flip_y(),
-    ],
-    [
-        large_sprite(-8, -8, 0x4e),
-        large_sprite(8, -8, 0x4e).flip_x(),
-        large_sprite(-8, 8, 0x4e).flip_y(),
-        large_sprite(8, 8, 0x4e).flip_x().flip_y(),
-    ],
-];
+    pub(super) const SPRITE_MODULE_EXPLODE_SPRITE_EXPLODE_DRAW_FRAMES: [[DrawMultipleData; 4]; 8] = SpriteModuleExplodeSpriteExplodePose {
+        Burst => [
+            large_sprite(0, 0, 0x60),
+            large_sprite(0, 0, 0x60),
+            large_sprite(0, 0, 0x60),
+            large_sprite(0, 0, 0x60),
+        ],
+        Flash => [
+            large_sprite(-5, -5, 0x62),
+            large_sprite(5, -5, 0x62).flip_x(),
+            large_sprite(-5, 5, 0x62).flip_y(),
+            large_sprite(5, 5, 0x62).flip_x().flip_y(),
+        ],
+        Disc => [
+            large_sprite(-8, -8, 0x62),
+            large_sprite(8, -8, 0x62).flip_x(),
+            large_sprite(-8, 8, 0x62).flip_y(),
+            large_sprite(8, 8, 0x62).flip_x().flip_y(),
+        ],
+        Ring => [
+            large_sprite(-8, -8, 0x64),
+            large_sprite(8, -8, 0x64).flip_x(),
+            large_sprite(-8, 8, 0x64).flip_y(),
+            large_sprite(8, 8, 0x64).flip_x().flip_y(),
+        ],
+        Fragments => [
+            large_sprite(-8, -8, 0x66),
+            large_sprite(8, -8, 0x66).flip_x(),
+            large_sprite(-8, 8, 0x66).flip_y(),
+            large_sprite(8, 8, 0x66).flip_x().flip_y(),
+        ],
+        SparksA => [
+            large_sprite(-8, -8, 0x68),
+            large_sprite(8, -8, 0x68),
+            large_sprite(-8, 8, 0x68),
+            large_sprite(8, 8, 0x68),
+        ],
+        SparksB => [
+            large_sprite(-8, -8, 0x6a),
+            large_sprite(8, -8, 0x6a).flip_x(),
+            large_sprite(-8, 8, 0x6a).flip_y(),
+            large_sprite(8, 8, 0x6a).flip_x().flip_y(),
+        ],
+        SparksC => [
+            large_sprite(-8, -8, 0x4e),
+            large_sprite(8, -8, 0x4e).flip_x(),
+            large_sprite(-8, 8, 0x4e).flip_y(),
+            large_sprite(8, 8, 0x4e).flip_x().flip_y(),
+        ],
+    };
 }
 
 pub(super) const SPRITE_MODULE_FALL2_FALLING_HUMANOID_GFX_BY_DELAY: [u8; 32] = [
@@ -578,20 +578,20 @@ pub(super) const SPRITE_DRAW_DISTRESS_CUSTOM_X_OFFSETS: [i8; 4] = [-3, 2, 7, 11]
 pub(super) const SPRITE_DRAW_DISTRESS_CUSTOM_Y_OFFSETS: [i8; 4] = [-5, -7, -7, -5];
 
 sprite_frames! {
-pub(super) const FALLING_HELMA_BEETLE_DRAW_FRAMES: [[DrawMultipleData; 1]; 12] = [
-    [large_sprite(0, 0, 0x46).toggle_bank()],
-    [large_sprite(0, 0, 0x48).toggle_bank()],
-    [large_sprite(0, 0, 0x4a).toggle_bank()],
-    [small_sprite(4, 4, 0x4c).toggle_bank()],
-    [small_sprite(4, 4, 0xb7)],
-    [small_sprite(4, 4, 0x80)],
-    [large_sprite(0, 0, 0x6c).toggle_bank()],
-    [large_sprite(0, 0, 0x6e).toggle_bank()],
-    [large_sprite(0, 0, 0x4e).toggle_bank()],
-    [small_sprite(4, 4, 0x5c).toggle_bank()],
-    [small_sprite(4, 4, 0xb7)],
-    [small_sprite(4, 4, 0x80)],
-];
+    pub(super) const FALLING_HELMA_BEETLE_DRAW_FRAMES: [[DrawMultipleData; 1]; 12] = FallingHelmaBeetlePose {
+        GreenLarge => [large_sprite(0, 0, 0x46).toggle_bank()],
+        RedMedium => [large_sprite(0, 0, 0x48).toggle_bank()],
+        BlueSmall => [large_sprite(0, 0, 0x4a).toggle_bank()],
+        Tiny => [small_sprite(4, 4, 0x4c).toggle_bank()],
+        LargeSpark => [small_sprite(4, 4, 0xb7)],
+        SmallSpark => [small_sprite(4, 4, 0x80)],
+        OrangeLarge => [large_sprite(0, 0, 0x6c).toggle_bank()],
+        OrangeMedium => [large_sprite(0, 0, 0x6e).toggle_bank()],
+        OrangeSmall => [large_sprite(0, 0, 0x4e).toggle_bank()],
+        OrangeTiny => [small_sprite(4, 4, 0x5c).toggle_bank()],
+        GreenSparkLarge => [small_sprite(4, 4, 0xb7)],
+        GreenSparkSmall => [small_sprite(4, 4, 0x80)],
+    };
 }
 
 pub(super) const SPRITE_DRAW_FALLING_HUMANOID_X_OFFSETS: [i8; 56] = [

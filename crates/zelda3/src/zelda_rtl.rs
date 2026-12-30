@@ -161,20 +161,51 @@ fn non_empty_path(value: Option<OsString>) -> Option<PathBuf> {
     }
 }
 
-// Keep the table symbol and index attached even when two poses contain
-// identical parts. Without parity-debug only part slices remain.
+trait SpritePose: Copy {
+    fn index(self) -> u8;
+    fn frame(self) -> sprite::SpriteFrame;
+}
+
+impl NativeSpriteSlotBridgeMut<'_> {
+    fn set_pose(&mut self, pose: impl SpritePose) {
+        self.set_graphics(pose.index());
+    }
+}
+
+// Declaration order is the graphics byte stored in WRAM. Keep repeated
+// artwork at its original index so playback and trace identities agree.
 macro_rules! sprite_frames {
-    ($vis:vis const $name:ident: [$row:ty; $count:literal] = $parts:expr;) => {
-        $vis const $name: [$crate::zelda_rtl::sprite::SpriteFrame; $count] = {
-            const PARTS: [$row; $count] = $parts;
-            use $crate::zelda_rtl::sprite::SpriteFrame;
-            let mut frames = [SpriteFrame::new(stringify!($name), 0, &PARTS[0]); $count];
-            let mut i = 1;
-            while i < $count {
-                frames[i] = SpriteFrame::new(stringify!($name), i, &PARTS[i]);
-                i += 1;
+    ($vis:vis const $name:ident: [$row:ty; $count:literal] = $pose:ident {
+        $(@parts { $($bindings:tt)* })?
+        $($variant:ident => $parts:expr),+ $(,)?
+    };) => {
+        #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+        #[repr(u8)]
+        #[allow(
+            clippy::enum_variant_names,
+            reason = "The reviewer displays each pose alone, so keep subjects like WingsUp and WingsDown"
+        )]
+        pub(in crate::zelda_rtl) enum $pose {
+            $($variant),+
+        }
+
+        impl $crate::zelda_rtl::SpritePose for $pose {
+            fn index(self) -> u8 {
+                self as u8
             }
-            frames
+
+            fn frame(self) -> $crate::zelda_rtl::sprite::SpriteFrame {
+                $name[self as usize]
+            }
+        }
+
+        $vis const $name: [$crate::zelda_rtl::sprite::SpriteFrame; $count] = {
+            const PARTS: [$row; $count] = {
+                $( $($bindings)* )?
+                [$($parts),+]
+            };
+            use $crate::zelda_rtl::sprite::SpriteFrame;
+            [$(SpriteFrame::new(stringify!($name), $pose::$variant as usize, &PARTS[$pose::$variant as usize])),+]
         };
     };
 }

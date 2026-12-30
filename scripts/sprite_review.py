@@ -62,7 +62,7 @@ def array_items(value):
 
 
 FRAME_TABLE = re.compile(
-    r"const (\w+DRAW_FRAMES\w*):\s*\[(?:\[DrawMultipleData;\s*(\d+)\]|&\[DrawMultipleData\]);\s*(\d+)\]\s*=\s*(\{.*?\}|\[.*?\]);",
+    r"const (\w+DRAW_FRAMES\w*):\s*\[(?:\[DrawMultipleData;\s*(\d+)\]|&\[DrawMultipleData\]);\s*(\d+)\]\s*=\s*\w+\s*\{(.*?)\}\s*;",
     re.S,
 )
 
@@ -73,19 +73,36 @@ def animation_tables():
             yield match[1], match
 
 
+def named_rows(match):
+    """Read shared part declarations and ordered pose names from sprite_frames!."""
+    rows = re.sub(r"//[^\n]*", "", match[4]).strip()
+    bindings = []
+    if rows.startswith("@parts"):
+        shared, rows = rows.split("}", 1)
+        bindings = shared.partition("{")[2].strip().rstrip(";").split(";")
+    poses = {}
+    for item in array_items("[" + rows + "]"):
+        name, separator, value = item.partition("=>")
+        name = name.strip()
+        if not separator or not name.isidentifier() or name in poses:
+            raise ValueError(f"Invalid pose in {match[1]}: {item}")
+        poses[name] = value.strip()
+    return bindings, poses
+
+
 def frame_names(match):
-    """Preserve Rust pose bindings, including repeated frames."""
-    body = re.sub(r"//[^\n]*", "", match[4])
-    order = body[1:-1].split(";")[-1] if body.startswith("{") else body
+    _, poses = named_rows(match)
     return [
-        item.replace("_", " ") if item.isidentifier() else ""
-        for item in array_items(order.strip())
+        "unidentified"
+        if name.startswith("Unknown")
+        else re.sub(r"(?<!^)(?=[A-Z])", " ", name.removesuffix("Repeat")).lower()
+        for name in poses
     ]
 
 
 def parse_animation(match, width=None):
-    table, fixed, count, body = match.groups()
-    body = re.sub(r"//[^\n]*", "", body)
+    table, fixed, count, _ = match.groups()
+    bindings, rows = named_rows(match)
     parts, poses, masks = {}, {}, {}
 
     def pose(value):
@@ -96,26 +113,22 @@ def parse_animation(match, width=None):
             for item in array_items(value)
         ]
 
-    if body.startswith("{"):
-        *bindings, order = body[1:-1].split(";")
-        for binding in bindings:
-            assignment = re.fullmatch(
-                r"\s*(?:let|const)\s+(\w+)(?:: (?:&\[DrawMultipleData\]|DrawMultipleData))?\s*=\s*(.*?)\s*",
-                binding,
-                re.S,
-            )
-            if not assignment:
-                raise ValueError(f"Unsupported binding: {binding}")
-            key, value = assignment.groups()
-            if value.isdecimal():
-                masks[key] = int(value)
-            elif value.startswith(("[", "&[")):
-                poses[key] = pose(value)
-            else:
-                parts[key] = parse_part(value, masks)
-    else:
-        order = body
-    frames = [pose(item) for item in array_items(order.strip())]
+    for binding in bindings:
+        assignment = re.fullmatch(
+            r"\s*(?:let|const)\s+(\w+)(?:: (?:&\[DrawMultipleData\]|DrawMultipleData))?\s*=\s*(.*?)\s*",
+            binding,
+            re.S,
+        )
+        if not assignment:
+            raise ValueError(f"Unsupported binding: {binding}")
+        key, value = assignment.groups()
+        if value.isdecimal():
+            masks[key] = int(value)
+        elif value.startswith(("[", "&[")):
+            poses[key] = pose(value)
+        else:
+            parts[key] = parse_part(value, masks)
+    frames = [pose(item) for item in rows.values()]
     if len(frames) != int(count) or any(
         not frame
         or (fixed and len(frame) != int(fixed))

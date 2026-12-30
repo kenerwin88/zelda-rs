@@ -260,20 +260,20 @@ pub(super) const HAPPINESS_POND_LUCK_MESSAGES: [u16; 4] = [0x150, 0x151, 0x152, 
 pub(super) const HAPPINESS_POND_LUCK_VALUES: [u8; 4] = [1, 0, 0, 2];
 
 sprite_frames! {
-pub(super) const WISH_POND2_DRAW_WISH_POND_ITEM_DRAW_FRAMES: [[DrawMultipleData; 4]; 2] = [
-    [
-        small_sprite(32, -64, 0x24),
-        small_sprite(32, -56, 0x34),
-        small_sprite(32, -64, 0x24),
-        small_sprite(32, -56, 0x34),
-    ],
-    [
-        large_sprite(32, -64, 0x24),
-        large_sprite(32, -64, 0x24),
-        large_sprite(32, -64, 0x24),
-        large_sprite(32, -64, 0x24),
-    ],
-];
+    pub(super) const WISH_POND2_DRAW_WISH_POND_ITEM_DRAW_FRAMES: [[DrawMultipleData; 4]; 2] = WishPond2DrawWishPondItemPose {
+        Sword => [
+            small_sprite(32, -64, 0x24),
+            small_sprite(32, -56, 0x34),
+            small_sprite(32, -64, 0x24),
+            small_sprite(32, -56, 0x34),
+        ],
+        Bow => [
+            large_sprite(32, -64, 0x24),
+            large_sprite(32, -64, 0x24),
+            large_sprite(32, -64, 0x24),
+            large_sprite(32, -64, 0x24),
+        ],
+    };
 }
 
 pub(super) const BUZZBLOB_SELECT_NEW_DIRECTION_X_VELOCITIES: [i8; 8] = [3, 2, -2, -3, -2, 2, 0, 0];

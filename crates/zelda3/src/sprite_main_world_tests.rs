@@ -185,6 +185,36 @@ fn sprite_flute_kid_stumpy_starts_music_when_flute_equipped_and_y_pressed() {
 }
 
 #[test]
+fn flute_transformation_preserves_each_graphics_byte_and_delay() {
+    let mut s = fresh_state();
+    let k = 3;
+    s.sprite_slot_view_mut(k).set_state(9);
+    s.sprite_slot_view_mut(k).set_ai_state(4);
+    s.follower_link_state_mut().immobilize();
+
+    let graphics = [1, 1, 1, 1, 2, 1, 2, 1, 2, 1, 2, 3, 2, 3, 2, 3, 2, 3, 2];
+    let delays = [255, 255, 255, 16, 2, 12, 6, 8, 10, 4, 14, 2, 10, 6, 6, 10, 2, 14, 2];
+    for (index, (pose, delay)) in graphics.into_iter().zip(delays).enumerate() {
+        s.sprite_slot_view_mut(k).set_delay_main(1);
+        s.sprite_flute_kid_stumpy(k);
+        assert_eq!(s.sprite_slot_view(k).a() as usize, index);
+
+        s.sprite_slot_view_mut(k).set_delay_main(0);
+        s.sprite_flute_kid_stumpy(k);
+        let sprite = s.sprite_slot_view(k);
+        assert_eq!((sprite.graphics(), sprite.delay_main()), (pose, delay));
+        assert_eq!(sprite.ai_state(), 4);
+    }
+    s.sprite_slot_view_mut(k).set_delay_main(0);
+    s.sprite_flute_kid_stumpy(k);
+    assert_eq!(s.sprite_slot_view(k).ai_state(), 5);
+    assert_eq!(s.game_state.system_signals.music_control(), 0xf3);
+    assert_eq!(s.game_state.player.follower_link.immobilized_flag(), 0);
+    s.sprite_flute_kid_stumpy(k);
+    assert_eq!(s.sprite_slot_view(k).graphics(), 3);
+}
+
+#[test]
 fn somaria_platform_drag_link_subtracts_when_link_north_west_of_sprite() {
     let mut s = fresh_state();
     // cur_sprite=(100,200), link=(20,80). x = 92-20 = 72 > 0 (no high

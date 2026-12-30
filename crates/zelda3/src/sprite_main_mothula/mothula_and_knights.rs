@@ -1,5 +1,6 @@
 //! Mothula boss, Pirogusu, Laser Eye, Stalfos Knight, Wallmaster, Big Spike, and Giant Moldorm.
 
+use crate::zelda_rtl::sprite_main_draw::StalfosKnightPose;
 use super::*;
 
 impl ZeldaState {
@@ -338,7 +339,7 @@ impl ZeldaState {
                     self.sprite_slot_view_mut(k).set_z(144);
                     self.sprite_slot_view_mut(k).set_ai_state(1);
                     self.sprite_slot_view_mut(k).set_head_direction(2);
-                    self.sprite_slot_view_mut(k).set_graphics(2);
+                    self.sprite_slot_view_mut(k).set_pose(StalfosKnightPose::SwordDiagonal);
                     self.sprite_sfx_queue_sfx2_with_pan(k, 0x20);
                 }
             }
@@ -368,8 +369,8 @@ impl ZeldaState {
                 } else {
                     let gfx = STALFOS_KNIGHT_CASE2_GRAPHICS
                         [(self.sprite_slot_view(k).delay_main() >> 5) as usize];
-                    self.sprite_slot_view_mut(k).set_c(gfx);
-                    self.sprite_slot_view_mut(k).set_graphics(gfx);
+                    self.sprite_slot_view_mut(k).set_c(gfx.index());
+                    self.sprite_slot_view_mut(k).set_pose(gfx);
                     self.sprite_slot_view_mut(k).set_head_direction(2);
                 }
             }
@@ -385,7 +386,7 @@ impl ZeldaState {
                         [(self.sprite_slot_view(k).delay_main() >> 3) as usize];
                     self.sprite_slot_view_mut(k).set_head_direction(value);
                     self.sprite_slot_view_mut(k).set_c(0);
-                    self.sprite_slot_view_mut(k).set_graphics(0);
+                    self.sprite_slot_view_mut(k).set_pose(StalfosKnightPose::SwordUp);
                 }
             }
             4 => {
@@ -396,7 +397,7 @@ impl ZeldaState {
                     self.sprite_slot_view_mut(k).set_delay_aux1(32);
                 }
                 self.sprite_slot_view_mut(k).set_c(1);
-                self.sprite_slot_view_mut(k).set_graphics(1);
+                self.sprite_slot_view_mut(k).set_pose(StalfosKnightPose::SwordOut);
             }
             5 => {
                 self.sprite_check_damage_to_and_from_link(k);
@@ -416,11 +417,11 @@ impl ZeldaState {
                         self.sprite_slot_view_mut(k).set_delay_aux1(16);
                     }
                     let value = if sign8(self.sprite_slot_view(k).z_velocity().wrapping_sub(24)) {
-                        2
+                        StalfosKnightPose::SwordDiagonal
                     } else {
-                        0
+                        StalfosKnightPose::SwordUp
                     };
-                    self.sprite_slot_view_mut(k).set_graphics(value);
+                    self.sprite_slot_view_mut(k).set_pose(value);
                 } else {
                     if self.sprite_slot_view(k).delay_aux1() == 1 {
                         self.sprite_slot_view_mut(k).set_z_velocity(48);
@@ -430,7 +431,7 @@ impl ZeldaState {
                         self.sprite_sfx_queue_sfx3_with_pan(k, 0x13);
                     }
                     self.sprite_slot_view_mut(k).set_c(1);
-                    self.sprite_slot_view_mut(k).set_graphics(1);
+                    self.sprite_slot_view_mut(k).set_pose(StalfosKnightPose::SwordOut);
                 }
             }
             6 => {
@@ -442,7 +443,7 @@ impl ZeldaState {
                 } else {
                     let value = STALFOS_KNIGHT_CASE7_GRAPHICS
                         [((self.sprite_slot_view(k).delay_main() >> 2) & 1) as usize];
-                    self.sprite_slot_view_mut(k).set_graphics(value);
+                    self.sprite_slot_view_mut(k).set_pose(value);
                 }
             }
             _ => {}
@@ -481,7 +482,7 @@ impl ZeldaState {
 
             self.sprite_slot_view_mut(k)
                 .set_c(STALFOS_KNIGHT_CASE6_STATES[(j >> 3) as usize]);
-            self.sprite_slot_view_mut(k).set_graphics(3);
+            self.sprite_slot_view_mut(k).set_pose(StalfosKnightPose::CrumbleStart);
             self.sprite_slot_view_mut(k).set_head_direction(2);
         }
     }

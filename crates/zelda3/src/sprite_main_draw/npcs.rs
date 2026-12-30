@@ -665,6 +665,11 @@ impl ZeldaState {
 
     // -----------------------------------------------------------------------
     pub(super) fn sprite_hobo_bum(&mut self, k: usize) {
+        const SLEEP: u8 = 0;
+        const WAKE_UP: u8 = 1;
+        const GIVE_BOTTLE: u8 = 2;
+        const REST: u8 = 3;
+
         self.hobo_draw(k);
         if self.sprite_return_if_inactive(k) {
             return;
@@ -677,13 +682,13 @@ impl ZeldaState {
             self.link_cancel_dash();
         }
         match self.sprite_slot_view(k).ai_state() {
-            0 => {
+            SLEEP => {
                 let value = 7;
                 self.sprite_slot_view_mut(k).set_flags4(value);
                 if self.sprite_check_damage_to_link_same_layer(k)
                     && (self.game_state.player.follower_link.filtered_joypad_l() & 0x80) != 0
                 {
-                    self.sprite_slot_view_mut(k).set_ai_state(1);
+                    self.sprite_slot_view_mut(k).set_ai_state(WAKE_UP);
                     let j = usize::from(self.sprite_slot_view(k).e());
                     self.sprite_slot_view_mut(j).set_delay_main(4);
                     self.follower_link_state_mut().immobilize();
@@ -694,32 +699,33 @@ impl ZeldaState {
                     self.sprite_slot_view_mut(k).set_e(j as u8);
                 }
             }
-            1 => {
+            WAKE_UP => {
                 if self.sprite_slot_view(k).delay_main() == 0 {
                     let j = usize::from(self.sprite_slot_view(k).a());
-                    if j != 7 {
-                        self.sprite_slot_view_mut(k).set_graphics(SPRITE_HOBO_BUM_LOCAL_GRAPHICS[j]);
-                        self.sprite_slot_view_mut(k).set_delay_main(SPRITE_HOBO_BUM_DELAY[j]);
-                        self.sprite_slot_view_mut(k).add_a(1);
+                    if j != HOBO_WAKE_UP.len() {
+                        let (pose, delay) = HOBO_WAKE_UP[j];
+                        let mut sprite = self.sprite_slot_view_mut(k);
+                        sprite.set_pose(pose);
+                        sprite.set_delay_main(delay);
+                        sprite.add_a(1);
                     } else {
                         self.sprite_show_message_unconditional(0xd7);
-                        self.sprite_slot_view_mut(k).set_ai_state(2);
+                        self.sprite_slot_view_mut(k).set_ai_state(GIVE_BOTTLE);
                     }
                 }
             }
-            2 => {
-                self.sprite_slot_view_mut(k).set_ai_state(3);
-                self.sprite_slot_view_mut(k).set_graphics(1);
+            GIVE_BOTTLE => {
+                self.sprite_slot_view_mut(k).set_ai_state(REST);
+                self.sprite_slot_view_mut(k).set_pose(HoboPose::Awake);
                 let screen = usize::from(self.game_state.world.location.overworld_screen_index());
                 self.set_overworld_event_bits(screen, 0x20);
                 self.follower_link_state_mut().set_item_receipt_method(0);
                 self.link_receive_item(0x16, 0);
                 self.complete_hobo_bottle_item_receipt(k);
             }
-            3 => {
+            REST => {
                 self.follower_link_state_mut().clear_immobilized();
-                let value = 0;
-                self.sprite_slot_view_mut(k).set_graphics(value);
+                self.sprite_slot_view_mut(k).set_pose(HoboPose::Sleeping);
                 if self.sprite_slot_view(k).delay_main() == 0 {
                     self.sprite_slot_view_mut(k).set_delay_main(160);
                     self.hobo_spawn_bubble(k);
@@ -974,13 +980,13 @@ impl ZeldaState {
             self.set_sprite_dma_body_pointer(OLD_MOUNTAIN_MAN_DRAW_DMA[frame * 2 + 1]);
             self.sprite_draw_multiple_player_deferred(k, OLD_MOUNTAIN_MAN_DRAW_FRAMES_1[frame]);
         } else {
-            self.sprite_draw_multiple_player_deferred(k, OLD_MOUNTAIN_MAN_DRAW_FRAMES_0[0]);
+            self.sprite_draw_multiple_player_deferred(k, OldMountainMan0Pose::Standing.frame());
         }
     }
 
     // -----------------------------------------------------------------------
     pub(super) fn inn_keeper_draw(&mut self, k: usize) {
-        let mut info = self.sprite_draw_multiple_player_deferred(k, INN_KEEPER_DRAW_FRAMES[0]);
+        let mut info = self.sprite_draw_multiple_player_deferred(k, InnKeeperPose::Unknown0.frame());
         // ROM $05:E3EE
 
         self.sprite_draw_shadow_custom(k, &mut info, 10);
@@ -1177,7 +1183,7 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn middle_aged_man_draw(&mut self, k: usize) {
         // $06:BDAC..BDC0, plus its DC64 selector, excluding child bodies.
 
-        let mut info = self.sprite_draw_multiple_player_deferred(k, MIDDLE_AGED_MAN_DRAW_FRAMES[0]);
+        let mut info = self.sprite_draw_multiple_player_deferred(k, MiddleAgedManPose::Standing.frame());
 
         self.sprite_draw_shadow_custom(k, &mut info, 10);
     }
@@ -1244,16 +1250,16 @@ impl ZeldaState {
             return;
         }
         self.sprite_behave_as_barrier(k);
-        let value = if self.game_state.frame.frame_counter < 48 {
-            2
-        } else {
-            (self.game_state.frame.frame_counter >> 7) & 1
+        let pose = match self.game_state.frame.frame_counter {
+            0..=47 => FluteBoyFatherPose::FacingForward,
+            48..=127 => FluteBoyFatherPose::SideA,
+            _ => FluteBoyFatherPose::SideB,
         };
-        self.sprite_slot_view_mut(k).set_graphics(value);
+        self.sprite_slot_view_mut(k).set_pose(pose);
 
         if self.sprite_slot_view(k).ai_state() != 0 {
             self.sprite_show_solicited_message(k, 0x00a3);
-            self.sprite_slot_view_mut(k).set_graphics(2);
+            self.sprite_slot_view_mut(k).set_pose(FluteBoyFatherPose::FacingForward);
         } else if self.game_state.inventory.items.flute() < 2 {
             self.sprite_show_solicited_message(k, 0x00a1);
         } else if self.sprite_show_solicited_message(k, 0x00a4) & 0x100 == 0
@@ -1264,7 +1270,7 @@ impl ZeldaState {
         {
             self.sprite_show_message_unconditional(0x00a2);
             self.sprite_slot_view_mut(k).add_ai_state(1);
-            self.sprite_slot_view_mut(k).set_graphics(2);
+            self.sprite_slot_view_mut(k).set_pose(FluteBoyFatherPose::FacingForward);
         }
     }
 
@@ -1936,7 +1942,7 @@ impl ZeldaState {
 
     // -----------------------------------------------------------------------
     pub(in crate::zelda_rtl) fn smithy_frog_draw(&mut self, k: usize) {
-        let mut info = self.sprite_draw_multiple_player_deferred(k, SMITHY_FROG_DRAW_FRAMES[0]);
+        let mut info = self.sprite_draw_multiple_player_deferred(k, SmithyFrogPose::Frog.frame());
         self.sprite_draw_shadow_custom(k, &mut info, 10);
     }
 

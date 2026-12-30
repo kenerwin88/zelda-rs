@@ -251,7 +251,7 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn arrghus_draw(&mut self, k: usize) {
-        self.sprite_draw_multiple(k, ARRGHUS_DRAW_FRAMES[0]);
+        self.sprite_draw_multiple(k, ArrghusPose::Body.frame());
 
         let oam = self.game_state.oam.current_pointer_usize();
         let chr = self.sprite_slot_view(k).graphics().wrapping_mul(2);
