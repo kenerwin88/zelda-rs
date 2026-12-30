@@ -1,4 +1,4 @@
-use super::sprite::DrawMultipleData;
+use super::sprite::{large_sprite, small_sprite, DrawMultipleData};
 
 pub(super) const SPRITE_INIT_TABLE_LEN: usize = 243;
 pub(super) const SPRITE_INIT_FLAGS2_TABLE: usize = 0;
@@ -397,54 +397,14 @@ pub(super) const SPRITE_MODULE_POOF_EXT_SIZES: [u8; 16] =
     [0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2];
 
 pub(super) const SPRITE_MODULE_DROWN_DROWN_DRAW_FRAMES: [DrawMultipleData; 8] = [
-    DrawMultipleData {
-        x: -7,
-        y: -7,
-        char_flags: 0x0480,
-        ext: 0,
-    },
-    DrawMultipleData {
-        x: 14,
-        y: -6,
-        char_flags: 0x0483,
-        ext: 0,
-    },
-    DrawMultipleData {
-        x: -6,
-        y: -6,
-        char_flags: 0x04cf,
-        ext: 0,
-    },
-    DrawMultipleData {
-        x: 13,
-        y: -5,
-        char_flags: 0x04df,
-        ext: 0,
-    },
-    DrawMultipleData {
-        x: -4,
-        y: -4,
-        char_flags: 0x04ae,
-        ext: 0,
-    },
-    DrawMultipleData {
-        x: 12,
-        y: -4,
-        char_flags: 0x44af,
-        ext: 0,
-    },
-    DrawMultipleData {
-        x: 0,
-        y: 0,
-        char_flags: 0x04e7,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 0,
-        y: 0,
-        char_flags: 0x04e7,
-        ext: 2,
-    },
+    small_sprite(-7, -7, 0x0480),
+    small_sprite(14, -6, 0x0483),
+    small_sprite(-6, -6, 0x04cf),
+    small_sprite(13, -5, 0x04df),
+    small_sprite(-4, -4, 0x04ae),
+    small_sprite(12, -4, 0x44af),
+    large_sprite(0, 0, 0x04e7),
+    large_sprite(0, 0, 0x04e7),
 ];
 
 pub(super) const SPRITE_MODULE_DROWN_OAM_FLAGS: [u8; 4] = [0, 0x40, 0xc0, 0x80];
@@ -454,198 +414,38 @@ pub(super) const SPRITE_MODULE_DROWN_OAM_CHARS: [u8; 11] = [
 ];
 
 pub(super) const SPRITE_MODULE_EXPLODE_SPRITE_EXPLODE_DRAW_FRAMES: [DrawMultipleData; 32] = [
-    DrawMultipleData {
-        x: 0,
-        y: 0,
-        char_flags: 0x0060,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 0,
-        y: 0,
-        char_flags: 0x0060,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 0,
-        y: 0,
-        char_flags: 0x0060,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 0,
-        y: 0,
-        char_flags: 0x0060,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: -5,
-        y: -5,
-        char_flags: 0x0062,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 5,
-        y: -5,
-        char_flags: 0x4062,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: -5,
-        y: 5,
-        char_flags: 0x8062,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 5,
-        y: 5,
-        char_flags: 0xc062,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: -8,
-        y: -8,
-        char_flags: 0x0062,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 8,
-        y: -8,
-        char_flags: 0x4062,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: -8,
-        y: 8,
-        char_flags: 0x8062,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 8,
-        y: 8,
-        char_flags: 0xc062,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: -8,
-        y: -8,
-        char_flags: 0x0064,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 8,
-        y: -8,
-        char_flags: 0x4064,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: -8,
-        y: 8,
-        char_flags: 0x8064,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 8,
-        y: 8,
-        char_flags: 0xc064,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: -8,
-        y: -8,
-        char_flags: 0x0066,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 8,
-        y: -8,
-        char_flags: 0x4066,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: -8,
-        y: 8,
-        char_flags: 0x8066,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 8,
-        y: 8,
-        char_flags: 0xc066,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: -8,
-        y: -8,
-        char_flags: 0x0068,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 8,
-        y: -8,
-        char_flags: 0x0068,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: -8,
-        y: 8,
-        char_flags: 0x0068,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 8,
-        y: 8,
-        char_flags: 0x0068,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: -8,
-        y: -8,
-        char_flags: 0x006a,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 8,
-        y: -8,
-        char_flags: 0x406a,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: -8,
-        y: 8,
-        char_flags: 0x806a,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 8,
-        y: 8,
-        char_flags: 0xc06a,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: -8,
-        y: -8,
-        char_flags: 0x004e,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 8,
-        y: -8,
-        char_flags: 0x404e,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: -8,
-        y: 8,
-        char_flags: 0x804e,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 8,
-        y: 8,
-        char_flags: 0xc04e,
-        ext: 2,
-    },
+    large_sprite(0, 0, 0x0060),
+    large_sprite(0, 0, 0x0060),
+    large_sprite(0, 0, 0x0060),
+    large_sprite(0, 0, 0x0060),
+    large_sprite(-5, -5, 0x0062),
+    large_sprite(5, -5, 0x4062),
+    large_sprite(-5, 5, 0x8062),
+    large_sprite(5, 5, 0xc062),
+    large_sprite(-8, -8, 0x0062),
+    large_sprite(8, -8, 0x4062),
+    large_sprite(-8, 8, 0x8062),
+    large_sprite(8, 8, 0xc062),
+    large_sprite(-8, -8, 0x0064),
+    large_sprite(8, -8, 0x4064),
+    large_sprite(-8, 8, 0x8064),
+    large_sprite(8, 8, 0xc064),
+    large_sprite(-8, -8, 0x0066),
+    large_sprite(8, -8, 0x4066),
+    large_sprite(-8, 8, 0x8066),
+    large_sprite(8, 8, 0xc066),
+    large_sprite(-8, -8, 0x0068),
+    large_sprite(8, -8, 0x0068),
+    large_sprite(-8, 8, 0x0068),
+    large_sprite(8, 8, 0x0068),
+    large_sprite(-8, -8, 0x006a),
+    large_sprite(8, -8, 0x406a),
+    large_sprite(-8, 8, 0x806a),
+    large_sprite(8, 8, 0xc06a),
+    large_sprite(-8, -8, 0x004e),
+    large_sprite(8, -8, 0x404e),
+    large_sprite(-8, 8, 0x804e),
+    large_sprite(8, 8, 0xc04e),
 ];
 
 pub(super) const SPRITE_MODULE_FALL2_FALLING_HUMANOID_GFX_BY_DELAY: [u8; 32] = [
@@ -759,78 +559,18 @@ pub(super) const SPRITE_DRAW_DISTRESS_CUSTOM_X_OFFSETS: [i8; 4] = [-3, 2, 7, 11]
 pub(super) const SPRITE_DRAW_DISTRESS_CUSTOM_Y_OFFSETS: [i8; 4] = [-5, -7, -7, -5];
 
 pub(super) const SPRITE_DRAW_FALLING_HELMA_BEETLE_FALL0: [DrawMultipleData; 12] = [
-    DrawMultipleData {
-        x: 0,
-        y: 0,
-        char_flags: 0x0146,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 0,
-        y: 0,
-        char_flags: 0x0148,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 0,
-        y: 0,
-        char_flags: 0x014a,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 4,
-        y: 4,
-        char_flags: 0x014c,
-        ext: 0,
-    },
-    DrawMultipleData {
-        x: 4,
-        y: 4,
-        char_flags: 0x00b7,
-        ext: 0,
-    },
-    DrawMultipleData {
-        x: 4,
-        y: 4,
-        char_flags: 0x0080,
-        ext: 0,
-    },
-    DrawMultipleData {
-        x: 0,
-        y: 0,
-        char_flags: 0x016c,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 0,
-        y: 0,
-        char_flags: 0x016e,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 0,
-        y: 0,
-        char_flags: 0x014e,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 4,
-        y: 4,
-        char_flags: 0x015c,
-        ext: 0,
-    },
-    DrawMultipleData {
-        x: 4,
-        y: 4,
-        char_flags: 0x00b7,
-        ext: 0,
-    },
-    DrawMultipleData {
-        x: 4,
-        y: 4,
-        char_flags: 0x0080,
-        ext: 0,
-    },
+    large_sprite(0, 0, 0x0146),
+    large_sprite(0, 0, 0x0148),
+    large_sprite(0, 0, 0x014a),
+    small_sprite(4, 4, 0x014c),
+    small_sprite(4, 4, 0x00b7),
+    small_sprite(4, 4, 0x0080),
+    large_sprite(0, 0, 0x016c),
+    large_sprite(0, 0, 0x016e),
+    large_sprite(0, 0, 0x014e),
+    small_sprite(4, 4, 0x015c),
+    small_sprite(4, 4, 0x00b7),
+    small_sprite(4, 4, 0x0080),
 ];
 
 pub(super) const SPRITE_DRAW_FALLING_HUMANOID_X_OFFSETS: [i8; 56] = [

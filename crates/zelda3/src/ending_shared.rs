@@ -1,4 +1,4 @@
-use super::sprite::{dmd, DrawMultipleData};
+use super::sprite::{large_sprite, small_sprite, DrawMultipleData};
 
 pub(super) const POLYHEDRAL_PALETTE: [u16; 8] =
     [0, 0x14d, 0x1b0, 0x1f3, 0x256, 0x279, 0x2fd, 0x35f];
@@ -52,303 +52,309 @@ pub(super) const ENDING_SCENE_SPRITE_RANGES: [usize; 17] = [
 
 
 pub(super) const END_SEQUENCE_DRAW_FRAMES0: [DrawMultipleData; 12] = [
-    dmd(0, -8, 0x072a, 2),
-    dmd(0, -8, 0x072a, 2),
-    dmd(0, 0, 0x4fca, 2),
-    dmd(0, -8, 0x072a, 2),
-    dmd(0, -8, 0x072a, 2),
-    dmd(0, 0, 0x0fca, 2),
-    dmd(-2, 0, 0x0f77, 0),
-    dmd(0, -8, 0x072a, 2),
-    dmd(0, 0, 0x4fca, 2),
-    dmd(-3, 0, 0x0f66, 0),
-    dmd(0, -8, 0x072a, 2),
-    dmd(0, 0, 0x4fca, 2),
+    large_sprite(0, -8, 0x072a),
+    large_sprite(0, -8, 0x072a),
+    large_sprite(0, 0, 0x4fca),
+    large_sprite(0, -8, 0x072a),
+    large_sprite(0, -8, 0x072a),
+    large_sprite(0, 0, 0x0fca),
+    small_sprite(-2, 0, 0x0f77),
+    large_sprite(0, -8, 0x072a),
+    large_sprite(0, 0, 0x4fca),
+    small_sprite(-3, 0, 0x0f66),
+    large_sprite(0, -8, 0x072a),
+    large_sprite(0, 0, 0x4fca),
 ];
 
 pub(super) const END_SEQUENCE_DRAW_FRAMES1: [DrawMultipleData; 6] = [
-    dmd(14, -7, 0x0d48, 2),
-    dmd(0, -6, 0x0944, 2),
-    dmd(0, 0, 0x094e, 2),
-    dmd(13, -14, 0x0d48, 2),
-    dmd(0, -8, 0x0944, 2),
-    dmd(0, 0, 0x0946, 2),
+    large_sprite(14, -7, 0x0d48),
+    large_sprite(0, -6, 0x0944),
+    large_sprite(0, 0, 0x094e),
+    large_sprite(13, -14, 0x0d48),
+    large_sprite(0, -8, 0x0944),
+    large_sprite(0, 0, 0x0946),
 ];
 
 pub(super) const END_SEQUENCE_DRAW_FRAMES2: [DrawMultipleData; 16] = [
-    dmd(-2, -16, 0x3d78, 0),
-    dmd(0, -24, 0x3d24, 2),
-    dmd(0, -16, 0x3dc2, 2),
-    dmd(61, -16, 0x3777, 0),
-    dmd(64, -24, 0x37c4, 2),
-    dmd(64, -16, 0x77ca, 2),
-    dmd(0, -6, 0x326c, 2),
-    dmd(64, -6, 0x326c, 2),
-    dmd(-2, -16, 0x3d68, 0),
-    dmd(0, -24, 0x3d24, 2),
-    dmd(0, -16, 0x3dc2, 2),
-    dmd(61, -16, 0x3766, 0),
-    dmd(64, -24, 0x37c4, 2),
-    dmd(64, -16, 0x77ca, 2),
-    dmd(0, -6, 0x326c, 2),
-    dmd(64, -6, 0x326c, 2),
+    small_sprite(-2, -16, 0x3d78),
+    large_sprite(0, -24, 0x3d24),
+    large_sprite(0, -16, 0x3dc2),
+    small_sprite(61, -16, 0x3777),
+    large_sprite(64, -24, 0x37c4),
+    large_sprite(64, -16, 0x77ca),
+    large_sprite(0, -6, 0x326c),
+    large_sprite(64, -6, 0x326c),
+    small_sprite(-2, -16, 0x3d68),
+    large_sprite(0, -24, 0x3d24),
+    large_sprite(0, -16, 0x3dc2),
+    small_sprite(61, -16, 0x3766),
+    large_sprite(64, -24, 0x37c4),
+    large_sprite(64, -16, 0x77ca),
+    large_sprite(0, -6, 0x326c),
+    large_sprite(64, -6, 0x326c),
 ];
 
 pub(super) const END_SEQUENCE_DRAW_FRAMES3: [DrawMultipleData; 12] = [
-    dmd(0, 0, 0x0022, 2),
-    dmd(48, 0, 0x0064, 2),
-    dmd(0, 10, 0x016c, 2),
-    dmd(48, 10, 0x016c, 2),
-    dmd(0, 0, 0x0064, 2),
-    dmd(48, 0, 0x0022, 2),
-    dmd(0, 10, 0x016c, 2),
-    dmd(48, 10, 0x016c, 2),
-    dmd(0, 0, 0x0064, 2),
-    dmd(48, 0, 0x0064, 2),
-    dmd(0, 10, 0x016c, 2),
-    dmd(48, 10, 0x016c, 2),
+    large_sprite(0, 0, 0x0022),
+    large_sprite(48, 0, 0x0064),
+    large_sprite(0, 10, 0x016c),
+    large_sprite(48, 10, 0x016c),
+    large_sprite(0, 0, 0x0064),
+    large_sprite(48, 0, 0x0022),
+    large_sprite(0, 10, 0x016c),
+    large_sprite(48, 10, 0x016c),
+    large_sprite(0, 0, 0x0064),
+    large_sprite(48, 0, 0x0064),
+    large_sprite(0, 10, 0x016c),
+    large_sprite(48, 10, 0x016c),
 ];
 
 pub(super) const END_SEQUENCE_DRAW_FRAMES4: [DrawMultipleData; 8] = [
-    dmd(10, 8, 0x8a32, 0),
-    dmd(10, 16, 0x8a22, 0),
-    dmd(0, -10, 0x0800, 2),
-    dmd(0, 0, 0x082c, 2),
-    dmd(10, -14, 0x0a22, 0),
-    dmd(10, -6, 0x0a32, 0),
-    dmd(0, -10, 0x082a, 2),
-    dmd(0, 0, 0x0828, 2),
+    small_sprite(10, 8, 0x8a32),
+    small_sprite(10, 16, 0x8a22),
+    large_sprite(0, -10, 0x0800),
+    large_sprite(0, 0, 0x082c),
+    small_sprite(10, -14, 0x0a22),
+    small_sprite(10, -6, 0x0a32),
+    large_sprite(0, -10, 0x082a),
+    large_sprite(0, 0, 0x0828),
 ];
 
 pub(super) const END_SEQUENCE_DRAW_FRAMES5: [DrawMultipleData; 10] = [
-    dmd(10, 16, 0x8a05, 0),
-    dmd(10, 8, 0x8a15, 0),
-    dmd(-4, 2, 0x0a07, 2),
-    dmd(0, -7, 0x0e00, 2),
-    dmd(0, 1, 0x0e02, 2),
-    dmd(10, -20, 0x0a05, 0),
-    dmd(10, -12, 0x0a15, 0),
-    dmd(-7, 1, 0x4a07, 2),
-    dmd(0, -7, 0x0e00, 2),
-    dmd(0, 1, 0x0e02, 2),
+    small_sprite(10, 16, 0x8a05),
+    small_sprite(10, 8, 0x8a15),
+    large_sprite(-4, 2, 0x0a07),
+    large_sprite(0, -7, 0x0e00),
+    large_sprite(0, 1, 0x0e02),
+    small_sprite(10, -20, 0x0a05),
+    small_sprite(10, -12, 0x0a15),
+    large_sprite(-7, 1, 0x4a07),
+    large_sprite(0, -7, 0x0e00),
+    large_sprite(0, 1, 0x0e02),
 ];
 
-pub(super) const END_SEQUENCE_DRAW_FRAMES6: [DrawMultipleData; 3] =
-    [dmd(-6, -2, 0x0706, 2), dmd(0, -9, 0x090e, 2), dmd(0, -1, 0x0908, 2)];
+pub(super) const END_SEQUENCE_DRAW_FRAMES6: [DrawMultipleData; 3] = [
+    large_sprite(-6, -2, 0x0706),
+    large_sprite(0, -9, 0x090e),
+    large_sprite(0, -1, 0x0908),
+];
 
 pub(super) const END_SEQUENCE_DRAW_FRAMES7: [DrawMultipleData; 10] = [
-    dmd(0, -10, 0x082a, 2),
-    dmd(0, 0, 0x0828, 2),
-    dmd(10, 16, 0x8a05, 0),
-    dmd(10, 8, 0x8a15, 0),
-    dmd(-4, 2, 0x0a07, 2),
-    dmd(0, -7, 0x0e00, 2),
-    dmd(0, 1, 0x0e02, 2),
-    dmd(10, -20, 0x0a05, 0),
-    dmd(10, -12, 0x0a15, 0),
-    dmd(-7, 1, 0x4a07, 2),
+    large_sprite(0, -10, 0x082a),
+    large_sprite(0, 0, 0x0828),
+    small_sprite(10, 16, 0x8a05),
+    small_sprite(10, 8, 0x8a15),
+    large_sprite(-4, 2, 0x0a07),
+    large_sprite(0, -7, 0x0e00),
+    large_sprite(0, 1, 0x0e02),
+    small_sprite(10, -20, 0x0a05),
+    small_sprite(10, -12, 0x0a15),
+    large_sprite(-7, 1, 0x4a07),
 ];
 
-pub(super) const END_SEQUENCE_DRAW_FRAMES8: [DrawMultipleData; 1] = [dmd(0, -19, 0x39af, 0)];
+pub(super) const END_SEQUENCE_DRAW_FRAMES8: [DrawMultipleData; 1] = [small_sprite(0, -19, 0x39af)];
 
 pub(super) const END_SEQUENCE_DRAW_FRAMES9: [DrawMultipleData; 4] = [
-    dmd(-16, -24, 0x3704, 2),
-    dmd(-16, -16, 0x3764, 2),
-    dmd(-16, -24, 0x3762, 2),
-    dmd(-16, -16, 0x3764, 2),
+    large_sprite(-16, -24, 0x3704),
+    large_sprite(-16, -16, 0x3764),
+    large_sprite(-16, -24, 0x3762),
+    large_sprite(-16, -16, 0x3764),
 ];
 
 pub(super) const END_SEQUENCE_DRAW_FRAMES10: [DrawMultipleData; 4] = [
-    dmd(0, 0, 0x0c0c, 2),
-    dmd(0, 0, 0x0c0a, 2),
-    dmd(0, 0, 0x0cc5, 2),
-    dmd(0, 0, 0x0ce1, 2),
+    large_sprite(0, 0, 0x0c0c),
+    large_sprite(0, 0, 0x0c0a),
+    large_sprite(0, 0, 0x0cc5),
+    large_sprite(0, 0, 0x0ce1),
 ];
 
 pub(super) const END_SEQUENCE_DRAW_FRAMES11: [DrawMultipleData; 6] = [
-    dmd(1, 4, 0x002a, 0),
-    dmd(1, 12, 0x003a, 0),
-    dmd(4, 0, 0x0026, 2),
-    dmd(0, 9, 0x0024, 2),
-    dmd(8, 9, 0x4024, 2),
-    dmd(4, 20, 0x016c, 2),
+    small_sprite(1, 4, 0x002a),
+    small_sprite(1, 12, 0x003a),
+    large_sprite(4, 0, 0x0026),
+    large_sprite(0, 9, 0x0024),
+    large_sprite(8, 9, 0x4024),
+    large_sprite(4, 20, 0x016c),
 ];
 
 pub(super) const END_SEQUENCE_DRAW_FRAMES12: [DrawMultipleData; 21] = [
-    dmd(0, -7, 0x0d00, 2),
-    dmd(0, -7, 0x0d00, 2),
-    dmd(0, 0, 0x0d06, 2),
-    dmd(0, -7, 0x0d00, 2),
-    dmd(0, -7, 0x0d00, 2),
-    dmd(0, 0, 0x4d06, 2),
-    dmd(0, -8, 0x0d00, 2),
-    dmd(0, -8, 0x0d00, 2),
-    dmd(0, 0, 0x0d20, 2),
-    dmd(0, -8, 0x0d02, 2),
-    dmd(0, -8, 0x0d02, 2),
-    dmd(0, 0, 0x0d2c, 2),
-    dmd(-3, 0, 0x0d2f, 0),
-    dmd(0, -7, 0x0d02, 2),
-    dmd(0, 0, 0x0d2c, 2),
-    dmd(-5, 2, 0x0d2f, 0),
-    dmd(0, -8, 0x0d02, 2),
-    dmd(0, 0, 0x0d2c, 2),
-    dmd(-5, 2, 0x0d3f, 0),
-    dmd(0, -8, 0x0d02, 2),
-    dmd(0, 0, 0x0d2c, 2),
+    large_sprite(0, -7, 0x0d00),
+    large_sprite(0, -7, 0x0d00),
+    large_sprite(0, 0, 0x0d06),
+    large_sprite(0, -7, 0x0d00),
+    large_sprite(0, -7, 0x0d00),
+    large_sprite(0, 0, 0x4d06),
+    large_sprite(0, -8, 0x0d00),
+    large_sprite(0, -8, 0x0d00),
+    large_sprite(0, 0, 0x0d20),
+    large_sprite(0, -8, 0x0d02),
+    large_sprite(0, -8, 0x0d02),
+    large_sprite(0, 0, 0x0d2c),
+    small_sprite(-3, 0, 0x0d2f),
+    large_sprite(0, -7, 0x0d02),
+    large_sprite(0, 0, 0x0d2c),
+    small_sprite(-5, 2, 0x0d2f),
+    large_sprite(0, -8, 0x0d02),
+    large_sprite(0, 0, 0x0d2c),
+    small_sprite(-5, 2, 0x0d3f),
+    large_sprite(0, -8, 0x0d02),
+    large_sprite(0, 0, 0x0d2c),
 ];
 
 pub(super) const END_SEQUENCE_DRAW_FRAMES13: [DrawMultipleData; 16] = [
-    dmd(0, -7, 0x0e00, 2),
-    dmd(0, 1, 0x4e02, 2),
-    dmd(0, -8, 0x0e00, 2),
-    dmd(0, 1, 0x0e02, 2),
-    dmd(0, -9, 0x0e00, 2),
-    dmd(0, 1, 0x0e02, 2),
-    dmd(0, -7, 0x0e00, 2),
-    dmd(0, 1, 0x0e02, 2),
-    dmd(0, -7, 0x0e00, 2),
-    dmd(0, 1, 0x4e02, 2),
-    dmd(0, -8, 0x0e00, 2),
-    dmd(0, 1, 0x4e02, 2),
-    dmd(0, -9, 0x0e00, 2),
-    dmd(0, 1, 0x4e02, 2),
-    dmd(0, -7, 0x0e00, 2),
-    dmd(0, 1, 0x4e02, 2),
+    large_sprite(0, -7, 0x0e00),
+    large_sprite(0, 1, 0x4e02),
+    large_sprite(0, -8, 0x0e00),
+    large_sprite(0, 1, 0x0e02),
+    large_sprite(0, -9, 0x0e00),
+    large_sprite(0, 1, 0x0e02),
+    large_sprite(0, -7, 0x0e00),
+    large_sprite(0, 1, 0x0e02),
+    large_sprite(0, -7, 0x0e00),
+    large_sprite(0, 1, 0x4e02),
+    large_sprite(0, -8, 0x0e00),
+    large_sprite(0, 1, 0x4e02),
+    large_sprite(0, -9, 0x0e00),
+    large_sprite(0, 1, 0x4e02),
+    large_sprite(0, -7, 0x0e00),
+    large_sprite(0, 1, 0x4e02),
 ];
 
 pub(super) const END_SEQUENCE_DRAW_FRAMES14: [DrawMultipleData; 6] = [
-    dmd(0, 0, 0, 0),
-    dmd(0, 0, 0x34c7, 0),
-    dmd(0, 0, 0x3480, 0),
-    dmd(0, 0, 0x34b6, 0),
-    dmd(0, 0, 0x34b7, 0),
-    dmd(0, 0, 0x34a6, 0),
+    small_sprite(0, 0, 0),
+    small_sprite(0, 0, 0x34c7),
+    small_sprite(0, 0, 0x3480),
+    small_sprite(0, 0, 0x34b6),
+    small_sprite(0, 0, 0x34b7),
+    small_sprite(0, 0, 0x34a6),
 ];
 
 pub(super) const END_SEQUENCE_DRAW_FRAMES15: [DrawMultipleData; 6] = [
-    dmd(-3, 17, 0x002b, 0),
-    dmd(-3, 25, 0x003b, 0),
-    dmd(0, 0, 0x000e, 2),
-    dmd(16, 0, 0x400e, 2),
-    dmd(0, 16, 0x002e, 2),
-    dmd(16, 16, 0x402e, 2),
+    small_sprite(-3, 17, 0x002b),
+    small_sprite(-3, 25, 0x003b),
+    large_sprite(0, 0, 0x000e),
+    large_sprite(16, 0, 0x400e),
+    large_sprite(0, 16, 0x002e),
+    large_sprite(16, 16, 0x402e),
 ];
 
-pub(super) const END_SEQUENCE_DRAW_FRAMES16: [DrawMultipleData; 3] =
-    [dmd(8, 5, 0x0a04, 2), dmd(0, 16, 0x0806, 2), dmd(16, 16, 0x4806, 2)];
+pub(super) const END_SEQUENCE_DRAW_FRAMES16: [DrawMultipleData; 3] = [
+    large_sprite(8, 5, 0x0a04),
+    large_sprite(0, 16, 0x0806),
+    large_sprite(16, 16, 0x4806),
+];
 
 pub(super) const END_SEQUENCE_DRAW_FRAMES17: [DrawMultipleData; 2] =
-    [dmd(0, 0, 0x0000, 2), dmd(0, 11, 0x0002, 2)];
+    [large_sprite(0, 0, 0x0000), large_sprite(0, 11, 0x0002)];
 
 pub(super) const END_SEQUENCE_DRAW_FRAMES18: [DrawMultipleData; 2] =
-    [dmd(0, 0, 0x000e, 2), dmd(0, 64, 0x006c, 2)];
+    [large_sprite(0, 0, 0x000e), large_sprite(0, 64, 0x006c)];
 
 pub(super) const END_SEQUENCE_DRAW_FRAMES19: [DrawMultipleData; 8] = [
-    dmd(0, 0, 0x0882, 2),
-    dmd(0, 7, 0x0a4e, 2),
-    dmd(0, 0, 0x4880, 2),
-    dmd(0, 7, 0x0a4e, 2),
-    dmd(0, 0, 0x0882, 2),
-    dmd(0, 7, 0x0a4e, 2),
-    dmd(0, 0, 0x0880, 2),
-    dmd(0, 7, 0x0a4e, 2),
+    large_sprite(0, 0, 0x0882),
+    large_sprite(0, 7, 0x0a4e),
+    large_sprite(0, 0, 0x4880),
+    large_sprite(0, 7, 0x0a4e),
+    large_sprite(0, 0, 0x0882),
+    large_sprite(0, 7, 0x0a4e),
+    large_sprite(0, 0, 0x0880),
+    large_sprite(0, 7, 0x0a4e),
 ];
 
 pub(super) const END_SEQUENCE_DRAW_FRAMES20: [DrawMultipleData; 6] = [
-    dmd(-4, 1, 0x0c68, 0),
-    dmd(0, -8, 0x0c40, 2),
-    dmd(0, 1, 0x0c42, 2),
-    dmd(-4, 1, 0x0c78, 0),
-    dmd(0, -8, 0x0c40, 2),
-    dmd(0, 1, 0x0c42, 2),
+    small_sprite(-4, 1, 0x0c68),
+    large_sprite(0, -8, 0x0c40),
+    large_sprite(0, 1, 0x0c42),
+    small_sprite(-4, 1, 0x0c78),
+    large_sprite(0, -8, 0x0c40),
+    large_sprite(0, 1, 0x0c42),
 ];
 
 pub(super) const END_SEQUENCE_DRAW_FRAMES21: [DrawMultipleData; 6] = [
-    dmd(8, 5, 0x0679, 0),
-    dmd(0, -10, 0x088e, 2),
-    dmd(0, 0, 0x066e, 2),
-    dmd(0, -10, 0x088e, 2),
-    dmd(0, -10, 0x088e, 2),
-    dmd(0, 0, 0x066e, 2),
+    small_sprite(8, 5, 0x0679),
+    large_sprite(0, -10, 0x088e),
+    large_sprite(0, 0, 0x066e),
+    large_sprite(0, -10, 0x088e),
+    large_sprite(0, -10, 0x088e),
+    large_sprite(0, 0, 0x066e),
 ];
 
 pub(super) const END_SEQUENCE_DRAW_FRAMES22: [DrawMultipleData; 6] = [
-    dmd(11, -3, 0x0869, 0),
-    dmd(0, -12, 0x0804, 2),
-    dmd(0, 0, 0x0860, 2),
-    dmd(10, -3, 0x0867, 0),
-    dmd(0, -12, 0x0804, 2),
-    dmd(0, 0, 0x0860, 2),
+    small_sprite(11, -3, 0x0869),
+    large_sprite(0, -12, 0x0804),
+    large_sprite(0, 0, 0x0860),
+    small_sprite(10, -3, 0x0867),
+    large_sprite(0, -12, 0x0804),
+    large_sprite(0, 0, 0x0860),
 ];
 
 pub(super) const END_SEQUENCE_DRAW_FRAMES23: [DrawMultipleData; 6] = [
-    dmd(-2, 1, 0x0868, 0),
-    dmd(0, -8, 0x08c0, 2),
-    dmd(0, 0, 0x08c2, 2),
-    dmd(-3, 1, 0x0878, 0),
-    dmd(0, -8, 0x08c0, 2),
-    dmd(0, 0, 0x08c2, 2),
+    small_sprite(-2, 1, 0x0868),
+    large_sprite(0, -8, 0x08c0),
+    large_sprite(0, 0, 0x08c2),
+    small_sprite(-3, 1, 0x0878),
+    large_sprite(0, -8, 0x08c0),
+    large_sprite(0, 0, 0x08c2),
 ];
 
 pub(super) const END_SEQUENCE_DRAW_FRAMES24: [DrawMultipleData; 4] = [
-    dmd(0, -10, 0x084c, 2),
-    dmd(0, 0, 0x0a6c, 2),
-    dmd(0, -9, 0x084c, 2),
-    dmd(0, 0, 0x0aa8, 2),
+    large_sprite(0, -10, 0x084c),
+    large_sprite(0, 0, 0x0a6c),
+    large_sprite(0, -9, 0x084c),
+    large_sprite(0, 0, 0x0aa8),
 ];
 
 pub(super) const END_SEQUENCE_DRAW_FRAMES25: [DrawMultipleData; 4] = [
-    dmd(0, -7, 0x084a, 2),
-    dmd(0, 0, 0x0c6a, 2),
-    dmd(0, -7, 0x084a, 2),
-    dmd(0, 0, 0x0ca6, 2),
+    large_sprite(0, -7, 0x084a),
+    large_sprite(0, 0, 0x0c6a),
+    large_sprite(0, -7, 0x084a),
+    large_sprite(0, 0, 0x0ca6),
 ];
 
 pub(super) const END_SEQUENCE_DRAW_FRAMES26: [DrawMultipleData; 12] = [
-    dmd(-18, -24, 0x39a4, 2),
-    dmd(-16, -16, 0x39a8, 2),
-    dmd(-18, -24, 0x39a4, 2),
-    dmd(-18, -24, 0x39a4, 2),
-    dmd(-16, -16, 0x39a6, 2),
-    dmd(-18, -24, 0x39a4, 2),
-    dmd(-6, -17, 0x392d, 0),
-    dmd(-16, -24, 0x39a0, 2),
-    dmd(-16, -16, 0x39aa, 2),
-    dmd(-5, -17, 0x392c, 0),
-    dmd(-16, -24, 0x39a0, 2),
-    dmd(-16, -16, 0x39aa, 2),
+    large_sprite(-18, -24, 0x39a4),
+    large_sprite(-16, -16, 0x39a8),
+    large_sprite(-18, -24, 0x39a4),
+    large_sprite(-18, -24, 0x39a4),
+    large_sprite(-16, -16, 0x39a6),
+    large_sprite(-18, -24, 0x39a4),
+    small_sprite(-6, -17, 0x392d),
+    large_sprite(-16, -24, 0x39a0),
+    large_sprite(-16, -16, 0x39aa),
+    small_sprite(-5, -17, 0x392c),
+    large_sprite(-16, -24, 0x39a0),
+    large_sprite(-16, -16, 0x39aa),
 ];
 
 pub(super) const END_SEQUENCE_DRAW_FRAMES27: [DrawMultipleData; 6] = [
-    dmd(0, -4, 0x30aa, 2),
-    dmd(0, -4, 0x30aa, 2),
-    dmd(-4, -8, 0x3090, 0),
-    dmd(12, -8, 0x7090, 0),
-    dmd(-6, -10, 0x3091, 0),
-    dmd(14, -10, 0x7091, 0),
+    large_sprite(0, -4, 0x30aa),
+    large_sprite(0, -4, 0x30aa),
+    small_sprite(-4, -8, 0x3090),
+    small_sprite(12, -8, 0x7090),
+    small_sprite(-6, -10, 0x3091),
+    small_sprite(14, -10, 0x7091),
 ];
 
 pub(super) const END_SEQUENCE_DRAW_FRAMES28: [DrawMultipleData; 8] = [
-    dmd(0, 0, 0x0722, 2),
-    dmd(0, -8, 0x09c2, 2),
-    dmd(0, 0, 0x4722, 2),
-    dmd(0, -8, 0x09c2, 2),
-    dmd(0, -9, 0x09c4, 2),
-    dmd(0, 0, 0x0722, 2),
-    dmd(0, -9, 0x0924, 2),
-    dmd(0, 0, 0x0722, 2),
+    large_sprite(0, 0, 0x0722),
+    large_sprite(0, -8, 0x09c2),
+    large_sprite(0, 0, 0x4722),
+    large_sprite(0, -8, 0x09c2),
+    large_sprite(0, -9, 0x09c4),
+    large_sprite(0, 0, 0x0722),
+    large_sprite(0, -9, 0x0924),
+    large_sprite(0, 0, 0x0722),
 ];
 
 pub(super) const END_SEQUENCE_DRAW_FRAMES29: [DrawMultipleData; 3] = [
-    dmd(-16, -12, 0x3f08, 2),
-    dmd(0, -12, 0x3f20, 2),
-    dmd(16, -12, 0x3f20, 2),
+    large_sprite(-16, -12, 0x3f08),
+    large_sprite(0, -12, 0x3f20),
+    large_sprite(16, -12, 0x3f20),
 ];
 
-pub(super) const END_SEQUENCE_DRAW_FRAMES30: [DrawMultipleData; 1] = [dmd(0, 0, 0x0086, 2)];
+pub(super) const END_SEQUENCE_DRAW_FRAMES30: [DrawMultipleData; 1] = [large_sprite(0, 0, 0x0086)];
 
-pub(super) const END_SEQUENCE_DRAW_FRAMES31: [DrawMultipleData; 1] = [dmd(0, 0, 0x8060, 2)];
+pub(super) const END_SEQUENCE_DRAW_FRAMES31: [DrawMultipleData; 1] = [large_sprite(0, 0, 0x8060)];
 
 pub(super) const END_SEQUENCE_DRAW_FRAME_SETS: [&[DrawMultipleData]; 32] = [
     &END_SEQUENCE_DRAW_FRAMES0,

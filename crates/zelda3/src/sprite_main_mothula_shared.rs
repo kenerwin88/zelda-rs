@@ -1,32 +1,32 @@
-use super::sprite::{dmd, DrawMultipleData};
+use super::sprite::{large_sprite, DrawMultipleData};
 pub(super) const FEATURE_MISC_BUG_FIXES_MOTHULA: u32 = 4096;
 
 // kMothula_Dmd from sprite_main.c:13776 — packed as (x:i8, y:i8, char:u16, big:u8).
 pub(super) const MOTHULA_DRAW_FRAMES: [DrawMultipleData; 24] = [
-    dmd(-24, -8, 0x0080, 2),
-    dmd(-8, -8, 0x0082, 2),
-    dmd(8, -8, 0x4082, 2),
-    dmd(24, -8, 0x4080, 2),
-    dmd(-24, 8, 0x00a0, 2),
-    dmd(-8, 8, 0x00a2, 2),
-    dmd(8, 8, 0x40a2, 2),
-    dmd(24, 8, 0x40a0, 2),
-    dmd(-24, -8, 0x0084, 2),
-    dmd(-8, -8, 0x0086, 2),
-    dmd(8, -8, 0x4086, 2),
-    dmd(24, -8, 0x4084, 2),
-    dmd(-24, 8, 0x00a4, 2),
-    dmd(-8, 8, 0x00a6, 2),
-    dmd(8, 8, 0x40a6, 2),
-    dmd(24, 8, 0x40a4, 2),
-    dmd(-8, -8, 0x0088, 2),
-    dmd(-8, -8, 0x0088, 2),
-    dmd(8, -8, 0x4088, 2),
-    dmd(8, -8, 0x4088, 2),
-    dmd(-8, 8, 0x00a8, 2),
-    dmd(-8, 8, 0x00a8, 2),
-    dmd(8, 8, 0x40a8, 2),
-    dmd(8, 8, 0x40a8, 2),
+    large_sprite(-24, -8, 0x0080),
+    large_sprite(-8, -8, 0x0082),
+    large_sprite(8, -8, 0x4082),
+    large_sprite(24, -8, 0x4080),
+    large_sprite(-24, 8, 0x00a0),
+    large_sprite(-8, 8, 0x00a2),
+    large_sprite(8, 8, 0x40a2),
+    large_sprite(24, 8, 0x40a0),
+    large_sprite(-24, -8, 0x0084),
+    large_sprite(-8, -8, 0x0086),
+    large_sprite(8, -8, 0x4086),
+    large_sprite(24, -8, 0x4084),
+    large_sprite(-24, 8, 0x00a4),
+    large_sprite(-8, 8, 0x00a6),
+    large_sprite(8, 8, 0x40a6),
+    large_sprite(24, 8, 0x40a4),
+    large_sprite(-8, -8, 0x0088),
+    large_sprite(-8, -8, 0x0088),
+    large_sprite(8, -8, 0x4088),
+    large_sprite(8, -8, 0x4088),
+    large_sprite(-8, 8, 0x00a8),
+    large_sprite(-8, 8, 0x00a8),
+    large_sprite(8, 8, 0x40a8),
+    large_sprite(8, 8, 0x40a8),
 ];
 
 // kMothula_Draw_X from sprite_main.c:13809.
@@ -191,74 +191,19 @@ pub(super) const FLOPPING_FISH_AIR_GRAPHICS: [u8; 3] = [1, 5, 3];
 pub(super) const FLOPPING_FISH_GROUND_GRAPHICS: [u8; 17] =
     [5, 5, 6, 6, 5, 5, 4, 4, 3, 7, 7, 8, 8, 7, 7, 8, 8];
 pub(super) const LARGE_WATER_TURBULENCE_DRAW_DATA: [DrawMultipleData; 6] = [
-    DrawMultipleData {
-        x: -10,
-        y: 14,
-        char_flags: 0x00c0,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: -5,
-        y: 16,
-        char_flags: 0x40c0,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: -2,
-        y: 18,
-        char_flags: 0x00c0,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 2,
-        y: 18,
-        char_flags: 0x40c0,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 5,
-        y: 16,
-        char_flags: 0x00c0,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 10,
-        y: 14,
-        char_flags: 0x40c0,
-        ext: 2,
-    },
+    large_sprite(-10, 14, 0x00c0),
+    large_sprite(-5, 16, 0x40c0),
+    large_sprite(-2, 18, 0x00c0),
+    large_sprite(2, 18, 0x40c0),
+    large_sprite(5, 16, 0x00c0),
+    large_sprite(10, 14, 0x40c0),
 ];
 pub(super) const ARRGHUS_DRAW_DATA: [DrawMultipleData; 5] = [
-    DrawMultipleData {
-        x: -8,
-        y: -4,
-        char_flags: 0x0080,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 8,
-        y: -4,
-        char_flags: 0x4080,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: -8,
-        y: 12,
-        char_flags: 0x00a0,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 8,
-        y: 12,
-        char_flags: 0x40a0,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 0,
-        y: 24,
-        char_flags: 0x00a8,
-        ext: 2,
-    },
+    large_sprite(-8, -4, 0x0080),
+    large_sprite(8, -4, 0x4080),
+    large_sprite(-8, 12, 0x00a0),
+    large_sprite(8, 12, 0x40a0),
+    large_sprite(0, 24, 0x00a8),
 ];
 pub(super) const BLOB_POPPING_OUT_GRAPHICS: [u8; 16] =
     [0, 1, 7, 7, 6, 6, 5, 5, 6, 6, 5, 5, 4, 4, 4, 4];

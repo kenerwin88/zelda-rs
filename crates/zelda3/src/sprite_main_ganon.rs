@@ -8,7 +8,7 @@
 //! split module needs an explicit adapter to a shared canonical port or a
 //! local table/OAM emitter.
 
-use super::sprite::{dmd, DrawMultipleData};
+use super::sprite::{large_sprite, DrawMultipleData};
 use super::*;
 use crate::tile_definition::NativeTile;
 use crate::types::sign8;
@@ -63,22 +63,22 @@ const GANON_SINE_LOOKUP_TABLE: [u16; 256] = [
 // PhantomGanon_Draw table (sprite_main.c:14393).
 // Packed as (x:i8, y:i8, char:u16, big:u8).
 const PHANTOM_GANON_DRAW_FRAMES: [DrawMultipleData; 16] = [
-    dmd(-16, -8, 0x0d46, 2),
-    dmd(-8, -8, 0x0d47, 2),
-    dmd(8, -8, 0x4d47, 2),
-    dmd(16, -8, 0x4d46, 2),
-    dmd(-16, 8, 0x0d69, 2),
-    dmd(-8, 8, 0x0d6a, 2),
-    dmd(8, 8, 0x4d6a, 2),
-    dmd(16, 8, 0x4d69, 2),
-    dmd(-16, -8, 0x0d46, 2),
-    dmd(-8, -8, 0x0d47, 2),
-    dmd(8, -8, 0x4d47, 2),
-    dmd(16, -8, 0x4d46, 2),
-    dmd(-16, 8, 0x0d66, 2),
-    dmd(-8, 8, 0x0d67, 2),
-    dmd(8, 8, 0x4d67, 2),
-    dmd(16, 8, 0x4d66, 2),
+    large_sprite(-16, -8, 0x0d46),
+    large_sprite(-8, -8, 0x0d47),
+    large_sprite(8, -8, 0x4d47),
+    large_sprite(16, -8, 0x4d46),
+    large_sprite(-16, 8, 0x0d69),
+    large_sprite(-8, 8, 0x0d6a),
+    large_sprite(8, 8, 0x4d6a),
+    large_sprite(16, 8, 0x4d69),
+    large_sprite(-16, -8, 0x0d46),
+    large_sprite(-8, -8, 0x0d47),
+    large_sprite(8, -8, 0x4d47),
+    large_sprite(16, -8, 0x4d46),
+    large_sprite(-16, 8, 0x0d66),
+    large_sprite(-8, 8, 0x0d67),
+    large_sprite(8, 8, 0x4d67),
+    large_sprite(16, 8, 0x4d66),
 ];
 
 // Ganon_HandleFireBatCircle (sprite_main.c:14559..14560).
@@ -174,110 +174,25 @@ const GANON_DRAW_PATCH_FLAGS: [u8; 12] = [0, 0, 0, 0x40, 0x40, 0x40, 0x40, 0x40,
 const GANON_DRAW_OAM_START_OFFSETS: [u8; 17] =
     [1, 1, 1, 1, 1, 1, 15, 1, 4, 4, 4, 4, 4, 4, 4, 15, 15];
 const GANON_DRAW_FRAMES: [DrawMultipleData; 2] = [
-    DrawMultipleData {
-        x: 16,
-        y: -3,
-        char_flags: 0x4c0a,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 16,
-        y: 5,
-        char_flags: 0x4c1a,
-        ext: 2,
-    },
+    large_sprite(16, -3, 0x4c0a),
+    large_sprite(16, 5, 0x4c1a),
 ];
 const GANON_LARGE_SHADOW_DRAW_FRAMES: [DrawMultipleData; 15] = [
-    DrawMultipleData {
-        x: -6,
-        y: 19,
-        char_flags: 0x086c,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 0,
-        y: 19,
-        char_flags: 0x086c,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 6,
-        y: 19,
-        char_flags: 0x086c,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: -5,
-        y: 19,
-        char_flags: 0x086c,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 0,
-        y: 19,
-        char_flags: 0x086c,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 5,
-        y: 19,
-        char_flags: 0x086c,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: -4,
-        y: 19,
-        char_flags: 0x086c,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 0,
-        y: 19,
-        char_flags: 0x086c,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 4,
-        y: 19,
-        char_flags: 0x086c,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: -3,
-        y: 19,
-        char_flags: 0x086c,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 0,
-        y: 19,
-        char_flags: 0x086c,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 3,
-        y: 19,
-        char_flags: 0x086c,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: -2,
-        y: 19,
-        char_flags: 0x086c,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 0,
-        y: 19,
-        char_flags: 0x086c,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 2,
-        y: 19,
-        char_flags: 0x086c,
-        ext: 2,
-    },
+    large_sprite(-6, 19, 0x086c),
+    large_sprite(0, 19, 0x086c),
+    large_sprite(6, 19, 0x086c),
+    large_sprite(-5, 19, 0x086c),
+    large_sprite(0, 19, 0x086c),
+    large_sprite(5, 19, 0x086c),
+    large_sprite(-4, 19, 0x086c),
+    large_sprite(0, 19, 0x086c),
+    large_sprite(4, 19, 0x086c),
+    large_sprite(-3, 19, 0x086c),
+    large_sprite(0, 19, 0x086c),
+    large_sprite(3, 19, 0x086c),
+    large_sprite(-2, 19, 0x086c),
+    large_sprite(0, 19, 0x086c),
+    large_sprite(2, 19, 0x086c),
 ];
 
 // Additional Ganon state-machine tables promoted from C-local statics.

@@ -20,14 +20,23 @@ pub(super) struct DrawMultipleData {
     pub ext: u8,
 }
 
-/// A compact draw-table entry: signed pixel offsets, the OAM character and flags word,
-/// and the size/extended byte.
-pub(super) const fn dmd(x: i8, y: i8, char_flags: u16, ext: u8) -> DrawMultipleData {
+// Draw tables use signed pixel offsets and a packed OAM tile and flags word.
+// Bit 1 of the extended OAM byte selects the large sprite size.
+pub(super) const fn small_sprite(x: i8, y: i8, char_flags: u16) -> DrawMultipleData {
     DrawMultipleData {
         x,
         y,
         char_flags,
-        ext,
+        ext: 0,
+    }
+}
+
+pub(super) const fn large_sprite(x: i8, y: i8, char_flags: u16) -> DrawMultipleData {
+    DrawMultipleData {
+        x,
+        y,
+        char_flags,
+        ext: 2,
     }
 }
 

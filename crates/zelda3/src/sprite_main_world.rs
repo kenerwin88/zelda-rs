@@ -5,7 +5,7 @@
 //! reproduced as a comment block immediately above each port so a reviewer
 //! can verify behavior line-by-line.
 
-use super::sprite::DrawMultipleData;
+use super::sprite::{large_sprite, DrawMultipleData};
 use super::*;
 use crate::tile_definition::{NativeTile, PipeJunction};
 use crate::types::{sign16, sign8};
@@ -34,102 +34,22 @@ const SOMARIA_PLATFORM_Y_VELOCITIES: [i8; 8] = [-16, 16, 0, 0, -16, 16, -16, 16]
 
 // SomariaPlatform draw atlas (sprite_main.c:25539-25555).
 const SOMARIA_PLATFORM_DRAW_FRAMES: [DrawMultipleData; 16] = [
-    DrawMultipleData {
-        x: -16,
-        y: -16,
-        char_flags: 0x00ac,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 0,
-        y: -16,
-        char_flags: 0x40ac,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: -16,
-        y: 0,
-        char_flags: 0x80ac,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 0,
-        y: 0,
-        char_flags: 0xc0ac,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: -13,
-        y: -13,
-        char_flags: 0x00ac,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: -3,
-        y: -13,
-        char_flags: 0x40ac,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: -13,
-        y: -3,
-        char_flags: 0x80ac,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: -3,
-        y: -3,
-        char_flags: 0xc0ac,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: -10,
-        y: -10,
-        char_flags: 0x00ac,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: -6,
-        y: -10,
-        char_flags: 0x40ac,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: -10,
-        y: -6,
-        char_flags: 0x80ac,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: -6,
-        y: -6,
-        char_flags: 0xc0ac,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: -8,
-        y: -8,
-        char_flags: 0x00ac,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: -8,
-        y: -8,
-        char_flags: 0x40ac,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: -8,
-        y: -8,
-        char_flags: 0x80ac,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: -8,
-        y: -8,
-        char_flags: 0xc0ac,
-        ext: 2,
-    },
+    large_sprite(-16, -16, 0x00ac),
+    large_sprite(0, -16, 0x40ac),
+    large_sprite(-16, 0, 0x80ac),
+    large_sprite(0, 0, 0xc0ac),
+    large_sprite(-13, -13, 0x00ac),
+    large_sprite(-3, -13, 0x40ac),
+    large_sprite(-13, -3, 0x80ac),
+    large_sprite(-3, -3, 0xc0ac),
+    large_sprite(-10, -10, 0x00ac),
+    large_sprite(-6, -10, 0x40ac),
+    large_sprite(-10, -6, 0x80ac),
+    large_sprite(-6, -6, 0xc0ac),
+    large_sprite(-8, -8, 0x00ac),
+    large_sprite(-8, -8, 0x40ac),
+    large_sprite(-8, -8, 0x80ac),
+    large_sprite(-8, -8, 0xc0ac),
 ];
 
 // MasterSword draw constants (sprite_main.c:2354-2356).

@@ -1,5 +1,5 @@
 use crate::types::sign8;
-use crate::zelda_rtl::sprite::DrawMultipleData;
+use crate::zelda_rtl::sprite::{large_sprite, small_sprite, DrawMultipleData};
 
 pub(super) const NUM_SPRITES_KILLED_PREP: usize = 0x0cfb;
 pub(super) const MINIGAME_CREDITS_PREP: usize = 0x04c4;
@@ -260,54 +260,14 @@ pub(super) const HAPPINESS_POND_LUCK_MESSAGES: [u16; 4] = [0x150, 0x151, 0x152, 
 pub(super) const HAPPINESS_POND_LUCK_VALUES: [u8; 4] = [1, 0, 0, 2];
 
 pub(super) const WISH_POND2_DRAW_WISH_POND_ITEM_DRAW_FRAMES: [DrawMultipleData; 8] = [
-    DrawMultipleData {
-        x: 32,
-        y: -64,
-        char_flags: 0x0024,
-        ext: 0,
-    },
-    DrawMultipleData {
-        x: 32,
-        y: -56,
-        char_flags: 0x0034,
-        ext: 0,
-    },
-    DrawMultipleData {
-        x: 32,
-        y: -64,
-        char_flags: 0x0024,
-        ext: 0,
-    },
-    DrawMultipleData {
-        x: 32,
-        y: -56,
-        char_flags: 0x0034,
-        ext: 0,
-    },
-    DrawMultipleData {
-        x: 32,
-        y: -64,
-        char_flags: 0x0024,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 32,
-        y: -64,
-        char_flags: 0x0024,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 32,
-        y: -64,
-        char_flags: 0x0024,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 32,
-        y: -64,
-        char_flags: 0x0024,
-        ext: 2,
-    },
+    small_sprite(32, -64, 0x0024),
+    small_sprite(32, -56, 0x0034),
+    small_sprite(32, -64, 0x0024),
+    small_sprite(32, -56, 0x0034),
+    large_sprite(32, -64, 0x0024),
+    large_sprite(32, -64, 0x0024),
+    large_sprite(32, -64, 0x0024),
+    large_sprite(32, -64, 0x0024),
 ];
 
 pub(super) const BUZZBLOB_SELECT_NEW_DIRECTION_X_VELOCITIES: [i8; 8] = [3, 2, -2, -3, -2, 2, 0, 0];

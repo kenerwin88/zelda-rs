@@ -13,7 +13,7 @@
 
 use super::*;
 use crate::types::{Point16U, SpriteHitBox};
-use crate::zelda_rtl::sprite::{DrawMultipleData, SpriteSpawnInfo};
+use crate::zelda_rtl::sprite::{large_sprite, DrawMultipleData, SpriteSpawnInfo};
 
 // kSpriteDistress_X / kSpriteDistress_Y from sprite.c:435/436 — used by
 // Sprite_DrawDistress_custom, which Cucco_DrawPANIC calls.
@@ -27,30 +27,10 @@ const BOTTLE_MERCHANT_REWARD_Y_VELOCITIES: [i8; 5] = [11, 14, 16, 14, 11];
 const DAMAGE_FROM_PLAYER_NONZERO_MASK: u8 = 2;
 const SRAM_PROGRESS_INDICATOR_3_NPCS: usize = 0x0f3c9;
 const BOTTLE_VENDOR_DRAW_FRAMES: [DrawMultipleData; 4] = [
-    DrawMultipleData {
-        x: 0,
-        y: -7,
-        char_flags: 0x00ac,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 0,
-        y: 0,
-        char_flags: 0x0088,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 0,
-        y: -6,
-        char_flags: 0x00ac,
-        ext: 2,
-    },
-    DrawMultipleData {
-        x: 0,
-        y: 0,
-        char_flags: 0x00a2,
-        ext: 2,
-    },
+    large_sprite(0, -7, 0x00ac),
+    large_sprite(0, 0, 0x0088),
+    large_sprite(0, -6, 0x00ac),
+    large_sprite(0, 0, 0x00a2),
 ];
 
 impl ZeldaState {

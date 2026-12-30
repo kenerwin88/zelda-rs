@@ -12,7 +12,7 @@
 //! local `_for_dn` adapters kept only where the split module needs a narrow
 //! signature bridge.
 
-use super::sprite::{dmd, DrawMultipleData};
+use super::sprite::{large_sprite, small_sprite, DrawMultipleData};
 use super::*;
 
 // Local mirrors of sprite-RAM addresses that are not yet exposed through
