@@ -179,12 +179,7 @@ impl ZeldaState {
         let (prepared, drawable) = self.sprite_prepare_draw_multiple(k);
         self.sprite_draw_multiple_body(
             k,
-            src.iter().map(|record| DrawMultipleWordData {
-                x: record.x as i16 as u16,
-                y: record.y as i16 as u16,
-                char_flags: record.char_flags,
-                ext: record.ext,
-            }),
+            src.iter().map(DrawMultipleData::widened),
             drawable,
         );
         prepared
@@ -241,7 +236,8 @@ impl ZeldaState {
             records.iter().map(|bytes| DrawMultipleWordData {
                 x: u16::from_le_bytes([bytes[0], bytes[1]]),
                 y: u16::from_le_bytes([bytes[2], bytes[3]]),
-                char_flags: u16::from_le_bytes([bytes[4], bytes[5]]),
+                tile: bytes[4],
+                flags_xor: bytes[5],
                 ext: bytes[7],
             }),
             drawable,
@@ -263,7 +259,8 @@ impl ZeldaState {
             let entry = DrawMultipleWordData {
                 x: word(cursor),
                 y: word(cursor.wrapping_add(2)),
-                char_flags: word(cursor.wrapping_add(4)),
+                tile: self.ram[usize::from(cursor.wrapping_add(4))],
+                flags_xor: self.ram[usize::from(cursor.wrapping_add(5))],
                 ext: self.ram[usize::from(cursor.wrapping_add(7))],
             };
             cursor = cursor.wrapping_add(8);
@@ -282,12 +279,7 @@ impl ZeldaState {
     ) {
         self.sprite_draw_multiple_words_with_info_charged(
             k,
-            src.iter().map(|entry| DrawMultipleWordData {
-                x: entry.x as i16 as u16,
-                y: entry.y as i16 as u16,
-                char_flags: entry.char_flags,
-                ext: entry.ext,
-            }),
+            src.iter().map(DrawMultipleData::widened),
             info,
         );
     }
@@ -308,8 +300,6 @@ impl ZeldaState {
         info: (u16, u16, u8),
     ) {
         let (info_x, info_y, info_flags) = info;
-        // r4 is always 0 in C's Sprite_PrepOamCoordOrDoubleRet (sprite.c:1843).
-        let info_r4: u8 = 0;
         self.sprite_workspace_mut().clear_draw_priority_override();
         let mut a = self.sprite_slot_view(k).state();
         if a == 10 {
@@ -321,17 +311,16 @@ impl ZeldaState {
                 .set_draw_priority_override_low(priority);
         }
         let mut oam = self.game_state.oam.current_pointer_usize();
-        let combined_flags = (u16::from(info_flags) << 8) | u16::from(info_r4);
         for entry in src {
-            let mut d = entry.char_flags ^ combined_flags;
+            let mut flags = info_flags ^ entry.flags_xor;
             let override_active =
                 self.game_state.sprites.workspace.draw_priority_override() >= 1;
             if override_active {
-                d = (d & !0x0e00) | 0x0400;
+                flags = (flags & !0x0e) | 0x04;
             }
             let x = info_x.wrapping_add(entry.x);
             let y = info_y.wrapping_add(entry.y);
-            self.set_oam_helper0_at(oam, x, y, d as u8, (d >> 8) as u8, entry.ext);
+            self.set_oam_helper0_at(oam, x, y, entry.tile, flags, entry.ext);
             oam += 4;
         }
     }
@@ -344,12 +333,7 @@ impl ZeldaState {
         let (prepared, drawable) = self.sprite_prepare_draw_multiple_from(k, true);
         self.sprite_draw_multiple_body(
             k,
-            src.iter().map(|record| DrawMultipleWordData {
-                x: record.x as i16 as u16,
-                y: record.y as i16 as u16,
-                char_flags: record.char_flags,
-                ext: record.ext,
-            }),
+            src.iter().map(DrawMultipleData::widened),
             drawable,
         );
         prepared

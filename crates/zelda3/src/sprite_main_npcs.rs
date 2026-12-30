@@ -27,10 +27,10 @@ const BOTTLE_MERCHANT_REWARD_Y_VELOCITIES: [i8; 5] = [11, 14, 16, 14, 11];
 const DAMAGE_FROM_PLAYER_NONZERO_MASK: u8 = 2;
 const SRAM_PROGRESS_INDICATOR_3_NPCS: usize = 0x0f3c9;
 const BOTTLE_VENDOR_DRAW_FRAMES: [DrawMultipleData; 4] = [
-    large_sprite(0, -7, 0x00ac),
-    large_sprite(0, 0, 0x0088),
-    large_sprite(0, -6, 0x00ac),
-    large_sprite(0, 0, 0x00a2),
+    large_sprite(0, -7, 0xac),
+    large_sprite(0, 0, 0x88),
+    large_sprite(0, -6, 0xac),
+    large_sprite(0, 0, 0xa2),
 ];
 
 impl ZeldaState {

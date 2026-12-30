@@ -11,41 +11,73 @@ use crate::types::{
 mod sprite_shared;
 use sprite_shared::*;
 
-// `Sprite_DrawMultiple` consumes a table of these draws (sprite.h:38-42).
+/// Static tables use signed pixel offsets. Encoded records use wrapping 16-bit offsets.
+/// Each part toggles bits in the actor's OAM flags, so no modifiers means inherit.
 #[derive(Copy, Clone)]
-pub(super) struct DrawMultipleData {
-    pub x: i8,
-    pub y: i8,
-    pub char_flags: u16,
-    pub ext: u8,
+pub(super) struct DrawMultipleData<Offset = i8> {
+    x: Offset,
+    y: Offset,
+    tile: u8,
+    flags_xor: u8,
+    ext: u8,
 }
 
-// Draw tables use signed pixel offsets and a packed OAM tile and flags word.
-// Bit 1 of the extended OAM byte selects the large sprite size.
-pub(super) const fn small_sprite(x: i8, y: i8, char_flags: u16) -> DrawMultipleData {
+type DrawMultipleWordData = DrawMultipleData<u16>;
+
+pub(super) const fn small_sprite(x: i8, y: i8, tile: u8) -> DrawMultipleData {
     DrawMultipleData {
         x,
         y,
-        char_flags,
+        tile,
+        flags_xor: 0,
         ext: 0,
     }
 }
 
-pub(super) const fn large_sprite(x: i8, y: i8, char_flags: u16) -> DrawMultipleData {
+pub(super) const fn large_sprite(x: i8, y: i8, tile: u8) -> DrawMultipleData {
     DrawMultipleData {
-        x,
-        y,
-        char_flags,
         ext: 2,
+        ..small_sprite(x, y, tile)
     }
 }
 
-#[derive(Copy, Clone)]
-struct DrawMultipleWordData {
-    x: u16,
-    y: u16,
-    char_flags: u16,
-    ext: u8,
+impl DrawMultipleData {
+    const fn toggle(mut self, mask: u8) -> Self {
+        self.flags_xor ^= mask;
+        self
+    }
+
+    pub(super) const fn toggle_bank(self) -> Self {
+        self.toggle(0x01)
+    }
+
+    pub(super) const fn xor_palette(self, mask: u8) -> Self {
+        assert!(mask < 8);
+        self.toggle(mask << 1)
+    }
+
+    pub(super) const fn xor_priority(self, mask: u8) -> Self {
+        assert!(mask < 4);
+        self.toggle(mask << 4)
+    }
+
+    pub(super) const fn flip_x(self) -> Self {
+        self.toggle(0x40)
+    }
+
+    pub(super) const fn flip_y(self) -> Self {
+        self.toggle(0x80)
+    }
+
+    fn widened(&self) -> DrawMultipleWordData {
+        DrawMultipleWordData {
+            x: self.x as i16 as u16,
+            y: self.y as i16 as u16,
+            tile: self.tile,
+            flags_xor: self.flags_xor,
+            ext: self.ext,
+        }
+    }
 }
 
 // `Sprite_SetSpawnedCoordinates` consumes this struct (sprite.h:28-34).

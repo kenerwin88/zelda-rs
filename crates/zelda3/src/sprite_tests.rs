@@ -1393,3 +1393,26 @@ fn sprite_timers_apply_damage_on_tick_24_before_flashing() {
         assert_eq!(slot.object_priority(), priority);
     }
 }
+
+#[test]
+fn sprite_draw_multiple_toggles_inherited_flags_before_palette_override() {
+    let mut s = fresh_state();
+    s.oam_state_mut().set_current_pointer(OAM_BUF as u16);
+    let parts = [
+        large_sprite(-1, 2, 0xbe)
+            .toggle_bank()
+            .xor_palette(5)
+            .xor_priority(1)
+            .flip_x(),
+        small_sprite(0, 0, 0x12).flip_y(),
+    ];
+    let actor = (20, 30, 0x65);
+    s.sprite_draw_multiple_with_info(0, &parts, actor);
+    assert_eq!(&s.ram[OAM_BUF..OAM_BUF + 4], &[19, 32, 0xbe, 0x3e]);
+    assert_eq!(&s.ram[OAM_BUF + 4..OAM_BUF + 8], &[20, 30, 0x12, 0xe5]);
+
+    s.sprite_slot_view_mut(0).set_state(11);
+    s.sprite_slot_view_mut(0).set_draw_work_byte_5(1);
+    s.sprite_draw_multiple_with_info(0, &parts, actor);
+    assert_eq!(&s.ram[OAM_BUF..OAM_BUF + 4], &[19, 32, 0xbe, 0x34]);
+}
