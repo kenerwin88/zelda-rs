@@ -65,20 +65,17 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn halt_link_when_using_items(&mut self) {
-
-
         if self.game_state.dungeon.room_load.header_collision_2() == 2
-
             && self.has_player_layer_collision(
                 crate::game_state::constants::player::LAYER_COLLISION_BOTH,
-            ) {
-
-                self.follower_link_state_mut()
-                    .clear_movement_velocity_and_direction();
-                self.follower_link_state_mut().clear_movement_subpixels();
-                self.follower_link_state_mut()
-                    .clear_moving_against_diag_tile();
-            }
+            )
+        {
+            self.follower_link_state_mut()
+                .clear_movement_velocity_and_direction();
+            self.follower_link_state_mut().clear_movement_subpixels();
+            self.follower_link_state_mut()
+                .clear_moving_against_diag_tile();
+        }
 
         if self
             .game_state
@@ -86,10 +83,33 @@ impl ZeldaState {
             .follower_link
             .has_somaria_platform_state()
         {
-
             self.follower_link_state_mut().set_direction(0);
         }
+    }
 
+    fn advance_held_item(&mut self) -> Option<usize> {
+        self.halt_link_when_using_items();
+        let mut link = self.follower_link_state_mut();
+        link.clear_direction_flags(0x0f);
+        // The original timer checks the sign bit after the wrapping decrement.
+        if (link.decrement_spin_attack_delay_timer() as i8) >= 0 {
+            return None;
+        }
+        Some(usize::from(link.increment_action_handler_timer()))
+    }
+
+    // Hammer and Byrna need intermediate steps for impact and sound cues.
+    // Rods, Somaria and the bow only need to know when the animation ends.
+    fn held_item_animation_finished(&mut self, delays: &[u8]) -> bool {
+        let Some(step) = self.advance_held_item() else {
+            return false;
+        };
+        let Some(&delay) = delays.get(step) else {
+            return true;
+        };
+        self.follower_link_state_mut()
+            .set_spin_attack_delay_timer(delay);
+        false
     }
 
     pub(super) fn link_handle_cape_passive_lift_check(&mut self) {
@@ -317,26 +337,12 @@ impl ZeldaState {
                 self.ancilla_add_ice_rod_shot(11, 1);
             }
             self.follower_link_state_mut()
-                .set_spin_attack_delay_timer(LINK_ITEM_ROD_ROD_ANIM_DELAYS[0]);
+                .set_spin_attack_delay_timer(ROD_AND_SOMARIA_DELAYS[0]);
             self.follower_link_state_mut().clear_animation_step();
             self.follower_link_state_mut().clear_action_handler_timer();
             self.follower_link_state_mut().set_item_in_hand(1);
         }
-        self.halt_link_when_using_items();
-        self.follower_link_state_mut().clear_direction_flags(0x0f);
-        if (self
-            .follower_link_state_mut()
-            .decrement_spin_attack_delay_timer() as i8)
-            >= 0
-        {
-            return;
-        }
-        self.follower_link_state_mut()
-            .increment_action_handler_timer();
-        let step = self.game_state.player.follower_link.action_handler_timer() as usize;
-        if step < LINK_ITEM_ROD_ROD_ANIM_DELAYS.len() {
-            self.follower_link_state_mut()
-                .set_spin_attack_delay_timer(LINK_ITEM_ROD_ROD_ANIM_DELAYS[step]);
+        if !self.held_item_animation_finished(&ROD_AND_SOMARIA_DELAYS) {
             return;
         }
         self.follower_link_state_mut()
@@ -363,92 +369,55 @@ impl ZeldaState {
             self.follower_link_state_mut()
                 .add_button_mask_b_y_bits(0x40);
             self.follower_link_state_mut()
-                .set_spin_attack_delay_timer(LINK_ITEM_HAMMER_HAMMER_ANIM_DELAYS[0]);
+                .set_spin_attack_delay_timer(HAMMER_DELAYS[0]);
             self.follower_link_state_mut().set_direction_lock_bits(1);
             self.follower_link_state_mut().clear_animation_step();
             self.follower_link_state_mut().clear_action_handler_timer();
             self.follower_link_state_mut().set_item_in_hand(2);
         }
-        self.halt_link_when_using_items();
-        self.follower_link_state_mut().clear_direction_flags(0x0f);
-        if (self
-            .follower_link_state_mut()
-            .decrement_spin_attack_delay_timer() as i8)
-            >= 0
-        {
+        let Some(step) = self.advance_held_item() else {
             return;
-        }
-        self.follower_link_state_mut()
-            .increment_action_handler_timer();
-        let step = self.game_state.player.follower_link.action_handler_timer() as usize;
-        self.follower_link_state_mut().set_spin_attack_delay_timer(
-            LINK_ITEM_HAMMER_HAMMER_ANIM_DELAYS
-                [step.min(LINK_ITEM_HAMMER_HAMMER_ANIM_DELAYS.len() - 1)],
-        );
-        if self.game_state.player.follower_link.action_handler_timer() == 1 {
+        };
+        let delay = HAMMER_DELAYS[step.min(HAMMER_DELAYS.len() - 1)];
+        self.follower_link_state_mut().set_spin_attack_delay_timer(delay);
+        if step == 1 {
             self.tile_detect_main_handler(3);
             self.ancilla_add_hit_stars(22, 0);
             if self.game_state.system_signals.sound_effect_1() == 0 {
                 self.ancilla_sfx2_near(16);
                 self.spawn_hammer_water_splash();
             }
-        } else if self.game_state.player.follower_link.action_handler_timer() == 3 {
-            self.follower_link_state_mut().clear_action_handler_timer();
-            self.follower_link_state_mut()
-                .set_spin_attack_delay_timer(0);
-            self.follower_link_state_mut()
-                .clear_button_mask_b_y_bits(0x40);
-            self.follower_link_state_mut().clear_direction_lock_bits(1);
-            self.follower_link_state_mut().clear_item_in_hand_bits(2);
+        } else if step == 3 {
+            self.finish_direction_locked_item(2);
         }
     }
 
+    fn finish_direction_locked_item(&mut self, item_mask: u8) {
+        let mut link = self.follower_link_state_mut();
+        link.clear_action_handler_timer();
+        link.set_spin_attack_delay_timer(0);
+        link.clear_button_mask_b_y_bits(0x40);
+        link.clear_direction_lock_bits(1);
+        link.clear_item_in_hand_bits(item_mask);
+    }
+
     pub(in crate::zelda_rtl) fn link_item_bow(&mut self) {
-
-
         if self.game_state.player.follower_link.button_mask_b_y() & 0x40 == 0 {
-
-            if self.game_state.player.follower_link.doorway_state() != 0 {
-                  return;
-            }
-
-            let pressed=self.check_y_button_press();
-
-            if !pressed {
-
+            if self.game_state.player.follower_link.doorway_state() != 0
+                || !self.check_y_button_press()
+            {
                 return;
             }
-
             self.follower_link_state_mut().set_direction_lock_bits(1);
             self.follower_link_state_mut()
-                .set_spin_attack_delay_timer(LINK_ITEM_BOW_BOW_DELAYS[0]);
+                .set_spin_attack_delay_timer(BOW_DELAYS[0]);
             self.follower_link_state_mut().clear_animation_step();
             self.follower_link_state_mut().clear_action_handler_timer();
             self.follower_link_state_mut().set_item_in_hand(16);
         }
-
-        self.halt_link_when_using_items();
-
-        self.follower_link_state_mut().clear_direction_flags(0x0f);
-        if (self
-            .follower_link_state_mut()
-            .decrement_spin_attack_delay_timer() as i8)
-            >= 0
-        {
-
+        if !self.held_item_animation_finished(&BOW_DELAYS) {
             return;
         }
-
-        self.follower_link_state_mut()
-            .increment_action_handler_timer();
-        let step = self.game_state.player.follower_link.action_handler_timer() as usize;
-        if step < LINK_ITEM_BOW_BOW_DELAYS.len() {
-            self.follower_link_state_mut()
-                .set_spin_attack_delay_timer(LINK_ITEM_BOW_BOW_DELAYS[step]);
-
-            return;
-        }
-
 
         let k = self.ancilla_add_arrow(
             9,
@@ -457,47 +426,37 @@ impl ZeldaState {
             self.game_state.player.follower_link.x(),
             self.game_state.player.follower_link.y(),
         );
-
         if k >= 0 {
-
             let k = k as usize;
             if self.game_state.archery_game.arrows_left() != 0 {
-
                 self.game_state.archery_game.decrement_arrows_left();
-                self.game_state.inventory.player_resources.increment_arrows_by(2);
+                self.game_state
+                    .inventory
+                    .player_resources
+                    .increment_arrows_by(2);
             }
-
-            if self.game_state.archery_game.out_of_arrows()!=0 {  }
-            else {  if self.game_state.inventory.player_resources.arrows()==0 {  } }
             if self.game_state.archery_game.out_of_arrows() == 0
                 && self.game_state.inventory.player_resources.arrows() != 0
             {
-
-                if self.game_state.inventory.player_resources.decrement_arrows() == 0 {
-
+                if self
+                    .game_state
+                    .inventory
+                    .player_resources
+                    .decrement_arrows()
+                    == 0
+                {
                     self.hud_refresh_icon();
-
                 }
             } else {
-
                 self.ancilla_slot_view_mut(k).set_ancilla_type(0);
                 self.ancilla_sfx2_near(60);
             }
         }
 
-
-        self.follower_link_state_mut().clear_action_handler_timer();
-        self.follower_link_state_mut()
-            .set_spin_attack_delay_timer(0);
-        self.follower_link_state_mut()
-            .clear_button_mask_b_y_bits(0x40);
-        self.follower_link_state_mut().clear_direction_lock_bits(1);
-        self.follower_link_state_mut().clear_item_in_hand_bits(0x10);
+        self.finish_direction_locked_item(0x10);
         if self.game_state.player.follower_link.button_b_frames() >= 9 {
-
             self.follower_link_state_mut().set_button_b_frames(9);
         }
-
     }
 
     pub(in crate::zelda_rtl) fn link_item_boomerang(&mut self) {
@@ -1662,29 +1621,14 @@ impl ZeldaState {
                 self.refund_magic(4);
             }
             self.follower_link_state_mut()
-                .set_spin_attack_delay_timer(LINK_ITEM_CANE_OF_SOMARIA_ROD_ANIM_DELAYS[0]);
+                .set_spin_attack_delay_timer(ROD_AND_SOMARIA_DELAYS[0]);
             self.follower_link_state_mut().clear_animation_step();
             self.follower_link_state_mut().clear_action_handler_timer();
             self.follower_link_state_mut().clear_item_in_hand();
             self.follower_link_state_mut().set_position_mode_bits(8);
         }
 
-        self.halt_link_when_using_items();
-        self.follower_link_state_mut().clear_direction_flags(0x0f);
-        if (self
-            .follower_link_state_mut()
-            .decrement_spin_attack_delay_timer() as i8)
-            >= 0
-        {
-            return;
-        }
-
-        self.follower_link_state_mut()
-            .increment_action_handler_timer();
-        let step = self.game_state.player.follower_link.action_handler_timer() as usize;
-        if step < LINK_ITEM_CANE_OF_SOMARIA_ROD_ANIM_DELAYS.len() {
-            self.follower_link_state_mut()
-                .set_spin_attack_delay_timer(LINK_ITEM_CANE_OF_SOMARIA_ROD_ANIM_DELAYS[step]);
+        if !self.held_item_animation_finished(&ROD_AND_SOMARIA_DELAYS) {
             return;
         }
         self.follower_link_state_mut().set_speed_setting(0);
@@ -1716,7 +1660,7 @@ impl ZeldaState {
             self.follower_link_state_mut()
                 .clear_spin_attack_step_counter();
             self.follower_link_state_mut()
-                .set_spin_attack_delay_timer(LINK_ITEM_CANE_OF_BYRNA_BYRNA_DELAYS[0]);
+                .set_spin_attack_delay_timer(BYRNA_DELAYS[0]);
             self.follower_link_state_mut().clear_item_action_step_var();
             self.follower_link_state_mut().clear_action_handler_timer();
             self.follower_link_state_mut().set_position_mode(8);
@@ -1724,24 +1668,14 @@ impl ZeldaState {
             self.follower_link_state_mut().clear_animation_step();
         }
 
-        self.halt_link_when_using_items();
-        self.follower_link_state_mut().clear_direction_flags(0x0f);
-        if (self
-            .follower_link_state_mut()
-            .decrement_spin_attack_delay_timer() as i8)
-            >= 0
-        {
+        let Some(step) = self.advance_held_item() else {
             return;
-        }
-
+        };
         self.follower_link_state_mut()
-            .increment_action_handler_timer();
-        let step = self.game_state.player.follower_link.action_handler_timer() as usize;
-        self.follower_link_state_mut()
-            .set_spin_attack_delay_timer(LINK_ITEM_CANE_OF_BYRNA_BYRNA_DELAYS[step]);
-        if self.game_state.player.follower_link.action_handler_timer() == 1 {
+            .set_spin_attack_delay_timer(BYRNA_DELAYS[step]);
+        if step == 1 {
             self.ancilla_sfx3_near(42);
-        } else if self.game_state.player.follower_link.action_handler_timer() == 3 {
+        } else if step == 3 {
             self.finish_byrna_item();
         }
     }
@@ -1988,5 +1922,31 @@ fn medallion_cast_and_repeat_timing() {
                 assert_eq!(link.state_for_spin_attack(), next_pose);
             }
         }
+    }
+}
+
+#[test]
+fn held_item_delay_uses_signed_wrapping_countdown() {
+    let mut state = ZeldaState::new();
+    for (delay, expected) in [
+        (1, None),
+        (0, Some(1)),
+        (128, None),
+        (129, Some(1)),
+        (255, Some(1)),
+    ] {
+        state.follower_link_state_mut().clear_action_handler_timer();
+        state
+            .follower_link_state_mut()
+            .set_spin_attack_delay_timer(delay);
+        assert_eq!(state.advance_held_item(), expected);
+        assert_eq!(
+            state
+                .game_state
+                .player
+                .follower_link
+                .spin_attack_delay_timer(),
+            delay.wrapping_sub(1)
+        );
     }
 }

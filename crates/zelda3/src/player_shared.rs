@@ -217,11 +217,11 @@ pub(super) const LINK_ITEM_CAPE_CAPE_DEPLETION_TIMERS: [u8; 3] = [4, 8, 8];
 
 pub(super) const LINK_ITEM_CAPE_FEATURES0_MISC_BUG_FIXES: u32 = 4096;
 
-pub(super) const LINK_ITEM_ROD_ROD_ANIM_DELAYS: [u8; 3] = [3, 3, 5];
+pub(super) const ROD_AND_SOMARIA_DELAYS: [u8; 3] = [3, 3, 5];
 
-pub(super) const LINK_ITEM_HAMMER_HAMMER_ANIM_DELAYS: [u8; 3] = [3, 3, 16];
+pub(super) const HAMMER_DELAYS: [u8; 3] = [3, 3, 16];
 
-pub(super) const LINK_ITEM_BOW_BOW_DELAYS: [u8; 3] = [3, 3, 8];
+pub(super) const BOW_DELAYS: [u8; 3] = [3, 3, 8];
 
 pub(super) const LINK_A_PRESS_LIFT_CARRY_THROW_LIFT_THROW_ACTION_TIMERS: [u8; 10] =
     [8, 24, 8, 24, 8, 32, 6, 8, 13, 13];
@@ -264,11 +264,9 @@ pub(super) const LINK_STATE_HOOKSHOTTING_HOOKSHOT_PULL_Y_VELOCITIES: [u8; 4] = [
 
 pub(super) const LINK_STATE_HOOKSHOTTING_HOOKSHOT_PULL_X_VELOCITIES: [u8; 4] = [0, 0, 0xc0, 0x40];
 
-pub(super) const LINK_ITEM_CANE_OF_SOMARIA_ROD_ANIM_DELAYS: [u8; 3] = [3, 3, 5];
-
 pub(super) const LINK_ITEM_CANE_OF_SOMARIA_FEATURES0_MISC_BUG_FIXES: u32 = 4096;
 
-pub(super) const LINK_ITEM_CANE_OF_BYRNA_BYRNA_DELAYS: [u8; 4] = [19, 7, 13, 32];
+pub(super) const BYRNA_DELAYS: [u8; 4] = [19, 7, 13, 32];
 
 pub(super) const LINK_ITEM_NET_BUG_NET_TIMERS: [u8; 40] = [
     11, 6, 7, 8, 1, 2, 3, 4, 5, 6, 1, 2, 3, 4, 5, 6, 7, 8, 1, 2, 9, 4, 5, 6, 7, 8, 1, 2, 3, 4, 10,
