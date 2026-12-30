@@ -1,6 +1,7 @@
 //! Environmental effects, debris, splashes, duck travel, and cutscenes.
 
 use super::*;
+use zelda3_palette::sprite::EnvironmentPalette;
 use crate::types::{abs16, abs8, sign16, sign8};
 
 impl ZeldaState {
@@ -1339,7 +1340,7 @@ impl ZeldaState {
                     let value = bak1;
                     self.ancilla_slot_view_mut(k).set_x_high(value);
                     if self.game_state.effects.tower_seal.ring_radius() >= 240 {
-                        self.set_sp6r_indoors(0);
+                        self.set_sp6r_indoors(EnvironmentPalette::VioletAndSilver as u8);
                         self.select_overworld_aux_palette_offset();
                         self.palette_load_sprite_environment_dungeon();
                         self.increment_cgram_update_flag();

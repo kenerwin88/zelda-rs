@@ -3,6 +3,12 @@
 use super::*;
 
 impl ZeldaState {
+    pub(in crate::zelda_rtl) fn select_dungeon_area_palettes(&mut self, index: u8) {
+        let (_, _, slot5, slot6) = DUNGEON_PALETTES[usize::from(index)];
+        self.set_sp5l(slot5 as u8);
+        self.set_sp6l(slot6 as u8);
+    }
+
     #[cfg(test)]
     pub(crate) fn parity_probe_direct_entrance(&mut self, entrance_index: u16) -> u16 {
         self.set_which_entrance_word(entrance_index);
@@ -321,11 +327,11 @@ impl ZeldaState {
         self.dungeon_torch_mut().copy_lights_out_request();
         self.dungeon_torch_mut()
             .set_lights_out_request(header[0] & 1);
-        let pal = DUNG_PAL_INFOS[header[1] as usize];
-        self.set_palette_main_indoors(pal[0]);
-        self.set_sp0l(pal[1]);
-        self.set_sp5l(pal[2]);
-        self.set_sp6l(pal[3]);
+        let (background, accent, slot5, slot6) = DUNGEON_PALETTES[usize::from(header[1])];
+        self.set_palette_main_indoors(background);
+        self.set_sp0l(accent as u8);
+        self.set_sp5l(slot5 as u8);
+        self.set_sp6l(slot6 as u8);
         self.game_state.world.palette_theme
             .set_aux_tile_theme_index(header[2]);
         self.sprite_system_mut()

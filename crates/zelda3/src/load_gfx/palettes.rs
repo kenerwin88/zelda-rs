@@ -1,6 +1,7 @@
 //! Gear, file-select, overworld, dungeon, and HUD palette loading and basic fade filters.
 
 use super::*;
+use zelda3_palette::sprite::{AccentPalette, EnvironmentPalette, MainPalette};
 
 impl ZeldaState {
     pub(in crate::zelda_rtl) fn filter_majorly_whiten_bg_marked(&mut self) {
@@ -387,8 +388,8 @@ impl ZeldaState {
             .set_overworld_palette_aux1_hi(3);
         self.set_overworld_palette_aux2_hi(3);
         self.set_overworld_palette_aux3_lo(0);
-        self.set_sp6r_indoors(5);
-        self.set_sp0l(11);
+        self.set_sp6r_indoors(EnvironmentPalette::PeachAndLilac as u8);
+        self.set_sp0l(AccentPalette::CrimsonAndSilver as u8);
         self.follower_state_mut().set_palette_swap_flag(0);
         self.clear_overworld_aux_or_main_offset();
 
@@ -527,11 +528,12 @@ impl ZeldaState {
 
     /// ROM: `Palette_Load_SpriteMain`
     pub(in crate::zelda_rtl) fn palette_load_sprite_main(&mut self) {
-        let offset = if self.game_state.world.location.overworld_screen_index() & 0x40 != 0 {
-            60 * 2
+        let first_row = if self.game_state.world.location.overworld_screen_index() & 0x40 != 0 {
+            MainPalette::DarkOliveAndRed
         } else {
-            0
+            MainPalette::LightJadeAndRed
         };
+        let offset = first_row as u32 * 15 * 2;
         self.palette_load_multiple(PALETTE_MAIN_SPRITE_SNES_ADDR + offset, 0x122, 14, 3);
     }
 
@@ -604,19 +606,22 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn palette_misc_sprite_outdoors(&mut self) {
-        let t = if self.game_state.world.location.overworld_screen_index() & 0x40 != 0 {
-            9
+        use EnvironmentPalette::*;
+        let (primary, slot6) = if self.game_state.world.location.overworld_screen_index() & 0x40 != 0 {
+            (BrownAndMint, LilacAndSage)
         } else {
-            7
+            (OliveAndSeafoam, ForestAndSand)
         };
-        let src = PALETTE_MISC_SPRITE_INDOORS_SNES_ADDR + t * 7 * 2;
+        let source = |row: EnvironmentPalette| {
+            PALETTE_MISC_SPRITE_INDOORS_SNES_ADDR + row as u32 * 7 * 2
+        };
         let dst = if self.palette_swap_enabled() {
             0x1f2
         } else {
             0x112
         };
-        self.palette_load_single(src, dst, 6);
-        self.palette_load_single(src - 7 * 2, 0x1d2, 6);
+        self.palette_load_single(source(primary), dst, 6);
+        self.palette_load_single(source(slot6), 0x1d2, 6);
     }
 
     /// ROM: `Palette_Load_HUD`

@@ -1,3 +1,5 @@
+use zelda3_palette::sprite::{AreaPalette, EnvironmentPalette};
+
 pub(super) const MESSAGING_BUF_LOAD_GFX: usize = 0x10000;
 
 // Exact low words of the sprite source table ($00:D0D2 / $00:D1B1).
@@ -18,13 +20,58 @@ pub(super) const OW_BG_PAL_INFO: [i8; 93] = [
     6, 16, 14, 6, 16, 15, 6,
 ];
 
-pub(super) const OW_SPR_PAL_INFO: [i8; 40] = [
-    -1, -1, 3, 10, 3, 6, 3, 1, 0, 2, 3, 14, 3, 2, 19, 1, 11, 12, 17, 1, 7, 5, 17, 0, 9, 11, 15, 5,
-    3, 5, 3, 7, 15, 2, 10, 2, 5, 1, 12, 14,
-];
-pub(super) const GRAPHICS_LOAD_SP6: [i8; 20] = [
-    10, -1, 3, -1, 0, -1, -1, -1, 1, -1, 2, -1, 0, -1, -1, -1, -1, -1, -1, -1,
-];
+pub(super) const OW_SPR_PAL_INFO: [Option<(AreaPalette, AreaPalette)>; 20] = {
+    use AreaPalette::*;
+    [
+        None,
+        Some((GreenAndGold, OchreAndPeach)),
+        Some((GreenAndGold, SandAndVermilion)),
+        Some((GreenAndGold, RustAndSteel)),
+        Some((VioletAndAmber, PeriwinkleAndOchre)),
+        Some((GreenAndGold, MossAndRose)),
+        Some((GreenAndGold, PeriwinkleAndOchre)),
+        Some((BrickAndBrass, RustAndSteel)),
+        Some((MintAndOrange, LavenderAndTangerine)),
+        Some((LilacAndTan, RustAndSteel)),
+        Some((JadeAndAmber, BerryAndOrange)),
+        Some((LilacAndTan, VioletAndAmber)),
+        Some((IceBlueAndPink, MintAndOrange)),
+        Some((LeafAndCoral, BerryAndOrange)),
+        Some((GreenAndGold, BerryAndOrange)),
+        Some((GreenAndGold, JadeAndAmber)),
+        Some((LeafAndCoral, PeriwinkleAndOchre)),
+        Some((OchreAndPeach, PeriwinkleAndOchre)),
+        Some((BerryAndOrange, RustAndSteel)),
+        Some((LavenderAndTangerine, MossAndRose)),
+    ]
+};
+
+pub(super) const GRAPHICS_LOAD_SP6: [Option<EnvironmentPalette>; 20] = {
+    use EnvironmentPalette::*;
+    [
+        Some(AmberAndClay),
+        None,
+        Some(ElectricViolet),
+        None,
+        Some(VioletAndSilver),
+        None,
+        None,
+        None,
+        Some(BlueAndSilver),
+        None,
+        Some(FireAndSilver),
+        None,
+        Some(VioletAndSilver),
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+    ]
+};
+
 
 pub(super) const MIRROR_WARP_BG_PACK_SEQUENCE: [u8; 16] = [
     0x3a, 0x3b, 0x3c, 0x3d, 0x3e, 0x5b, 0x01, 0x5a, 0x42, 0x43, 0x44, 0x45, 0x3f, 0x59, 0x0b, 0x5a,

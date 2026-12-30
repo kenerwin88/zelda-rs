@@ -1,6 +1,7 @@
 //! Module 12 game-over sequence, iris wipe, revival fairy, and save/continue.
 
 use super::*;
+use zelda3_palette::sprite::EnvironmentPalette;
 
 impl ZeldaState {
     /// ROM: `Animate_GAMEOVER_Letters`
@@ -266,7 +267,7 @@ impl ZeldaState {
         self.set_chr_halfslot_request(15);
         self.graphics_load_chr_half_slot();
         self.clear_chr_halfslot_request();
-        self.set_sp6r_indoors(5);
+        self.set_sp6r_indoors(EnvironmentPalette::PeachAndLilac as u8);
         self.select_overworld_aux_palette_offset();
         self.palette_load_sprite_environment_dungeon();
         self.palette_load_sprite_main();

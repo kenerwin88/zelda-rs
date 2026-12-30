@@ -1,0 +1,18 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Sprite palette guide</title>
+<style>
+body{font:16px/1.5 system-ui;color:#163b33;background:#f8f6ef;max-width:940px;margin:auto;padding:30px}
+h1{font:700 40px Georgia;margin:0}h2{margin:28px 0 0}p{margin:6px 0 14px}small{font-size:13px;color:#45675e}
+article{background:white;border-bottom:1px solid #eee;padding:10px 15px;display:grid;grid-template-columns:1fr 1.3fr 1fr;align-items:center;gap:12px}
+article.active{background:#e2f3e4;outline:2px solid #25624b}
+div{display:flex;gap:1px}button{flex:1;min-width:0;height:32px;border:1px solid #0001;cursor:pointer;border-radius:3px}
+button:focus{outline:3px solid #ee792c}output{position:sticky;top:0;background:#133c37;color:white;display:block;padding:12px 15px;border-radius:8px;z-index:1}
+@media(max-width:700px){body{padding:12px}article{grid-template-columns:1fr}h1{font-size:30px}}
+</style>
+<small>SPRITE REVIEW &nbsp; / &nbsp; PALETTE SOURCES</small><h1>Sprite palette guide</h1>
+<p>Flute Boy’s grove capture matches the highlighted Green &amp; Gold row in slot 5.
+The same slot can hold different colors in other scenes.</p>
+<output>Choose a swatch to inspect its source color.</output>
+<p>Rows start at zero. Slot counts show exact matches across SEED_COUNT independent snapshots.</p>
+<!--ROWS-->
+<p>Counts show exact color matches per slot in independent ledger snapshots. They do not measure time on screen or prove which actor used a row. Identical rows share counts. Equipment, map and special effects are outside this guide.</p><script>document.querySelectorAll("button").forEach(b=>b.onclick=()=>document.querySelector("output").textContent=b.title)</script></html>

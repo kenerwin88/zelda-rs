@@ -1,6 +1,7 @@
 //! Ancilla slot allocation and effect spawning.
 
 use super::*;
+use zelda3_palette::sprite::EnvironmentPalette;
 use crate::types::{sign8};
 
 impl ZeldaState {
@@ -754,7 +755,7 @@ impl ZeldaState {
     /// `AncillaAdd_GTCutscene` after its `DecodeAnimatedSpriteTile_variable`
     /// call, for the cutscene ancilla `k` it added.
     pub(in crate::zelda_rtl) fn ancilla_add_gt_cutscene_after_graphics(&mut self, k: usize) {
-        self.set_sp6r_indoors(4);
+        self.set_sp6r_indoors(EnvironmentPalette::MidnightBlue as u8);
         self.select_overworld_aux_palette_offset();
         self.palette_load_sprite_environment_dungeon();
         self.increment_cgram_update_flag();

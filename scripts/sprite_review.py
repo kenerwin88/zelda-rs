@@ -12,14 +12,14 @@ from pathlib import Path
 import re
 import struct
 
+from sprite_palettes import SEEDS, catalog, matching_names
 from chr_editable_sheets import decode_planar_tile_indices, read_editable_chr_sheet
 
 ROOT = Path(__file__).resolve().parents[1]
 TABLES = ROOT / "crates/zelda3/src/sprite_main_draw_shared/npcs.rs"
-SEEDS = ROOT / "target/logical-ledger/full-v2/seeds"
 
 
-def parse_part(line):
+def parse_part(line, masks=None):
     part = re.fullmatch(
         r"(small|large)_sprite\((-?\d+), (-?\d+), (0x\w+)\)(.*?),?", line.strip()
     )
@@ -29,12 +29,13 @@ def parse_part(line):
     mask = 0
     while rest:
         modifier = re.match(
-            r"\.(flip_x|flip_y|toggle_bank|xor_priority|xor_palette)\((\d*)\)", rest
+            r"\.(flip_x|flip_y|toggle_bank|xor_priority|xor_palette)\((\w*)\)", rest
         )
         if not modifier:
             raise ValueError(f"Unknown modifier: {rest}")
         shift = dict(flip_x=6, flip_y=7, toggle_bank=0, xor_priority=4, xor_palette=1)
-        mask ^= int(modifier[2] or 1) << shift[modifier[1]]
+        operand = (masks or {}).get(modifier[2], modifier[2] or 1)
+        mask ^= int(operand) << shift[modifier[1]]
         rest = rest[modifier.end() :]
     return int(x), int(y), int(tile, 16), mask, 16 if size == "large" else 8
 
@@ -54,17 +55,19 @@ def read_frames(table, width):
         re.S,
     )
     if named:
-        parts, poses = {}, {}
+        parts, poses, masks = {}, {}, {}
         *bindings, order = re.sub(r"//[^\n]*", "", named[3]).split(";")
         for binding in bindings:
             match = re.fullmatch(r"\s*let\s+(\w+)\s*=\s*(.*?)\s*", binding, re.S)
             if not match:
                 raise ValueError(f"Unsupported binding: {binding}")
             key, value = match.groups()
-            if value.startswith("["):
+            if value.isdecimal():
+                masks[key] = int(value)
+            elif value.startswith("["):
                 poses[key] = [parts[name] for name in names(value)]
             else:
-                parts[key] = parse_part(value)
+                parts[key] = parse_part(value, masks)
         frames = [poses[name] for name in names(order.strip())]
         if (
             width != int(named[1])
@@ -132,6 +135,7 @@ def build_review(table, width, seed, start):
         raise ValueError("Expected 8/16 px objects at bank $5000 and full brightness")
     inherited = match_oam(data[0x30200:0x30420], start, frames[0])
     colors = struct.unpack_from("<256H", data, 0x30000)
+    rows = [row for _, _, row in catalog()]
     rgb = [
         "#" + "".join(f"{((c >> s) & 31) * 255 // 31:02x}" for s in (0, 5, 10))
         for c in colors
@@ -153,11 +157,14 @@ def build_review(table, width, seed, start):
             tiles, pack, sheet = packs[slot]
             palette = (flags >> 1) & 7
             pixels = []
+            used = set()
             for row in range(size):
                 v = size - 1 - row if flags & 128 else row
                 for col in range(size):
                     u = size - 1 - col if flags & 64 else col
                     value = tiles[index + 16 * (v // 8) + u // 8][8 * (v % 8) + u % 8]
+                    if value:
+                        used.add(value)
                     pixels.append(rgb[128 + 16 * palette + value] if value else None)
             if entry not in parts:
                 parts[entry] = dict(
@@ -169,6 +176,7 @@ def build_review(table, width, seed, start):
                     size=size,
                     flags=flags,
                     palette=palette,
+                    paletteNames=matching_names(rows, colors[128:], palette, used),
                     pixels=pixels,
                     sheet=sheet,
                     pack=pack,

@@ -1,6 +1,7 @@
 //! Overworld/dungeon/map palette sets, screen flash, iris spotlight tables, force blank, and translucency swaps.
 
 use super::*;
+use zelda3_palette::sprite::{AccentPalette, AreaPalette};
 
 impl ZeldaState {
     pub(in crate::zelda_rtl) fn overworld_load_screens_palette_set(&mut self) {
@@ -24,11 +25,11 @@ impl ZeldaState {
         self.palette_load_shield();
         self.palette_load_link_armor_and_gloves();
         let sp0l = if self.game_state.inventory.save_progress.dark_world_state() & 0x40 != 0 {
-            3
+            AccentPalette::EmeraldAndBark
         } else {
-            1
+            AccentPalette::SalmonAndMoss
         };
-        self.set_sp0l(sp0l);
+        self.set_sp0l(sp0l as u8);
         self.palette_load_sp0l();
         self.palette_load_hud();
         self.palette_load_ow_bg_main();
@@ -62,12 +63,9 @@ impl ZeldaState {
         if OW_BG_PAL_INFO[bg_base + 2] >= 0 {
             self.set_overworld_palette_aux3_lo(OW_BG_PAL_INFO[bg_base + 2] as u8);
         }
-        let spr_base = spr as usize * 2;
-        if OW_SPR_PAL_INFO[spr_base] >= 0 {
-            self.set_sp5l(OW_SPR_PAL_INFO[spr_base] as u8);
-        }
-        if OW_SPR_PAL_INFO[spr_base + 1] >= 0 {
-            self.set_sp6l(OW_SPR_PAL_INFO[spr_base + 1] as u8);
+        if let Some((slot5, slot6)) = OW_SPR_PAL_INFO[usize::from(spr)] {
+            self.set_sp5l(slot5 as u8);
+            self.set_sp6l(slot6 as u8);
         }
     }
 
@@ -153,12 +151,12 @@ impl ZeldaState {
 
     /// ROM: `Palette_LoadAgahnim`
     pub(in crate::zelda_rtl) fn palette_load_agahnim(&mut self) {
-        let src = PALETTE_SPRITE_AUX1_SNES_ADDR + 14 * 7 * 2;
+        let src = PALETTE_SPRITE_AUX1_SNES_ADDR + AreaPalette::MossAndRose as u32 * 7 * 2;
         self.palette_load_multiple_arbitrary_snes(src, 0x162, 6);
         self.palette_load_multiple_arbitrary_snes(src, 0x182, 6);
         self.palette_load_multiple_arbitrary_snes(src, 0x1a2, 6);
         self.palette_load_multiple_arbitrary_snes(
-            PALETTE_SPRITE_AUX1_SNES_ADDR + 21 * 7 * 2,
+            PALETTE_SPRITE_AUX1_SNES_ADDR + AreaPalette::NavyAndCopper as u32 * 7 * 2,
             0x1c2,
             6,
         );

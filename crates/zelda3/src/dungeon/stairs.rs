@@ -1,6 +1,7 @@
 //! Spiral and straight stairs, falling entrances, and landing wipes.
 
 use super::*;
+use zelda3_palette::sprite::EnvironmentPalette;
 use crate::tile_definition::{DungeonRole, NativeTile};
 use crate::zelda_rtl::misc::DUNG_ANIMATED_TILES;
 
@@ -790,7 +791,7 @@ impl ZeldaState {
         // off display.palette_buffer, not world.palette_theme. Set the display owner so
         // the immediately-following dungeon_load_palettes() loads the selector-10 sprite
         // environment palette instead of a stale selector.
-        self.set_sp6r_indoors(10);
+        self.set_sp6r_indoors(EnvironmentPalette::AmberAndClay as u8);
         self.dungeon_load_palettes();
         self.hud_restore_torch_background();
         self.follower_link_state_mut().set_button_mask_b_y(0);

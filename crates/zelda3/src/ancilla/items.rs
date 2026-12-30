@@ -1,6 +1,7 @@
 //! Item receipts, milestone prizes, pond items, and fairy revival.
 
 use super::*;
+use zelda3_palette::sprite::EnvironmentPalette;
 use crate::types::{abs8, sign8};
 
 impl ZeldaState {
@@ -807,7 +808,7 @@ impl ZeldaState {
                 && self.ancilla_slot_view(k).item_to_link() == 0x20
             {
                 self.ancilla_slot_view_mut(k).set_work_byte_3(1);
-                self.set_sp6r_indoors(4);
+                self.set_sp6r_indoors(EnvironmentPalette::MidnightBlue as u8);
                 self.select_overworld_aux_palette_offset();
                 self.palette_load_sprite_environment_dungeon();
                 self.increment_cgram_update_flag();

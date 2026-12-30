@@ -1,14 +1,9 @@
 //! Ganon emergence, Triforce room sequence, polyhedral rendering, and triangle sprites.
 
 use super::*;
+use zelda3_palette::sprite::EnvironmentPalette;
 
 impl ZeldaState {
-    pub(super) fn apply_dung_pal_info(&mut self, idx: u8) {
-        let (_, _, pal2, pal3) = DUNG_PAL_INFOS_ENDING[idx as usize];
-        self.set_sp5l(pal2);
-        self.set_sp6l(pal3);
-    }
-
     pub(super) fn ending_asset_u16(&self, asset: usize, index: usize) -> u16 {
         let data = self
             .asset_raw(asset)
@@ -118,11 +113,11 @@ impl ZeldaState {
         );
         self.sprite_system_mut()
             .set_graphics_index(ENDING_SPRITE_PACKS[i]);
-        self.apply_dung_pal_info(ENDING_SPRITE_PALETTES[i] & 0x3f);
+        self.select_dungeon_area_palettes(ENDING_SPRITE_PALETTES[i] & 0x3f);
         self.game_state.world.palette_theme
             .set_misc_sprites_graphics_index(10);
         self.initialize_tilesets();
-        self.set_sp6r_indoors(10);
+        self.set_sp6r_indoors(EnvironmentPalette::AmberAndClay as u8);
         self.dungeon_load_palettes();
         self.set_bg_mode(9);
         self.ending_scratch_mut().clear_primary_word();

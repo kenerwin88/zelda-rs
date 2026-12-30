@@ -14,6 +14,8 @@
 //! full route, the committed mirror is a CGRAM-free color source the renderer
 //! can consume in place of `frame.cgram_rgba`.
 
+pub mod sprite;
+
 /// Where a mirror word's value came from. Diagnostic only — the word itself is
 /// what the renderer consumes; the tag exists to audit and to burn `Unknown`
 /// writes down to zero.

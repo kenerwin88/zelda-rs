@@ -1,6 +1,7 @@
 //! CHR/tileset decompression, 3bpp-to-4bpp conversion, follower/mirror-warp sheets, and incremental VRAM uploads.
 
 use super::*;
+use zelda3_palette::sprite::EnvironmentPalette;
 
 const TILE_BYTES_3BPP: usize = 24;
 const TILE_BYTES_4BPP: usize = 32;
@@ -533,12 +534,11 @@ impl ZeldaState {
             return;
         }
         let index = usize::from(request - 1);
-        let sp6 = GRAPHICS_LOAD_SP6[index];
-        if sp6 >= 0 {
+        if let Some(sp6) = GRAPHICS_LOAD_SP6[index] {
             self.set_sp6r_indoors(sp6 as u8);
             self.select_overworld_aux_palette_offset();
             if request == 1 {
-                self.set_sp6r_indoors(10);
+                self.set_sp6r_indoors(EnvironmentPalette::AmberAndClay as u8);
                 self.palette_load_sprite_environment_with_cycle_scope();
             } else {
                 self.palette_load_sprite_environment_dungeon_with_cycle_scope();

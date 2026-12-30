@@ -1,6 +1,7 @@
 //! Dungeon entrance selection, initialization, and pre-dungeon setup.
 
 use super::*;
+use zelda3_palette::sprite::EnvironmentPalette;
 use crate::zelda_rtl::misc::DUNG_ANIMATED_TILES;
 
 impl ZeldaState {
@@ -280,7 +281,7 @@ impl ZeldaState {
         // off display.palette_buffer, not world.palette_theme. Set the display owner so
         // the immediately-following dungeon_load_palettes() loads the selector-10 sprite
         // environment palette instead of a stale selector.
-        self.set_sp6r_indoors(10);
+        self.set_sp6r_indoors(EnvironmentPalette::AmberAndClay as u8);
         self.dungeon_load_palettes();
 
         let room = self.game_state.world.location.dungeon_room();

@@ -6,6 +6,30 @@ import sprite_review as review
 
 
 class SpriteReviewTests(unittest.TestCase):
+    def test_palette_rows(self):
+        rows = [row for _, _, row in review.catalog()]
+        self.assertEqual(len(rows), 55)
+        colors = [0] * 128
+        colors[81:88] = rows[3].colors
+
+        def matches(used):
+            return review.matching_names(rows, tuple(colors), 5, used)
+
+        self.assertEqual(matches({1, 7}), ["Green & Gold"])
+        self.assertEqual(matches(set()), [])
+        self.assertEqual(matches({1, 9}), [])
+        colors[87] ^= 1
+        self.assertEqual(matches({1}), [])
+
+    def test_shared_world_colors_report_both_rows(self):
+        rows = [row for group, _, row in review.catalog() if group == "MainPalette"]
+        colors = [0] * 128
+        colors[65:80] = rows[3].colors
+        self.assertEqual(
+            review.matching_names(rows, tuple(colors), 4, {1, 15}),
+            ["Light · Violet & Leaf", "Dark · Violet & Leaf"],
+        )
+
     def test_flute_boy_poses(self):
         frames, labels = review.read_frames("FLUTE_BOY_DRAW_FRAMES", 4)
         self.assertEqual(
@@ -49,6 +73,7 @@ class SpriteReviewTests(unittest.TestCase):
         )
         self.assertEqual(result["poses"], [list("ABCB"), list("ADCB")])
         for part in result["parts"]:
+            self.assertEqual(part["paletteNames"], ["Green & Gold"])
             self.assertEqual((part["pack"], part["palette"]), (78, 5))
             self.assertEqual(len(part["pixels"]), part["size"] ** 2)
             self.assertIn(None, part["pixels"])

@@ -7,10 +7,12 @@ pub(in crate::zelda_rtl::sprite_main_draw) const HUD_ITEM_FLUTE_DRAW: u8 = 13;
 pub(in crate::zelda_rtl::sprite_main_draw) const HUD_ITEM_MUSHROOM_DRAW: u8 = 5;
 
 pub(in crate::zelda_rtl::sprite_main_draw) const FLUTE_BOY_DRAW_FRAMES: [[DrawMultipleData; 4]; 4] = {
-    let instrument_or_sleeve = small_sprite(-1, -1, 0xbe).xor_palette(5);
-    let body = large_sprite(0, 0, 0xaa).xor_palette(5);
-    let head = large_sprite(0, -10, 0xa8).xor_palette(5);
-    let alternate_foot = small_sprite(0, 8, 0xbf).xor_palette(5);
+    // In the grove (iter-474000), inherited slot 0 XOR 5 selects Green & Gold.
+    let grove_palette_xor = 5;
+    let instrument_or_sleeve = small_sprite(-1, -1, 0xbe).xor_palette(grove_palette_xor);
+    let body = large_sprite(0, 0, 0xaa).xor_palette(grove_palette_xor);
+    let head = large_sprite(0, -10, 0xa8).xor_palette(grove_palette_xor);
+    let alternate_foot = small_sprite(0, 8, 0xbf).xor_palette(grove_palette_xor);
 
     // The repeated body keeps all four OAM slots in their original order.
     let resting = [instrument_or_sleeve, body, head, body];

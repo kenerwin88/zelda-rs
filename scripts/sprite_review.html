@@ -92,7 +92,8 @@ for(const p of data.parts){
   const card=document.createElement('article');
   card.innerHTML='<button class="tile"><span class="row"><b>'+p.id+'</b>'+p.tile+'</span>'+
     '<canvas width="128" height="128"></canvas></button><code>'+p.size+'×'+p.size+' · ('+p.x+', '+p.y+') · P'+p.palette+
-    '</code><input aria-label="Identity of '+p.id+'" placeholder="Your label" maxlength="80">';
+    '</code><small></small><input aria-label="Identity of '+p.id+'" placeholder="Your label" maxlength="80">';
+  card.querySelector('small').textContent=p.paletteNames.join(' / ') || 'No exact match';
   card.querySelector('input').value=p.label;
   $('#parts').append(card);
   const button=card.querySelector('button');
@@ -104,8 +105,8 @@ function ctxFor(button){return button.querySelector('canvas').getContext('2d')}
 $('#reset').onclick=()=>highlight(null);
 highlight(null);
 $('#save').onclick=()=>{
-  const labels=data.parts.map(({id,tile,pack,x,y,flags,size},i)=>({
-    id,tile,pack,x,y,flags,size,label:document.querySelectorAll('input')[i].value.trim()
+  const labels=data.parts.map(({id,tile,pack,x,y,flags,size,palette,paletteNames},i)=>({
+    id,tile,pack,x,y,flags,size,palette,paletteNames,label:document.querySelectorAll('input')[i].value.trim()
   }));
   const file=new Blob([JSON.stringify({table:data.table,seed:data.seed,labels},null,2)],{type:'application/json'});
   const link=document.createElement('a');

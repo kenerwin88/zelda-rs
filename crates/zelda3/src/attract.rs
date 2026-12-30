@@ -1,11 +1,18 @@
 // Methods ported from zelda3/src/attract.c and included inside ZeldaState.
 
 use super::*;
+use zelda3_palette::sprite::{AccentPalette, AreaPalette};
 
 mod attract_shared;
 pub(super) use attract_shared::*;
 
 impl ZeldaState {
+    fn select_attract_sprite_palettes(&mut self) {
+        self.set_sp0l(AccentPalette::RoseAndSage as u8);
+        self.set_sp5l(AreaPalette::MossAndRose as u8);
+        self.set_sp6l(AreaPalette::GreenAndGold as u8);
+    }
+
     pub(super) fn module14_attract(&mut self) {
         let mut state = self.game_state.ending.attract_scene.state();
         if self.game_state.display.screen_brightness != 0
@@ -137,9 +144,7 @@ impl ZeldaState {
             .set_bg2_vofs_backup(attract_bg2_vofs_backup);
 
         self.set_palette_main_indoors(0);
-        self.set_sp0l(0);
-        self.set_sp5l(14);
-        self.set_sp6l(3);
+        self.select_attract_sprite_palettes();
         self.dungeon_save_and_load_load_all_palettes(0, 0x7e);
 
         self.set_main_color_constant(0x1d, 0x3800);
@@ -164,9 +169,7 @@ impl ZeldaState {
             .set_bg2_vofs_backup(attract_bg2_vofs_backup);
 
         self.set_palette_main_indoors(2);
-        self.set_sp0l(0);
-        self.set_sp5l(14);
-        self.set_sp6l(3);
+        self.select_attract_sprite_palettes();
         self.dungeon_save_and_load_load_all_palettes(1, 0x7f);
         self.set_main_color_constant(0x1d, 0x3800);
 
@@ -194,9 +197,7 @@ impl ZeldaState {
             .set_bg2_vofs_backup(attract_bg2_vofs_backup);
 
         self.set_palette_main_indoors(0);
-        self.set_sp0l(0);
-        self.set_sp5l(14);
-        self.set_sp6l(3);
+        self.select_attract_sprite_palettes();
         self.clear_overworld_aux_or_main_offset();
         self.palette_load_sp0l();
         self.palette_load_sprite_main();
