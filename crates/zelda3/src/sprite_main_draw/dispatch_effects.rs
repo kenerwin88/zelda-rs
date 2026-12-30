@@ -23,8 +23,8 @@ impl ZeldaState {
         let ext = self.game_state.oam.current_extended_pointer();
         self.oam_state_mut()
             .set_current_extended_pointer(ext.wrapping_add(4));
-        let base = (anim as usize) * 3;
-        self.sprite_draw_multiple(k, &LARGE_SHADOW_DRAW_FRAMES[base..base + 3]);
+        let frame = anim as usize;
+        self.sprite_draw_multiple(k, &LARGE_SHADOW_DRAW_FRAMES[frame]);
         self.sprite_get16_bit_coords(k);
     }
 
@@ -333,8 +333,7 @@ impl ZeldaState {
     // -----------------------------------------------------------------------
     pub(super) fn dust_cloud_draw(&mut self, k: usize) {
         self.sprite_slot_view_mut(k).set_oam_flags(0x14);
-        let base = (self.sprite_slot_view(k).graphics() as usize) * 4;
-        self.sprite_draw_multiple(k, &DUST_CLOUD_DRAW_FRAMES[base..base + 4]);
+        self.draw_animation_frame(k, &DUST_CLOUD_DRAW_FRAMES);
     }
 
     // -----------------------------------------------------------------------
@@ -368,20 +367,19 @@ impl ZeldaState {
 
     // -----------------------------------------------------------------------
     pub(in crate::zelda_rtl) fn flame_draw(&mut self, k: usize) {
-        let base = (self.sprite_slot_view(k).graphics() as usize) * 2;
-        self.sprite_draw_multiple(k, &FLAME_DRAW_FRAMES[base..base + 2]);
+        self.draw_animation_frame(k, &FLAME_DRAW_FRAMES);
     }
 
     // -----------------------------------------------------------------------
     pub(super) fn seeker_energy_ball_draw(&mut self, k: usize) {
-        let base = (((self.sprite_slot_view(k).subtype2() >> 2) & 1) as usize) * 4;
-        self.sprite_draw_multiple(k, &ENERGY_BALL_DRAW_FRAMES[base..base + 4]);
+        let frame = ((self.sprite_slot_view(k).subtype2() >> 2) & 1) as usize;
+        self.sprite_draw_multiple(k, &ENERGY_BALL_DRAW_FRAMES[frame]);
     }
 
     // -----------------------------------------------------------------------
     pub(in crate::zelda_rtl) fn wizzbeam_draw(&mut self, k: usize) {
-        let base = (self.sprite_slot_view(k).direction() as usize) * 2;
-        self.sprite_draw_multiple(k, &WIZZBEAM_DRAW_FRAMES[base..base + 2]);
+        let frame = self.sprite_slot_view(k).direction() as usize;
+        self.sprite_draw_multiple(k, &WIZZBEAM_DRAW_FRAMES[frame]);
     }
 
     // -----------------------------------------------------------------------
@@ -413,8 +411,8 @@ impl ZeldaState {
         self.sprite_workspace_mut().set_current_sprite_y(cur_y);
         let bak = self.sprite_slot_view(k).object_priority();
         self.sprite_slot_view_mut(k).and_object_priority(!0x0f);
-        let base = usize::from(g.wrapping_sub(1)) * 5;
-        self.sprite_draw_multiple(k, &TRIDENT_DRAW_FRAMES[base..base + 5]);
+        let frame = usize::from(g.wrapping_sub(1));
+        self.sprite_draw_multiple(k, &TRIDENT_DRAW_FRAMES[frame]);
         self.sprite_slot_view_mut(k).set_object_priority(bak);
         self.sprite_get16_bit_coords(k);
     }

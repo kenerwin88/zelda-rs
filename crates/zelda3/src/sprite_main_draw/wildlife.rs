@@ -66,8 +66,8 @@ impl ZeldaState {
         let cur_x = self.game_state.sprites.workspace.current_sprite_x();
         self.sprite_workspace_mut()
             .set_current_sprite_x(cur_x.wrapping_add(4));
-        let base = usize::from(self.sprite_slot_view(k).graphics().wrapping_sub(1)) * 2;
-        self.sprite_draw_multiple(k, &FISH_DRAW_FRAMES[base..base + 2]);
+        let frame = usize::from(self.sprite_slot_view(k).graphics().wrapping_sub(1));
+        self.sprite_draw_multiple(k, &FISH_DRAW_FRAMES[frame]);
 
         let cur_y = self.game_state.sprites.workspace.current_sprite_y();
         let z = self.sprite_slot_view(k).z();
@@ -81,7 +81,7 @@ impl ZeldaState {
         let ext = self.game_state.oam.current_extended_pointer();
         self.oam_state_mut()
             .set_current_extended_pointer(ext.wrapping_add(2));
-        self.sprite_draw_multiple(k, &FISH_DRAW_FRAMES2[j * 3..j * 3 + 3]);
+        self.sprite_draw_multiple(k, &FISH_DRAW_FRAMES2[j]);
 
         self.sprite_get16_bit_coords(k);
 
@@ -89,18 +89,13 @@ impl ZeldaState {
 
     // -----------------------------------------------------------------------
     pub(super) fn chimney_smoke_draw(&mut self, k: usize) {
-        let base = ((self.sprite_slot_view(k).graphics() & 1) as usize) * 4;
-        self.sprite_draw_multiple(k, &CHIMNEY_SMOKE_DRAW_FRAMES[base..base + 4]);
+        let frame = (self.sprite_slot_view(k).graphics() & 1) as usize;
+        self.sprite_draw_multiple(k, &CHIMNEY_SMOKE_DRAW_FRAMES[frame]);
     }
 
     // -----------------------------------------------------------------------
     pub(super) fn vulture_draw(&mut self, k: usize) {
-        let base = usize::from(self.sprite_slot_view(k).graphics()) * 2;
-        let mut info = {
-            
-
-            self.sprite_draw_multiple(k, &VULTURE_DRAW_FRAMES[base..base + 2])
-        };
+        let mut info = self.draw_animation_frame(k, &VULTURE_DRAW_FRAMES);
         // ROM $1D:DD76
 
         self.sprite_draw_shadow_custom(k, &mut info, 10);

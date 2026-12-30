@@ -168,6 +168,30 @@ impl ZeldaState {
         (ret, out)
     }
 
+    /// Two successive poses per facing direction, in the original table order.
+    pub(in crate::zelda_rtl) fn two_frame_direction_index(&self, k: usize) -> usize {
+        let sprite = self.sprite_slot_view(k);
+        usize::from(sprite.direction()) * 2 + usize::from(sprite.graphics())
+    }
+
+    pub(in crate::zelda_rtl) fn draw_animation_frame<const PARTS: usize>(
+        &mut self,
+        k: usize,
+        frames: &[[DrawMultipleData; PARTS]],
+    ) -> PrepOamCoordsRet {
+        let frame = usize::from(self.sprite_slot_view(k).graphics());
+        self.sprite_draw_multiple(k, &frames[frame])
+    }
+
+    pub(in crate::zelda_rtl) fn draw_animation_frame_deferred<const PARTS: usize>(
+        &mut self,
+        k: usize,
+        frames: &[[DrawMultipleData; PARTS]],
+    ) -> PrepOamCoordsRet {
+        let frame = usize::from(self.sprite_slot_view(k).graphics());
+        self.sprite_draw_multiple_player_deferred(k, &frames[frame])
+    }
+
     /// Draw the entries relative to the sprite and return the prepared OAM
     /// coordinates. The original always stores them, even when the sprite is
     /// off screen and nothing is drawn, so callers can position extra parts.
@@ -202,18 +226,6 @@ impl ZeldaState {
         &mut self,
         k: usize,
     ) -> (PrepOamCoordsRet, Option<(u16, u16, u8)>) {
-        self.sprite_prepare_draw_multiple_from(k, false)
-    }
-
-    fn sprite_prepare_draw_multiple_from(
-        &mut self,
-        k: usize,
-        deferred: bool,
-    ) -> (PrepOamCoordsRet, Option<(u16, u16, u8)>) {
-        if deferred {
-            self.oam_allocate_defer_to_player(k);
-        }
-
         let (prepped, out_of_bounds) = self.sprite_prep_oam_coord_or_double_ret_body(k);
         let prepared = PrepOamCoordsRet {
             x: prepped.x,
@@ -284,15 +296,6 @@ impl ZeldaState {
         );
     }
 
-    pub(in crate::zelda_rtl) fn sprite_draw_multiple_prepared_marked(
-        &mut self,
-        k: usize,
-        src: &[DrawMultipleData],
-        info: (u16, u16, u8),
-    ) {
-        self.sprite_draw_multiple_with_info(k, src, info);
-    }
-
     fn sprite_draw_multiple_words_with_info_charged(
         &mut self,
         k: usize,
@@ -330,13 +333,8 @@ impl ZeldaState {
         k: usize,
         src: &[DrawMultipleData],
     ) -> PrepOamCoordsRet {
-        let (prepared, drawable) = self.sprite_prepare_draw_multiple_from(k, true);
-        self.sprite_draw_multiple_body(
-            k,
-            src.iter().map(DrawMultipleData::widened),
-            drawable,
-        );
-        prepared
+        self.oam_allocate_defer_to_player(k);
+        self.sprite_draw_multiple(k, src)
     }
 
     fn sprite_single_draw_char(&self, k: usize) -> u8 {

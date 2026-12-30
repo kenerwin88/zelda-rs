@@ -396,15 +396,14 @@ pub(super) const SPRITE_MODULE_POOF_FLAGS: [u8; 16] = [
 pub(super) const SPRITE_MODULE_POOF_EXT_SIZES: [u8; 16] =
     [0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2];
 
-pub(super) const SPRITE_MODULE_DROWN_DROWN_DRAW_FRAMES: [DrawMultipleData; 8] = [
-    small_sprite(-7, -7, 0x80).xor_palette(2),
-    small_sprite(14, -6, 0x83).xor_palette(2),
-    small_sprite(-6, -6, 0xcf).xor_palette(2),
-    small_sprite(13, -5, 0xdf).xor_palette(2),
-    small_sprite(-4, -4, 0xae).xor_palette(2),
-    small_sprite(12, -4, 0xaf).xor_palette(2).flip_x(),
-    large_sprite(0, 0, 0xe7).xor_palette(2),
-    large_sprite(0, 0, 0xe7).xor_palette(2),
+pub(super) const SPRITE_MODULE_DROWN_DROWN_DRAW_FRAMES: [[DrawMultipleData; 2]; 4] = [
+    [small_sprite(-7, -7, 0x80).xor_palette(2), small_sprite(14, -6, 0x83).xor_palette(2)],
+    [small_sprite(-6, -6, 0xcf).xor_palette(2), small_sprite(13, -5, 0xdf).xor_palette(2)],
+    [
+        small_sprite(-4, -4, 0xae).xor_palette(2),
+        small_sprite(12, -4, 0xaf).xor_palette(2).flip_x(),
+    ],
+    [large_sprite(0, 0, 0xe7).xor_palette(2), large_sprite(0, 0, 0xe7).xor_palette(2)],
 ];
 
 pub(super) const SPRITE_MODULE_DROWN_OAM_FLAGS: [u8; 4] = [0, 0x40, 0xc0, 0x80];
@@ -413,39 +412,55 @@ pub(super) const SPRITE_MODULE_DROWN_OAM_CHARS: [u8; 11] = [
     0xc0, 0xc0, 0xc0, 0xc0, 0xcd, 0xcd, 0xcd, 0xcb, 0xcb, 0xcb, 0xcb,
 ];
 
-pub(super) const SPRITE_MODULE_EXPLODE_SPRITE_EXPLODE_DRAW_FRAMES: [DrawMultipleData; 32] = [
-    large_sprite(0, 0, 0x60),
-    large_sprite(0, 0, 0x60),
-    large_sprite(0, 0, 0x60),
-    large_sprite(0, 0, 0x60),
-    large_sprite(-5, -5, 0x62),
-    large_sprite(5, -5, 0x62).flip_x(),
-    large_sprite(-5, 5, 0x62).flip_y(),
-    large_sprite(5, 5, 0x62).flip_x().flip_y(),
-    large_sprite(-8, -8, 0x62),
-    large_sprite(8, -8, 0x62).flip_x(),
-    large_sprite(-8, 8, 0x62).flip_y(),
-    large_sprite(8, 8, 0x62).flip_x().flip_y(),
-    large_sprite(-8, -8, 0x64),
-    large_sprite(8, -8, 0x64).flip_x(),
-    large_sprite(-8, 8, 0x64).flip_y(),
-    large_sprite(8, 8, 0x64).flip_x().flip_y(),
-    large_sprite(-8, -8, 0x66),
-    large_sprite(8, -8, 0x66).flip_x(),
-    large_sprite(-8, 8, 0x66).flip_y(),
-    large_sprite(8, 8, 0x66).flip_x().flip_y(),
-    large_sprite(-8, -8, 0x68),
-    large_sprite(8, -8, 0x68),
-    large_sprite(-8, 8, 0x68),
-    large_sprite(8, 8, 0x68),
-    large_sprite(-8, -8, 0x6a),
-    large_sprite(8, -8, 0x6a).flip_x(),
-    large_sprite(-8, 8, 0x6a).flip_y(),
-    large_sprite(8, 8, 0x6a).flip_x().flip_y(),
-    large_sprite(-8, -8, 0x4e),
-    large_sprite(8, -8, 0x4e).flip_x(),
-    large_sprite(-8, 8, 0x4e).flip_y(),
-    large_sprite(8, 8, 0x4e).flip_x().flip_y(),
+pub(super) const SPRITE_MODULE_EXPLODE_SPRITE_EXPLODE_DRAW_FRAMES: [[DrawMultipleData; 4]; 8] = [
+    [
+        large_sprite(0, 0, 0x60),
+        large_sprite(0, 0, 0x60),
+        large_sprite(0, 0, 0x60),
+        large_sprite(0, 0, 0x60),
+    ],
+    [
+        large_sprite(-5, -5, 0x62),
+        large_sprite(5, -5, 0x62).flip_x(),
+        large_sprite(-5, 5, 0x62).flip_y(),
+        large_sprite(5, 5, 0x62).flip_x().flip_y(),
+    ],
+    [
+        large_sprite(-8, -8, 0x62),
+        large_sprite(8, -8, 0x62).flip_x(),
+        large_sprite(-8, 8, 0x62).flip_y(),
+        large_sprite(8, 8, 0x62).flip_x().flip_y(),
+    ],
+    [
+        large_sprite(-8, -8, 0x64),
+        large_sprite(8, -8, 0x64).flip_x(),
+        large_sprite(-8, 8, 0x64).flip_y(),
+        large_sprite(8, 8, 0x64).flip_x().flip_y(),
+    ],
+    [
+        large_sprite(-8, -8, 0x66),
+        large_sprite(8, -8, 0x66).flip_x(),
+        large_sprite(-8, 8, 0x66).flip_y(),
+        large_sprite(8, 8, 0x66).flip_x().flip_y(),
+    ],
+    [
+        large_sprite(-8, -8, 0x68),
+        large_sprite(8, -8, 0x68),
+        large_sprite(-8, 8, 0x68),
+        large_sprite(8, 8, 0x68),
+    ],
+    [
+        large_sprite(-8, -8, 0x6a),
+        large_sprite(8, -8, 0x6a).flip_x(),
+        large_sprite(-8, 8, 0x6a).flip_y(),
+        large_sprite(8, 8, 0x6a).flip_x().flip_y(),
+    ],
+    [
+        large_sprite(-8, -8, 0x4e),
+        large_sprite(8, -8, 0x4e).flip_x(),
+        large_sprite(-8, 8, 0x4e).flip_y(),
+        large_sprite(8, 8, 0x4e).flip_x().flip_y(),
+    ],
 ];
 
 pub(super) const SPRITE_MODULE_FALL2_FALLING_HUMANOID_GFX_BY_DELAY: [u8; 32] = [

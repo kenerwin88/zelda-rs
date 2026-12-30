@@ -645,11 +645,8 @@ impl ZeldaState {
         }
 
         self.sprite_slot_view_mut(k).set_oam_flags((f & 7) * 2);
-        let start = ((RECEIVE_ITEM_PREP_DRAW_FRAME_START_BYTES[g] >> 1) * 4) as usize;
-        self.sprite_draw_multiple(
-            k,
-            &WISH_POND2_DRAW_WISH_POND_ITEM_DRAW_FRAMES[start..start + 4],
-        );
+        let frame = usize::from(RECEIVE_ITEM_PREP_DRAW_FRAME_START_BYTES[g] >> 1);
+        self.sprite_draw_multiple(k, &WISH_POND2_DRAW_WISH_POND_ITEM_DRAW_FRAMES[frame]);
 
     }
 

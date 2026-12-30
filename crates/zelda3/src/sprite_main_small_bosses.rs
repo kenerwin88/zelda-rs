@@ -71,31 +71,43 @@ const VITREOUS_SMALL_EYE_Y_OFFSETS: [i8; 13] =
 const VITREOUS_SMALL_EYE_GRAPHICS: [u8; 13] = [1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 
 // kVitreous_Dmd (sprite_main.c:18572) — 24 entries used by Vitreous_Draw.
-const VITREOUS_DRAW_FRAMES: [DrawMultipleData; 24] = [
-    large_sprite(-8, -8, 0xc0).toggle_bank(),
-    large_sprite(8, -8, 0xc0).toggle_bank().flip_x(),
-    large_sprite(-8, 8, 0xe0).toggle_bank(),
-    large_sprite(8, 8, 0xe0).toggle_bank().flip_x(),
-    large_sprite(-8, -8, 0xc8).toggle_bank(),
-    large_sprite(8, -8, 0xca).toggle_bank(),
-    large_sprite(-8, 8, 0xe8).toggle_bank(),
-    large_sprite(8, 8, 0xea).toggle_bank(),
-    large_sprite(-8, -8, 0xca).toggle_bank().flip_x(),
-    large_sprite(8, -8, 0xc8).toggle_bank().flip_x(),
-    large_sprite(-8, 8, 0xea).toggle_bank().flip_x(),
-    large_sprite(8, 8, 0xe8).toggle_bank().flip_x(),
-    large_sprite(-8, -8, 0xc2).toggle_bank(),
-    large_sprite(8, -8, 0xc2).toggle_bank().flip_x(),
-    large_sprite(-8, 8, 0xe2).toggle_bank(),
-    large_sprite(8, 8, 0xe2).toggle_bank().flip_x(),
-    large_sprite(-8, -8, 0xc4).toggle_bank(),
-    large_sprite(8, -8, 0xc4).toggle_bank().flip_x(),
-    large_sprite(-8, 8, 0xe4).toggle_bank(),
-    large_sprite(8, 8, 0xe4).toggle_bank().flip_x(),
-    large_sprite(-7, -7, 0xc4).toggle_bank(),
-    large_sprite(7, -7, 0xc4).toggle_bank().flip_x(),
-    large_sprite(-7, 7, 0xe4).toggle_bank(),
-    large_sprite(7, 7, 0xe4).toggle_bank().flip_x(),
+const VITREOUS_DRAW_FRAMES: [[DrawMultipleData; 4]; 6] = [
+    [
+        large_sprite(-8, -8, 0xc0).toggle_bank(),
+        large_sprite(8, -8, 0xc0).toggle_bank().flip_x(),
+        large_sprite(-8, 8, 0xe0).toggle_bank(),
+        large_sprite(8, 8, 0xe0).toggle_bank().flip_x(),
+    ],
+    [
+        large_sprite(-8, -8, 0xc8).toggle_bank(),
+        large_sprite(8, -8, 0xca).toggle_bank(),
+        large_sprite(-8, 8, 0xe8).toggle_bank(),
+        large_sprite(8, 8, 0xea).toggle_bank(),
+    ],
+    [
+        large_sprite(-8, -8, 0xca).toggle_bank().flip_x(),
+        large_sprite(8, -8, 0xc8).toggle_bank().flip_x(),
+        large_sprite(-8, 8, 0xea).toggle_bank().flip_x(),
+        large_sprite(8, 8, 0xe8).toggle_bank().flip_x(),
+    ],
+    [
+        large_sprite(-8, -8, 0xc2).toggle_bank(),
+        large_sprite(8, -8, 0xc2).toggle_bank().flip_x(),
+        large_sprite(-8, 8, 0xe2).toggle_bank(),
+        large_sprite(8, 8, 0xe2).toggle_bank().flip_x(),
+    ],
+    [
+        large_sprite(-8, -8, 0xc4).toggle_bank(),
+        large_sprite(8, -8, 0xc4).toggle_bank().flip_x(),
+        large_sprite(-8, 8, 0xe4).toggle_bank(),
+        large_sprite(8, 8, 0xe4).toggle_bank().flip_x(),
+    ],
+    [
+        large_sprite(-7, -7, 0xc4).toggle_bank(),
+        large_sprite(7, -7, 0xc4).toggle_bank().flip_x(),
+        large_sprite(-7, 7, 0xe4).toggle_bank(),
+        large_sprite(7, 7, 0xe4).toggle_bank().flip_x(),
+    ],
 ];
 const LIGHTNING_GRAPHICS_BY_PHASE: [u8; 8] = [0, 1, 2, 3, 0, 1, 2, 3];
 const LIGHTNING_OAM_FLAGS_BY_PHASE: [u8; 8] = [0, 0, 0, 0, 0x40, 0x40, 0x40, 0x40];
@@ -148,29 +160,18 @@ const YELLOW_STALFOS_NEUTRALIZED_HEAD_Y_OFFSETS: [u8; 16] =
     [10, 10, 10, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7];
 const YELLOW_STALFOS_HEAD_CHARS: [u8; 4] = [2, 2, 0, 4];
 const YELLOW_STALFOS_HEAD_FLAGS: [u8; 4] = [0x40, 0, 0, 0];
-const YELLOW_STALFOS_DRAW_FRAMES: [DrawMultipleData; 22] = [
-    large_sprite(0, 0, 0x0a),
-    large_sprite(0, 0, 0x0a),
-    large_sprite(0, 0, 0x0c),
-    large_sprite(0, 0, 0x0c),
-    large_sprite(0, 0, 0x2c),
-    large_sprite(0, 0, 0x2c),
-    small_sprite(5, 5, 0x2e),
-    large_sprite(0, 0, 0x24),
-    small_sprite(4, 1, 0x3e),
-    large_sprite(0, 0, 0x24),
-    large_sprite(0, 0, 0x0e),
-    large_sprite(0, 0, 0x0e),
-    small_sprite(3, 5, 0x2e).flip_x(),
-    large_sprite(0, 0, 0x24).flip_x(),
-    small_sprite(4, 1, 0x3e).flip_x(),
-    large_sprite(0, 0, 0x24).flip_x(),
-    large_sprite(0, 0, 0x0e).flip_x(),
-    large_sprite(0, 0, 0x0e).flip_x(),
-    large_sprite(0, 0, 0x2a),
-    large_sprite(0, 0, 0x2a),
-    large_sprite(0, 0, 0x2a),
-    large_sprite(0, 0, 0x2a),
+const YELLOW_STALFOS_DRAW_FRAMES: [[DrawMultipleData; 2]; 11] = [
+    [large_sprite(0, 0, 0x0a), large_sprite(0, 0, 0x0a)],
+    [large_sprite(0, 0, 0x0c), large_sprite(0, 0, 0x0c)],
+    [large_sprite(0, 0, 0x2c), large_sprite(0, 0, 0x2c)],
+    [small_sprite(5, 5, 0x2e), large_sprite(0, 0, 0x24)],
+    [small_sprite(4, 1, 0x3e), large_sprite(0, 0, 0x24)],
+    [large_sprite(0, 0, 0x0e), large_sprite(0, 0, 0x0e)],
+    [small_sprite(3, 5, 0x2e).flip_x(), large_sprite(0, 0, 0x24).flip_x()],
+    [small_sprite(4, 1, 0x3e).flip_x(), large_sprite(0, 0, 0x24).flip_x()],
+    [large_sprite(0, 0, 0x0e).flip_x(), large_sprite(0, 0, 0x0e).flip_x()],
+    [large_sprite(0, 0, 0x2a), large_sprite(0, 0, 0x2a)],
+    [large_sprite(0, 0, 0x2a), large_sprite(0, 0, 0x2a)],
 ];
 
 // Sprite_DrawMultiple records for the graphics values only the
@@ -1233,8 +1234,8 @@ impl ZeldaState {
         }
 
         let g = self.sprite_slot_view(k).graphics() as usize;
-        let frames = VITREOUS_DRAW_FRAMES.get(g * 4..g * 4 + 4).unwrap_or(&[]);
-        self.sprite_draw_multiple_bank1d(k, frames);
+        let frames = VITREOUS_DRAW_FRAMES.get(g).map_or(&[][..], |frame| frame.as_slice());
+        self.sprite_draw_multiple(k, frames);
 
         if self.sprite_slot_view(k).ai_state() == 2 {
             self.sprite_slot_view_mut(k)
@@ -1855,7 +1856,7 @@ impl ZeldaState {
         self.oam_state_mut()
             .set_current_extended_pointer(old_ext.wrapping_add(1));
         let g = self.sprite_slot_view(k).graphics();
-        let info = match YELLOW_STALFOS_DRAW_FRAMES.get(usize::from(g) * 2..usize::from(g) * 2 + 2) {
+        let info = match YELLOW_STALFOS_DRAW_FRAMES.get(usize::from(g)) {
             Some(frames) => self.sprite_draw_multiple(k, frames),
             None => {
                 let records = YELLOW_STALFOS_DRAW_RECORDS_PAST_TABLE

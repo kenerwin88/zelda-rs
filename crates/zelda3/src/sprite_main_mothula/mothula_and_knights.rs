@@ -796,7 +796,7 @@ impl ZeldaState {
         self.oam_state_mut().set_current_pointer(0x920);
         self.oam_state_mut().set_current_extended_pointer(0xa68);
         let g = self.sprite_slot_view(k).graphics() as usize;
-        let info = self.sprite_draw_multiple(k, &MOTHULA_DRAW_FRAMES[g * 8..g * 8 + 8]);
+        let info = self.sprite_draw_multiple(k, &MOTHULA_DRAW_FRAMES[g]);
         let (info_x, info_y) = (info.x, info.y);
         if self.sprite_slot_view(k).pause() != 0 {
             return;

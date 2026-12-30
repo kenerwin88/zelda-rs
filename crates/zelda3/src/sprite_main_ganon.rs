@@ -177,22 +177,32 @@ const GANON_DRAW_FRAMES: [DrawMultipleData; 2] = [
     large_sprite(16, -3, 0x0a).xor_palette(6).flip_x(),
     large_sprite(16, 5, 0x1a).xor_palette(6).flip_x(),
 ];
-const GANON_LARGE_SHADOW_DRAW_FRAMES: [DrawMultipleData; 15] = [
-    large_sprite(-6, 19, 0x6c).xor_palette(4),
-    large_sprite(0, 19, 0x6c).xor_palette(4),
-    large_sprite(6, 19, 0x6c).xor_palette(4),
-    large_sprite(-5, 19, 0x6c).xor_palette(4),
-    large_sprite(0, 19, 0x6c).xor_palette(4),
-    large_sprite(5, 19, 0x6c).xor_palette(4),
-    large_sprite(-4, 19, 0x6c).xor_palette(4),
-    large_sprite(0, 19, 0x6c).xor_palette(4),
-    large_sprite(4, 19, 0x6c).xor_palette(4),
-    large_sprite(-3, 19, 0x6c).xor_palette(4),
-    large_sprite(0, 19, 0x6c).xor_palette(4),
-    large_sprite(3, 19, 0x6c).xor_palette(4),
-    large_sprite(-2, 19, 0x6c).xor_palette(4),
-    large_sprite(0, 19, 0x6c).xor_palette(4),
-    large_sprite(2, 19, 0x6c).xor_palette(4),
+const GANON_LARGE_SHADOW_DRAW_FRAMES: [[DrawMultipleData; 3]; 5] = [
+    [
+        large_sprite(-6, 19, 0x6c).xor_palette(4),
+        large_sprite(0, 19, 0x6c).xor_palette(4),
+        large_sprite(6, 19, 0x6c).xor_palette(4),
+    ],
+    [
+        large_sprite(-5, 19, 0x6c).xor_palette(4),
+        large_sprite(0, 19, 0x6c).xor_palette(4),
+        large_sprite(5, 19, 0x6c).xor_palette(4),
+    ],
+    [
+        large_sprite(-4, 19, 0x6c).xor_palette(4),
+        large_sprite(0, 19, 0x6c).xor_palette(4),
+        large_sprite(4, 19, 0x6c).xor_palette(4),
+    ],
+    [
+        large_sprite(-3, 19, 0x6c).xor_palette(4),
+        large_sprite(0, 19, 0x6c).xor_palette(4),
+        large_sprite(3, 19, 0x6c).xor_palette(4),
+    ],
+    [
+        large_sprite(-2, 19, 0x6c).xor_palette(4),
+        large_sprite(0, 19, 0x6c).xor_palette(4),
+        large_sprite(2, 19, 0x6c).xor_palette(4),
+    ],
 ];
 
 // Additional Ganon state-machine tables promoted from C-local statics.
@@ -1307,8 +1317,7 @@ impl ZeldaState {
     }
 
     fn sprite_draw_large_shadow_for_ganon(&mut self, k: usize, frame: usize) {
-        let base = frame * 3;
-        self.sprite_draw_multiple(k, &GANON_LARGE_SHADOW_DRAW_FRAMES[base..base + 3]);
+        self.sprite_draw_multiple(k, &GANON_LARGE_SHADOW_DRAW_FRAMES[frame]);
     }
 }
 

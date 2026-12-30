@@ -20,57 +20,69 @@ use crate::zelda_rtl::sprite::{large_sprite, DrawMultipleData};
 use super::hud::{MAX_ARROWS_BY_UPGRADE_LEVEL, MAX_BOMBS_BY_UPGRADE_LEVEL};
 
 // Hinox_Draw multi-OAM table (sprite_main.c:9053).
-const HINOX_DRAW_FRAMES: [DrawMultipleData; 46] = [
-    large_sprite(0, -13, 0x00).xor_palette(3),
-    large_sprite(-8, -5, 0x24).xor_palette(3),
-    large_sprite(8, -5, 0x24).xor_palette(3).flip_x(),
-    large_sprite(0, 1, 0x06).xor_palette(3),
-    large_sprite(0, -13, 0x00).xor_palette(3),
-    large_sprite(-8, -5, 0x24).xor_palette(3),
-    large_sprite(8, -5, 0x24).xor_palette(3).flip_x(),
-    large_sprite(0, 1, 0x06).xor_palette(3).flip_x(),
-    large_sprite(-8, -6, 0x24).xor_palette(3),
-    large_sprite(8, -6, 0x24).xor_palette(3).flip_x(),
-    large_sprite(0, 0, 0x06).xor_palette(3),
-    large_sprite(0, -13, 0x04).xor_palette(3),
-    large_sprite(-8, -6, 0x24).xor_palette(3),
-    large_sprite(8, -6, 0x24).xor_palette(3).flip_x(),
-    large_sprite(0, 0, 0x06).xor_palette(3).flip_x(),
-    large_sprite(0, -13, 0x04).xor_palette(3),
-    large_sprite(-3, -13, 0x02).xor_palette(3),
-    large_sprite(0, -8, 0x0c).xor_palette(3),
-    large_sprite(0, 0, 0x1c).xor_palette(3),
-    large_sprite(-3, -12, 0x02).xor_palette(3),
-    large_sprite(0, -8, 0x0e).xor_palette(3),
-    large_sprite(0, 0, 0x1e).xor_palette(3),
-    large_sprite(3, -13, 0x02).xor_palette(3).flip_x(),
-    large_sprite(0, -8, 0x0c).xor_palette(3).flip_x(),
-    large_sprite(0, 0, 0x1c).xor_palette(3).flip_x(),
-    large_sprite(3, -12, 0x02).xor_palette(3).flip_x(),
-    large_sprite(0, -8, 0x0e).xor_palette(3).flip_x(),
-    large_sprite(0, 0, 0x1e).xor_palette(3).flip_x(),
-    large_sprite(-13, -16, 0x6e).toggle_bank().xor_palette(2),
-    large_sprite(0, -13, 0x00).xor_palette(3),
-    large_sprite(-8, -5, 0x20).xor_palette(3),
-    large_sprite(8, -5, 0x24).xor_palette(3).flip_x(),
-    large_sprite(0, 1, 0x06).xor_palette(3),
-    large_sprite(-8, -5, 0x24).xor_palette(3),
-    large_sprite(8, -5, 0x20).xor_palette(3).flip_x(),
-    large_sprite(0, 1, 0x06).xor_palette(3),
-    large_sprite(0, -13, 0x04).xor_palette(3),
-    large_sprite(13, -16, 0x6e).toggle_bank().xor_palette(2),
-    large_sprite(-8, -11, 0x6e).toggle_bank().xor_palette(2),
-    large_sprite(-3, -13, 0x02).xor_palette(3),
-    large_sprite(0, 0, 0x22).xor_palette(3),
-    large_sprite(0, -8, 0x0c).xor_palette(3),
-    large_sprite(8, -11, 0x6e).toggle_bank().xor_palette(2),
-    large_sprite(3, -13, 0x02).xor_palette(3).flip_x(),
-    large_sprite(0, 0, 0x22).xor_palette(3).flip_x(),
-    large_sprite(0, -8, 0x0c).xor_palette(3).flip_x(),
-];
+const HINOX_DRAW_FRAMES: [&[DrawMultipleData]; 12] = {
+    let head = large_sprite(0, -13, 0x00).xor_palette(3);
+    let left_arm = large_sprite(-8, -5, 0x24).xor_palette(3);
+    let right_arm = large_sprite(8, -5, 0x24).xor_palette(3).flip_x();
+    let feet = large_sprite(0, 1, 0x06).xor_palette(3);
+    let raised_left_arm = large_sprite(-8, -6, 0x24).xor_palette(3);
+    let raised_right_arm = large_sprite(8, -6, 0x24).xor_palette(3).flip_x();
+    let back_head = large_sprite(0, -13, 0x04).xor_palette(3);
+    let side_head = large_sprite(-3, -13, 0x02).xor_palette(3);
+    let side_body = large_sprite(0, -8, 0x0c).xor_palette(3);
+    let mirrored_head = large_sprite(3, -13, 0x02).xor_palette(3).flip_x();
+    let mirrored_body = large_sprite(0, -8, 0x0c).xor_palette(3).flip_x();
+    [
+        &[head, left_arm, right_arm, feet],
+        &[head, left_arm, right_arm, large_sprite(0, 1, 0x06).xor_palette(3).flip_x()],
+        &[raised_left_arm, raised_right_arm, large_sprite(0, 0, 0x06).xor_palette(3), back_head],
+        &[
+            raised_left_arm,
+            raised_right_arm,
+            large_sprite(0, 0, 0x06).xor_palette(3).flip_x(),
+            back_head,
+        ],
+        &[side_head, side_body, large_sprite(0, 0, 0x1c).xor_palette(3)],
+        &[
+            large_sprite(-3, -12, 0x02).xor_palette(3),
+            large_sprite(0, -8, 0x0e).xor_palette(3),
+            large_sprite(0, 0, 0x1e).xor_palette(3),
+        ],
+        &[mirrored_head, mirrored_body, large_sprite(0, 0, 0x1c).xor_palette(3).flip_x()],
+        &[
+            large_sprite(3, -12, 0x02).xor_palette(3).flip_x(),
+            large_sprite(0, -8, 0x0e).xor_palette(3).flip_x(),
+            large_sprite(0, 0, 0x1e).xor_palette(3).flip_x(),
+        ],
+        &[
+            large_sprite(-13, -16, 0x6e).toggle_bank().xor_palette(2),
+            head,
+            large_sprite(-8, -5, 0x20).xor_palette(3),
+            right_arm,
+            feet,
+        ],
+        &[
+            left_arm,
+            large_sprite(8, -5, 0x20).xor_palette(3).flip_x(),
+            feet,
+            back_head,
+            large_sprite(13, -16, 0x6e).toggle_bank().xor_palette(2),
+        ],
+        &[
+            large_sprite(-8, -11, 0x6e).toggle_bank().xor_palette(2),
+            side_head,
+            large_sprite(0, 0, 0x22).xor_palette(3),
+            side_body,
+        ],
+        &[
+            large_sprite(8, -11, 0x6e).toggle_bank().xor_palette(2),
+            mirrored_head,
+            large_sprite(0, 0, 0x22).xor_palette(3).flip_x(),
+            mirrored_body,
+        ],
+    ]
+};
 
-const HINOX_DRAW_FRAME_COUNTS: [u8; 12] = [4, 4, 4, 4, 3, 3, 3, 3, 5, 5, 4, 4];
-const HINOX_DRAW_FRAME_STARTS: [u8; 12] = [0, 4, 8, 12, 16, 19, 22, 25, 28, 33, 38, 42];
 
 // Hinox_SetDirection velocity tables (sprite_main.c:9043-9044).
 const HINOX_X_VELOCITIES: [i8; 4] = [8, -8, 0, 0];
@@ -113,9 +125,7 @@ impl ZeldaState {
 
     pub(super) fn hinox_draw(&mut self, k: usize) {
         let j = self.sprite_slot_view(k).graphics() as usize;
-        let start = HINOX_DRAW_FRAME_STARTS[j] as usize;
-        let count = HINOX_DRAW_FRAME_COUNTS[j] as usize;
-        let mut info = self.sprite_draw_multiple(k, &HINOX_DRAW_FRAMES[start..start + count]);
+        let mut info = self.sprite_draw_multiple(k, HINOX_DRAW_FRAMES[j]);
 
         self.sprite_draw_shadow_custom(k, &mut info, 10);
     }

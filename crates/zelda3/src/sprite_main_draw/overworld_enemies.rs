@@ -15,8 +15,8 @@ impl ZeldaState {
         if self.sprite_slot_view(k).delay_main() == 0 {
             self.sprite_slot_view_mut(k).set_state(0);
         }
-        let base = ((self.sprite_slot_view(k).delay_main() >> 2) as usize) * 3;
-        self.sprite_draw_multiple(k, &BOMBER_PELLET_DRAW_FRAMES[base..base + 3]);
+        let frame = (self.sprite_slot_view(k).delay_main() >> 2) as usize;
+        self.sprite_draw_multiple(k, &BOMBER_PELLET_DRAW_FRAMES[frame]);
     }
 
     // -----------------------------------------------------------------------
@@ -154,8 +154,8 @@ impl ZeldaState {
 
     // -----------------------------------------------------------------------
     pub(in crate::zelda_rtl) fn boulder_draw(&mut self, k: usize) {
-        let base = (((self.sprite_slot_view(k).subtype2() >> 3) & 3) as usize) * 4;
-        self.sprite_draw_multiple(k, &BOULDER_DRAW_FRAMES[base..base + 4]);
+        let frame = ((self.sprite_slot_view(k).subtype2() >> 3) & 3) as usize;
+        self.sprite_draw_multiple(k, &BOULDER_DRAW_FRAMES[frame]);
 
         self.sprite_draw_large_shadow2(k);
 
@@ -163,8 +163,7 @@ impl ZeldaState {
 
     // -----------------------------------------------------------------------
     fn zazak_draw(&mut self, k: usize) {
-        let base = (self.sprite_slot_view(k).graphics() as usize) * 3;
-        let mut info = self.sprite_draw_multiple(k, &ZAZAK_DRAW_FRAMES[base..base + 3]);
+        let mut info = self.draw_animation_frame(k, &ZAZAK_DRAW_FRAMES);
         if self.sprite_slot_view(k).pause() != 0 {
             return;
         }
@@ -217,8 +216,7 @@ impl ZeldaState {
 
     // -----------------------------------------------------------------------
     pub(in crate::zelda_rtl) fn bomber_draw(&mut self, k: usize) {
-        let base = (self.sprite_slot_view(k).graphics() as usize) * 2;
-        let mut info = self.sprite_draw_multiple(k, &BOMBER_DRAW_FRAMES[base..base + 2]);
+        let mut info = self.draw_animation_frame(k, &BOMBER_DRAW_FRAMES);
 
         // ROM $0D:D588
         self.sprite_draw_shadow_custom(k, &mut info, 10);
@@ -371,8 +369,7 @@ impl ZeldaState {
 
     // -----------------------------------------------------------------------
     pub(super) fn cukeman_draw(&mut self, k: usize) {
-        let base = usize::from(self.sprite_slot_view(k).graphics()) * 3;
-        self.sprite_draw_multiple(k, &CUKEMAN_DRAW_FRAMES[base..base + 3]);
+        self.draw_animation_frame(k, &CUKEMAN_DRAW_FRAMES);
     }
 
     // -----------------------------------------------------------------------
@@ -403,16 +400,14 @@ impl ZeldaState {
     pub(super) fn snap_dragon_draw(&mut self, k: usize) {
         // $06:9E02..9E1E and the actual DC64 selector; DC66 stays separate.
 
-        let base = usize::from(self.sprite_slot_view(k).graphics()) * 4;
-        let mut info = self.sprite_draw_multiple(k, &SNAP_DRAGON_DRAW_FRAMES[base..base + 4]);
+        let mut info = self.draw_animation_frame(k, &SNAP_DRAGON_DRAW_FRAMES);
 
         self.sprite_draw_shadow_custom(k, &mut info, 10);
     }
 
     // -----------------------------------------------------------------------
     pub(super) fn lynel_draw(&mut self, k: usize) {
-        let base = usize::from(self.sprite_slot_view(k).graphics()) * 3;
-        let mut info = self.sprite_draw_multiple(k, &LYNEL_DRAW_FRAMES[base..base + 3]);
+        let mut info = self.draw_animation_frame(k, &LYNEL_DRAW_FRAMES);
         // ROM $1D:889C
         self.sprite_draw_shadow_custom(k, &mut info, 10);
     }
@@ -1748,8 +1743,7 @@ impl ZeldaState {
         let ext = self.game_state.oam.current_extended_pointer();
         self.oam_state_mut()
             .set_current_extended_pointer(ext.wrapping_add(6));
-        let base = usize::from(self.sprite_slot_view(k).graphics()) * 2;
-        let mut shadow_info = self.sprite_draw_multiple(k, &PIKIT_DRAW_FRAMES[base..base + 2]);
+        let mut shadow_info = self.draw_animation_frame(k, &PIKIT_DRAW_FRAMES);
 
         let bak = self.sprite_slot_view(k).flags2();
         self.sprite_slot_view_mut(k).subtract_flags2(6);
@@ -1765,10 +1759,7 @@ impl ZeldaState {
         // $06:9BC4..9C1F plus DC64's selector; shared drawing/shadow stay separate.
 
         let gfx = usize::from(self.sprite_slot_view(k).graphics());
-        let mut info = self.sprite_draw_multiple(
-            k,
-            &MOBLIN_DRAW_FRAMES[gfx * 4..gfx * 4 + 4],
-        );
+        let mut info = self.sprite_draw_multiple(k, &MOBLIN_DRAW_FRAMES[gfx]);
 
         if self.sprite_slot_view(k).pause() != 0 {
             return;
@@ -1799,8 +1790,7 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn tektite_draw(&mut self, k: usize) {
-        let base = usize::from(self.sprite_slot_view(k).graphics()) * 2;
-        let mut info = self.sprite_draw_multiple(k, &TEKTITE_DRAW_FRAMES[base..base + 2]);
+        let mut info = self.draw_animation_frame(k, &TEKTITE_DRAW_FRAMES);
         // ROM $1D:C40D
         self.sprite_draw_shadow_custom(k, &mut info, 10);
     }

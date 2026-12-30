@@ -16,7 +16,7 @@ small{color:#326a5e;letter-spacing:1.4px;font-weight:bold}
 article{background:white;border:1px solid #d6ded8;border-radius:12px;padding:14px}
 #poses article{display:flex;align-items:center;justify-content:center;gap:24px;background:#183b36;color:white}
 canvas{image-rendering:pixelated;display:block}
-button,input{font:inherit;padding:9px 12px;border-radius:7px;border:1px solid #afc2ba;background:white;color:inherit;cursor:pointer}
+button,input,select{font:inherit;padding:9px 12px;border-radius:7px;border:1px solid #afc2ba;background:white;color:inherit;cursor:pointer}
 button:hover,button[aria-pressed=true]{border-color:#137e65;background:#d9f4e8}
 button.tile{width:100%;padding:10px;background:#e7eee9;border:2px solid transparent}
 .tile canvas{margin:6px auto}
@@ -30,91 +30,146 @@ footer{border-top:1px solid #cedbd3;margin-top:20px;padding-top:14px}
 p{margin:4px 0;color:#43605a;font-size:14px}
 @media(max-width:800px){#parts{grid-template-columns:repeat(2,1fr)}#poses{grid-template-columns:1fr}main{padding:12px}}
 @media(max-width:430px){article{padding:6px}button.tile{padding:4px}#parts{gap:6px}.tile canvas{max-width:100%}}
+
+select,canvas{max-width:100%}
+main{overflow-wrap:anywhere}
+article,header>*{min-width:0}
+#poses article{flex-wrap:wrap;gap:12px}
+#poses article[hidden],select[hidden]{display:none}
+#frames{display:flex;flex-wrap:wrap;gap:5px;margin-top:12px}
+#frames button{padding:5px 10px}
+#frames button[aria-pressed=true]{background:#165847;color:white}
 </style>
 <main>
-<header><div><small>SPRITE REVIEW &nbsp; / &nbsp; NPC</small><h1></h1></div><code id="source"></code></header>
+<header><div><small>SPRITE REVIEW</small><h1></h1></div><select aria-label="Animation table"></select></header>
+<code id="source"></code>
+<p id="coverage"></p>
+<nav id="frames" aria-label="Table frame index"></nav>
+<p>Frame numbers follow table order. Gameplay controls timing and playback order.</p>
 <section id="poses" aria-label="Poses"></section>
-<div class="row"><div><b>Identify the pieces</b><p>Select a piece to highlight it in both poses. Enter a name or leave it blank.</p></div>
+<div class="row"><div><b>Identify the pieces</b><p>Select a piece to highlight it across poses. Enter a name or leave it blank.</p></div>
 <button id="reset">Show all</button></div>
 <section id="parts" aria-label="Individual pieces"></section>
-<footer><div><code id="evidence"></code><p id="status" aria-live="polite">Names stay on this page until you save a review file.</p></div>
+<footer><div><code id="evidence"></code><p id="status" aria-live="polite">Labels last until you reload. Save each table separately.</p></div>
 <button id="save">Save review ↓</button></footer>
 </main>
 <script>
-const data = __REVIEW__;
+const review = __REVIEW__;
+const tables = review.table ? {[review.table]:review} : review;
 const $ = selector => document.querySelector(selector);
-const title = data.table.replace(/_DRAW_FRAMES$/, '').toLowerCase().split('_').map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');
-$('h1').textContent = document.title = title;
-$('#source').textContent = data.table;
-$('#evidence').textContent = data.seed+'  ·  OAM '+data.start+'–'+(data.start+data.poses[0].length-1)+'  ·  '+
-  [...new Set(data.parts.map(p=>p.sheet+' / pack '+p.pack))].join(', ');
-const parts = new Map(data.parts.map(p=>[p.id,p]));
-const left = Math.min(...data.parts.map(p=>p.x)), topY = Math.min(...data.parts.map(p=>p.y));
-const width = Math.max(...data.parts.map(p=>p.x+p.size))-left;
-const height = Math.max(...data.parts.map(p=>p.y+p.size))-topY;
-const zoom = Math.min(8,Math.floor(210/Math.max(width,height)));
-function draw(ctx,p,x,y,scale){
-  p.pixels.forEach((color,i)=>{
-    if(!color) return;
-    ctx.fillStyle=color;
-    ctx.fillRect((x+i%p.size)*scale,(y+Math.floor(i/p.size))*scale,scale,scale);
-  });
+const picker = $('select');
+for (const item of Object.values(tables)) {
+  picker.add(new Option(item.table+(item.seed?' · OAM':' · layout'),item.table));
 }
-const poses=data.poses.map((ids,i)=>{
-  const card=document.createElement('article');
-  card.innerHTML='<canvas></canvas><div><b>Pose '+(i+1)+'</b><code>'+ids.join(' → ')+'</code>'+
-    (i?'From draw table':'Matched to OAM')+'</div>';
-  $('#poses').append(card);
-  const canvas=card.querySelector('canvas');
-  canvas.width=width*zoom; canvas.height=height*zoom;
-  return {ids,ctx:canvas.getContext('2d')};
-});
-let selected=null;
-function highlight(id){
-  selected=id;
-  document.querySelectorAll('.tile').forEach(button=>button.setAttribute('aria-pressed',button.dataset.id===id));
-  for(const {ids,ctx} of poses){
-    ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);
-    // Lower OAM indices are in front. Draw selected parts again above dimmed context.
-    for(const key of [...ids].reverse()){
-      const p=parts.get(key);
-      ctx.globalAlpha=id?0.22:1;
-      draw(ctx,p,p.x-left,p.y-topY,zoom);
+picker.hidden=picker.length===1;
+picker.onchange=()=>{ location.hash=picker.value; };
+window.onhashchange=showTable;
+showTable();
+function showTable(){
+  const key=location.hash.slice(1);
+  const data=Object.hasOwn(tables,key)?tables[key]:tables.FLUTE_BOY_DRAW_FRAMES || Object.values(tables)[0];
+  picker.value=data.table;
+  for(const section of ['#parts','#poses','#frames']) $(section).replaceChildren();
+  $('#status').textContent='Labels last until you reload. Save each table separately.';
+  const title=data.table.replace(/_DRAW_FRAMES/, ' ').trim().toLowerCase().split('_').map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
+  $('h1').textContent = document.title = title;
+  $('#source').textContent = data.table+' · '+data.sequence.length+' frames · '+data.poses.length+' unique poses';
+  const matchedPose=data.sequence[data.matched];
+  $('#coverage').textContent=data.seed?
+    'Frame '+data.matched+' matches captured sprite records. Other poses use the same graphics and palette. A match alone cannot confirm identity.':
+    'Layout only. No reliable capture match. Boxes show part positions and sizes.';
+  $('#evidence').textContent = data.seed ? data.seed+'  ·  OAM '+data.start+'–'+(data.start+data.poses[matchedPose].length-1)+'  ·  '+
+    [...new Set(data.parts.map(p=>p.sheet+(p.pack===null?'':' / pack '+p.pack)))].join(', ') : 'Palette slots depend on inherited sprite flags.';
+  const parts = new Map(data.parts.map(p=>[p.id,p]));
+  const left = Math.min(...data.parts.map(p=>p.x)), topY = Math.min(...data.parts.map(p=>p.y));
+  const width = Math.max(...data.parts.map(p=>p.x+p.size))-left;
+  const height = Math.max(...data.parts.map(p=>p.y+p.size))-topY;
+  const zoom = Math.max(1,Math.min(8,Math.floor(190/Math.max(width,height))));
+  function draw(ctx,p,x,y,scale){
+    if(!p.pixels.length){
+      const side=p.size*scale;
+      ctx.strokeStyle=ctx.fillStyle=ctx.canvas.closest('.tile')?'#165847':'#b0e1cb';
+      ctx.strokeRect(x*scale+.5,y*scale+.5,side-1,side-1);
+      ctx.font='bold '+Math.min(24,side/3)+'px monospace';
+      ctx.textAlign='center';
+      ctx.textBaseline='middle';
+      ctx.fillText(p.id,x*scale+side/2,y*scale+side/2);
+      return;
     }
-    ctx.globalAlpha=1;
-    if(ids.includes(id)){
-      const p=parts.get(id);
-      draw(ctx,p,p.x-left,p.y-topY,zoom);
+    p.pixels.forEach((color,i)=>{
+      if(!color) return;
+      ctx.fillStyle=color;
+      ctx.fillRect((x+i%p.size)*scale,(y+Math.floor(i/p.size))*scale,scale,scale);
+    });
+  }
+  const poses=data.poses.map((ids,i)=>{
+    const card=document.createElement('article');
+    card.innerHTML='<canvas></canvas><div><b>Pose '+(i+1)+'</b><code>'+ids.join(' → ')+'</code>'+
+      '<code>Frames '+data.sequence.flatMap((pose,j)=>pose===i?[j]:[]).join(', ')+'</code>'+
+      (!data.seed?'Layout only':i===matchedPose?'Matched to OAM':'Snapshot preview')+'</div>';
+    $('#poses').append(card);
+    const canvas=card.querySelector('canvas');
+    canvas.width=width*zoom; canvas.height=height*zoom;
+    return {ids,card,ctx:canvas.getContext('2d')};
+  });
+  for(let i=-1;i<data.sequence.length;i++){
+    const button=document.createElement('button');
+    button.textContent=i<0?'All poses':String(i);
+    button.setAttribute('aria-pressed',i<0);
+    button.onclick=()=>{
+      for(const item of $('#frames').children) item.setAttribute('aria-pressed',item===button);
+      poses.forEach(({card},pose)=>card.hidden=i>=0 && pose!==data.sequence[i]);
+    };
+    $('#frames').append(button);
+  }
+  let selected=null;
+  function highlight(id){
+    selected=id;
+    document.querySelectorAll('.tile').forEach(button=>button.setAttribute('aria-pressed',button.dataset.id===id));
+    for(const {ids,ctx} of poses){
+      ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);
+      // Lower OAM indices are in front. Draw selected parts again above dimmed context.
+      for(const key of [...ids].reverse()){
+        const p=parts.get(key);
+        ctx.globalAlpha=id?0.22:1;
+        draw(ctx,p,p.x-left,p.y-topY,zoom);
+      }
+      ctx.globalAlpha=1;
+      if(ids.includes(id)){
+        const p=parts.get(id);
+        draw(ctx,p,p.x-left,p.y-topY,zoom);
+      }
     }
   }
+  for(const p of data.parts){
+    const card=document.createElement('article');
+    card.innerHTML='<button class="tile"><span class="row"><b>'+p.id+'</b>'+p.tile+'</span>'+
+      '<canvas width="128" height="128"></canvas></button><code>'+p.size+'×'+p.size+' · ('+p.x+', '+p.y+') · '+(p.palette===null?'Palette XOR '+((p.mask>>1)&7):'P'+p.palette)+
+      '</code><small></small><input aria-label="Identity of '+p.id+'" placeholder="Your label" maxlength="80">';
+    card.querySelector('small').textContent=p.paletteNames.join(' / ') || (data.seed?'No exact match':'Unknown palette');
+    card.querySelector('input').value=p.label;
+    card.querySelector('input').oninput=e=>p.label=e.target.value;
+    $('#parts').append(card);
+    const button=card.querySelector('button');
+    button.dataset.id=p.id;
+    button.onclick=()=>highlight(selected===p.id?null:p.id);
+    draw(ctxFor(button),p,0,0,128/p.size);
+  }
+  function ctxFor(button){return button.querySelector('canvas').getContext('2d')}
+  $('#reset').onclick=()=>highlight(null);
+  highlight(null);
+  $('#save').onclick=()=>{
+    const labels=data.parts.map(({id,tile,pack,x,y,mask,flags,size,palette,paletteNames},i)=>({
+      id,tile,pack,x,y,mask,flags,size,palette,paletteNames,label:document.querySelectorAll('input')[i].value.trim()
+    }));
+    const file=new Blob([JSON.stringify({table:data.table,seed:data.seed,frame:data.matched,sequence:data.sequence,poses:data.poses,labels},null,2)],{type:'application/json'});
+    const link=document.createElement('a');
+    link.href=URL.createObjectURL(file);
+    link.download=title.replaceAll(' ','-')+'-review.json';
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+    $('#status').textContent='Share the downloaded JSON to return your labels.';
+  };
 }
-for(const p of data.parts){
-  const card=document.createElement('article');
-  card.innerHTML='<button class="tile"><span class="row"><b>'+p.id+'</b>'+p.tile+'</span>'+
-    '<canvas width="128" height="128"></canvas></button><code>'+p.size+'×'+p.size+' · ('+p.x+', '+p.y+') · P'+p.palette+
-    '</code><small></small><input aria-label="Identity of '+p.id+'" placeholder="Your label" maxlength="80">';
-  card.querySelector('small').textContent=p.paletteNames.join(' / ') || 'No exact match';
-  card.querySelector('input').value=p.label;
-  $('#parts').append(card);
-  const button=card.querySelector('button');
-  button.dataset.id=p.id;
-  button.onclick=()=>highlight(selected===p.id?null:p.id);
-  draw(ctxFor(button),p,0,0,128/p.size);
-}
-function ctxFor(button){return button.querySelector('canvas').getContext('2d')}
-$('#reset').onclick=()=>highlight(null);
-highlight(null);
-$('#save').onclick=()=>{
-  const labels=data.parts.map(({id,tile,pack,x,y,flags,size,palette,paletteNames},i)=>({
-    id,tile,pack,x,y,flags,size,palette,paletteNames,label:document.querySelectorAll('input')[i].value.trim()
-  }));
-  const file=new Blob([JSON.stringify({table:data.table,seed:data.seed,labels},null,2)],{type:'application/json'});
-  const link=document.createElement('a');
-  link.href=URL.createObjectURL(file);
-  link.download=title.replaceAll(' ','-')+'-review.json';
-  link.click();
-  setTimeout(()=>URL.revokeObjectURL(link.href),1000);
-  $('#status').textContent='Share the downloaded JSON to return your labels.';
-};
 </script>
 </html>

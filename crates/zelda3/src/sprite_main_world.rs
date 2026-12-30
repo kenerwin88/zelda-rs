@@ -33,23 +33,31 @@ const SOMARIA_PLATFORM_X_VELOCITIES: [i8; 8] = [0, 0, -16, 16, -16, 16, 16, -16]
 const SOMARIA_PLATFORM_Y_VELOCITIES: [i8; 8] = [-16, 16, 0, 0, -16, 16, -16, 16];
 
 // SomariaPlatform draw atlas (sprite_main.c:25539-25555).
-const SOMARIA_PLATFORM_DRAW_FRAMES: [DrawMultipleData; 16] = [
-    large_sprite(-16, -16, 0xac),
-    large_sprite(0, -16, 0xac).flip_x(),
-    large_sprite(-16, 0, 0xac).flip_y(),
-    large_sprite(0, 0, 0xac).flip_x().flip_y(),
-    large_sprite(-13, -13, 0xac),
-    large_sprite(-3, -13, 0xac).flip_x(),
-    large_sprite(-13, -3, 0xac).flip_y(),
-    large_sprite(-3, -3, 0xac).flip_x().flip_y(),
-    large_sprite(-10, -10, 0xac),
-    large_sprite(-6, -10, 0xac).flip_x(),
-    large_sprite(-10, -6, 0xac).flip_y(),
-    large_sprite(-6, -6, 0xac).flip_x().flip_y(),
-    large_sprite(-8, -8, 0xac),
-    large_sprite(-8, -8, 0xac).flip_x(),
-    large_sprite(-8, -8, 0xac).flip_y(),
-    large_sprite(-8, -8, 0xac).flip_x().flip_y(),
+const SOMARIA_PLATFORM_DRAW_FRAMES: [[DrawMultipleData; 4]; 4] = [
+    [
+        large_sprite(-16, -16, 0xac),
+        large_sprite(0, -16, 0xac).flip_x(),
+        large_sprite(-16, 0, 0xac).flip_y(),
+        large_sprite(0, 0, 0xac).flip_x().flip_y(),
+    ],
+    [
+        large_sprite(-13, -13, 0xac),
+        large_sprite(-3, -13, 0xac).flip_x(),
+        large_sprite(-13, -3, 0xac).flip_y(),
+        large_sprite(-3, -3, 0xac).flip_x().flip_y(),
+    ],
+    [
+        large_sprite(-10, -10, 0xac),
+        large_sprite(-6, -10, 0xac).flip_x(),
+        large_sprite(-10, -6, 0xac).flip_y(),
+        large_sprite(-6, -6, 0xac).flip_x().flip_y(),
+    ],
+    [
+        large_sprite(-8, -8, 0xac),
+        large_sprite(-8, -8, 0xac).flip_x(),
+        large_sprite(-8, -8, 0xac).flip_y(),
+        large_sprite(-8, -8, 0xac).flip_x().flip_y(),
+    ],
 ];
 
 // MasterSword draw constants (sprite_main.c:2354-2356).
@@ -206,9 +214,8 @@ impl ZeldaState {
 
     pub(super) fn somaria_platform_draw(&mut self, k: usize) {
         self.oam_allocate_from_region_b(0x10);
-        let start = (self.sprite_slot_view(k).delay_aux4() & 12) as usize;
-        let end = start + 4;
-        self.sprite_draw_multiple(k, &SOMARIA_PLATFORM_DRAW_FRAMES[start..end]);
+        let frame = usize::from((self.sprite_slot_view(k).delay_aux4() >> 2) & 3);
+        self.sprite_draw_multiple(k, &SOMARIA_PLATFORM_DRAW_FRAMES[frame]);
     }
 
     pub(super) fn somaria_platform_handle_junctions(&mut self, k: usize) {

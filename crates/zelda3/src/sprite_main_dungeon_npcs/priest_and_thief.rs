@@ -260,11 +260,7 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn priest_draw(&mut self, k: usize) {
         let j = (self.sprite_slot_view(k).direction() as usize) * 2
             + self.sprite_slot_view(k).graphics() as usize;
-        let base = j * 2;
-        let mut info = self.sprite_draw_multiple_player_deferred(
-            k,
-            &PRIEST_DRAW_FRAMES[base..base + 2],
-        );
+        let mut info = self.sprite_draw_multiple_player_deferred(k, &PRIEST_DRAW_FRAMES[j]);
         self.sprite_draw_shadow_custom(k, &mut info, 10);
     }
 
@@ -554,7 +550,7 @@ impl ZeldaState {
         // $1D:CC9E..CCDA; $8549 and shadow remain separately owned children.
 
         let gfx = self.sprite_slot_view(k).graphics() as usize;
-        let mut info = self.sprite_draw_multiple_bank1d(k, &THIEF_DRAW_FRAMES[gfx * 2..gfx * 2 + 2]);
+        let mut info = self.sprite_draw_multiple(k, &THIEF_DRAW_FRAMES[gfx]);
 
         if self.sprite_slot_view(k).pause() == 0 {
             self.thief_draw_apply_head_overrides_for_dn(k);

@@ -26,11 +26,9 @@ const BOTTLE_MERCHANT_REWARD_X_VELOCITIES: [i8; 5] = [-6, -3, 0, 4, 7];
 const BOTTLE_MERCHANT_REWARD_Y_VELOCITIES: [i8; 5] = [11, 14, 16, 14, 11];
 const DAMAGE_FROM_PLAYER_NONZERO_MASK: u8 = 2;
 const SRAM_PROGRESS_INDICATOR_3_NPCS: usize = 0x0f3c9;
-const BOTTLE_VENDOR_DRAW_FRAMES: [DrawMultipleData; 4] = [
-    large_sprite(0, -7, 0xac),
-    large_sprite(0, 0, 0x88),
-    large_sprite(0, -6, 0xac),
-    large_sprite(0, 0, 0xa2),
+const BOTTLE_VENDOR_DRAW_FRAMES: [[DrawMultipleData; 2]; 2] = [
+    [large_sprite(0, -7, 0xac), large_sprite(0, 0, 0x88)],
+    [large_sprite(0, -6, 0xac), large_sprite(0, 0, 0xa2)],
 ];
 
 impl ZeldaState {
@@ -495,11 +493,7 @@ impl ZeldaState {
     }
 
     pub(super) fn bottle_vendor_draw(&mut self, k: usize) -> u8 {
-        let base = (self.sprite_slot_view(k).graphics() as usize) * 2;
-        let mut info = self.sprite_draw_multiple_player_deferred(
-            k,
-            &BOTTLE_VENDOR_DRAW_FRAMES[base..base + 2],
-        );
+        let mut info = self.draw_animation_frame_deferred(k, &BOTTLE_VENDOR_DRAW_FRAMES);
         // ROM $05:EBC2
         self.sprite_draw_shadow_custom(k, &mut info, 10);
         ((info.x | info.y) >> 8) as u8

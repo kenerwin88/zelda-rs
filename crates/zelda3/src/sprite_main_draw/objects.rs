@@ -13,7 +13,7 @@ impl ZeldaState {
         let idx = (self.sprite_slot_view(k).graphics() as usize) * 4
             + (self.sprite_slot_view(k).direction() as usize);
 
-        self.sprite_draw_multiple(k, &MASTER_SWORD_LIGHT_BALL_DRAW_FRAMES[idx..idx + 1]);
+        self.sprite_draw_multiple(k, &MASTER_SWORD_LIGHT_BALL_DRAW_FRAMES[idx]);
 
     }
 
@@ -179,11 +179,7 @@ impl ZeldaState {
 
     // -----------------------------------------------------------------------
     pub(super) fn medallion_tablet_draw(&mut self, k: usize) {
-        let base = (self.sprite_slot_view(k).graphics() as usize) * 4;
-        self.sprite_draw_multiple_player_deferred(
-            k,
-            &MEDALLION_TABLET_DRAW_FRAMES[base..base + 4],
-        );
+        self.draw_animation_frame_deferred(k, &MEDALLION_TABLET_DRAW_FRAMES);
     }
 
     // -----------------------------------------------------------------------

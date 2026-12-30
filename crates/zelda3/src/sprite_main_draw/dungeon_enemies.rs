@@ -1,6 +1,6 @@
 //! Dungeon enemies, undead, beetles, rats, ropes, and their draw helpers.
 
-use crate::zelda_rtl::sprite::{DrawMultipleData, PrepOamCoordsRet, SpriteSpawnInfo};
+use crate::zelda_rtl::sprite::{PrepOamCoordsRet, SpriteSpawnInfo};
 use super::*;
 use crate::tile_definition::NativeTile;
 use crate::types::sign8;
@@ -169,8 +169,8 @@ impl ZeldaState {
 
     // -----------------------------------------------------------------------
     pub(super) fn red_bari_draw(&mut self, k: usize) {
-        let base = (self.sprite_slot_view(k).graphics() as usize).min(1) * 4;
-        let mut info = self.sprite_draw_multiple(k, &RED_BARI_DRAW_FRAMES[base..base + 4]);
+        let frame = (self.sprite_slot_view(k).graphics() as usize).min(1);
+        let mut info = self.sprite_draw_multiple(k, &RED_BARI_DRAW_FRAMES[frame]);
 
         self.sprite_draw_shadow_custom(k, &mut info, 10);
     }
@@ -179,11 +179,8 @@ impl ZeldaState {
     pub(super) fn hard_hat_beetle_draw(&mut self, k: usize) {
         // $06:A4F2..A50B and its DC4C conditional-shadow tail, excluding children.
 
-        let base = (self.sprite_slot_view(k).graphics() as usize).min(1) * 2;
-        let mut info = self.sprite_draw_multiple(
-            k,
-            &HARD_HAT_BEETLE_DRAW_FRAMES[base..base + 2],
-        );
+        let frame = (self.sprite_slot_view(k).graphics() as usize).min(1);
+        let mut info = self.sprite_draw_multiple(k, &HARD_HAT_BEETLE_DRAW_FRAMES[frame]);
 
         if self.sprite_slot_view(k).flags3() & 0x10 != 0 {
             self.sprite_draw_shadow_custom(k, &mut info, 10);
@@ -213,8 +210,7 @@ impl ZeldaState {
     // -----------------------------------------------------------------------
     pub(in crate::zelda_rtl) fn freezor_draw(&mut self, k: usize) {
         if self.sprite_slot_view(k).graphics() != 7 {
-            let base = (self.sprite_slot_view(k).graphics() as usize) * 4;
-            self.sprite_draw_multiple(k, &FREEZOR_DRAW_FRAMES0[base..base + 4]);
+            self.draw_animation_frame(k, &FREEZOR_DRAW_FRAMES0);
         } else {
             self.sprite_draw_multiple(k, &FREEZOR_DRAW_FRAMES1);
         }
@@ -222,9 +218,8 @@ impl ZeldaState {
 
     // -----------------------------------------------------------------------
     pub(super) fn ropa_draw(&mut self, k: usize) {
-        let base =
-            ((self.sprite_slot_view(k).graphics() as usize) * 3).min(ROPA_DRAW_FRAMES.len() - 3);
-        let mut info = self.sprite_draw_multiple(k, &ROPA_DRAW_FRAMES[base..base + 3]);
+        let frame = (self.sprite_slot_view(k).graphics() as usize).min(ROPA_DRAW_FRAMES.len() - 1);
+        let mut info = self.sprite_draw_multiple(k, &ROPA_DRAW_FRAMES[frame]);
 
         self.sprite_draw_shadow_custom(k, &mut info, 10);
     }
@@ -233,8 +228,7 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn wall_master_draw(&mut self, k: usize) {
         // $1E:AFE4..B001: caller around the $87F0 wrapper and large shadow.
 
-        let base = usize::from(self.sprite_slot_view(k).graphics()) * 4;
-        self.sprite_draw_multiple_bank1e_marked(k, &WALL_MASTER_DRAW_FRAMES[base..base + 4]);
+        self.draw_animation_frame(k, &WALL_MASTER_DRAW_FRAMES);
 
         self.sprite_draw_large_shadow2(k);
 
@@ -277,14 +271,9 @@ impl ZeldaState {
             self.sprite_slot_view_mut(k).set_graphics(gfx);
             self.sprite_slot_view_mut(k).set_oam_flags(bak1);
         } else {
-            let base = usize::from(gfx.wrapping_sub(4)) * 2;
-            self.sprite_draw_multiple_bank1e_marked(k, &ZOL_DRAW_FRAMES[base..base + 2]);
+            let frame = usize::from(gfx.wrapping_sub(4));
+            self.sprite_draw_multiple(k, &ZOL_DRAW_FRAMES[frame]);
         }
-    }
-
-    pub(super) fn sprite_draw_multiple_bank1e_marked(&mut self, k: usize, src: &[DrawMultipleData]) {
-        self.sprite_draw_multiple(k, src);
-
     }
 
     // -----------------------------------------------------------------------
@@ -344,8 +333,7 @@ impl ZeldaState {
 
     // -----------------------------------------------------------------------
     pub(in crate::zelda_rtl) fn wizzrobe_draw(&mut self, k: usize) {
-        let base = usize::from(self.sprite_slot_view(k).graphics()) * 3;
-        self.sprite_draw_multiple(k, &WIZZROBE_DRAW_FRAMES[base..base + 3]);
+        self.draw_animation_frame(k, &WIZZROBE_DRAW_FRAMES);
     }
 
     // -----------------------------------------------------------------------
@@ -393,8 +381,8 @@ impl ZeldaState {
 
     // -----------------------------------------------------------------------
     pub(super) fn stalfos_bone_draw(&mut self, k: usize) {
-        let base = usize::from((self.sprite_slot_view(k).subtype2() >> 2) & 3) * 2;
-        self.sprite_draw_multiple(k, &STALFOS_BONE_DRAW_FRAMES[base..base + 2]);
+        let frame = usize::from((self.sprite_slot_view(k).subtype2() >> 2) & 3);
+        self.sprite_draw_multiple(k, &STALFOS_BONE_DRAW_FRAMES[frame]);
     }
 
     // -----------------------------------------------------------------------
@@ -429,8 +417,7 @@ impl ZeldaState {
             return;
         }
 
-        let base = usize::from(self.sprite_slot_view(k).graphics()) * 3;
-        let mut info = self.sprite_draw_multiple(k, &STALFOS_DRAW_FRAMES[base..base + 3]);
+        let mut info = self.draw_animation_frame(k, &STALFOS_DRAW_FRAMES);
 
         if self.sprite_slot_view(k).graphics() >= 8 {
         } else {
@@ -465,8 +452,8 @@ impl ZeldaState {
         let ext = self.game_state.oam.current_extended_pointer();
         self.oam_state_mut()
             .set_current_extended_pointer(ext.wrapping_add(1));
-        let base = usize::from(self.sprite_slot_view(k).graphics()) * 5;
-        self.sprite_draw_multiple_prepared_marked(k, &STALFOS_KNIGHT_DRAW_FRAMES[base..base + 5], tuple);
+        let frame = usize::from(self.sprite_slot_view(k).graphics());
+        self.sprite_draw_multiple_with_info(k, &STALFOS_KNIGHT_DRAW_FRAMES[frame], tuple);
 
         let cur = self.game_state.oam.current_pointer();
         self.oam_state_mut()
@@ -556,8 +543,8 @@ impl ZeldaState {
         } else {
             1
         };
-        let base = usize::from(self.sprite_slot_view(k).graphics()) * 2;
-        let mut info = self.sprite_draw_multiple(k, &STAL_DRAW_FRAMES[base..base + n]);
+        let frame = usize::from(self.sprite_slot_view(k).graphics());
+        let mut info = self.sprite_draw_multiple(k, &STAL_DRAW_FRAMES[frame][..n]);
         if self.sprite_slot_view(k).ai_state() != 0 {
             // ROM $1D:8230
             self.sprite_draw_shadow_custom(k, &mut info, 10);
@@ -584,10 +571,8 @@ impl ZeldaState {
         let ext = self.game_state.oam.current_extended_pointer();
         self.oam_state_mut()
             .set_current_extended_pointer(ext.wrapping_add(2));
-        let base = (usize::from(self.sprite_slot_view(k).subtype2())
-            + usize::from(self.sprite_slot_view(k).direction()))
-            * 4;
-        self.sprite_draw_multiple(k, &GIBO_DRAW_FRAMES[base..base + 4]);
+        let frame = usize::from(self.sprite_slot_view(k).subtype2()) + usize::from(self.sprite_slot_view(k).direction());
+        self.sprite_draw_multiple(k, &GIBO_DRAW_FRAMES[frame]);
     }
 
     // -----------------------------------------------------------------------
@@ -604,18 +589,14 @@ impl ZeldaState {
 
     /// `LaserEye_Draw`'s `Sprite_DrawMultiple`.
     pub(in crate::zelda_rtl) fn laser_eye_draw_multiple(&mut self, k: usize) {
-        let base = (usize::from(self.sprite_slot_view(k).graphics())
-            + usize::from(self.sprite_slot_view(k).direction()) * 2)
-            * 3;
+        let frame = self.two_frame_direction_index(k);
 
-        self.sprite_draw_multiple(k, &LASER_EYE_DRAW_FRAMES[base..base + 3]);
-
+        self.sprite_draw_multiple(k, &LASER_EYE_DRAW_FRAMES[frame]);
     }
 
     // -----------------------------------------------------------------------
     pub(in crate::zelda_rtl) fn gibdo_draw(&mut self, k: usize) {
-        let base = usize::from(self.sprite_slot_view(k).graphics()) * 2;
-        let mut info = self.sprite_draw_multiple(k, &GIBDO_DRAW_FRAMES[base..base + 2]);
+        let mut info = self.draw_animation_frame(k, &GIBDO_DRAW_FRAMES);
         if self.sprite_slot_view(k).pause() == 0 {
             // ROM $1E:BB3D
             self.sprite_draw_shadow_custom(k, &mut info, 10);
@@ -626,8 +607,8 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn babusu_draw(&mut self, k: usize) {
         let g = self.sprite_slot_view(k).graphics();
         if g != 0xff {
-            let base = usize::from(g) * 2;
-            self.sprite_draw_multiple(k, &BABUSU_DRAW_FRAMES[base..base + 2]);
+            let frame = usize::from(g);
+            self.sprite_draw_multiple(k, &BABUSU_DRAW_FRAMES[frame]);
 
         } else {
             self.sprite_prep_oam_coord(k);
@@ -639,7 +620,7 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn goriya_draw(&mut self, k: usize) {
         if self.sprite_slot_view(k).delay_aux1() != 0 && self.sprite_slot_view(k).direction() != 3 {
             let d = usize::from(self.sprite_slot_view(k).direction());
-            self.sprite_draw_multiple(k, &GORIYA_DRAW_FRAMES_2[d..d + 1]);
+            self.sprite_draw_multiple(k, &GORIYA_DRAW_FRAMES_2[d]);
         }
 
         let cur = self.game_state.oam.current_pointer();
@@ -649,10 +630,7 @@ impl ZeldaState {
         self.oam_state_mut()
             .set_current_extended_pointer(ext.wrapping_add(1));
         let g = usize::from(self.sprite_slot_view(k).graphics());
-        let mut info = self.sprite_draw_multiple(
-            k,
-            &GORIYA_DRAW_FRAMES[GORIYA_DRAW_OFFSETS[g]..GORIYA_DRAW_OFFSETS[g + 1]]
-        );
+        let mut info = self.sprite_draw_multiple(k, GORIYA_DRAW_FRAMES[g]);
 
         self.sprite_slot_view_mut(k).subtract_flags2(1);
         // ROM $1D:F5CB
@@ -1648,11 +1626,7 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn eyegore_draw(&mut self, k: usize) {
-        let base = usize::from(self.sprite_slot_view(k).graphics()) * 4;
-        let mut info = {
-            
-             self.sprite_draw_multiple(k, &EYEGORE_DRAW_FRAMES[base..base + 4])
-        };
+        let mut info = self.draw_animation_frame(k, &EYEGORE_DRAW_FRAMES);
 
         if self.sprite_slot_view(k).pause() == 0 {
             self.sprite_draw_shadow_custom(k, &mut info, 14);

@@ -7,11 +7,8 @@ use crate::types::sign8;
 impl ZeldaState {
     // -----------------------------------------------------------------------
     pub(in crate::zelda_rtl) fn sprite_draw_shop_item(&mut self, k: usize) {
-        let base = (self.sprite_slot_view(k).subtype2().wrapping_sub(7) as usize) * 5;
-        self.sprite_draw_multiple_player_deferred(
-            k,
-            &SHOP_KEEPER_ITEM_WITH_PRICE_DRAW_FRAMES[base..base + 5],
-        );
+        let frame = self.sprite_slot_view(k).subtype2().wrapping_sub(7) as usize;
+        self.sprite_draw_multiple_player_deferred(k, &SHOP_KEEPER_ITEM_WITH_PRICE_DRAW_FRAMES[frame]);
 
     }
 
@@ -657,11 +654,7 @@ impl ZeldaState {
 
     // -----------------------------------------------------------------------
     pub(in crate::zelda_rtl) fn digging_game_guy_draw(&mut self, k: usize) {
-        let base = usize::from(self.sprite_slot_view(k).graphics()) * 3;
-        let mut info = self.sprite_draw_multiple_player_deferred(
-            k,
-            &DIGGING_GAME_GUY_DRAW_FRAMES[base..base + 3],
-        );
+        let mut info = self.draw_animation_frame_deferred(k, &DIGGING_GAME_GUY_DRAW_FRAMES);
         // ROM $1D:FE69
         self.sprite_draw_shadow_custom(k, &mut info, 10);
     }
@@ -683,10 +676,7 @@ impl ZeldaState {
     pub(super) fn bomb_shop_entity_draw(&mut self, k: usize) {
         let base = usize::from(self.sprite_slot_view(k).subtype2()) * 2
             + usize::from(self.sprite_slot_view(k).graphics());
-        let mut info = self.sprite_draw_multiple_player_deferred(
-            k,
-            &BOMB_SHOP_ENTITY_DRAW_FRAMES[base..base + 1],
-        );
+        let mut info = self.sprite_draw_multiple_player_deferred(k, &BOMB_SHOP_ENTITY_DRAW_FRAMES[base]);
 
         // ROM $1E:E2E4
         self.sprite_draw_shadow_custom(k, &mut info, 10);
@@ -1177,8 +1167,7 @@ impl ZeldaState {
 
     // -----------------------------------------------------------------------
     pub(super) fn big_faerie_draw(&mut self, k: usize) {
-        let base = usize::from(self.sprite_slot_view(k).graphics()) * 4;
-        let mut info = self.sprite_draw_multiple(k, &BIG_FAERIE_DRAW_FRAMES[base..base + 4]);
+        let mut info = self.draw_animation_frame(k, &BIG_FAERIE_DRAW_FRAMES);
 
         // ROM $1D:C5E9
         self.sprite_draw_shadow_custom(k, &mut info, 10);

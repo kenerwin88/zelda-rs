@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Build a local identification sheet for a fixed-width NPC draw table.
+"""Build an offline sprite reviewer from Rust animation tables.
 
-Run python3 scripts/sprite_review.py for Flute Boy. For another actor supply
---table, --width, --seed and --oam for its first visible frame in OAM.
-Only standard 8/16 px objects in area-specific sprite packs are supported.
+Use --all for automatic OAM matching and layout previews. The single-table
+mode also checks area sprite tiles against the editable CHR sheet.
 """
 
+from collections import defaultdict
 import argparse
 import json
 from pathlib import Path
@@ -40,51 +40,96 @@ def parse_part(line, masks=None):
     return int(x), int(y), int(tile, 16), mask, 16 if size == "large" else 8
 
 
-def names(array):
-    if not array.startswith("[") or not array.endswith("]"):
-        raise ValueError(f"Expected an array of names: {array}")
-    return [name.strip() for name in array[1:-1].rstrip(",").split(",")]
+def array_items(value):
+    """Split one Rust array, preserving nested arrays and constructor arguments."""
+    value = value.removeprefix("&")
+    if not value.startswith("[") or not value.endswith("]"):
+        raise ValueError(f"Expected an array: {value}")
+    depth, start = 0, 1
+    for i, char in enumerate(value[1:], 1):
+        if char == "," and not depth or i == len(value) - 1:
+            item = value[start:i].strip()
+            if item:
+                yield item
+            start = i + 1
+        elif char in "([":
+            depth += 1
+        elif char in ")]":
+            depth -= 1
+    if depth:
+        raise ValueError("Unbalanced frame expression")
 
 
-def read_frames(table, width):
-    """Return ordered frames and any labels defined by the table's local bindings."""
-    source = TABLES.read_text()
-    named = re.search(
-        rf"const {re.escape(table)}:\s*\[\[DrawMultipleData;\s*(\d+)\];\s*(\d+)\]\s*=\s*\{{(.*?)\}};",
-        source,
-        re.S,
-    )
-    if named:
-        parts, poses, masks = {}, {}, {}
-        *bindings, order = re.sub(r"//[^\n]*", "", named[3]).split(";")
+FRAME_TABLE = re.compile(
+    r"const (\w+DRAW_FRAMES\w*):\s*\[(?:\[DrawMultipleData;\s*(\d+)\]|&\[DrawMultipleData\]);\s*(\d+)\]\s*=\s*(\{.*?\}|\[.*?\]);",
+    re.S,
+)
+
+
+def animation_tables():
+    for path in sorted((ROOT / "crates/zelda3/src").rglob("*.rs")):
+        for match in FRAME_TABLE.finditer(path.read_text()):
+            yield match[1], match
+
+
+def parse_animation(match, width=None):
+    table, fixed, count, body = match.groups()
+    body = re.sub(r"//[^\n]*", "", body)
+    parts, poses, masks = {}, {}, {}
+
+    def pose(value):
+        if value in poses:
+            return poses[value]
+        return [
+            parts[item] if item in parts else parse_part(item, masks)
+            for item in array_items(value)
+        ]
+
+    if body.startswith("{"):
+        *bindings, order = body[1:-1].split(";")
         for binding in bindings:
-            match = re.fullmatch(r"\s*let\s+(\w+)\s*=\s*(.*?)\s*", binding, re.S)
-            if not match:
+            assignment = re.fullmatch(
+                r"\s*let\s+(\w+)(?:: &\[DrawMultipleData\])?\s*=\s*(.*?)\s*",
+                binding,
+                re.S,
+            )
+            if not assignment:
                 raise ValueError(f"Unsupported binding: {binding}")
-            key, value = match.groups()
+            key, value = assignment.groups()
             if value.isdecimal():
                 masks[key] = int(value)
-            elif value.startswith("["):
-                poses[key] = [parts[name] for name in names(value)]
+            elif value.startswith(("[", "&[")):
+                poses[key] = pose(value)
             else:
                 parts[key] = parse_part(value, masks)
-        frames = [poses[name] for name in names(order.strip())]
-        if (
-            width != int(named[1])
-            or len(frames) != int(named[2])
-            or any(len(frame) != width for frame in frames)
-        ):
-            raise ValueError("Named frame dimensions do not match")
-        return frames, {
-            part: name.replace("_", " ").capitalize() for name, part in parts.items()
-        }
+    else:
+        order = body
+    frames = [pose(item) for item in array_items(order.strip())]
+    if len(frames) != int(count) or any(
+        not frame
+        or (fixed and len(frame) != int(fixed))
+        or (width is not None and len(frame) != width)
+        for frame in frames
+    ):
+        raise ValueError(f"Frame dimensions do not match {table}")
+    return frames, {
+        part: name.replace("_", " ").capitalize() for name, part in parts.items()
+    }
 
+
+def read_frames(table, width=None):
+    for name, match in animation_tables():
+        if name == table:
+            return parse_animation(match, width)
+
+    # Older flat NPC tables still require an explicit width.
+    source = TABLES.read_text()
     match = re.search(
         rf"const {re.escape(table)}:\s*\[DrawMultipleData;\s*(\d+)\]\s*=\s*\[(.*?)\];",
         source,
         re.S,
     )
-    if not match or width < 1 or int(match[1]) % width:
+    if not match or not width or width < 1 or int(match[1]) % width:
         raise ValueError("Expected a fixed-width NPC draw table")
     entries = [parse_part(line) for line in match[2].strip().splitlines()]
     if len(entries) != int(match[1]):
@@ -127,88 +172,190 @@ def check_pack(pack, tiles):
     raise ValueError(f"Missing CHR pack {pack}")
 
 
-def build_review(table, width, seed, start):
-    frames, labels = read_frames(table, width)
-    data = seed.read_bytes()
+def standard_objects(data):
     ppu = json.loads(data[0x32420:])
-    if (ppu["obj_size"], ppu["obj_tile_adr2"], ppu["brightness"]) != (0, 0x5000, 15):
-        raise ValueError("Expected 8/16 px objects at bank $5000 and full brightness")
-    inherited = match_oam(data[0x30200:0x30420], start, frames[0])
+    return (
+        ppu["obj_size"],
+        ppu["obj_tile_adr1"],
+        ppu["obj_tile_adr2"],
+        ppu["brightness"],
+    ) == (0, 0x4000, 0x5000, 15)
+
+
+def captured_parts(data, inherited, strict):
+    """Resolve parts against the same VRAM and CGRAM for every pose."""
     colors = struct.unpack_from("<256H", data, 0x30000)
     rows = [row for _, _, row in catalog()]
     rgb = [
         "#" + "".join(f"{((c >> s) & 31) * 255 // 31:02x}" for s in (0, 5, 10))
         for c in colors
     ]
-    parts, packs, poses = {}, {}, []
+    banks, sheets = {}, {}
+
+    def resolve(tile, mask, size):
+        flags = inherited ^ mask
+        bank = 0x5000 if flags & 1 else 0x4000
+        if bank not in banks:
+            addr = 0x20000 + 2 * bank
+            banks[bank] = decode_planar_tile_indices(data[addr : addr + 8192], 4)
+        tiles = banks[bank]
+        pack, sheet = None, f"VRAM ${bank:04X}"
+        if strict:
+            slot, index = divmod(tile, 64)
+            if bank != 0x5000 or (size == 16 and (index >= 48 or index % 16 == 15)):
+                raise ValueError("Expected an area sprite within one pack")
+            pack = data[0xC2FC + slot]
+            if slot not in sheets:
+                sheets[slot] = check_pack(pack, tiles[slot * 64 : (slot + 1) * 64])
+            sheet = sheets[slot]
+        palette = (flags >> 1) & 7
+        pixels = []
+        used = set()
+        for row in range(size):
+            v = size - 1 - row if flags & 128 else row
+            for col in range(size):
+                u = size - 1 - col if flags & 64 else col
+                # The two nibbles of a sprite tile number wrap independently.
+                index = ((tile + 16 * (v // 8)) & 0xF0) | ((tile + u // 8) & 15)
+                value = tiles[index][8 * (v % 8) + u % 8]
+                if value:
+                    used.add(value)
+                pixels.append(rgb[128 + 16 * palette + value] if value else None)
+        return dict(
+            flags=flags,
+            palette=palette,
+            paletteNames=matching_names(rows, colors[128:], palette, used),
+            pixels=pixels,
+            sheet=sheet,
+            pack=pack,
+        )
+
+    return resolve
+
+
+def review_data(
+    table, frames, labels, seed=None, start=None, matched=None, strict=False
+):
+    resolve = None
+    if seed is not None:
+        data = seed.read_bytes()
+        if not standard_objects(data):
+            raise ValueError("Expected standard 8/16 px objects and full brightness")
+        if matched is None or not 0 <= matched < len(frames) or start is None:
+            raise ValueError("Expected a valid frame and OAM index")
+        inherited = match_oam(data[0x30200:0x30420], start, frames[matched])
+        resolve = captured_parts(data, inherited, strict)
+    parts, poses, sequence = {}, [], []
     for frame in frames:
         ids = []
         for entry in frame:
-            x, y, tile, mask, size = entry
-            flags = inherited ^ mask
-            slot, index = divmod(tile, 64)
-            if not flags & 1 or (size == 16 and (index >= 48 or index % 16 == 15)):
-                raise ValueError("Expected an area sprite within one pack")
-            if slot not in packs:
-                addr = 0x20000 + 2 * 0x5000 + slot * 2048
-                tiles = decode_planar_tile_indices(data[addr : addr + 2048], 4)
-                pack = data[0xC2FC + slot]
-                packs[slot] = tiles, pack, check_pack(pack, tiles)
-            tiles, pack, sheet = packs[slot]
-            palette = (flags >> 1) & 7
-            pixels = []
-            used = set()
-            for row in range(size):
-                v = size - 1 - row if flags & 128 else row
-                for col in range(size):
-                    u = size - 1 - col if flags & 64 else col
-                    value = tiles[index + 16 * (v // 8) + u // 8][8 * (v % 8) + u % 8]
-                    if value:
-                        used.add(value)
-                    pixels.append(rgb[128 + 16 * palette + value] if value else None)
             if entry not in parts:
-                parts[entry] = dict(
-                    id=chr(65 + len(parts)),
+                x, y, tile, mask, size = entry
+                part = dict(
+                    id=chr(65 + len(parts))
+                    if len(parts) < 26
+                    else f"P{len(parts) + 1}",
                     label=labels.get(entry, ""),
                     tile=f"0x{tile:02X}",
                     x=x,
                     y=y,
                     size=size,
-                    flags=flags,
-                    palette=palette,
-                    paletteNames=matching_names(rows, colors[128:], palette, used),
-                    pixels=pixels,
-                    sheet=sheet,
-                    pack=pack,
+                    mask=mask,
+                    flags=None,
+                    palette=None,
+                    paletteNames=[],
+                    pixels=[],
+                    sheet=None,
+                    pack=None,
                 )
+                if resolve:
+                    part.update(resolve(tile, mask, size))
+                parts[entry] = part
             ids.append(parts[entry]["id"])
         if ids not in poses:
             poses.append(ids)
+        sequence.append(poses.index(ids))
     return dict(
         table=table,
-        seed=seed.name,
+        seed=seed.name if seed else None,
         start=start,
+        matched=matched,
+        sequence=sequence,
         poses=poses,
         parts=list(parts.values()),
     )
 
 
+def build_review(table, width, seed, start, frame=0):
+    frames, labels = read_frames(table, width)
+    return review_data(table, frames, labels, seed, start, frame, strict=True)
+
+
+def all_reviews():
+    animations = {}
+    by_tile = defaultdict(list)
+    for name, match in animation_tables():
+        if name in animations:
+            raise ValueError(f"Duplicate animation table {name}")
+        frames, labels = parse_animation(match)
+        animations[name] = (frames, labels)
+        for i, frame in enumerate(frames):
+            # A single tile is too ambiguous for automatic discovery.
+            if len(set(frame)) >= 2:
+                by_tile[frame[0][2]].append((name, i, frame))
+    hits = {}
+    for path in sorted(SEEDS.glob("iter-*.bin")):
+        data = path.read_bytes()
+        if not standard_objects(data):
+            continue
+        oam = data[0x30200:0x30420]
+        for start in range(128):
+            if oam[start * 4 + 1] >= 224:
+                continue
+            for name, i, frame in by_tile[oam[start * 4 + 2]]:
+                if name in hits:
+                    continue
+                try:
+                    match_oam(oam, start, frame)
+                except ValueError:
+                    continue
+                hits[name] = (path, start, i)
+    return {
+        name: review_data(name, *animations[name], *hits.get(name, ()))
+        for name in sorted(animations)
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--all", action="store_true", help="Browse every typed animation table"
+    )
     parser.add_argument("--table", default="FLUTE_BOY_DRAW_FRAMES")
-    parser.add_argument("--width", type=int, default=4)
+    parser.add_argument("--width", type=int)
+    parser.add_argument("--frame", type=int, default=0)
     parser.add_argument("--seed", type=Path, default=SEEDS / "iter-474000.bin")
     parser.add_argument("--oam", type=int, default=116)
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
-    review = build_review(args.table, args.width, args.seed, args.oam)
-    out = args.out or ROOT / "target/sprite-review" / (args.table.lower() + ".html")
+    if args.all:
+        review = all_reviews()
+        print(
+            sum(bool(item["seed"]) for item in review.values()),
+            "of",
+            len(review),
+            "tables matched OAM",
+        )
+    else:
+        review = build_review(args.table, args.width, args.seed, args.oam, args.frame)
+    filename = "animations" if args.all else args.table.lower()
+    out = args.out or ROOT / "target/sprite-review" / (filename + ".html")
     out.parent.mkdir(parents=True, exist_ok=True)
     template = Path(__file__).with_suffix(".html").read_text()
     out.write_text(
         template.replace("__REVIEW__", json.dumps(review).replace("<", r"\u003c"))
     )
-    print(out, review["poses"])
+    print(out)
 
 
 if __name__ == "__main__":

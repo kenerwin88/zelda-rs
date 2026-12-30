@@ -2,31 +2,37 @@ use super::sprite::{large_sprite, DrawMultipleData};
 pub(super) const FEATURE_MISC_BUG_FIXES_MOTHULA: u32 = 4096;
 
 // kMothula_Dmd from sprite_main.c:13776 — packed as (x:i8, y:i8, char:u16, big:u8).
-pub(super) const MOTHULA_DRAW_FRAMES: [DrawMultipleData; 24] = [
-    large_sprite(-24, -8, 0x80),
-    large_sprite(-8, -8, 0x82),
-    large_sprite(8, -8, 0x82).flip_x(),
-    large_sprite(24, -8, 0x80).flip_x(),
-    large_sprite(-24, 8, 0xa0),
-    large_sprite(-8, 8, 0xa2),
-    large_sprite(8, 8, 0xa2).flip_x(),
-    large_sprite(24, 8, 0xa0).flip_x(),
-    large_sprite(-24, -8, 0x84),
-    large_sprite(-8, -8, 0x86),
-    large_sprite(8, -8, 0x86).flip_x(),
-    large_sprite(24, -8, 0x84).flip_x(),
-    large_sprite(-24, 8, 0xa4),
-    large_sprite(-8, 8, 0xa6),
-    large_sprite(8, 8, 0xa6).flip_x(),
-    large_sprite(24, 8, 0xa4).flip_x(),
-    large_sprite(-8, -8, 0x88),
-    large_sprite(-8, -8, 0x88),
-    large_sprite(8, -8, 0x88).flip_x(),
-    large_sprite(8, -8, 0x88).flip_x(),
-    large_sprite(-8, 8, 0xa8),
-    large_sprite(-8, 8, 0xa8),
-    large_sprite(8, 8, 0xa8).flip_x(),
-    large_sprite(8, 8, 0xa8).flip_x(),
+pub(super) const MOTHULA_DRAW_FRAMES: [[DrawMultipleData; 8]; 3] = [
+    [
+        large_sprite(-24, -8, 0x80),
+        large_sprite(-8, -8, 0x82),
+        large_sprite(8, -8, 0x82).flip_x(),
+        large_sprite(24, -8, 0x80).flip_x(),
+        large_sprite(-24, 8, 0xa0),
+        large_sprite(-8, 8, 0xa2),
+        large_sprite(8, 8, 0xa2).flip_x(),
+        large_sprite(24, 8, 0xa0).flip_x(),
+    ],
+    [
+        large_sprite(-24, -8, 0x84),
+        large_sprite(-8, -8, 0x86),
+        large_sprite(8, -8, 0x86).flip_x(),
+        large_sprite(24, -8, 0x84).flip_x(),
+        large_sprite(-24, 8, 0xa4),
+        large_sprite(-8, 8, 0xa6),
+        large_sprite(8, 8, 0xa6).flip_x(),
+        large_sprite(24, 8, 0xa4).flip_x(),
+    ],
+    [
+        large_sprite(-8, -8, 0x88),
+        large_sprite(-8, -8, 0x88),
+        large_sprite(8, -8, 0x88).flip_x(),
+        large_sprite(8, -8, 0x88).flip_x(),
+        large_sprite(-8, 8, 0xa8),
+        large_sprite(-8, 8, 0xa8),
+        large_sprite(8, 8, 0xa8).flip_x(),
+        large_sprite(8, 8, 0xa8).flip_x(),
+    ],
 ];
 
 // kMothula_Draw_X from sprite_main.c:13809.

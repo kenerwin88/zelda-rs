@@ -1,6 +1,6 @@
 //! Agahnim, Helmasaur, Moldorm, Lanmolas, and other boss draw routines.
 
-use crate::zelda_rtl::sprite::{DrawMultipleData, PrepOamCoordsRet, SpriteSpawnInfo};
+use crate::zelda_rtl::sprite::{PrepOamCoordsRet, SpriteSpawnInfo};
 use super::*;
 use crate::types::sign8;
 use crate::types::SpriteHitBox;
@@ -11,8 +11,8 @@ impl ZeldaState {
         if !sign8(self.sprite_slot_view(k).ai_state()) {
             self.sprite_slot_view_mut(k).or_object_priority(0x30);
         }
-        let base = (self.sprite_slot_view(k).graphics() as usize) * 4;
-        let base = base.min(TRINEXX_DRAW1_DRAW_FRAMES.len() - 4);
+        let frame = usize::from(self.sprite_slot_view(k).graphics());
+        let frame = frame.min(TRINEXX_DRAW1_DRAW_FRAMES.len() - 1);
         // Sprite_DrawMultiple(... info) writes the out-pointer before returning
         // early for offscreen sprites. Trinexx body drawing still consumes those
         // flags, so preserve the populated tuple even when no head OAM is drawn.
@@ -23,7 +23,7 @@ impl ZeldaState {
         }
         // Manually emit the four DrawMultipleData entries so we don't have to thread
         // a mutable canonical-struct reference here.
-        self.sprite_draw_multiple_with_info(k, &TRINEXX_DRAW1_DRAW_FRAMES[base..base + 4], prepped);
+        self.sprite_draw_multiple_with_info(k, &TRINEXX_DRAW1_DRAW_FRAMES[frame], prepped);
     }
 
     // -----------------------------------------------------------------------
@@ -165,9 +165,9 @@ impl ZeldaState {
     // -----------------------------------------------------------------------
     pub(super) fn sprite_draw_altar_zelda_warp(&mut self, k: usize) {
         self.oam_allocate_from_region_a(8);
-        let base = ((self.sprite_slot_view(k).delay_main() >> 2) as usize) * 2;
-        let base = base.min(ALTAR_ZELDA_WARP_DRAW_FRAMES.len() - 2);
-        self.sprite_draw_multiple(k, &ALTAR_ZELDA_WARP_DRAW_FRAMES[base..base + 2]);
+        let frame = (self.sprite_slot_view(k).delay_main() >> 2) as usize;
+        let frame = frame.min(ALTAR_ZELDA_WARP_DRAW_FRAMES.len() - 1);
+        self.sprite_draw_multiple(k, &ALTAR_ZELDA_WARP_DRAW_FRAMES[frame]);
     }
 
     pub(super) fn sprite_cutscene_agahnim_zelda(&mut self, k: usize) {
@@ -182,9 +182,9 @@ impl ZeldaState {
             }
         }
         self.oam_allocate_from_region_a(8);
-        let base = usize::from(self.sprite_slot_view(k).graphics()) * 2;
-        let base = base.min(ALTAR_ZELDA_DRAW_FRAMES.len() - 2);
-        let info = self.sprite_draw_multiple(k, &ALTAR_ZELDA_DRAW_FRAMES[base..base + 2]);
+        let frame = usize::from(self.sprite_slot_view(k).graphics());
+        let frame = frame.min(ALTAR_ZELDA_DRAW_FRAMES.len() - 1);
+        let info = self.sprite_draw_multiple(k, &ALTAR_ZELDA_DRAW_FRAMES[frame]);
         let local_info = PrepOamCoordsRet {
             x: info.x,
             y: info.y,
@@ -1121,8 +1121,8 @@ impl ZeldaState {
         let ext = self.game_state.oam.current_extended_pointer();
         self.oam_state_mut()
             .set_current_extended_pointer(ext.wrapping_add(4));
-        let base = usize::from((self.sprite_slot_view(k).subtype2() >> 1) & 1) * 4;
-        self.sprite_draw_multiple_bank1d(k, &GIANT_MOLDORM_SEG_A_DRAW_FRAMES[base..base + 4]);
+        let frame = usize::from((self.sprite_slot_view(k).subtype2() >> 1) & 1);
+        self.sprite_draw_multiple(k, &GIANT_MOLDORM_SEG_A_DRAW_FRAMES[frame]);
     }
 
     pub(super) fn giant_moldorm_draw_segment_c_or_tail(&mut self, k: usize, lookback: i32) {
@@ -1156,15 +1156,9 @@ impl ZeldaState {
     pub(super) fn sprite_draw_moldorm_head(&mut self, k: usize) {
         let t = ((self.sprite_slot_view(k).subtype2() >> 1) & 1)
             + (self.sprite_slot_view(k).delay_aux1() & 2);
-        let base = (t as usize) * 4;
-        let base = base.min(GIANT_MOLDORM_HEAD_DRAW_FRAMES.len() - 4);
-        self.sprite_draw_multiple_bank1d(k, &GIANT_MOLDORM_HEAD_DRAW_FRAMES[base..base + 4]);
-    }
-
-    pub(in crate::zelda_rtl) fn sprite_draw_multiple_bank1d(&mut self, k: usize, src: &[DrawMultipleData]) -> PrepOamCoordsRet {
-        
-
-        self.sprite_draw_multiple(k, src)
+        let frame = t as usize;
+        let frame = frame.min(GIANT_MOLDORM_HEAD_DRAW_FRAMES.len() - 1);
+        self.sprite_draw_multiple(k, &GIANT_MOLDORM_HEAD_DRAW_FRAMES[frame]);
     }
 
     // -----------------------------------------------------------------------
@@ -1396,12 +1390,12 @@ impl ZeldaState {
             return;
         }
 
-        let start = self.sprite_slot_view(k).c() as usize * 8;
+        let frame = self.sprite_slot_view(k).c() as usize;
         {
             // The mask JSRs the shared wrapper; the body falls into it and
             // the bumper JMPs into it. Each executing entry charges it once.
 
-            *info = self.sprite_draw_multiple(k,&HELMASAUR_MASK_DRAW_FRAMES[start..start + 8]);
+            *info = self.sprite_draw_multiple(k, &HELMASAUR_MASK_DRAW_FRAMES[frame]);
 
         }
 
@@ -1763,10 +1757,10 @@ impl ZeldaState {
         let ext = self.game_state.oam.current_extended_pointer();
         self.oam_state_mut()
             .set_current_extended_pointer(ext.wrapping_add(1));
-        let base = usize::from(self.sprite_slot_view(k).graphics()) * 4;
+        let frame = usize::from(self.sprite_slot_view(k).graphics());
         self.sprite_draw_multiple_with_info(
             k,
-            &KHOLDSTARE_DRAW_FRAMES[base..base + 4],
+            &KHOLDSTARE_DRAW_FRAMES[frame],
             (info_x, info_y, info_flags),
         );
     }
