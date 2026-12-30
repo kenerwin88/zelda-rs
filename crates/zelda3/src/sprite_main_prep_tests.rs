@@ -9,8 +9,8 @@ fn fresh_state() -> Box<ZeldaState> {
 fn simple_sprite_prep_offsets_and_flags_match_c() {
     let mut s = fresh_state();
     let k = 2;
-    s.sprite_slot_view_mut(k).set_x_low(0xf9);
-    s.sprite_slot_view_mut(k).set_y_low(0xfb);
+    s.sprite_mut(k).set_x_low(0xf9);
+    s.sprite_mut(k).set_y_low(0xfb);
     s.sprite_prep_mantle(k);
     assert_eq!(s.sprite_slot_view(k).x_low(), 1);
     assert_eq!(s.sprite_slot_view(k).y_low(), 0xfe);
@@ -19,7 +19,7 @@ fn simple_sprite_prep_offsets_and_flags_match_c() {
     assert_eq!(s.sprite_slot_view(k).x_low(), 9);
     assert_eq!(s.sprite_slot_view(k).y_low(), 6);
 
-    s.sprite_slot_view_mut(k).set_ignore_projectile(0xff);
+    s.sprite_mut(k).set_ignore_projectile(0xff);
     s.sprite_prep_ignore_projectiles(k);
     assert_eq!(s.sprite_slot_view(k).ignore_projectile(), 0);
 }
@@ -44,10 +44,10 @@ fn dark_world_enemy_prep_uses_second_property_row() {
 fn position_snapshot_prep_copies_low_high_coords() {
     let mut s = fresh_state();
     let k = 4;
-    s.sprite_slot_view_mut(k).set_x_low(0x12);
-    s.sprite_slot_view_mut(k).set_x_high(0x01);
-    s.sprite_slot_view_mut(k).set_y_low(0x34);
-    s.sprite_slot_view_mut(k).set_y_high(0x02);
+    s.sprite_mut(k).set_x_low(0x12);
+    s.sprite_mut(k).set_x_high(0x01);
+    s.sprite_mut(k).set_y_low(0x34);
+    s.sprite_mut(k).set_y_high(0x02);
     s.sprite_prep_kyameron(k);
     assert_eq!(s.sprite_slot_view(k).a(), 0x12);
     assert_eq!(s.sprite_slot_view(k).b(), 0x01);
@@ -75,15 +75,15 @@ fn flute_kid_prep_handles_light_and_dark_world_branches() {
     let mut light = fresh_state();
     let k = 6;
     light.game_state.inventory.items.set_flute(2);
-    light.sprite_slot_view_mut(k).set_state(9);
+    light.sprite_mut(k).set_state(9);
     light.sprite_prep_flute_kid(k);
     assert_eq!(light.sprite_slot_view(k).state(), 0);
 
     let mut dark = fresh_state();
     dark.game_state.inventory.save_progress.set_dark_world_state(0x40);
     dark.game_state.inventory.save_progress.set_progress_indicator_3(8);
-    dark.sprite_slot_view_mut(k).set_x_low(10);
-    dark.sprite_slot_view_mut(k).set_y_low(20);
+    dark.sprite_mut(k).set_x_low(10);
+    dark.sprite_mut(k).set_y_low(20);
     dark.sprite_prep_flute_kid(k);
     assert_eq!(dark.sprite_slot_view(k).subtype2(), 1);
     assert_eq!(dark.sprite_slot_view(k).graphics(), 3);
@@ -96,16 +96,16 @@ fn flute_kid_prep_handles_light_and_dark_world_branches() {
 fn return_if_boss_finished_clears_non_boss_sprites_or_self_when_finished() {
     let mut s = fresh_state();
     for k in 0..16 {
-        s.sprite_slot_view_mut(k).set_state(9);
-        s.sprite_slot_view_mut(k).set_sprite_type(0);
+        s.sprite_mut(k).set_state(9);
+        s.sprite_mut(k).set_sprite_type(0);
     }
-    s.sprite_slot_view_mut(3).set_sprite_type(9); // bump damage 0x13 keeps state.
+    s.sprite_mut(3).set_sprite_type(9); // bump damage 0x13 keeps state.
     assert!(!s.sprite_return_if_boss_finished(2));
     assert_eq!(s.sprite_slot_view(0).state(), 0);
     assert_eq!(s.sprite_slot_view(3).state(), 9);
 
     let mut finished = fresh_state();
-    finished.sprite_slot_view_mut(2).set_state(9);
+    finished.sprite_mut(2).set_state(9);
     finished
         .game_state.dungeon.savegame_state
         .set_savegame_state_bits(0x8000);
@@ -123,7 +123,7 @@ fn room_lookup_prep_sets_subtype_and_ignore_projectile() {
     assert_eq!(s.sprite_slot_view(k).ignore_projectile(), 1);
 
     s.set_dungeon_room_index(0x03);
-    s.sprite_slot_view_mut(k).set_ignore_projectile(0);
+    s.sprite_mut(k).set_ignore_projectile(0);
     s.sprite_prep_adults(k);
     assert_eq!(s.sprite_slot_view(k).subtype2(), 0);
     assert_eq!(s.sprite_slot_view(k).ignore_projectile(), 1);
@@ -140,7 +140,7 @@ fn rupee_pull_and_grate_shift_x_16_bit_left() {
 
     s.sprite_set_x(k, 0x0004);
     s.set_overworld_event_info(0x58, 0x20);
-    s.sprite_slot_view_mut(k).set_state(9);
+    s.sprite_mut(k).set_state(9);
     s.sprite_prep_thieves_town_grate(k);
     assert_eq!(s.sprite_get_x(k), 0xfffc);
     assert_eq!(s.sprite_slot_view(k).state(), 0);
@@ -150,8 +150,8 @@ fn rupee_pull_and_grate_shift_x_16_bit_left() {
 fn boss_gated_prep_sets_expected_state_when_unfinished() {
     let mut s = fresh_state();
     let k = 10;
-    s.sprite_slot_view_mut(k).set_x_low(0x20);
-    s.sprite_slot_view_mut(k).set_y_low(0x30);
+    s.sprite_mut(k).set_x_low(0x20);
+    s.sprite_mut(k).set_y_low(0x30);
     s.set_dark_world_region_index(1);
     s.sprite_prep_agahnim(k);
     assert_eq!(s.sprite_slot_view(k).graphics(), 0);
@@ -169,8 +169,8 @@ fn boss_gated_prep_sets_expected_state_when_unfinished() {
 fn armos_desert_and_big_spike_prep_update_state() {
     let mut s = fresh_state();
     let k = 11;
-    s.sprite_slot_view_mut(k).set_x_low(0x2f);
-    s.sprite_slot_view_mut(k).set_y_low(0x40);
+    s.sprite_mut(k).set_x_low(0x2f);
+    s.sprite_mut(k).set_y_low(0x40);
     s.sprite_system_mut().set_limit_instance(5);
     s.sprite_prep_desert_statue(k);
     assert_eq!(s.sprite_slot_view(k).a(), 5);
@@ -181,10 +181,10 @@ fn armos_desert_and_big_spike_prep_update_state() {
     assert_eq!(s.sprite_slot_view(k).delay_main(), 255);
     assert_eq!(s.game_state.sprites.workspace.prep_shared_counter(), 1);
 
-    s.sprite_slot_view_mut(k).set_x_low(0x10);
-    s.sprite_slot_view_mut(k).set_x_high(1);
-    s.sprite_slot_view_mut(k).set_y_low(0x20);
-    s.sprite_slot_view_mut(k).set_y_high(2);
+    s.sprite_mut(k).set_x_low(0x10);
+    s.sprite_mut(k).set_x_high(1);
+    s.sprite_mut(k).set_y_low(0x20);
+    s.sprite_mut(k).set_y_high(2);
     s.sprite_prep_big_spike(k);
     assert_eq!(s.sprite_slot_view(k).a(), 0x18);
     assert_eq!(s.sprite_slot_view(k).b(), 1);
@@ -198,30 +198,30 @@ fn barrier_catfish_and_mini_vitreous_prep_match_simple_branches() {
     let k = 12;
     s.set_overworld_screen(5);
     s.set_overworld_event_info(5, 0x40);
-    s.sprite_slot_view_mut(k).set_x_low(0x10);
-    s.sprite_slot_view_mut(k).set_y_low(0x20);
+    s.sprite_mut(k).set_x_low(0x10);
+    s.sprite_mut(k).set_y_low(0x20);
     s.sprite_prep_agahnims_barrier(k);
     assert_eq!(s.sprite_slot_view(k).graphics(), 4);
     assert_eq!(s.sprite_slot_view(k).x_low(), 0x18);
     assert_eq!(s.sprite_slot_view(k).y_low(), 0x1c);
     assert_eq!(s.sprite_slot_view(k).ignore_projectile(), 1);
 
-    s.sprite_slot_view_mut(k).set_x_low(0x30);
-    s.sprite_slot_view_mut(k).set_y_low(0x40);
-    s.sprite_slot_view_mut(k).set_ignore_projectile(0);
+    s.sprite_mut(k).set_x_low(0x30);
+    s.sprite_mut(k).set_y_low(0x40);
+    s.sprite_mut(k).set_ignore_projectile(0);
     s.sprite_prep_catfish(k);
     assert_eq!(s.sprite_slot_view(k).x_low(), 0x38);
     assert_eq!(s.sprite_slot_view(k).y_low(), 0x3c);
     assert_eq!(s.sprite_slot_view(k).ignore_projectile(), 1);
 
-    s.sprite_slot_view_mut(k).set_state(9);
+    s.sprite_mut(k).set_state(9);
     s.game_state.dungeon.savegame_state
         .set_savegame_state_bits(0x8000);
     s.sprite_prep_mini_vitreous(k);
     assert_eq!(s.sprite_slot_view(k).state(), 0);
 
     let mut cutscene = fresh_state();
-    cutscene.sprite_slot_view_mut(k).set_state(9);
+    cutscene.sprite_mut(k).set_state(9);
     cutscene.sprite_set_x(k, 0x0100);
     cutscene.sprite_set_y(k, 0x0200);
     cutscene.sprite_prep_cutscene_agahnim(k);
@@ -238,7 +238,7 @@ fn barrier_catfish_and_mini_vitreous_prep_match_simple_branches() {
     assert_eq!(cutscene.sprite_slot_view(15).oam_flags(), 12);
 
     let mut cutscene_done = fresh_state();
-    cutscene_done.sprite_slot_view_mut(k).set_state(9);
+    cutscene_done.sprite_mut(k).set_state(9);
     cutscene_done
         .game_state.dungeon.savegame_state
         .set_savegame_state_bits(0x4000);
@@ -251,7 +251,7 @@ fn barrier_catfish_and_mini_vitreous_prep_match_simple_branches() {
 fn ganon_helmasaur_and_trinexx_prep_call_existing_initializers() {
     let mut ganon = fresh_state();
     let k = 13;
-    ganon.sprite_slot_view_mut(k).set_direction(1);
+    ganon.sprite_mut(k).set_direction(1);
     ganon.sprite_prep_ganon(k);
     assert_eq!(ganon.sprite_slot_view(k).delay_main(), 128);
     assert_eq!(ganon.sprite_slot_view(k).room(), 2);
@@ -269,11 +269,11 @@ fn ganon_helmasaur_and_trinexx_prep_call_existing_initializers() {
 
     let mut trinexx_body = fresh_state();
     let k = 5;
-    trinexx_body.sprite_slot_view_mut(k).set_sprite_type(0xcb);
-    trinexx_body.sprite_slot_view_mut(k).set_x_low(0x20);
-    trinexx_body.sprite_slot_view_mut(k).set_x_high(1);
-    trinexx_body.sprite_slot_view_mut(k).set_y_low(0x30);
-    trinexx_body.sprite_slot_view_mut(k).set_y_high(2);
+    trinexx_body.sprite_mut(k).set_sprite_type(0xcb);
+    trinexx_body.sprite_mut(k).set_x_low(0x20);
+    trinexx_body.sprite_mut(k).set_x_high(1);
+    trinexx_body.sprite_mut(k).set_y_low(0x30);
+    trinexx_body.sprite_mut(k).set_y_high(2);
     trinexx_body.overlord_slot_view_mut(0).set_y_high(0x0c);
     trinexx_body.overlord_slot_view_mut(0).set_gen2(0x97);
     trinexx_body.overlord_slot_view_mut(0).set_floor(0x01);
@@ -294,11 +294,11 @@ fn ganon_helmasaur_and_trinexx_prep_call_existing_initializers() {
     assert_eq!(trinexx_body.ram[ALT_SPRITE_STATE_PREP + 3], 0);
 
     let mut trinexx_head = fresh_state();
-    trinexx_head.sprite_slot_view_mut(k).set_sprite_type(0xcc);
-    trinexx_head.sprite_slot_view_mut(k).set_x_low(0x44);
-    trinexx_head.sprite_slot_view_mut(k).set_x_high(3);
-    trinexx_head.sprite_slot_view_mut(k).set_y_low(0x55);
-    trinexx_head.sprite_slot_view_mut(k).set_y_high(4);
+    trinexx_head.sprite_mut(k).set_sprite_type(0xcc);
+    trinexx_head.sprite_mut(k).set_x_low(0x44);
+    trinexx_head.sprite_mut(k).set_x_high(3);
+    trinexx_head.sprite_mut(k).set_y_low(0x55);
+    trinexx_head.sprite_mut(k).set_y_high(4);
     trinexx_head.ram[ALT_SPRITE_TYPE_PREP + 0x1a] = 0;
     trinexx_head.ram[ALT_SPRITE_X_HI_PREP + 0x1a] = 0xff;
     trinexx_head.ram[ALT_SPRITE_Y_HI_PREP + 0x1a] = 0xff;
@@ -317,10 +317,10 @@ fn ganon_helmasaur_and_trinexx_prep_call_existing_initializers() {
 fn moldorm_and_chainchomp_history_buffers_are_seeded_from_sprite_position() {
     let mut s = fresh_state();
     let k = 2;
-    s.sprite_slot_view_mut(k).set_x_low(0x44);
-    s.sprite_slot_view_mut(k).set_x_high(0x01);
-    s.sprite_slot_view_mut(k).set_y_low(0x55);
-    s.sprite_slot_view_mut(k).set_y_high(0x02);
+    s.sprite_mut(k).set_x_low(0x44);
+    s.sprite_mut(k).set_x_high(0x01);
+    s.sprite_mut(k).set_y_low(0x55);
+    s.sprite_mut(k).set_y_high(0x02);
     s.sprite_prep_mini_moldorm_bounce(k);
     let base = 32 * k;
     assert_eq!(s.ram[MOLDORM_X_LO_PREP + base], 0x44);
@@ -329,10 +329,10 @@ fn moldorm_and_chainchomp_history_buffers_are_seeded_from_sprite_position() {
     assert_eq!(s.ram[MOLDORM_Y_HI_PREP + base + 31], 0x02);
 
     let mut partial = fresh_state();
-    partial.sprite_slot_view_mut(0).set_x_low(0x23);
-    partial.sprite_slot_view_mut(0).set_x_high(0x01);
-    partial.sprite_slot_view_mut(0).set_y_low(0x56);
-    partial.sprite_slot_view_mut(0).set_y_high(0x04);
+    partial.sprite_mut(0).set_x_low(0x23);
+    partial.sprite_mut(0).set_x_high(0x01);
+    partial.sprite_mut(0).set_y_low(0x56);
+    partial.sprite_mut(0).set_y_high(0x04);
     partial.sprite_prep_mini_moldorm_bounce_prefix(0, 99);
     assert_eq!(partial.ram[MOLDORM_Y_LO_PREP + 24], 0x56);
     assert_eq!(partial.ram[MOLDORM_Y_HI_PREP + 24], 0x04);
@@ -387,10 +387,10 @@ fn moldorm_and_chainchomp_history_buffers_are_seeded_from_sprite_position() {
     );
 
     let mut moving_chain = fresh_state();
-    moving_chain.sprite_slot_view_mut(k).set_a(0x00);
-    moving_chain.sprite_slot_view_mut(k).set_b(0x01);
-    moving_chain.sprite_slot_view_mut(k).set_c(0x00);
-    moving_chain.sprite_slot_view_mut(k).set_g(0x02);
+    moving_chain.sprite_mut(k).set_a(0x00);
+    moving_chain.sprite_mut(k).set_b(0x01);
+    moving_chain.sprite_mut(k).set_c(0x00);
+    moving_chain.sprite_mut(k).set_g(0x02);
     moving_chain.game_state.sprites.chain_chomp_history.set_x(hist, 0x0110);
     moving_chain.game_state.sprites.chain_chomp_history.set_y(hist, 0x0220);
     moving_chain
@@ -421,11 +421,11 @@ fn bonk_big_key_and_purple_chest_prep_match_state_gates() {
     let mut indoor = fresh_state();
     indoor.set_indoor_flag(1);
     indoor.game_state.sprite_battle.set_item_drop_counter(1);
-    indoor.sprite_slot_view_mut(k).set_graphics(4);
+    indoor.sprite_mut(k).set_graphics(4);
     indoor
         .game_state.dungeon.savegame_state
         .set_savegame_state_bits(0x2000);
-    indoor.sprite_slot_view_mut(k).set_state(9);
+    indoor.sprite_mut(k).set_state(9);
     indoor.sprite_prep_bonk_item(k);
     assert_eq!(indoor.sprite_slot_view(k).floor(), 2);
     assert_eq!(indoor.sprite_slot_view(k).die_action(), 1);
@@ -435,7 +435,7 @@ fn bonk_big_key_and_purple_chest_prep_match_state_gates() {
     assert_eq!(indoor.sprite_slot_view(k).flags3() & 0x20, 0x20);
 
     let mut key = fresh_state();
-    key.sprite_slot_view_mut(k).set_x_low(0x20);
+    key.sprite_mut(k).set_x_low(0x20);
     key.game_state.sprite_battle.set_item_drop_counter(7);
     key.sprite_prep_big_key(k);
     assert_eq!(key.sprite_slot_view(k).x_low(), 0x28);
@@ -448,7 +448,7 @@ fn bonk_big_key_and_purple_chest_prep_match_state_gates() {
     chest.sprite_prep_purple_chest(k);
     assert_eq!(chest.sprite_slot_view(k).ignore_projectile(), 1);
     chest.follower_state_mut().set_indicator(12);
-    chest.sprite_slot_view_mut(k).set_state(9);
+    chest.sprite_mut(k).set_state(9);
     chest.sprite_prep_purple_chest(k);
     assert_eq!(chest.sprite_slot_view(k).state(), 0);
 }
@@ -459,7 +459,7 @@ fn smithy_prep_matches_world_and_progress_gates() {
 
     let mut dark_waiting = fresh_state();
     dark_waiting.game_state.inventory.save_progress.set_dark_world_state(0x40);
-    dark_waiting.sprite_slot_view_mut(k).set_state(9);
+    dark_waiting.sprite_mut(k).set_state(9);
     dark_waiting.sprite_prep_smithy(k);
     assert_eq!(dark_waiting.sprite_slot_view(k).ignore_projectile(), 1);
     assert_eq!(dark_waiting.sprite_slot_view(k).subtype2(), 2);
@@ -468,12 +468,12 @@ fn smithy_prep_matches_world_and_progress_gates() {
     let mut dark_done = fresh_state();
     dark_done.game_state.inventory.save_progress.set_dark_world_state(0x40);
     dark_done.game_state.inventory.save_progress.set_progress_indicator_3(32);
-    dark_done.sprite_slot_view_mut(k).set_state(9);
+    dark_done.sprite_mut(k).set_state(9);
     dark_done.sprite_prep_smithy(k);
     assert_eq!(dark_done.sprite_slot_view(k).state(), 0);
 
     let mut light_alone = fresh_state();
-    light_alone.sprite_slot_view_mut(k).set_state(9);
+    light_alone.sprite_mut(k).set_state(9);
     light_alone.sprite_set_x(k, 0x0100);
     light_alone.sprite_set_y(k, 0x0200);
     light_alone.sprite_prep_smithy(k);
@@ -487,7 +487,7 @@ fn smithy_prep_matches_world_and_progress_gates() {
     assert_eq!(light_alone.sprite_slot_view(15).ignore_projectile(), 1);
 
     let mut light_reunited = fresh_state();
-    light_reunited.sprite_slot_view_mut(k).set_state(9);
+    light_reunited.sprite_mut(k).set_state(9);
     light_reunited
         .game_state.inventory.save_progress
         .set_progress_indicator_3(0xa0);
@@ -514,10 +514,10 @@ fn smithy_prep_matches_world_and_progress_gates() {
 fn lanmolas_moldorm_and_tektite_prep_initialize_state() {
     let mut s = fresh_state();
     let k = 1;
-    s.sprite_slot_view_mut(k).set_x_low(0x66);
-    s.sprite_slot_view_mut(k).set_x_high(0x03);
-    s.sprite_slot_view_mut(k).set_y_low(0x77);
-    s.sprite_slot_view_mut(k).set_y_high(0x04);
+    s.sprite_mut(k).set_x_low(0x66);
+    s.sprite_mut(k).set_x_high(0x03);
+    s.sprite_mut(k).set_y_low(0x77);
+    s.sprite_mut(k).set_y_high(0x04);
     s.sprite_prep_moldorm(k);
     assert_eq!(s.sprite_slot_view(k).ignore_projectile(), 1);
     assert_eq!(s.ram[MOLDORM_X_LO_PREP], 0x66);
@@ -533,7 +533,7 @@ fn lanmolas_moldorm_and_tektite_prep_initialize_state() {
     assert_eq!(lanmolas.garnish_slot_view(k).y_low(), 7);
 
     let mut shrapnel = fresh_state();
-    shrapnel.sprite_slot_view_mut(k).set_state(9);
+    shrapnel.sprite_mut(k).set_state(9);
     shrapnel.sprite_set_x(k, 0x0120);
     shrapnel.sprite_set_y(k, 0x0340);
     shrapnel.lanmola_spawn_shrapnel(k);
@@ -554,10 +554,10 @@ fn lanmolas_moldorm_and_tektite_prep_initialize_state() {
     assert_eq!(shrapnel.sprite_slot_view(8).y_velocity(), 28);
 
     let mut short_shrapnel = fresh_state();
-    short_shrapnel.sprite_slot_view_mut(0).set_state(9);
-    short_shrapnel.sprite_slot_view_mut(1).set_state(9);
-    short_shrapnel.sprite_slot_view_mut(2).set_state(9);
-    short_shrapnel.sprite_slot_view_mut(k).set_state(9);
+    short_shrapnel.sprite_mut(0).set_state(9);
+    short_shrapnel.sprite_mut(1).set_state(9);
+    short_shrapnel.sprite_mut(2).set_state(9);
+    short_shrapnel.sprite_mut(k).set_state(9);
     short_shrapnel.sprite_set_x(k, 0x0050);
     short_shrapnel.sprite_set_y(k, 0x0060);
     short_shrapnel.lanmola_spawn_shrapnel(k);
@@ -572,7 +572,7 @@ fn lanmolas_moldorm_and_tektite_prep_initialize_state() {
 
     let mut tektite = fresh_state();
     let k = 4;
-    tektite.sprite_slot_view_mut(k).set_x_low(0x10);
+    tektite.sprite_mut(k).set_x_low(0x10);
     tektite.sprite_prep_tektite(k);
     assert_eq!(tektite.sprite_slot_view(k).a(), 1);
     assert_eq!(tektite.sprite_slot_view(k).oam_flags(), 7);
@@ -587,8 +587,8 @@ fn snitch_running_man_and_mushroom_prep_match_simple_gates() {
     let k = 6;
 
     let mut snitch = fresh_state();
-    snitch.sprite_slot_view_mut(k).set_x_low(0x34);
-    snitch.sprite_slot_view_mut(k).set_x_high(0x12);
+    snitch.sprite_mut(k).set_x_low(0x34);
+    snitch.sprite_mut(k).set_x_high(0x12);
     snitch.sprite_prep_snitches(k);
     assert_eq!(snitch.sprite_slot_view(k).direction(), 2);
     assert_eq!(snitch.sprite_slot_view(k).head_direction(), 2);
@@ -598,7 +598,7 @@ fn snitch_running_man_and_mushroom_prep_match_simple_gates() {
     assert_eq!(snitch.sprite_slot_view(k).x_velocity(), (-9i8) as u8);
 
     let mut bounce = fresh_state();
-    bounce.sprite_slot_view_mut(k).set_x_low(0x55);
+    bounce.sprite_mut(k).set_x_low(0x55);
     bounce.sprite_prep_snitch_bounce_2(k);
     assert_eq!(bounce.sprite_slot_view(k).a(), 0x55);
     bounce.sprite_prep_snitch_bounce_3(k);
@@ -612,14 +612,14 @@ fn snitch_running_man_and_mushroom_prep_match_simple_gates() {
 
     let mut mushroom = fresh_state();
     mushroom.game_state.inventory.items.set_mushroom(1);
-    mushroom.sprite_slot_view_mut(k).set_graphics(7);
+    mushroom.sprite_mut(k).set_graphics(7);
     mushroom.sprite_prep_mushroom(k);
     assert_eq!(mushroom.sprite_slot_view(k).graphics(), 0);
     assert_eq!(mushroom.sprite_slot_view(k).oam_flags() & 8, 8);
     assert_eq!(mushroom.sprite_slot_view(k).ignore_projectile(), 1);
 
     mushroom.game_state.inventory.items.set_mushroom(2);
-    mushroom.sprite_slot_view_mut(k).set_state(9);
+    mushroom.sprite_mut(k).set_state(9);
     mushroom.sprite_prep_mushroom(k);
     assert_eq!(mushroom.sprite_slot_view(k).state(), 0);
 }
@@ -628,7 +628,7 @@ fn snitch_running_man_and_mushroom_prep_match_simple_gates() {
 fn potion_shop_prep_spawns_powder_and_cauldrons_with_barrier_flags() {
     let k = 4;
     let mut s = fresh_state();
-    s.sprite_slot_view_mut(k).set_state(9);
+    s.sprite_mut(k).set_state(9);
     s.sprite_set_x(k, 0x0100);
     s.sprite_set_y(k, 0x0200);
     s.set_flag_overworld_area_changed(1);
@@ -664,7 +664,7 @@ fn potion_shop_prep_spawns_powder_and_cauldrons_with_barrier_flags() {
     }
 
     let mut skipped_powder = fresh_state();
-    skipped_powder.sprite_slot_view_mut(k).set_state(9);
+    skipped_powder.sprite_mut(k).set_state(9);
     skipped_powder.clear_flag_overworld_area_changed();
     skipped_powder.game_state.inventory.items.set_mushroom(1);
     skipped_powder
@@ -681,7 +681,7 @@ fn potion_shop_prep_spawns_powder_and_cauldrons_with_barrier_flags() {
 fn arrow_game_prep_seeds_archery_sprites_from_link_state() {
     let k = 0;
     let mut s = fresh_state();
-    s.sprite_slot_view_mut(k).set_y_low(0x30);
+    s.sprite_mut(k).set_y_low(0x30);
     s.game_state.archery_game.increment_hit_counter();
     s.follower_link_state_mut().set_position(0x1200, 0x3400);
     s.follower_link_state_mut().mark_lower_level();
@@ -720,7 +720,7 @@ fn heart_upgrade_prep_clears_already_obtained_entries() {
     let k = 4;
 
     let mut overworld = fresh_state();
-    overworld.sprite_slot_view_mut(k).set_state(9);
+    overworld.sprite_mut(k).set_state(9);
     overworld.set_overworld_screen(0x22);
     overworld.set_overworld_event_info(0x22, 0x40);
     overworld.sprite_prep_heart_container(k);
@@ -738,7 +738,7 @@ fn heart_upgrade_prep_clears_already_obtained_entries() {
     );
 
     let mut lumberjack = fresh_state();
-    lumberjack.sprite_slot_view_mut(k).set_state(9);
+    lumberjack.sprite_mut(k).set_state(9);
     lumberjack.set_overworld_screen(0x3b);
     lumberjack.set_overworld_event_info(0x3b, 0);
     lumberjack.sprite_prep_heart_piece(k);
@@ -746,8 +746,8 @@ fn heart_upgrade_prep_clears_already_obtained_entries() {
 
     let mut dungeon = fresh_state();
     dungeon.set_indoor_flag(1);
-    dungeon.sprite_slot_view_mut(k).set_state(9);
-    dungeon.sprite_slot_view_mut(k).set_x_high(0);
+    dungeon.sprite_mut(k).set_state(9);
+    dungeon.sprite_mut(k).set_x_high(0);
     dungeon
         .game_state.dungeon.savegame_state
         .set_savegame_state_bits(0x4000);
@@ -766,7 +766,7 @@ fn heart_upgrade_prep_clears_already_obtained_entries() {
         0x4001
     );
 
-    dungeon.sprite_slot_view_mut(k).set_x_high(1);
+    dungeon.sprite_mut(k).set_x_high(1);
     dungeon
         .game_state.dungeon.savegame_state
         .set_savegame_state_bits(0x0002);
@@ -781,7 +781,7 @@ fn heart_upgrade_prep_clears_already_obtained_entries() {
     );
 
     let mut untouched = fresh_state();
-    untouched.sprite_slot_view_mut(k).set_state(9);
+    untouched.sprite_mut(k).set_state(9);
     untouched.set_overworld_screen(0x11);
     untouched.heart_upgrade_check_if_already_obtained(k);
     assert_eq!(untouched.sprite_slot_view(k).state(), 9);
@@ -791,10 +791,10 @@ fn heart_upgrade_prep_clears_already_obtained_entries() {
 fn swamola_prep_initializes_segment_history_and_position_snapshot() {
     let k = 2;
     let mut buggy = fresh_state();
-    buggy.sprite_slot_view_mut(k).set_x_low(0x44);
-    buggy.sprite_slot_view_mut(k).set_x_high(0x01);
-    buggy.sprite_slot_view_mut(k).set_y_low(0x88);
-    buggy.sprite_slot_view_mut(k).set_y_high(0x02);
+    buggy.sprite_mut(k).set_x_low(0x44);
+    buggy.sprite_mut(k).set_x_high(0x01);
+    buggy.sprite_mut(k).set_y_low(0x88);
+    buggy.sprite_mut(k).set_y_high(0x02);
     buggy.sprite_prep_swamola(k);
     let buggy_start = 0x03;
     assert_eq!(buggy.ram[SWAMOLA_X_LO_PREP + buggy_start], 0x44);
@@ -810,10 +810,10 @@ fn swamola_prep_initializes_segment_history_and_position_snapshot() {
     fixed
         .game_state.enhanced_features
         .set_bits(FEATURE_MISC_BUG_FIXES_PREP);
-    fixed.sprite_slot_view_mut(k).set_x_low(0x77);
-    fixed.sprite_slot_view_mut(k).set_x_high(0x03);
-    fixed.sprite_slot_view_mut(k).set_y_low(0x99);
-    fixed.sprite_slot_view_mut(k).set_y_high(0x04);
+    fixed.sprite_mut(k).set_x_low(0x77);
+    fixed.sprite_mut(k).set_x_high(0x03);
+    fixed.sprite_mut(k).set_y_low(0x99);
+    fixed.sprite_mut(k).set_y_high(0x04);
     fixed.sprite_prep_swamola_initialize_segments(k);
     let fixed_start = k * 32;
     assert_eq!(fixed.ram[SWAMOLA_X_LO_PREP + fixed_start], 0x77);
@@ -827,7 +827,7 @@ fn blind_maiden_and_old_man_prep_follow_follower_gates() {
     let k = 5;
 
     let mut maiden = fresh_state();
-    maiden.sprite_slot_view_mut(k).set_state(9);
+    maiden.sprite_mut(k).set_state(9);
     maiden.follower_state_mut().set_indicator(0);
     maiden.follower_state_mut().set_dropped(0x80);
     maiden.follower_state_mut().set_appearance_none_flag(7);
@@ -846,7 +846,7 @@ fn blind_maiden_and_old_man_prep_follow_follower_gates() {
     assert_eq!(maiden.sprite_slot_view(k).state(), 9);
 
     let mut maiden_finished = fresh_state();
-    maiden_finished.sprite_slot_view_mut(k).set_state(9);
+    maiden_finished.sprite_mut(k).set_state(9);
     maiden_finished
         .game_state.inventory.save_progress
         .set_dungeon_info_word(0xac, 0x0800);
@@ -860,7 +860,7 @@ fn blind_maiden_and_old_man_prep_follow_follower_gates() {
     assert_eq!(old_man_room.sprite_slot_view(k).subtype2(), 2);
 
     let mut old_man_prefix = fresh_state();
-    old_man_prefix.sprite_slot_view_mut(k).set_state(9);
+    old_man_prefix.sprite_mut(k).set_state(9);
     assert_eq!(
         old_man_prefix.sprite_prep_old_man_before_follower_graphics(k),
         Some(true),
@@ -886,7 +886,7 @@ fn blind_maiden_and_old_man_prep_follow_follower_gates() {
 
     let mut old_man_mirror = fresh_state();
     old_man_mirror.game_state.inventory.items.set_mirror(2);
-    old_man_mirror.sprite_slot_view_mut(k).set_state(9);
+    old_man_mirror.sprite_mut(k).set_state(9);
     old_man_mirror.sprite_prep_old_man_bounce(k);
     assert_eq!(old_man_mirror.sprite_slot_view(k).state(), 0);
     assert_eq!(
@@ -900,7 +900,7 @@ fn blind_maiden_and_old_man_prep_follow_follower_gates() {
 
     let mut old_man_followed = fresh_state();
     old_man_followed.follower_state_mut().set_indicator(1);
-    old_man_followed.sprite_slot_view_mut(k).set_state(9);
+    old_man_followed.sprite_mut(k).set_state(9);
     old_man_followed.sprite_prep_old_man_bounce(k);
     assert_eq!(old_man_followed.sprite_slot_view(k).state(), 0);
     assert_eq!(
@@ -919,12 +919,12 @@ fn zelda_bounce_prep_matches_sword_room_and_progress_gates() {
 
     let mut has_sword = fresh_state();
     has_sword.game_state.inventory.items.set_sword_type(2);
-    has_sword.sprite_slot_view_mut(k).set_state(9);
+    has_sword.sprite_mut(k).set_state(9);
     has_sword.sprite_prep_zelda_bounce(k);
     assert_eq!(has_sword.sprite_slot_view(k).state(), 0);
 
     let mut cell = fresh_state();
-    cell.sprite_slot_view_mut(k).set_state(9);
+    cell.sprite_mut(k).set_state(9);
     cell.set_dungeon_room_index(0x12);
     cell.game_state.inventory.save_progress.set_progress_flags(4);
     cell.follower_state_mut().set_indicator(7);
@@ -944,14 +944,14 @@ fn zelda_bounce_prep_matches_sword_room_and_progress_gates() {
     assert_eq!(cell.sprite_slot_view(k).state(), 9);
 
     let mut not_rescued = fresh_state();
-    not_rescued.sprite_slot_view_mut(k).set_state(9);
+    not_rescued.sprite_mut(k).set_state(9);
     not_rescued.set_dungeon_room_index(0x12);
     not_rescued.game_state.inventory.save_progress.set_progress_flags(0);
     not_rescued.sprite_prep_zelda_bounce(k);
     assert_eq!(not_rescued.sprite_slot_view(k).state(), 0);
 
     let mut follower_present = fresh_state();
-    follower_present.sprite_slot_view_mut(k).set_state(9);
+    follower_present.sprite_mut(k).set_state(9);
     follower_present.set_dungeon_room_index(0x20);
     follower_present.follower_state_mut().set_indicator(1);
     follower_present.sprite_prep_zelda_bounce(k);
@@ -963,7 +963,7 @@ fn zelda_bounce_prep_matches_sword_room_and_progress_gates() {
 fn bomb_shoppe_prep_spawns_visible_bombs_and_big_bomb_when_unlocked() {
     let k = 2;
     let mut s = fresh_state();
-    s.sprite_slot_view_mut(k).set_state(9);
+    s.sprite_mut(k).set_state(9);
     s.sprite_set_x(k, 0x0120);
     s.sprite_set_y(k, 0x0230);
     s.game_state.inventory.player_resources.set_crystal_flags(5);
@@ -986,7 +986,7 @@ fn bomb_shoppe_prep_spawns_visible_bombs_and_big_bomb_when_unlocked() {
     assert_eq!(s.sprite_slot_view(14).ignore_projectile(), 2);
 
     let mut locked = fresh_state();
-    locked.sprite_slot_view_mut(k).set_state(9);
+    locked.sprite_mut(k).set_state(9);
     locked.sprite_set_x(k, 0x0040);
     locked.sprite_set_y(k, 0x0050);
     locked.game_state.inventory.player_resources.set_crystal_flags(4);
@@ -1000,11 +1000,11 @@ fn bomb_shoppe_prep_spawns_visible_bombs_and_big_bomb_when_unlocked() {
 fn bomb_shop_clerk_exhalation_spawns_huff_with_exact_state() {
     let k = 2;
     let mut s = fresh_state();
-    s.sprite_slot_view_mut(k).set_state(9);
+    s.sprite_mut(k).set_state(9);
     s.sprite_set_x(k, 0x0120);
     s.sprite_set_y(k, 0x0230);
-    s.sprite_slot_view_mut(k).set_z(9);
-    s.sprite_slot_view_mut(15).set_flags3(0xff);
+    s.sprite_mut(k).set_z(9);
+    s.sprite_mut(15).set_flags3(0xff);
 
     s.bomb_shop_clerk_exhalation(k);
 
@@ -1025,8 +1025,8 @@ fn bomb_shop_clerk_exhalation_noops_when_no_spawn_slot_exists() {
     let k = 2;
     let mut s = fresh_state();
     for slot in 0..16 {
-        s.sprite_slot_view_mut(slot).set_state(9);
-        s.sprite_slot_view_mut(slot)
+        s.sprite_mut(slot).set_state(9);
+        s.sprite_mut(slot)
             .set_sprite_type(0xa0 + slot as u8);
     }
     s.sprite_set_x(k, 0x0100);
@@ -1049,7 +1049,7 @@ fn archery_game_guy_show_msg_sets_message_module_and_clears_delay() {
     s.set_submodule(1);
     s.set_main_module(3);
     s.clear_saved_module_for_menu();
-    s.sprite_slot_view_mut(k).set_delay_main(88);
+    s.sprite_mut(k).set_delay_main(88);
 
     s.archery_game_guy_show_msg(k, 0x86);
 
@@ -1066,12 +1066,12 @@ fn archery_game_guy_show_msg_sets_message_module_and_clears_delay() {
 fn debirando_prep_spawns_pit_pair_and_fire_variant_reloads_properties() {
     let k = 3;
     let mut pit = fresh_state();
-    pit.sprite_slot_view_mut(k).set_state(9);
-    pit.sprite_slot_view_mut(k).set_g(0);
-    pit.sprite_slot_view_mut(k).set_delay_main(7);
-    pit.sprite_slot_view_mut(k).set_graphics(2);
-    pit.sprite_slot_view_mut(k).set_x_low(0x70);
-    pit.sprite_slot_view_mut(k).set_y_low(0x80);
+    pit.sprite_mut(k).set_state(9);
+    pit.sprite_mut(k).set_g(0);
+    pit.sprite_mut(k).set_delay_main(7);
+    pit.sprite_mut(k).set_graphics(2);
+    pit.sprite_mut(k).set_x_low(0x70);
+    pit.sprite_mut(k).set_y_low(0x80);
 
     pit.sprite_prep_debirando_pit(k);
 
@@ -1089,12 +1089,12 @@ fn debirando_prep_spawns_pit_pair_and_fire_variant_reloads_properties() {
     assert_eq!(pit.sprite_get_y(15), pit.sprite_get_y(k));
 
     let mut fire = fresh_state();
-    fire.sprite_slot_view_mut(k).set_state(9);
-    fire.sprite_slot_view_mut(k).set_sprite_type(0x64);
-    fire.sprite_slot_view_mut(k).set_g(7);
-    fire.sprite_slot_view_mut(k).set_delay_main(9);
-    fire.sprite_slot_view_mut(k).set_x_low(0x44);
-    fire.sprite_slot_view_mut(k).set_y_low(0x55);
+    fire.sprite_mut(k).set_state(9);
+    fire.sprite_mut(k).set_sprite_type(0x64);
+    fire.sprite_mut(k).set_g(7);
+    fire.sprite_mut(k).set_delay_main(9);
+    fire.sprite_mut(k).set_x_low(0x44);
+    fire.sprite_mut(k).set_y_low(0x55);
     fire.sprite_prep_fire_debirando(k);
     assert_eq!(fire.sprite_slot_view(k).sprite_type(), 0x63);
     assert_eq!(fire.sprite_slot_view(k).g(), 0);
@@ -1110,7 +1110,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     let k = 4;
 
     let mut bully = fresh_state();
-    bully.sprite_slot_view_mut(k).set_state(9);
+    bully.sprite_mut(k).set_state(9);
     bully.sprite_set_x(k, 0x0110);
     bully.sprite_set_y(k, 0x0220);
     bully.sprite_prep_bully_and_victim(k);
@@ -1208,7 +1208,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     assert_eq!(low_flame.garnish_slot_view(13).y_high(), 0x01);
 
     let mut fire_bat = fresh_state();
-    fire_bat.sprite_slot_view_mut(k).set_subtype2(3);
+    fire_bat.sprite_mut(k).set_subtype2(3);
     fire_bat.fire_bat_animate(k);
     assert_eq!(fire_bat.sprite_slot_view(k).subtype2(), 4);
     assert_eq!(fire_bat.sprite_slot_view(k).graphics(), 5);
@@ -1217,8 +1217,8 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     moving_fire_bat
         .garnish_slot_view_mut(14)
         .set_garnish_type(1);
-    moving_fire_bat.sprite_slot_view_mut(k).set_subtype2(7);
-    moving_fire_bat.sprite_slot_view_mut(k).set_anim_clock(5);
+    moving_fire_bat.sprite_mut(k).set_subtype2(7);
+    moving_fire_bat.sprite_mut(k).set_anim_clock(5);
     moving_fire_bat.sprite_set_x(k, 0x0124);
     moving_fire_bat.sprite_set_y(k, 0x0340);
     moving_fire_bat.fire_bat_move(k);
@@ -1241,7 +1241,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     assert_eq!(moving_fire_bat.garnish_slot_view(13).countdown(), 0x2f);
 
     let mut skipped_fire_bat = fresh_state();
-    skipped_fire_bat.sprite_slot_view_mut(k).set_subtype2(0);
+    skipped_fire_bat.sprite_mut(k).set_subtype2(0);
     skipped_fire_bat.fire_bat_move(k);
     assert_eq!(skipped_fire_bat.sprite_slot_view(k).subtype2(), 1);
     assert_eq!(
@@ -1285,7 +1285,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     firesnake.garnish_slot_view_mut(29).set_garnish_type(1);
     firesnake.sprite_set_x(k, 0x0167);
     firesnake.sprite_set_y(k, 0x02f0);
-    firesnake.sprite_slot_view_mut(k).set_floor(2);
+    firesnake.sprite_mut(k).set_floor(2);
     firesnake.firesnake_spawn_fireball(k);
     assert_eq!(firesnake.garnish_slot_view(28).garnish_type(), 1);
     assert_eq!(
@@ -1313,7 +1313,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     );
 
     let mut plop = fresh_state();
-    plop.sprite_slot_view_mut(k).set_state(9);
+    plop.sprite_mut(k).set_state(9);
     plop.sprite_set_x(k, 0x0100);
     plop.sprite_set_y(k, 0x0200);
     plop.catfish_spawn_plop(k);
@@ -1327,7 +1327,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     assert_eq!(plop.game_state.system_signals.sound_effect_1() & 0x3f, 0x28);
 
     let mut medallion = fresh_state();
-    medallion.sprite_slot_view_mut(k).set_state(9);
+    medallion.sprite_mut(k).set_state(9);
     medallion.sprite_set_x(k, 0x0100);
     medallion.sprite_set_y(k, 0x0200);
     medallion.catfish_regurgitate_medallion(k);
@@ -1346,7 +1346,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     assert_eq!(medallion.sprite_slot_view(15).oam_flags(), 8);
 
     let mut splash = fresh_state();
-    splash.sprite_slot_view_mut(k).set_state(9);
+    splash.sprite_mut(k).set_state(9);
     splash.sprite_set_x(k, 0x0030);
     splash.sprite_set_y(k, 0x0040);
     assert_eq!(splash.sprite_spawn_water_splash(k), 15);
@@ -1360,7 +1360,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     assert_eq!(splash.sprite_slot_view(15).delay_main(), 31);
 
     let mut small_splash = fresh_state();
-    small_splash.sprite_slot_view_mut(k).set_state(9);
+    small_splash.sprite_mut(k).set_state(9);
     small_splash.sprite_set_x(k, 0x0060);
     small_splash.sprite_set_y(k, 0x0070);
     small_splash.set_sound_effect_1(0xff);
@@ -1378,7 +1378,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     assert_eq!(small_splash.sprite_slot_view(14).flags2(), 3);
 
     let mut dust = fresh_state();
-    dust.sprite_slot_view_mut(k).set_state(9);
+    dust.sprite_mut(k).set_state(9);
     dust.sprite_set_x(k, 0x0100);
     dust.sprite_set_y(k, 0x0200);
     assert_eq!(dust.sprite_spawn_dust_cloud(k), 15);
@@ -1388,7 +1388,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     assert_eq!(dust.sprite_slot_view(15).subtype2(), 1);
 
     let mut blast = fresh_state();
-    blast.sprite_slot_view_mut(k).set_state(9);
+    blast.sprite_mut(k).set_state(9);
     blast.sprite_set_x(k, 0x0018);
     blast.sprite_set_y(k, 0x0028);
     assert_eq!(blast.sprite_spawn_superficial_bomb_blast(k), 15);
@@ -1406,7 +1406,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     );
 
     let mut bomb = fresh_state();
-    bomb.sprite_slot_view_mut(k).set_state(9);
+    bomb.sprite_mut(k).set_state(9);
     bomb.sprite_set_x(k, 0x0044);
     bomb.sprite_set_y(k, 0x0055);
     assert_eq!(bomb.sprite_spawn_bomb(k), 15);
@@ -1422,7 +1422,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     assert_eq!(bomb.sprite_slot_view(15).z_velocity(), 48);
 
     let mut poof = fresh_state();
-    poof.sprite_slot_view_mut(k).set_state(9);
+    poof.sprite_mut(k).set_state(9);
     poof.sprite_set_x(k, 0x0100);
     poof.sprite_set_y(k, 0x0200);
     assert_eq!(poof.spawn_boss_poof(k), 15);
@@ -1437,10 +1437,10 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     assert_eq!(poof.game_state.system_signals.sound_effect_1(), 12);
 
     let mut fireball = fresh_state();
-    fireball.sprite_slot_view_mut(k).set_state(9);
+    fireball.sprite_mut(k).set_state(9);
     fireball.sprite_set_x(k, 0x0100);
     fireball.sprite_set_y(k, 0x0200);
-    fireball.sprite_slot_view_mut(k).set_z(16);
+    fireball.sprite_mut(k).set_z(16);
     fireball.follower_link_state_mut().set_x(0x0124);
     fireball.follower_link_state_mut().set_y(0x01ec);
     assert_eq!(fireball.sprite_spawn_fireball(k), 13);
@@ -1464,11 +1464,11 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     );
 
     let mut phlegm = fresh_state();
-    phlegm.sprite_slot_view_mut(k).set_state(9);
+    phlegm.sprite_mut(k).set_state(9);
     phlegm.sprite_set_x(k, 0x0040);
     phlegm.sprite_set_y(k, 0x0060);
-    phlegm.sprite_slot_view_mut(k).set_z(7);
-    phlegm.sprite_slot_view_mut(k).set_direction(1);
+    phlegm.sprite_mut(k).set_z(7);
+    phlegm.sprite_mut(k).set_direction(1);
     phlegm.game_state.inventory.items.set_shield_type(3);
     assert_eq!(phlegm.sprite_spawn_fire_phlegm(k), 15);
     assert_eq!(phlegm.sprite_slot_view(15).sprite_type(), 0xa5);
@@ -1488,10 +1488,10 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     assert_eq!(phlegm.game_state.system_signals.sound_effect_2() & 0x3f, 5);
 
     let mut leaves = fresh_state();
-    leaves.sprite_slot_view_mut(k).set_state(9);
+    leaves.sprite_mut(k).set_state(9);
     leaves.sprite_set_x(k, 0x0120);
     leaves.sprite_set_y(k, 0x0340);
-    leaves.sprite_slot_view_mut(k).set_z_velocity(0x24);
+    leaves.sprite_mut(k).set_z_velocity(0x24);
     assert_eq!(leaves.lumberjack_tree_spawn_leaves(k), 15);
     assert_eq!(leaves.sprite_slot_view(15).sprite_type(), 0x3b);
     assert_eq!(leaves.sprite_get_x(15), 0x0120);
@@ -1505,7 +1505,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     let mut garnish_poof = fresh_state();
     garnish_poof.sprite_set_x(k, 0x0234);
     garnish_poof.sprite_set_y(k, 0x0456);
-    garnish_poof.sprite_slot_view_mut(k).set_floor(2);
+    garnish_poof.sprite_mut(k).set_floor(2);
     garnish_poof.sprite_spawn_poof_garnish(k);
     assert_eq!(garnish_poof.garnish_slot_view(29).garnish_type(), 10);
     assert_eq!(
@@ -1524,10 +1524,10 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     assert_eq!(garnish_poof.garnish_slot_view(29).countdown(), 15);
 
     let mut octorok = fresh_state();
-    octorok.sprite_slot_view_mut(k).set_state(9);
+    octorok.sprite_mut(k).set_state(9);
     octorok.sprite_set_x(k, 0x0100);
     octorok.sprite_set_y(k, 0x0200);
-    octorok.sprite_slot_view_mut(k).set_direction(0);
+    octorok.sprite_mut(k).set_direction(0);
     octorok.octorok_fire_loogie(k);
     assert_eq!(octorok.sprite_slot_view(15).sprite_type(), 0x0c);
     assert_eq!(octorok.sprite_get_x(15), 0x010c);
@@ -1537,10 +1537,10 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     assert_eq!(octorok.game_state.system_signals.sound_effect_1() & 0x3f, 7);
 
     let mut moblin = fresh_state();
-    moblin.sprite_slot_view_mut(k).set_state(9);
+    moblin.sprite_mut(k).set_state(9);
     moblin.sprite_set_x(k, 0x0200);
     moblin.sprite_set_y(k, 0x0100);
-    moblin.sprite_slot_view_mut(k).set_direction(3);
+    moblin.sprite_mut(k).set_direction(3);
     moblin.moblin_materialize_spear(k);
     assert_eq!(moblin.sprite_slot_view(15).sprite_type(), 0x1b);
     assert_eq!(moblin.sprite_slot_view(15).a(), 3);
@@ -1551,8 +1551,8 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     assert_eq!(moblin.sprite_slot_view(15).y_velocity(), (-32i8) as u8);
 
     let mut snitch = fresh_state();
-    snitch.sprite_slot_view_mut(k).set_state(9);
-    snitch.sprite_slot_view_mut(k).set_sprite_type(0x35);
+    snitch.sprite_mut(k).set_state(9);
+    snitch.sprite_mut(k).set_sprite_type(0x35);
     snitch.game_state.sprites.garnish_runtime.set_sprcoll_x_base(0x1200);
     snitch.game_state.sprites.garnish_runtime.set_sprcoll_y_base(0x3400);
     snitch.snitch_spawn_guard(k);
@@ -1578,16 +1578,16 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     assert_eq!(sparkle.ancilla_slot_view(4).ancilla_type(), 0);
 
     let mut kodongo = fresh_state();
-    kodongo.sprite_slot_view_mut(k).set_direction(2);
+    kodongo.sprite_mut(k).set_direction(2);
     kodongo.kodongo_set_direction(k);
     assert_eq!(kodongo.sprite_slot_view(k).x_velocity(), 0);
     assert_eq!(kodongo.sprite_slot_view(k).y_velocity(), 16);
 
     let mut kodongo_fire = fresh_state();
-    kodongo_fire.sprite_slot_view_mut(k).set_state(9);
+    kodongo_fire.sprite_mut(k).set_state(9);
     kodongo_fire.sprite_set_x(k, 0x0300);
     kodongo_fire.sprite_set_y(k, 0x0040);
-    kodongo_fire.sprite_slot_view_mut(k).set_direction(1);
+    kodongo_fire.sprite_mut(k).set_direction(1);
     kodongo_fire.kodongo_spawn_fire(k);
     assert_eq!(kodongo_fire.sprite_slot_view(13).sprite_type(), 0x87);
     assert_eq!(kodongo_fire.sprite_get_x(13), 0x02f8);
@@ -1600,7 +1600,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     assert_eq!(kodongo_fire.sprite_slot_view(13).ignore_projectile(), 1);
 
     let mut blue_balls = fresh_state();
-    blue_balls.sprite_slot_view_mut(k).set_state(9);
+    blue_balls.sprite_mut(k).set_state(9);
     blue_balls.sprite_set_x(k, 0x0120);
     blue_balls.sprite_set_y(k, 0x0340);
     blue_balls.create_six_blue_balls(k);
@@ -1625,7 +1625,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     assert_eq!(blue_balls.sprite_slot_view(10).y_velocity(), (-32i8) as u8);
 
     let mut octoballoon = fresh_state();
-    octoballoon.sprite_slot_view_mut(k).set_state(9);
+    octoballoon.sprite_mut(k).set_state(9);
     octoballoon.sprite_set_x(k, 0x0110);
     octoballoon.sprite_set_y(k, 0x0220);
     octoballoon.octoballoon_form_babby(k);
@@ -1645,7 +1645,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     assert_eq!(octoballoon.sprite_slot_view(10).y_velocity(), 0);
 
     let mut bully = fresh_state();
-    bully.sprite_slot_view_mut(k).set_state(9);
+    bully.sprite_mut(k).set_state(9);
     bully.sprite_set_x(k, 0x0440);
     bully.sprite_set_y(k, 0x0550);
     bully.ball_guy_play_bounce_noise(k);
@@ -1662,7 +1662,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     assert_eq!(bully.sprite_slot_view(15).ignore_projectile(), 1);
 
     let mut rupees = fresh_state();
-    rupees.sprite_slot_view_mut(k).set_state(9);
+    rupees.sprite_mut(k).set_state(9);
     rupees.sprite_set_x(k, 0x0180);
     rupees.sprite_set_y(k, 0x0280);
     rupees.game_state.sprite_battle.set_sprites_killed(4);
@@ -1686,8 +1686,8 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     assert_eq!(rupees.sprite_slot_view(12).y_velocity(), 16);
 
     let mut pink = fresh_state();
-    pink.sprite_slot_view_mut(k).set_x_velocity(10);
-    pink.sprite_slot_view_mut(k).set_y_velocity((-10i8) as u8);
+    pink.sprite_mut(k).set_x_velocity(10);
+    pink.sprite_mut(k).set_y_velocity((-10i8) as u8);
     pink.pink_ball_handle_deceleration(k);
     assert_eq!(pink.sprite_slot_view(k).x_velocity(), 8);
     assert_eq!(pink.sprite_slot_view(k).y_velocity(), (-8i8) as u8);
@@ -1699,9 +1699,9 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     assert_eq!(pink.sprite_slot_view(k).pause(), 0);
 
     let mut pink_msg = fresh_state();
-    pink_msg.sprite_slot_view_mut(k).set_direction(3);
-    pink_msg.sprite_slot_view_mut(k).set_x_velocity(0x12);
-    pink_msg.sprite_slot_view_mut(k).set_y_velocity(0x34);
+    pink_msg.sprite_mut(k).set_direction(3);
+    pink_msg.sprite_mut(k).set_x_velocity(0x12);
+    pink_msg.sprite_mut(k).set_y_velocity(0x34);
     pink_msg.pink_ball_handle_message(k);
     assert_eq!(
         pink_msg.game_state.messaging.dialogue_message_index.value(),
@@ -1710,7 +1710,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     assert_eq!(pink_msg.sprite_slot_view(k).x_velocity(), 0xed);
     assert_eq!(pink_msg.sprite_slot_view(k).y_velocity(), 0xcb);
     assert_eq!(pink_msg.sprite_slot_view(k).delay_aux4(), 64);
-    pink_msg.sprite_slot_view_mut(k).set_delay_aux4(0);
+    pink_msg.sprite_mut(k).set_delay_aux4(0);
     pink_msg.game_state.inventory.items.set_moon_pearl(1);
     pink_msg.pink_ball_handle_message(k);
     assert_eq!(
@@ -1719,9 +1719,9 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     );
 
     let mut bully_msg = fresh_state();
-    bully_msg.sprite_slot_view_mut(k).set_direction(2);
-    bully_msg.sprite_slot_view_mut(k).set_x_velocity(0x12);
-    bully_msg.sprite_slot_view_mut(k).set_y_velocity(0x34);
+    bully_msg.sprite_mut(k).set_direction(2);
+    bully_msg.sprite_mut(k).set_x_velocity(0x12);
+    bully_msg.sprite_mut(k).set_y_velocity(0x34);
     bully_msg.bully_handle_message(k);
     assert_eq!(
         bully_msg
@@ -1734,7 +1734,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     assert_eq!(bully_msg.sprite_slot_view(k).x_velocity(), 0xed);
     assert_eq!(bully_msg.sprite_slot_view(k).y_velocity(), 0xcb);
     assert_eq!(bully_msg.sprite_slot_view(k).delay_aux4(), 64);
-    bully_msg.sprite_slot_view_mut(k).set_delay_aux4(0);
+    bully_msg.sprite_mut(k).set_delay_aux4(0);
     bully_msg.game_state.inventory.items.set_moon_pearl(1);
     bully_msg.bully_handle_message(k);
     assert_eq!(
@@ -1747,7 +1747,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     );
 
     let mut sasha = fresh_state();
-    sasha.sprite_slot_view_mut(k).set_state(9);
+    sasha.sprite_mut(k).set_state(9);
     sasha.set_frame_counter(0x20);
     sasha.sasha_idle(k);
     assert_eq!(
@@ -1819,7 +1819,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     assert_eq!(old_man.game_state.player.follower_link.speed_setting(), 0);
 
     let mut apple = fresh_state();
-    apple.sprite_slot_view_mut(k).set_state(9);
+    apple.sprite_mut(k).set_state(9);
     apple.sprite_set_x(k, 0x0200);
     apple.sprite_set_y(k, 0x0300);
     apple.set_frame_counter(0);
@@ -1836,8 +1836,8 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     assert_eq!(apple.sprite_slot_view(15).y_velocity(), 3);
 
     let mut transmute = fresh_state();
-    transmute.sprite_slot_view_mut(k).set_sprite_type(0xd8);
-    transmute.sprite_slot_view_mut(k).set_health(7);
+    transmute.sprite_mut(k).set_sprite_type(0xd8);
+    transmute.sprite_mut(k).set_health(7);
     transmute.sprite_transmute_to_bomb(k);
     assert_eq!(transmute.sprite_slot_view(k).sprite_type(), 0x4a);
     assert_eq!(transmute.sprite_slot_view(k).c(), 1);
@@ -1847,7 +1847,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     assert_eq!(transmute.sprite_slot_view(k).health(), 0);
 
     let mut sluggula = fresh_state();
-    sluggula.sprite_slot_view_mut(k).set_state(9);
+    sluggula.sprite_mut(k).set_state(9);
     sluggula.sprite_set_x(k, 0x0120);
     sluggula.sprite_set_y(k, 0x0340);
     sluggula.sluggula_drop_bomb(k);
@@ -1861,7 +1861,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     assert_eq!(sluggula.sprite_slot_view(11).health(), 0);
 
     let mut tree_bomb = fresh_state();
-    tree_bomb.sprite_slot_view_mut(k).set_state(9);
+    tree_bomb.sprite_mut(k).set_state(9);
     tree_bomb.sprite_set_x(k, 0x0048);
     tree_bomb.sprite_set_y(k, 0x0058);
     tree_bomb.talking_tree_spawn_bomb(k);
@@ -1877,7 +1877,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     assert_eq!(tree_bomb.sprite_slot_view(15).z_velocity(), 18);
 
     let mut tree_eye = fresh_state();
-    tree_eye.sprite_slot_view_mut(k).set_state(9);
+    tree_eye.sprite_mut(k).set_state(9);
     tree_eye.sprite_set_x(k, 0x0200);
     tree_eye.sprite_set_y(k, 0x0300);
     tree_eye.sprite_prep_talking_tree_spawn_eyeball(k, 1);
@@ -1912,7 +1912,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     lightning.garnish_slot_view_mut(29).set_garnish_type(1);
     lightning.sprite_set_x(k, 0x0123);
     lightning.sprite_set_y(k, 0x02f4);
-    lightning.sprite_slot_view_mut(k).set_a(7);
+    lightning.sprite_mut(k).set_a(7);
     lightning.lightning_spawn_garnish(k);
     assert_eq!(lightning.garnish_slot_view(28).garnish_type(), 9);
     assert_eq!(
@@ -1930,8 +1930,8 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     laser.garnish_slot_view_mut(29).set_garnish_type(1);
     laser.sprite_set_x(k, 0x0034);
     laser.sprite_set_y(k, 0x00f0);
-    laser.sprite_slot_view_mut(k).set_graphics(5);
-    laser.sprite_slot_view_mut(k).set_floor(2);
+    laser.sprite_mut(k).set_graphics(5);
+    laser.sprite_mut(k).set_floor(2);
     laser.laser_beam_build_up_garnish(k);
     assert_eq!(laser.garnish_slot_view(28).garnish_type(), 4);
     assert_eq!(laser.game_state.sprites.garnish_runtime.active_type(), 4);
@@ -1946,8 +1946,8 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
 
     let mut logic = fresh_state();
     assert!(!logic.octoballoon_find());
-    logic.sprite_slot_view_mut(10).set_state(9);
-    logic.sprite_slot_view_mut(10).set_sprite_type(0x10);
+    logic.sprite_mut(10).set_state(9);
+    logic.sprite_mut(10).set_sprite_type(0x10);
     assert!(logic.octoballoon_find());
 
     assert!(!logic.potion_cauldron_check_bottles());
@@ -1968,7 +1968,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     logic.game_state.inventory.player_resources.set_rupees_goal(20);
     assert!(logic.dark_world_hint_npc_handle_payment());
     assert_eq!(logic.game_state.inventory.player_resources.rupees_goal(), 0);
-    logic.sprite_slot_view_mut(k).set_ai_state(0);
+    logic.sprite_mut(k).set_ai_state(0);
     logic.dark_world_hint_npc_idle(k);
     assert_eq!(
         logic.game_state.messaging.dialogue_message_index.value(),
@@ -1980,7 +1980,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     logic.game_state.messaging.dialogue_message_index.set_value(0xc9);
     logic.fairy_check_if_touchable(k);
     assert_eq!(logic.sprite_slot_view(k).delay_aux4(), 40);
-    logic.sprite_slot_view_mut(k).set_delay_aux4(0);
+    logic.sprite_mut(k).set_delay_aux4(0);
     logic.game_state.messaging.dialogue_message_index.set_value(0xcb);
     logic.fairy_check_if_touchable(k);
     assert_eq!(logic.sprite_slot_view(k).delay_aux4(), 0);
@@ -2008,7 +2008,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     blind_laser.garnish_slot_view_mut(29).set_garnish_type(1);
     blind_laser.sprite_set_x(k, 0x0456);
     blind_laser.sprite_set_y(k, 0x0789);
-    blind_laser.sprite_slot_view_mut(k).set_graphics(6);
+    blind_laser.sprite_mut(k).set_graphics(6);
     blind_laser.blind_laser_spawn_trail_garnish(k);
     assert_eq!(blind_laser.garnish_slot_view(28).garnish_type(), 15);
     assert_eq!(
@@ -2024,13 +2024,13 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     assert_eq!(blind_laser.garnish_slot_view(28).countdown(), 10);
 
     let mut runner_dust = fresh_state();
-    runner_dust.sprite_slot_view_mut(k).set_die_action(14);
+    runner_dust.sprite_mut(k).set_die_action(14);
     runner_dust.running_boy_spawn_dust_garnish(k);
     assert_eq!(
         runner_dust.game_state.sprites.garnish_runtime.active_type(),
         0
     );
-    runner_dust.sprite_slot_view_mut(k).set_die_action(15);
+    runner_dust.sprite_mut(k).set_die_action(15);
     runner_dust.sprite_set_x(k, 0x0100);
     runner_dust.sprite_set_y(k, 0x0200);
     runner_dust.garnish_slot_view_mut(29).set_garnish_type(1);
@@ -2047,10 +2047,10 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     assert_eq!(runner_dust.garnish_slot_view(28).countdown(), 10);
 
     let mut cd = fresh_state();
-    cd.sprite_slot_view_mut(k).set_subtype2(6);
+    cd.sprite_mut(k).set_subtype2(6);
     cd.sprite_cd_spawn_garnish(k);
     assert_eq!(cd.game_state.sprites.garnish_runtime.active_type(), 0);
-    cd.sprite_slot_view_mut(k).set_subtype2(7);
+    cd.sprite_mut(k).set_subtype2(7);
     cd.garnish_slot_view_mut(29).set_garnish_type(1);
     cd.sprite_set_x(k, 0x0033);
     cd.sprite_set_y(k, 0x0044);
@@ -2065,7 +2065,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     assert_eq!(cd.garnish_slot_view(28).countdown(), 127);
 
     let mut hint = fresh_state();
-    hint.sprite_slot_view_mut(k).set_ai_state(2);
+    hint.sprite_mut(k).set_ai_state(2);
     hint.dark_world_hint_npc_restore_health(k);
     assert_eq!(
         hint.game_state.inventory.player_resources.heart_filler(),
@@ -2088,7 +2088,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     assert!(pipe.pipe_validate_entry());
 
     let mut hobo_smoke = fresh_state();
-    hobo_smoke.sprite_slot_view_mut(k).set_state(9);
+    hobo_smoke.sprite_mut(k).set_state(9);
     hobo_smoke.sprite_set_x(k, 0x0030);
     hobo_smoke.sprite_set_y(k, 0x0040);
     hobo_smoke.sprite_prep_hobo_spawn_smoke(k);
@@ -2099,8 +2099,8 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     assert_eq!(hobo_smoke.sprite_slot_view(15).ignore_projectile(), 0);
 
     let mut hobo_fire = fresh_state();
-    hobo_fire.sprite_slot_view_mut(k).set_state(9);
-    hobo_fire.sprite_slot_view_mut(15).set_oam_flags(0xff);
+    hobo_fire.sprite_mut(k).set_state(9);
+    hobo_fire.sprite_mut(15).set_oam_flags(0xff);
     hobo_fire.sprite_prep_hobo_spawn_fire(k);
     assert_eq!(hobo_fire.sprite_slot_view(15).sprite_type(), 0x2b);
     assert_eq!(hobo_fire.sprite_get_x(15), 0x0194);
@@ -2111,7 +2111,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     assert_eq!(hobo_fire.sprite_slot_view(15).oam_flags() & 0x0f, 0x03);
 
     let mut hobo_bubble = fresh_state();
-    hobo_bubble.sprite_slot_view_mut(k).set_state(9);
+    hobo_bubble.sprite_mut(k).set_state(9);
     hobo_bubble.sprite_set_x(k, 0x0050);
     hobo_bubble.sprite_set_y(k, 0x0060);
     assert_eq!(hobo_bubble.hobo_spawn_bubble(k), 15);
@@ -2126,7 +2126,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     assert_eq!(hobo_bubble.sprite_slot_view(15).flags2(), 0);
 
     let mut hobo_smoke_active = fresh_state();
-    hobo_smoke_active.sprite_slot_view_mut(k).set_state(9);
+    hobo_smoke_active.sprite_mut(k).set_state(9);
     hobo_smoke_active.sprite_set_x(k, 0x0070);
     hobo_smoke_active.sprite_set_y(k, 0x0080);
     hobo_smoke_active.hobo_spawn_smoke(k);
@@ -2143,7 +2143,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     assert_eq!(hobo_smoke_active.sprite_slot_view(15).flags2(), 0);
 
     let mut hobo = fresh_state();
-    hobo.sprite_slot_view_mut(k).set_state(9);
+    hobo.sprite_mut(k).set_state(9);
     hobo.sprite_set_x(k, 0x0080);
     hobo.sprite_set_y(k, 0x0090);
     hobo.game_state.inventory.save_progress.set_progress_indicator_3(1);
@@ -2158,7 +2158,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     assert_eq!(hobo.sprite_get_y(15), 0x003f);
 
     let mut tree = fresh_state();
-    tree.sprite_slot_view_mut(k).set_state(9);
+    tree.sprite_mut(k).set_state(9);
     tree.sprite_set_x(k, 0x0120);
     tree.sprite_set_y(k, 0x0240);
     tree.sprite_prep_talking_tree(k);
@@ -2184,7 +2184,7 @@ fn shopkeeper_and_antifairy_circle_prep_spawn_expected_helpers() {
     let k = 4;
 
     let mut shop = fresh_state();
-    shop.sprite_slot_view_mut(k).set_state(9);
+    shop.sprite_mut(k).set_state(9);
     shop.set_dungeon_room_index(0x0f);
     shop.sprite_set_x(k, 0x0200);
     shop.sprite_set_y(k, 0x0100);
@@ -2208,7 +2208,7 @@ fn shopkeeper_and_antifairy_circle_prep_spawn_expected_helpers() {
     }
 
     let mut minigame = fresh_state();
-    minigame.sprite_slot_view_mut(k).set_state(9);
+    minigame.sprite_mut(k).set_state(9);
     minigame.set_dungeon_room_index(0x06);
     minigame.sprite_prep_shopkeeper(k);
     assert_eq!(minigame.sprite_slot_view(k).subtype2(), 1);
@@ -2243,11 +2243,11 @@ fn shopkeeper_and_antifairy_circle_prep_spawn_expected_helpers() {
     assert_eq!(bat.sprite_slot_view(15).deflection_bits(), 128);
 
     let mut circle = fresh_state();
-    circle.sprite_slot_view_mut(k).set_state(9);
+    circle.sprite_mut(k).set_state(9);
     circle.sprite_set_x(k, 0x0100);
     circle.sprite_set_y(k, 0x0200);
-    circle.sprite_slot_view_mut(k).set_a(9);
-    circle.sprite_slot_view_mut(k).set_b(9);
+    circle.sprite_mut(k).set_a(9);
+    circle.sprite_mut(k).set_b(9);
     circle.sprite_prep_antifairy_circle(k);
     assert_eq!(circle.sprite_get_x(k), 0x00f6);
     assert_eq!(circle.sprite_slot_view(k).y_velocity(), (-18i8) as u8);
@@ -2295,7 +2295,7 @@ fn medallion_table_and_eyegore_prep_match_room_and_item_gates() {
     let mut bombos = fresh_state();
     bombos.set_overworld_screen(2);
     bombos.game_state.inventory.items.set_bombos(1);
-    bombos.sprite_slot_view_mut(k).set_x_low(0xf9);
+    bombos.sprite_mut(k).set_x_low(0xf9);
     bombos.sprite_prep_medallion_table(k);
     assert_eq!(bombos.sprite_slot_view(k).ignore_projectile(), 1);
     assert_eq!(bombos.sprite_slot_view(k).x_low(), 1);
@@ -2326,7 +2326,7 @@ fn medallion_table_and_eyegore_prep_match_room_and_item_gates() {
     let mut ether = fresh_state();
     ether.set_overworld_screen(3);
     ether.game_state.inventory.items.set_ether(1);
-    ether.sprite_slot_view_mut(k).set_x_low(0x20);
+    ether.sprite_mut(k).set_x_low(0x20);
     ether.sprite_prep_medallion_table(k);
     assert_eq!(ether.sprite_slot_view(k).ignore_projectile(), 1);
     assert_eq!(ether.sprite_slot_view(k).x_low(), 0x20);
@@ -2335,17 +2335,17 @@ fn medallion_table_and_eyegore_prep_match_room_and_item_gates() {
 
     let mut eyegore = fresh_state();
     eyegore.game_state.dungeon.room_tracking.set_room_index2(75);
-    eyegore.sprite_slot_view_mut(k).set_sprite_type(0x83);
-    eyegore.sprite_slot_view_mut(k).set_b(0xff);
-    eyegore.sprite_slot_view_mut(k).set_deflection_bits(0xaa);
+    eyegore.sprite_mut(k).set_sprite_type(0x83);
+    eyegore.sprite_mut(k).set_b(0xff);
+    eyegore.sprite_mut(k).set_deflection_bits(0xaa);
     eyegore.sprite_prep_eyegore(k);
     assert_eq!(eyegore.sprite_slot_view(k).b(), 0);
     assert_eq!(eyegore.sprite_slot_view(k).deflection_bits(), 0);
 
     let mut untouched = fresh_state();
     untouched.game_state.dungeon.room_tracking.set_room_index2(74);
-    untouched.sprite_slot_view_mut(k).set_b(4);
-    untouched.sprite_slot_view_mut(k).set_deflection_bits(0xaa);
+    untouched.sprite_mut(k).set_b(4);
+    untouched.sprite_mut(k).set_deflection_bits(0xaa);
     untouched.sprite_prep_eyegore(k);
     assert_eq!(untouched.sprite_slot_view(k).b(), 4);
     assert_eq!(untouched.sprite_slot_view(k).deflection_bits(), 0xaa);

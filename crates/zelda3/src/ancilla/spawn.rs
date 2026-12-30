@@ -742,7 +742,7 @@ impl ZeldaState {
 
         for i in (0..=15).rev() {
             if self.sprite_slot_view(i).sprite_type() == 0x37 {
-                self.sprite_slot_view_mut(i).set_state(0);
+                self.sprite_mut(i).set_state(0);
             }
         }
 

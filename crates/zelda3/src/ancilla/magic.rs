@@ -1095,8 +1095,8 @@ impl ZeldaState {
             }
             let value =
                 ANCILLA39_SOMARIA_PLATFORM_POOF_SOMARIAN_PLATFORM_POOF_DIRECTION_BY_OPEN_SIDE[t];
-            self.sprite_slot_view_mut(j).set_direction(value);
-            self.sprite_slot_view_mut(j).set_floor(0);
+            self.sprite_mut(j).set_direction(value);
+            self.sprite_mut(j).set_floor(0);
         } else {
             self.ancilla_draw_somaria_block(k);
         }
@@ -1854,7 +1854,7 @@ impl ZeldaState {
                     continue;
                 }
             }
-            self.sprite_slot_view_mut(j).set_head_direction(1);
+            self.sprite_mut(j).set_head_direction(1);
             self.sprite_spawn_poof_garnish(j);
         }
     }
@@ -1969,7 +1969,7 @@ impl ZeldaState {
         }
         for j in (0..=15).rev() {
             if self.sprite_slot_view(j).sprite_type() == 0xed {
-                self.sprite_slot_view_mut(j).set_state(0);
+                self.sprite_mut(j).set_state(0);
                 self.follower_link_state_mut()
                     .clear_somaria_platform_state();
             }

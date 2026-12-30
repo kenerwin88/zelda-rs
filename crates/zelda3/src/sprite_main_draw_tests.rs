@@ -27,7 +27,7 @@ fn altar_zelda_warp_clamps_subdmd_index_via_delay_main_shift() {
     // overrun the table (we clamp at the high end).
     let mut s = fresh_state();
     let k = 4;
-    s.sprite_slot_view_mut(k).set_delay_main(0xff);
+    s.sprite_mut(k).set_delay_main(0xff);
     // The function performs an OAM allocation; ensure it returns
     // without trashing state we care about.
     let oam_cur_before = s.game_state.oam.current_pointer();
@@ -51,8 +51,8 @@ fn antfairy_cycles_graphics_at_six_and_zeroes_low_bit_subtype2() {
     s.oam_state_mut().set_current_extended_pointer(0xa20);
     s.set_submodule(0);
     s.clear_modal_pause_flag();
-    s.sprite_slot_view_mut(k).set_subtype2(0x10); // odd-mask passes -> ++subtype2 = 0x11 fails (& 1 == 1).
-    s.sprite_slot_view_mut(k).set_graphics(2);
+    s.sprite_mut(k).set_subtype2(0x10); // odd-mask passes -> ++subtype2 = 0x11 fails (& 1 == 1).
+    s.sprite_mut(k).set_graphics(2);
     s.sprite_draw_antfairy(k);
     assert_eq!(s.sprite_slot_view(k).subtype2(), 0x11);
     // 0x11 & 1 == 1, so the inner branch did NOT run; graphics stays.
@@ -61,8 +61,8 @@ fn antfairy_cycles_graphics_at_six_and_zeroes_low_bit_subtype2() {
     // Even-bit case: subtype2 starts at 0x11 -> becomes 0x12, the
     // condition (subtype2 & 1) | submodule | modal_pause_flag == 0; so
     // graphics increments from 5 -> 6 -> wraps to 0.
-    s.sprite_slot_view_mut(k).set_subtype2(0x11);
-    s.sprite_slot_view_mut(k).set_graphics(5);
+    s.sprite_mut(k).set_subtype2(0x11);
+    s.sprite_mut(k).set_graphics(5);
     s.sprite_draw_antfairy(k);
     assert_eq!(s.sprite_slot_view(k).subtype2(), 0x12);
     assert_eq!(s.sprite_slot_view(k).graphics(), 0);
@@ -76,7 +76,7 @@ fn moldorm_tail_bumps_oam_ptrs_and_sets_oam_flags() {
     let k = 7;
     s.oam_state_mut().set_current_pointer(0x800);
     s.oam_state_mut().set_current_extended_pointer(0xa20);
-    s.sprite_slot_view_mut(k).set_graphics(9);
+    s.sprite_mut(k).set_graphics(9);
     s.sprite_draw_moldorm_tail(k);
     assert_eq!(s.game_state.oam.current_pointer(), 0x804);
     assert_eq!(s.game_state.oam.current_extended_pointer(), 0xa21);
@@ -88,7 +88,7 @@ fn moldorm_tail_bumps_oam_ptrs_and_sets_oam_flags() {
 fn moldorm_segment_c_zeros_graphics_and_advances_oam() {
     let mut s = fresh_state();
     let k = 3;
-    s.sprite_slot_view_mut(k).set_graphics(0x55);
+    s.sprite_mut(k).set_graphics(0x55);
     s.oam_state_mut().set_current_pointer(0x800);
     s.oam_state_mut().set_current_extended_pointer(0xa20);
     s.sprite_draw_moldorm_segment_c(k);
@@ -104,16 +104,16 @@ fn trinexx_body_uses_head_outparam_flags_for_body_oam() {
     s.oam_state_mut().set_current_pointer(OAM_BUF as u16);
     s.oam_state_mut()
         .set_current_extended_pointer(BYTEWISE_EXTENDED_OAM as u16);
-    s.sprite_slot_view_mut(k).set_x_low(0x78);
-    s.sprite_slot_view_mut(k).set_x_high(0x08);
-    s.sprite_slot_view_mut(k).set_y_low(0x10);
-    s.sprite_slot_view_mut(k).set_y_high(0x16);
-    s.sprite_slot_view_mut(k).set_a(0x78);
-    s.sprite_slot_view_mut(k).set_c(0x10);
-    s.sprite_slot_view_mut(k).set_ai_state(0);
-    s.sprite_slot_view_mut(k).set_oam_flags(1);
-    s.sprite_slot_view_mut(k).set_graphics(0);
-    s.sprite_slot_view_mut(k).set_head_direction(0);
+    s.sprite_mut(k).set_x_low(0x78);
+    s.sprite_mut(k).set_x_high(0x08);
+    s.sprite_mut(k).set_y_low(0x10);
+    s.sprite_mut(k).set_y_high(0x16);
+    s.sprite_mut(k).set_a(0x78);
+    s.sprite_mut(k).set_c(0x10);
+    s.sprite_mut(k).set_ai_state(0);
+    s.sprite_mut(k).set_oam_flags(1);
+    s.sprite_mut(k).set_graphics(0);
+    s.sprite_mut(k).set_head_direction(0);
 
     s.sprite_draw_trinexx_rock_head_and_body(k);
 
@@ -129,17 +129,17 @@ fn trinexx_body_keeps_head_outparam_flags_when_head_is_offscreen() {
         .set_current_extended_pointer(BYTEWISE_EXTENDED_OAM as u16);
     s.sprite_workspace_mut().set_current_sprite_x(0x0878);
     s.sprite_workspace_mut().set_current_sprite_y(0x156c);
-    s.sprite_slot_view_mut(k).set_x_low(0x78);
-    s.sprite_slot_view_mut(k).set_x_high(0x08);
-    s.sprite_slot_view_mut(k).set_y_low(0x6c);
-    s.sprite_slot_view_mut(k).set_y_high(0x15);
-    s.sprite_slot_view_mut(k).set_a(0x78);
-    s.sprite_slot_view_mut(k).set_c(0x08);
-    s.sprite_slot_view_mut(k).set_ai_state(0);
-    s.sprite_slot_view_mut(k).set_oam_flags(1);
-    s.sprite_slot_view_mut(k).set_object_priority(0x30);
-    s.sprite_slot_view_mut(k).set_graphics(0);
-    s.sprite_slot_view_mut(k).set_head_direction(0);
+    s.sprite_mut(k).set_x_low(0x78);
+    s.sprite_mut(k).set_x_high(0x08);
+    s.sprite_mut(k).set_y_low(0x6c);
+    s.sprite_mut(k).set_y_high(0x15);
+    s.sprite_mut(k).set_a(0x78);
+    s.sprite_mut(k).set_c(0x08);
+    s.sprite_mut(k).set_ai_state(0);
+    s.sprite_mut(k).set_oam_flags(1);
+    s.sprite_mut(k).set_object_priority(0x30);
+    s.sprite_mut(k).set_graphics(0);
+    s.sprite_mut(k).set_head_direction(0);
 
     s.sprite_draw_trinexx_rock_head_and_body(k);
 
@@ -152,13 +152,13 @@ fn big_shadow_offsets_cursor_and_refreshes_cur_sprite_y() {
     // oam_ext += 4; then Sprite_Get16BitCoords overwrites cur_sprite_*.
     let mut s = fresh_state();
     let k = 2;
-    s.sprite_slot_view_mut(k).set_z(8);
+    s.sprite_mut(k).set_z(8);
     // Put sprite at a known X/Y so Sprite_Get16BitCoords overwrites the
     // prior cur_sprite_y bump.
-    s.sprite_slot_view_mut(k).set_x_low(0x40);
-    s.sprite_slot_view_mut(k).set_y_low(0x50);
-    s.sprite_slot_view_mut(k).set_x_high(0x00);
-    s.sprite_slot_view_mut(k).set_y_high(0x01);
+    s.sprite_mut(k).set_x_low(0x40);
+    s.sprite_mut(k).set_y_low(0x50);
+    s.sprite_mut(k).set_x_high(0x00);
+    s.sprite_mut(k).set_y_high(0x01);
     s.oam_state_mut().set_current_pointer(0x800);
     s.oam_state_mut().set_current_extended_pointer(0xa20);
     s.sprite_draw_big_shadow(k, 0);
@@ -180,14 +180,14 @@ fn zirro_bomb_clears_state_when_delay_main_zero() {
     // doesn't underflow (oam - OAM_BUF) on a fresh-zero cursor.
     s.oam_state_mut().set_current_pointer(0x800);
     s.oam_state_mut().set_current_extended_pointer(0xa20);
-    s.sprite_slot_view_mut(k).set_delay_main(0);
-    s.sprite_slot_view_mut(k).set_state(9);
+    s.sprite_mut(k).set_delay_main(0);
+    s.sprite_mut(k).set_state(9);
     s.sprite_draw_zirro_bomb(k);
     assert_eq!(s.sprite_slot_view(k).state(), 0);
 
     // With non-zero delay, sprite_state must NOT be cleared.
-    s.sprite_slot_view_mut(k).set_delay_main(0x10);
-    s.sprite_slot_view_mut(k).set_state(9);
+    s.sprite_mut(k).set_delay_main(0x10);
+    s.sprite_mut(k).set_state(9);
     s.sprite_draw_zirro_bomb(k);
     assert_eq!(s.sprite_slot_view(k).state(), 9);
 }
@@ -254,7 +254,7 @@ fn pikit_loot_skips_when_sprite_g_zero() {
     // SpriteDraw_Pikit_Loot returns early if sprite_G[k] == 0.
     let mut s = fresh_state();
     let k = 11;
-    s.sprite_slot_view_mut(k).set_g(0);
+    s.sprite_mut(k).set_g(0);
     // OAM cursor unchanged baseline.
     let before = s.game_state.oam.current_pointer();
     let info = PrepOamCoordsRet::default();
@@ -267,7 +267,7 @@ fn beamos_eyeball_low_d_uses_offset_zero() {
     // sprite_D < 0x20 -> n = 0 -> oam_cur_ptr unchanged after the n*4 bump.
     let mut s = fresh_state();
     let k = 0;
-    s.sprite_slot_view_mut(k).set_direction(0x10);
+    s.sprite_mut(k).set_direction(0x10);
     s.oam_state_mut().set_current_pointer(0x800);
     s.oam_state_mut().set_current_extended_pointer(0xa20);
     let info = PrepOamCoordsRet {
@@ -288,7 +288,7 @@ fn beamos_eyeball_low_d_uses_offset_zero() {
 fn beamos_eyeball_high_d_bumps_cursor_by_eight() {
     let mut s = fresh_state();
     let k = 0;
-    s.sprite_slot_view_mut(k).set_direction(0x20);
+    s.sprite_mut(k).set_direction(0x20);
     s.oam_state_mut().set_current_pointer(0x800);
     s.oam_state_mut().set_current_extended_pointer(0xa20);
     let info = PrepOamCoordsRet {
@@ -309,17 +309,17 @@ fn thrown_item_gigantic_writes_oam_flags_from_table() {
     // C = 7 -> idx = 1 -> flags = 0.
     let mut s = fresh_state();
     let k = 6;
-    s.sprite_slot_view_mut(k).set_c(7);
+    s.sprite_mut(k).set_c(7);
     // Force the prep helper to return None by setting BG2HOFS far away.
     // Then verify the OAM flags were written even though we early-return.
     s.set_bg2_x(0x4000);
     s.set_bg2_y(0x4000);
-    s.sprite_slot_view_mut(k).set_x_low(0);
-    s.sprite_slot_view_mut(k).set_y_low(0);
+    s.sprite_mut(k).set_x_low(0);
+    s.sprite_mut(k).set_y_low(0);
     s.sprite_draw_thrown_item_gigantic(k);
     assert_eq!(s.sprite_slot_view(k).oam_flags(), 0);
 
-    s.sprite_slot_view_mut(k).set_c(6);
+    s.sprite_mut(k).set_c(6);
     s.sprite_draw_thrown_item_gigantic(k);
     assert_eq!(s.sprite_slot_view(k).oam_flags(), 0xc);
 }
@@ -344,13 +344,13 @@ fn movable_statue_far_from_link_does_not_touch_direction_tmp_counter() {
     let k = 0;
     s.oam_state_mut().set_current_pointer(0x800);
     s.oam_state_mut().set_current_extended_pointer(0xa20);
-    s.sprite_slot_view_mut(k).set_sprite_type(0x1c);
-    s.sprite_slot_view_mut(k).set_state(9);
-    s.sprite_slot_view_mut(k).set_floor(1);
-    s.sprite_slot_view_mut(k).set_x_low(0x40);
-    s.sprite_slot_view_mut(k).set_x_high(0x15);
-    s.sprite_slot_view_mut(k).set_y_low(0x77);
-    s.sprite_slot_view_mut(k).set_y_high(0x08);
+    s.sprite_mut(k).set_sprite_type(0x1c);
+    s.sprite_mut(k).set_state(9);
+    s.sprite_mut(k).set_floor(1);
+    s.sprite_mut(k).set_x_low(0x40);
+    s.sprite_mut(k).set_x_high(0x15);
+    s.sprite_mut(k).set_y_low(0x77);
+    s.sprite_mut(k).set_y_high(0x08);
     s.follower_link_state_mut().set_x(0x14f8);
     s.follower_link_state_mut().set_y(0x08d8);
     s.follower_link_state_mut().clear_lower_level();

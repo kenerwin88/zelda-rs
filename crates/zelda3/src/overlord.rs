@@ -71,7 +71,7 @@ impl ZeldaState {
                 .wrapping_sub(0x30);
             self.sprite_set_x(j, x);
             self.sprite_set_y(j, y);
-            let mut sprite = self.sprite_slot_view_mut(j);
+            let mut sprite = self.sprite_mut(j);
             sprite.set_floor(0);
             sprite.set_direction(0);
             sprite.set_z(0);
@@ -248,7 +248,7 @@ impl ZeldaState {
                     .wrapping_add(INVISIBLE_STALFOS_TRAP_Y_OFFSETS[i] as i16 as u16),
             );
             let floor = self.overlord_slot_view(k).floor();
-            let mut sprite = self.sprite_slot_view_mut(j);
+            let mut sprite = self.sprite_mut(j);
             sprite.set_delay_main(INVISIBLE_STALFOS_TRAP_DELAYS[i]);
             sprite.set_floor(floor);
             sprite.set_e(1);
@@ -302,7 +302,7 @@ impl ZeldaState {
             let floor = self.overlord_slot_view(k).floor();
             let subtype2 = self.get_random_number();
             let y = (info.r7_overlord_y & 0xff00) | info.r7_overlord_y.wrapping_add(8) & 0x00ff;
-            let mut sprite = self.sprite_slot_view_mut(j);
+            let mut sprite = self.sprite_mut(j);
             sprite.set_y(y);
             sprite.set_floor(floor);
             sprite.set_flags4(1);
@@ -345,7 +345,7 @@ impl ZeldaState {
                         .wrapping_add(WIZZROBE_SPAWNER_Y_OFFSETS[i] as i16 as u16),
                 );
                 let floor = self.overlord_slot_view(k).floor();
-                let mut sprite = self.sprite_slot_view_mut(j);
+                let mut sprite = self.sprite_mut(j);
                 sprite.set_delay_main(WIZZROBE_SPAWNER_DELAYS[i]);
                 sprite.set_floor(floor);
                 sprite.set_b(1);
@@ -392,7 +392,7 @@ impl ZeldaState {
         let y = TILE_ROOM_FLYING_TILE_Y_POSITIONS[i].wrapping_sub(8) as u16
             | ((self.overlord_slot_view(k).y_high() as u16) << 8);
         let floor = self.overlord_slot_view(k).floor();
-        let mut sprite = self.sprite_slot_view_mut(j);
+        let mut sprite = self.sprite_mut(j);
         sprite.set_e(1);
         sprite.set_x(x);
         sprite.set_y(y);
@@ -433,7 +433,7 @@ impl ZeldaState {
             let floor = self.overlord_slot_view(k).floor();
             let direction = self.game_state.scratch_counter.value();
             let a = PIROGUSU_SPAWNER_DIRECTIONS[direction as usize];
-            let mut sprite = self.sprite_slot_view_mut(j);
+            let mut sprite = self.sprite_mut(j);
             sprite.set_floor(floor);
             sprite.set_delay_main(32);
             sprite.set_direction(direction);
@@ -525,10 +525,10 @@ impl ZeldaState {
         };
         self.sprite_set_x(j, self.game_state.player.follower_link.x());
         self.sprite_set_y(j, self.game_state.player.follower_link.y());
-        self.sprite_slot_view_mut(j).set_z(208);
+        self.sprite_mut(j).set_z(208);
         self.sprite_sfx_queue_sfx2_with_pan(j, 0x20);
         let floor = self.game_state.player.follower_link.lower_level_state();
-        self.sprite_slot_view_mut(j).set_floor(floor);
+        self.sprite_mut(j).set_floor(floor);
     }
 
     pub(super) fn overlord08_blob_spawner(&mut self, k: usize) {
@@ -568,7 +568,7 @@ impl ZeldaState {
             );
             let floor = self.game_state.player.follower_link.lower_level_state();
             let head_direction = self.get_random_number() & 31 | 16;
-            let mut sprite = self.sprite_slot_view_mut(j);
+            let mut sprite = self.sprite_mut(j);
             sprite.set_z(192);
             sprite.set_floor(floor);
             sprite.set_ai_state(2);
@@ -647,7 +647,7 @@ impl ZeldaState {
             self.sprite_set_x(j, info.r5_overlord_x);
             self.sprite_set_y(j, info.r7_overlord_y);
             let floor = self.overlord_slot_view(k).floor();
-            let mut sprite = self.sprite_slot_view_mut(j);
+            let mut sprite = self.sprite_mut(j);
             sprite.set_z(224);
             sprite.set_floor(floor);
             // The vanilla ROM leaves sprite_D uninitialized here: the spawn
@@ -682,7 +682,7 @@ impl ZeldaState {
         self.sprite_set_y(j, info.r7_overlord_y);
         let floor = self.overlord_slot_view(k).floor();
         {
-            let mut sprite = self.sprite_slot_view_mut(j);
+            let mut sprite = self.sprite_mut(j);
             sprite.set_z(192);
             sprite.set_e(192);
             sprite.or_flags3(0x10);
@@ -692,9 +692,9 @@ impl ZeldaState {
         let sprite_type = self.overlord_slot_view(k).overlord_type();
         self.overlord_slot_view_mut(k).set_overlord_type(0);
         if sprite_type == 26 {
-            self.sprite_slot_view_mut(j).set_sprite_type(74);
+            self.sprite_mut(j).set_sprite_type(74);
             self.sprite_transmute_to_bomb(j);
-            self.sprite_slot_view_mut(j).set_delay_aux1(112);
+            self.sprite_mut(j).set_delay_aux1(112);
         }
     }
 
@@ -765,19 +765,21 @@ impl ZeldaState {
         self.sprite_set_y(j, info.r7_overlord_y.wrapping_sub(1));
         let counter = self.game_state.scratch_counter.value() as usize;
         let floor = self.overlord_slot_view(k).floor();
-        let mut sprite = self.sprite_slot_view_mut(j);
-        sprite.set_x_velocity(CANNON_BALL_X_VELOCITIES[counter] as u8);
-        sprite.set_y_velocity(CANNON_BALL_Y_VELOCITIES[counter] as u8);
+        let mut sprite = self.sprite_mut(j);
+        sprite.set_velocity_xy(
+            CANNON_BALL_X_VELOCITIES[counter] as u8,
+            CANNON_BALL_Y_VELOCITIES[counter] as u8,
+        );
         sprite.set_floor(floor);
         if self.game_state.sprites.workspace.shared_scratch_a() != 0 {
             let scratch = self.game_state.sprites.workspace.shared_scratch_a();
-            let mut sprite = self.sprite_slot_view_mut(j);
+            let mut sprite = self.sprite_mut(j);
             sprite.set_ai_state(scratch);
             sprite.add_y_low(8);
             sprite.set_flags2(3);
             sprite.set_flags4(9);
         }
-        self.sprite_slot_view_mut(j).set_delay_aux2(64);
+        self.sprite_mut(j).set_delay_aux2(64);
         self.sprite_sfx_queue_sfx3_with_pan(j, 0x07);
     }
 
@@ -871,7 +873,7 @@ impl ZeldaState {
 
     pub(super) fn armos_coordinator_disable_coercion(&mut self, _k: usize) {
         for j in (0..=5).rev() {
-            self.sprite_slot_view_mut(j).set_ai_state(0);
+            self.sprite_mut(j).set_ai_state(0);
         }
     }
 

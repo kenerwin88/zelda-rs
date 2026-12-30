@@ -147,7 +147,7 @@ fn sprite_reset_all_semantic_split_resumes_without_replaying_disable() {
     let mut state = ZeldaState::new();
     state.set_indoor_flag(1);
     for slot in 0..16 {
-        let mut sprite = state.sprite_slot_view_mut(slot);
+        let mut sprite = state.sprite_mut(slot);
         sprite.set_state(9);
         sprite.set_sprite_type(0x40 + slot as u8);
     }
@@ -183,7 +183,7 @@ fn super_bomb_purchase_pays_once_before_suspended_follower_graphics() {
     state.follower_link_state_mut().set_filtered_joypad_l(0x80);
     state.game_state.inventory.player_resources.set_rupees_goal(300);
     {
-        let mut sprite = state.sprite_slot_view_mut(14);
+        let mut sprite = state.sprite_mut(14);
         sprite.set_state(9);
         sprite.set_sprite_type(0xb5);
         sprite.set_subtype2(2);
@@ -191,7 +191,7 @@ fn super_bomb_purchase_pays_once_before_suspended_follower_graphics() {
         sprite.set_y(0x80);
     }
     state.sprite_prep_load_properties(14);
-    state.sprite_slot_view_mut(14).set_subtype2(2);
+    state.sprite_mut(14).set_subtype2(2);
     let mut atomic = state.clone();
     atomic.sprite_bomb_shop_super_bomb(14);
     assert!(state.sprite_bomb_shop_super_bomb_before_follower_graphics(14));
@@ -238,7 +238,7 @@ fn sprite_initialize_reset_prefix_commits_only_source_completed_stores() {
     let mut split = ZeldaState::new();
     let slot = 1;
     {
-        let mut sprite = split.sprite_slot_view_mut(slot);
+        let mut sprite = split.sprite_mut(slot);
         sprite.set_state(8);
         sprite.set_sprite_type(2);
         sprite.set_x_velocity(0xe0);

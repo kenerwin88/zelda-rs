@@ -235,7 +235,7 @@ fn guard_probe_reads_the_map16_attribute_outdoors_and_publishes_it() {
 
     let mut state = ZeldaState::new();
     state.set_indoor_flag(1);
-    state.sprite_slot_view_mut(0).set_floor(1);
+    state.sprite_mut(0).set_floor(1);
     state.sprite_workspace_mut().set_current_sprite_x(0x0128);
     state.sprite_workspace_mut().set_current_sprite_y(0x0030);
     let offset =
@@ -299,7 +299,7 @@ fn sprite_tile_property_uses_the_entity_families() {
     // Deflecting sprites: ledges never collide, other classes do.
     for (attribute, expected) in [(0x28, false), (0x0a, true), (0x01, true), (0x05, false)] {
         let mut state = indoor_state(attribute);
-        state.sprite_slot_view_mut(0).set_deflection_bits(8);
+        state.sprite_mut(0).set_deflection_bits(8);
         assert_eq!(
             state.sprite_check_tile_property(0, 0x68),
             expected,
@@ -314,7 +314,7 @@ fn sprite_tile_property_uses_the_entity_families() {
     state.game_state.sprites.garnish_runtime.set_sprcoll_y_size(0x1000);
     state.sprite_workspace_mut().set_current_sprite_x(0x80);
     state.sprite_workspace_mut().set_current_sprite_y(0x80);
-    state.sprite_slot_view_mut(0).set_deflection_bits(8);
+    state.sprite_mut(0).set_deflection_bits(8);
     assert!(!state.sprite_check_tile_property(0, 0x68));
     assert_eq!(state.sprite_slot_view(0).e(), 4);
     assert_eq!(state.game_state.sprites.workspace.tile(), tile(0x28));
@@ -329,7 +329,7 @@ fn sprite_tile_property_uses_the_entity_families() {
         );
     }
     let mut state = indoor_state(0x20);
-    state.sprite_slot_view_mut(0).set_flags(1);
-    state.sprite_slot_view_mut(0).set_f(1);
+    state.sprite_mut(0).set_flags(1);
+    state.sprite_mut(0).set_f(1);
     assert!(!state.sprite_check_tile_property(0, 0x68));
 }

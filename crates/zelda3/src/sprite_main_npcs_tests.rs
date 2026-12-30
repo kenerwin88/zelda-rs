@@ -30,7 +30,7 @@ fn bee_handle_z_sets_z_and_palette_when_head_dir() {
     let k = 3;
     state.set_frame_counter(0x20); // (0x20 >> 4) & 3 == 2 → palette = (2+1)<<1 = 6
     {
-        let mut sprite = state.sprite_slot_view_mut(k);
+        let mut sprite = state.sprite_mut(k);
         sprite.set_head_direction(1);
         sprite.set_oam_flags(0xff);
     }
@@ -46,7 +46,7 @@ fn bee_handle_z_skips_palette_when_head_dir_zero() {
     let k = 5;
     state.set_frame_counter(0xff);
     {
-        let mut sprite = state.sprite_slot_view_mut(k);
+        let mut sprite = state.sprite_mut(k);
         sprite.set_head_direction(0);
         sprite.set_oam_flags(0xaa);
     }
@@ -77,7 +77,7 @@ fn sprite_79_bee_routes_dormant_hive_state() {
     let mut state = fresh_state();
     let k = 0;
     {
-        let mut sprite = state.sprite_slot_view_mut(k);
+        let mut sprite = state.sprite_mut(k);
         sprite.set_ai_state(0);
         sprite.set_state(9);
     }
@@ -93,7 +93,7 @@ fn bee_main_updates_motion_and_retarget_timer() {
     let mut state = fresh_state();
     let k = 4;
     {
-        let mut sprite = state.sprite_slot_view_mut(k);
+        let mut sprite = state.sprite_mut(k);
         sprite.set_state(9);
         sprite.set_deflection_bits(0x80);
         sprite.set_a(64);
@@ -118,7 +118,7 @@ fn player_bee_state_one_caps_after_enough_hits() {
     let mut state = fresh_state();
     let k = 3;
     {
-        let mut sprite = state.sprite_slot_view_mut(k);
+        let mut sprite = state.sprite_mut(k);
         sprite.set_ai_state(1);
         sprite.set_state(9);
         sprite.set_deflection_bits(0x80);
@@ -143,7 +143,7 @@ fn bottle_merchant_detect_fish_sets_negative_sprite_index() {
     state.sprite_set_x(fish, 0x40);
     state.sprite_set_y(fish, 0x50);
     {
-        let mut sprite = state.sprite_slot_view_mut(fish);
+        let mut sprite = state.sprite_mut(fish);
         sprite.set_state(9);
         sprite.set_sprite_type(0xd2);
     }
@@ -195,7 +195,7 @@ fn sprite_bottle_vendor_base_detects_trade_offer() {
     let mut state = fresh_state();
     let k = 2;
     {
-        let mut sprite = state.sprite_slot_view_mut(k);
+        let mut sprite = state.sprite_mut(k);
         sprite.set_state(9);
         sprite.set_deflection_bits(0x80);
         sprite.set_ai_state(0);
@@ -213,7 +213,7 @@ fn sprite_bottle_vendor_selling_accepts_when_affordable() {
     let mut state = fresh_state();
     let k = 2;
     {
-        let mut sprite = state.sprite_slot_view_mut(k);
+        let mut sprite = state.sprite_mut(k);
         sprite.set_state(9);
         sprite.set_deflection_bits(0x80);
         sprite.set_ai_state(1);
@@ -236,7 +236,7 @@ fn sprite_bottle_vendor_giving_marks_bottle_bought_and_charges_rupees() {
     let mut state = fresh_state();
     let k = 2;
     {
-        let mut sprite = state.sprite_slot_view_mut(k);
+        let mut sprite = state.sprite_mut(k);
         sprite.set_state(9);
         sprite.set_deflection_bits(0x80);
         sprite.set_ai_state(2);
@@ -260,13 +260,13 @@ fn sprite_bottle_vendor_reward_clears_fish_and_spawns_rewards() {
     let k = 2;
     let fish = 5;
     {
-        let mut sprite = state.sprite_slot_view_mut(k);
+        let mut sprite = state.sprite_mut(k);
         sprite.set_state(9);
         sprite.set_deflection_bits(0x80);
         sprite.set_ai_state(4);
         sprite.set_e(0x80 | fish as u8);
     }
-    state.sprite_slot_view_mut(fish).set_state(9);
+    state.sprite_mut(fish).set_state(9);
     make_link_idle(&mut state);
 
     state.sprite_bottle_vendor(k);
@@ -301,18 +301,18 @@ fn bee_put_in_bottle_stores_bottle_and_clears_state() {
     let mut state = fresh_state();
     // Make Sprite_ReturnIfInactive(k) return false: state=9, no flags.
     let k = 1;
-    state.sprite_slot_view_mut(k).set_state(9);
+    state.sprite_mut(k).set_state(9);
     state.clear_modal_pause_flag();
     state.set_submodule(0);
     {
-        let mut sprite = state.sprite_slot_view_mut(k);
+        let mut sprite = state.sprite_mut(k);
         sprite.set_deflection_bits(0x80);
         sprite.set_pause(0);
     }
     state.game_state.messaging.multiselect_choice.set_value(0);
     state.game_state.inventory.items.set_bottle(0, 1);
     state.game_state.inventory.items.set_bottle(1, 2); // first empty
-    state.sprite_slot_view_mut(k).set_head_direction(0);
+    state.sprite_mut(k).set_head_direction(0);
 
     state.bee_put_in_bottle(k);
     assert_eq!(state.game_state.inventory.items.bottle(1), 7);
@@ -326,7 +326,7 @@ fn bee_put_in_bottle_arms_delay_when_no_bottle() {
     let mut state = fresh_state();
     let k = 2;
     {
-        let mut sprite = state.sprite_slot_view_mut(k);
+        let mut sprite = state.sprite_mut(k);
         sprite.set_state(9);
         sprite.set_deflection_bits(0x80);
     }
@@ -358,20 +358,20 @@ fn player_bee_hone_in_on_target_bumps_sprite_b_and_recoil() {
     let k = 2;
     let j = 5;
     {
-        let mut target = state.sprite_slot_view_mut(j);
+        let mut target = state.sprite_mut(j);
         target.set_sprite_type(0x10);
         target.set_flags(0); // bit 1 clear
     }
     // x=y=0; cur_x=0,cur_y=0 → (0-0+16)=16<24 ✓; (0-0-8)=0xfff8 huge — fails.
     // Set Sprite_GetX/Y to large so the deltas pass.
-    state.sprite_slot_view_mut(j).set_x(0x10);
-    state.sprite_slot_view_mut(j).set_y(0x10);
+    state.sprite_mut(j).set_x(0x10);
+    state.sprite_mut(j).set_y(0x10);
     state.sprite_workspace_mut().set_current_sprite_x(0x10);
     state.sprite_workspace_mut().set_current_sprite_y(0x18);
     // cur_x - x + 16 = 0 + 16 = 16  (<24 ✓)
     // cur_y - y - 8  = 8         (<24 ✓)
     {
-        let mut source = state.sprite_slot_view_mut(k);
+        let mut source = state.sprite_mut(k);
         source.set_x_velocity(3);
         source.set_y_velocity(2);
         source.set_b(7);

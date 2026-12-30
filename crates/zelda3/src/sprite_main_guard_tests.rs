@@ -11,10 +11,10 @@ fn guard_probe_oam_boundary_commits_movement_without_replaying_it_on_resume() {
     let parent_slot = 10;
     split.follower_link_state_mut().set_position(0x0200, 0x0200);
     split
-        .sprite_slot_view_mut(parent_slot)
+        .sprite_mut(parent_slot)
         .set_sprite_type(0xce);
     {
-        let mut probe = split.sprite_slot_view_mut(probe_slot);
+        let mut probe = split.sprite_mut(probe_slot);
         probe.set_state(9);
         probe.set_sprite_type(0x41);
         probe.set_c((parent_slot + 1) as u8);
@@ -66,7 +66,7 @@ fn guard_tick_and_update_body_advances_subtype_and_writes_gfx() {
     let mut state = fresh_state();
     let k = 4;
     {
-        let mut sprite = state.sprite_slot_view_mut(k);
+        let mut sprite = state.sprite_mut(k);
         sprite.set_direction(2); // base index 8
         sprite.set_subtype2(0x10); // pre-incr -> 0x11 -> shift>>3 = 2 -> &3 = 2
     }
@@ -83,7 +83,7 @@ fn guard_set_timer_writes_main_subtype_and_flags() {
     let mut state = fresh_state();
     let k = 7;
     {
-        let mut sprite = state.sprite_slot_view_mut(k);
+        let mut sprite = state.sprite_mut(k);
         sprite.set_flags(0xab);
         sprite.set_subtype(0x55);
     }
@@ -102,7 +102,7 @@ fn green_knife_guard_moving_resets_when_wallcoll() {
     let mut state = fresh_state();
     let k = 0;
     {
-        let mut sprite = state.sprite_slot_view_mut(k);
+        let mut sprite = state.sprite_mut(k);
         sprite.set_wall_collision(0x01);
         sprite.set_direction(2); // table index base = 4
         sprite.set_delay_aux1(0); // increment by 1
@@ -133,7 +133,7 @@ fn green_knife_guard_moving_skips_main_when_delay_active() {
     let mut state = fresh_state();
     let k = 2;
     {
-        let mut sprite = state.sprite_slot_view_mut(k);
+        let mut sprite = state.sprite_mut(k);
         sprite.set_wall_collision(0);
         sprite.set_delay_main(0x20);
         sprite.set_ai_state(1);
@@ -156,7 +156,7 @@ fn bolt_guard_trigger_chase_theme_pings_sfx_and_music() {
     // (when sram_progress=2 and overworld_area_lo=24).
     let mut state = fresh_state();
     let k = 1;
-    state.sprite_slot_view_mut(k).set_g(15);
+    state.sprite_mut(k).set_g(15);
     state.game_state.inventory.save_progress.set_progress_indicator(2);
     state.set_overworld_area_index(24);
     state.bolt_guard_trigger_chase_theme(k);
@@ -169,7 +169,7 @@ fn bolt_guard_trigger_chase_theme_does_nothing_at_cap() {
     // sprite_G == 16 already: short-circuit, no change.
     let mut state = fresh_state();
     let k = 3;
-    state.sprite_slot_view_mut(k).set_g(16);
+    state.sprite_mut(k).set_g(16);
     state.set_music_control(7);
     state.bolt_guard_trigger_chase_theme(k);
     assert_eq!(state.sprite_slot_view(k).g(), 16);
@@ -185,7 +185,7 @@ fn guard_shoot_probe_writes_vel_dir_and_gfx() {
     let mut state = fresh_state();
     let k = 6;
     {
-        let mut sprite = state.sprite_slot_view_mut(k);
+        let mut sprite = state.sprite_mut(k);
         sprite.set_b(0);
         sprite.set_wall_collision(0);
         sprite.set_delay_aux2(0);
@@ -209,13 +209,13 @@ fn guard_chase_and_search_change_only_when_the_timer_expires() {
     let mut state = fresh_state();
     let slot = 1;
     for (current, next, delay) in [(3, 4, 255), (4, 2, 160), (2, 0, 32)] {
-        let mut guard = state.sprite_slot_view_mut(slot);
+        let mut guard = state.sprite_mut(slot);
         guard.set_ai_state(current);
         guard.set_delay_main(1);
         state.guard_main_ai(slot);
         assert_eq!(state.sprite_slot_view(slot).ai_state(), current);
 
-        state.sprite_slot_view_mut(slot).set_delay_main(0);
+        state.sprite_mut(slot).set_delay_main(0);
         state.guard_main_ai(slot);
         assert_eq!(state.sprite_slot_view(slot).ai_state(), next);
         assert_eq!(state.sprite_slot_view(slot).delay_main(), delay);
@@ -228,7 +228,7 @@ fn bush_guard_retreat_pose_precedes_projectile_immunity_by_one_tick() {
     let k = 1;
     state.follower_link_state_mut().set_position(0x0200, 0x0200);
     {
-        let mut sprite = state.sprite_slot_view_mut(k);
+        let mut sprite = state.sprite_mut(k);
         sprite.set_state(9);
         sprite.set_sprite_type(0x49);
         sprite.set_ai_state(bush_guard_state::ATTACKING);
@@ -242,11 +242,11 @@ fn bush_guard_retreat_pose_precedes_projectile_immunity_by_one_tick() {
     assert_eq!(sprite.graphics(), 4);
     assert_eq!(sprite.ignore_projectile(), 0);
 
-    state.sprite_slot_view_mut(k).set_delay_main(47);
+    state.sprite_mut(k).set_delay_main(47);
     state.sprite_bush_guard_main(k);
     assert_eq!(state.sprite_slot_view(k).ignore_projectile(), 1);
 
-    state.sprite_slot_view_mut(k).set_delay_main(0);
+    state.sprite_mut(k).set_delay_main(0);
     state.sprite_bush_guard_main(k);
     let sprite = state.sprite_slot_view(k);
     assert_eq!(sprite.ai_state(), bush_guard_state::HIDDEN);

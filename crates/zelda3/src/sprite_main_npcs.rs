@@ -41,7 +41,6 @@ impl ZeldaState {
         const FLY: u8 = 1;
         const BOTTLE: u8 = 2;
 
-
         match self.sprite_slot_view(k).ai_state() {
             DORMANT => self.bee_dormant_hive(k),
             FLY => self.bee_main(k),
@@ -55,7 +54,7 @@ impl ZeldaState {
             return;
         }
 
-        self.sprite_slot_view_mut(k).clear();
+        self.sprite_mut(k).clear();
         for _i in (0..=11).rev() {
             self.spawn_bee_from_hive(k);
 
@@ -79,13 +78,12 @@ impl ZeldaState {
             BEE_SPAWN_INITIAL_VELOCITIES[(self.get_random_number() & 7) as usize] as u8;
         let y_velocity =
             BEE_SPAWN_INITIAL_VELOCITIES[(self.get_random_number() & 7) as usize] as u8;
-        let mut sprite = self.sprite_slot_view_mut(k);
+        let mut sprite = self.sprite_mut(k);
         sprite.set_ai_state(1);
         sprite.set_delay_main(delay);
         sprite.set_a(delay);
         sprite.set_delay_aux4(96);
-        sprite.set_x_velocity(x_velocity);
-        sprite.set_y_velocity(y_velocity);
+        sprite.set_velocity_xy(x_velocity, y_velocity);
     }
 
     pub(super) fn release_bee_from_bottle(&mut self, x_value: usize) -> i32 {
@@ -94,7 +92,7 @@ impl ZeldaState {
         if j >= 0 {
             let ju = j as usize;
             let floor = self.game_state.player.follower_link.lower_level_state();
-            self.sprite_slot_view_mut(ju).set_floor(floor);
+            self.sprite_mut(ju).set_floor(floor);
             self.sprite_set_x(ju, self.game_state.player.follower_link.x().wrapping_add(8));
             self.sprite_set_y(
                 ju,
@@ -107,16 +105,15 @@ impl ZeldaState {
                 .equipped_bottle_index()
                 .wrapping_sub(1) as usize;
             if self.game_state.inventory.items.bottle(bottle) == 8 {
-                self.sprite_slot_view_mut(ju).set_head_direction(1);
+                self.sprite_mut(ju).set_head_direction(1);
             }
             self.initialize_spawned_bee(ju);
             let x_velocity =
                 BEE_RELEASE_VELOCITY_CHOICES[(self.get_random_number() & 7) as usize] as u8;
             let y_velocity =
                 BEE_RELEASE_VELOCITY_CHOICES[(self.get_random_number() & 7) as usize] as u8;
-            let mut sprite = self.sprite_slot_view_mut(ju);
-            sprite.set_x_velocity(x_velocity);
-            sprite.set_y_velocity(y_velocity);
+            let mut sprite = self.sprite_mut(ju);
+            sprite.set_velocity_xy(x_velocity, y_velocity);
             sprite.set_delay_main(64);
             sprite.set_a(64);
         }
@@ -139,9 +136,9 @@ impl ZeldaState {
         }
         self.bee_bzzt(k);
         // ROM $1E:DD61
-        self.sprite_move_xy(k);
+        self.sprite_mut(k).move_xy();
         let graphics = (((k as u8) ^ self.game_state.frame.frame_counter) >> 1) & 1;
-        self.sprite_slot_view_mut(k).set_graphics(graphics);
+        self.sprite_mut(k).set_graphics(graphics);
         if self.sprite_slot_view(k).delay_aux4() == 0 {
             self.sprite_check_damage_to_link(k);
             // ROM $1E:DD75 JSL $06:F2AA
@@ -149,14 +146,14 @@ impl ZeldaState {
                 != 0
             {
                 self.sprite_show_message_unconditional(0xc8);
-                self.sprite_slot_view_mut(k).set_ai_state(2);
+                self.sprite_mut(k).set_ai_state(2);
                 return;
             }
         }
 
         if self.game_state.frame.frame_counter == 0 && self.sprite_slot_view(k).a() != 16 {
             let a = self.sprite_slot_view(k).a().wrapping_sub(8);
-            self.sprite_slot_view_mut(k).set_a(a);
+            self.sprite_mut(k).set_a(a);
         }
 
         if self.sprite_slot_view(k).delay_main() == 0 {
@@ -173,23 +170,22 @@ impl ZeldaState {
                 .y()
                 .wrapping_add(u16::from(self.get_random_number() & 3) * 5);
             // ROM $1E:DDC9
-            let pt = self.sprite_project_speed_towards_location_long_marked(k, x, y, 20);
+            let pt = self.sprite_project_speed_towards_location(k, x, y, 20);
             let oam_flags = self.sprite_slot_view(k).oam_flags();
             let delay = (k as u8).wrapping_add(self.sprite_slot_view(k).a());
-            let mut sprite = self.sprite_slot_view_mut(k);
-            sprite.set_y_velocity(pt.y);
-            sprite.set_x_velocity(pt.x);
+            let mut sprite = self.sprite_mut(k);
+            sprite.set_velocity_yx(pt.y, pt.x);
             sprite.set_oam_flags((oam_flags & !0x40) | if (pt.x as i8) < 0 { 0 } else { 0x40 });
             sprite.set_delay_main(delay);
         }
     }
 
     pub(super) fn bee_handle_z(&mut self, k: usize) {
-        self.sprite_slot_view_mut(k).set_z(16);
+        self.sprite_mut(k).set_z(16);
         if self.sprite_slot_view(k).head_direction() != 0 {
             let palette = (((self.game_state.frame.frame_counter >> 4) & 3).wrapping_add(1)) << 1;
             let oam_flags = self.sprite_slot_view(k).oam_flags();
-            self.sprite_slot_view_mut(k)
+            self.sprite_mut(k)
                 .set_oam_flags((oam_flags & 0xf1) | palette);
         }
     }
@@ -209,7 +205,7 @@ impl ZeldaState {
             return;
         }
         if self.sprite_slot_view(j).sprite_type() == 0x75 {
-            self.sprite_slot_view_mut(j)
+            self.sprite_mut(j)
                 .set_e((k as u8).wrapping_add(1));
             return;
         }
@@ -218,12 +214,12 @@ impl ZeldaState {
         let x_recoil = source.x_velocity().wrapping_shl(1);
         let y_recoil = source.y_velocity().wrapping_shl(1);
         {
-            let mut target = self.sprite_slot_view_mut(j);
+            let mut target = self.sprite_mut(j);
             target.set_f(15);
             target.set_x_recoil(x_recoil);
             target.set_y_recoil(y_recoil);
         }
-        self.sprite_slot_view_mut(k).increment_b();
+        self.sprite_mut(k).increment_b();
     }
 
     pub(super) fn player_bee_find_target(&mut self, k: usize, pt: &mut Point16U) -> bool {
@@ -266,7 +262,7 @@ impl ZeldaState {
     pub(super) fn bee_handle_interactions(&mut self, k: usize) {
         let dmi = self.game_state.messaging.dialogue_message_index.value();
         if self.game_state.frame.submodule == 2 && (dmi == 0xc8 || dmi == 0xca) {
-            self.sprite_slot_view_mut(k).set_delay_aux4(40);
+            self.sprite_mut(k).set_delay_aux4(40);
         }
     }
 
@@ -278,7 +274,7 @@ impl ZeldaState {
         match self.sprite_slot_view(k).ai_state() {
             RELEASE => {
                 if self.sprite_slot_view(k).e() == 0 {
-                    self.sprite_slot_view_mut(k).clear();
+                    self.sprite_mut(k).clear();
                     let or_bottle = self.game_state.inventory.items.bottle(0)
                         | self.game_state.inventory.items.bottle(1)
                         | self.game_state.inventory.items.bottle(2)
@@ -289,7 +285,7 @@ impl ZeldaState {
                 }
             }
             FLY => {
-                self.sprite_slot_view_mut(k).set_ignore_projectile(1);
+                self.sprite_mut(k).set_ignore_projectile(1);
                 self.bee_handle_z(k);
                 self.sprite_draw_single_small(k);
                 self.bee_handle_interactions(k);
@@ -297,16 +293,16 @@ impl ZeldaState {
                     return;
                 }
                 self.bee_bzzt(k);
-                self.sprite_move_xy(k);
+                self.sprite_mut(k).move_xy();
                 let graphics = (((k as u8) ^ self.game_state.frame.frame_counter) >> 1) & 1;
-                self.sprite_slot_view_mut(k).set_graphics(graphics);
+                self.sprite_mut(k).set_graphics(graphics);
                 if self.sprite_slot_view(k).head_direction() != 0 {
                     self.sprite_spawn_sparkle_garnish(k);
                 }
                 let sprite = self.sprite_slot_view(k);
                 let head = (sprite.head_direction() & 1) as usize;
                 if sprite.b() >= GOOD_BEE_HEAD_ANIMATION_LIMITS[head] {
-                    self.sprite_slot_view_mut(k).set_deflection_bits(64);
+                    self.sprite_mut(k).set_deflection_bits(64);
                     return;
                 }
                 if self.sprite_slot_view(k).delay_aux4() != 0 {
@@ -317,7 +313,7 @@ impl ZeldaState {
                     != 0
                 {
                     self.sprite_show_message_unconditional(0xc8);
-                    self.sprite_slot_view_mut(k).increment_ai_state();
+                    self.sprite_mut(k).increment_ai_state();
                     return;
                 }
                 if (((k as u8) ^ self.game_state.frame.frame_counter) & 3) != 0 {
@@ -343,9 +339,8 @@ impl ZeldaState {
                 }
                 let pt = self.sprite_project_speed_towards_location(k, pt2.x, pt2.y, 32);
                 let oam_flags = self.sprite_slot_view(k).oam_flags();
-                let mut sprite = self.sprite_slot_view_mut(k);
-                sprite.set_x_velocity(pt.x);
-                sprite.set_y_velocity(pt.y);
+                let mut sprite = self.sprite_mut(k);
+                sprite.set_velocity(pt);
                 sprite.set_oam_flags((oam_flags & !0x40) | if (pt.x as i8) < 0 { 0 } else { 0x40 });
             }
             BOTTLE => self.bee_put_in_bottle(k),
@@ -363,14 +358,13 @@ impl ZeldaState {
                 BEE_SPAWN_INITIAL_VELOCITIES[(self.get_random_number() & 7) as usize] as u8;
             let y_velocity =
                 BEE_SPAWN_INITIAL_VELOCITIES[(self.get_random_number() & 7) as usize] as u8;
-            let mut sprite = self.sprite_slot_view_mut(ju);
+            let mut sprite = self.sprite_mut(ju);
             sprite.set_ai_state(1);
             sprite.set_delay_main(64);
             sprite.set_a(64);
             sprite.set_delay_aux4(96);
             sprite.set_head_direction(1);
-            sprite.set_x_velocity(x_velocity);
-            sprite.set_y_velocity(y_velocity);
+            sprite.set_velocity_xy(x_velocity, y_velocity);
         }
     }
 
@@ -391,12 +385,12 @@ impl ZeldaState {
                 let value = 7u8.wrapping_add(self.sprite_slot_view(k).head_direction());
                 self.game_state.inventory.items.set_bottle(j as usize, value);
                 self.hud_refresh_icon();
-                self.sprite_slot_view_mut(k).clear();
+                self.sprite_mut(k).clear();
                 return;
             }
             self.sprite_show_message_unconditional(0xca);
         }
-        let mut sprite = self.sprite_slot_view_mut(k);
+        let mut sprite = self.sprite_mut(k);
         sprite.set_delay_aux4(64);
         sprite.set_ai_state(1);
     }
@@ -418,7 +412,7 @@ impl ZeldaState {
         const TRADE_BEE_OR_FISH: u8 = 4;
 
         let draw_state = self.bottle_vendor_draw(k);
-        self.sprite_slot_view_mut(k).set_a(draw_state);
+        self.sprite_mut(k).set_a(draw_state);
         if self.sprite_return_if_inactive(k) {
             return;
         }
@@ -428,17 +422,17 @@ impl ZeldaState {
             return;
         }
         if self.get_random_number() == 0 {
-            let mut sprite = self.sprite_slot_view_mut(k);
+            let mut sprite = self.sprite_mut(k);
             sprite.set_delay_main(20);
             sprite.set_pose(BottleVendorPose::Glance);
         } else if self.sprite_slot_view(k).delay_main() == 0 {
-            self.sprite_slot_view_mut(k).set_pose(BottleVendorPose::Idle);
+            self.sprite_mut(k).set_pose(BottleVendorPose::Idle);
         }
         match self.sprite_slot_view(k).ai_state() {
             OFFER_BOTTLE => {
                 let sprite = self.sprite_slot_view(k);
                 if sprite.a() == 0 && sprite.e() != 0 {
-                    self.sprite_slot_view_mut(k).set_ai_state(OFFER_TRADE);
+                    self.sprite_mut(k).set_ai_state(OFFER_TRADE);
                 } else if (self
                     .game_state
                     .inventory
@@ -449,7 +443,7 @@ impl ZeldaState {
                 {
                     self.sprite_show_solicited_message(k, 0xd4);
                 } else if (self.sprite_show_solicited_message(k, 0xd1) & 0x100) != 0 {
-                    self.sprite_slot_view_mut(k).set_ai_state(CHECK_PURCHASE);
+                    self.sprite_mut(k).set_ai_state(CHECK_PURCHASE);
                 }
             }
             CHECK_PURCHASE => {
@@ -457,10 +451,10 @@ impl ZeldaState {
                     && self.game_state.inventory.player_resources.rupees_goal() >= 100
                 {
                     self.sprite_show_message_unconditional(0xd2);
-                    self.sprite_slot_view_mut(k).set_ai_state(GIVE_BOTTLE);
+                    self.sprite_mut(k).set_ai_state(GIVE_BOTTLE);
                 } else {
                     self.sprite_show_message_unconditional(0xd3);
-                    self.sprite_slot_view_mut(k).set_ai_state(OFFER_BOTTLE);
+                    self.sprite_mut(k).set_ai_state(OFFER_BOTTLE);
                 }
             }
             GIVE_BOTTLE => {
@@ -474,18 +468,18 @@ impl ZeldaState {
                 } else {
                     self.sprite_show_message_unconditional(0xd6);
                 }
-                self.sprite_slot_view_mut(k).set_ai_state(TRADE_BEE_OR_FISH);
+                self.sprite_mut(k).set_ai_state(TRADE_BEE_OR_FISH);
             }
             TRADE_BEE_OR_FISH => {
                 let j = self.sprite_slot_view(k).e();
                 if (j as i8) >= 0 {
-                    self.sprite_slot_view_mut(j as usize - 1).clear();
+                    self.sprite_mut(j as usize - 1).clear();
                     self.bottle_merchant_buy_bee(k);
                 } else {
-                    self.sprite_slot_view_mut((j & 0x0f) as usize).clear();
+                    self.sprite_mut((j & 0x0f) as usize).clear();
                     self.bottle_merchant_buy_fish(k);
                 }
-                let mut sprite = self.sprite_slot_view_mut(k);
+                let mut sprite = self.sprite_mut(k);
                 sprite.set_e(0);
                 sprite.set_ai_state(OFFER_BOTTLE);
             }
@@ -505,7 +499,7 @@ impl ZeldaState {
             .rupees_goal()
             .wrapping_sub(100);
         self.game_state.inventory.player_resources.set_rupees_goal(rupees);
-        self.sprite_slot_view_mut(k).set_ai_state(0);
+        self.sprite_mut(k).set_ai_state(0);
     }
 
     pub(super) fn bottle_vendor_draw(&mut self, k: usize) -> u8 {
@@ -536,7 +530,7 @@ impl ZeldaState {
                 };
                 self.sprite_setup_hit_box(i, &mut hb);
                 if self.check_if_hit_boxes_overlap(&hb) {
-                    self.sprite_slot_view_mut(k).set_e(0x80 | i as u8);
+                    self.sprite_mut(k).set_e(0x80 | i as u8);
                 }
                 return;
             }
@@ -597,11 +591,10 @@ impl ZeldaState {
         yvel: i8,
     ) {
         self.sprite_set_spawned_coordinates(j, info);
-        let mut sprite = self.sprite_slot_view_mut(j);
+        let mut sprite = self.sprite_mut(j);
         sprite.add_x_low(4);
         sprite.set_stunned(0xff);
-        sprite.set_x_velocity(xvel as u8);
-        sprite.set_y_velocity(yvel as u8);
+        sprite.set_velocity_xy(xvel as u8, yvel as u8);
         sprite.set_z_velocity(32);
         sprite.set_delay_aux4(32);
     }

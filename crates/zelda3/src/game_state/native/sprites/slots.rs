@@ -601,7 +601,7 @@ impl<'a> NativeSpriteSlotBridgeMut<'a> {
         self.add_byte(SPRITE_IGNORE_PROJECTILE, 1);
     }
 
-    pub(crate) fn subtract_z_velocity(&mut self, value: u8) {
+    pub(crate) fn apply_gravity(&mut self, value: u8) {
         self.subtract_byte(SPRITE_Z_VELOCITY, value);
     }
 
@@ -955,6 +955,69 @@ impl<'a> NativeSpriteSlotBridgeMut<'a> {
             .byte(self.slot, SPRITE_Y_VELOCITY)
             .wrapping_shl(amount);
         self.set_byte(SPRITE_Y_VELOCITY, next);
+    }
+
+    pub(crate) fn set_velocity(&mut self, projected: crate::types::ProjectSpeedRet) {
+        self.set_velocity_xy(projected.x, projected.y);
+    }
+
+    pub(crate) fn set_velocity_xy(&mut self, x: u8, y: u8) {
+        self.set_x_velocity(x);
+        self.set_y_velocity(y);
+    }
+
+    // Some callers write Y first. Keep that order in the WRAM mirror too.
+    pub(crate) fn set_velocity_yx(&mut self, y: u8, x: u8) {
+        self.set_y_velocity(y);
+        self.set_x_velocity(x);
+    }
+
+    pub(crate) fn stop_moving(&mut self) {
+        self.set_velocity_xy(0, 0);
+    }
+
+    pub(crate) fn stop_moving_y_first(&mut self) {
+        self.set_velocity_yx(0, 0);
+    }
+
+    pub(crate) fn reverse_velocity(&mut self) {
+        self.negate_x_velocity();
+        self.negate_y_velocity();
+    }
+
+    pub(crate) fn halve_velocity(&mut self) {
+        self.halve_x_velocity();
+        self.halve_y_velocity();
+    }
+
+    pub(crate) fn bounce_at_quarter_speed(&mut self) {
+        self.set_z_velocity(self.view().z_velocity().wrapping_neg() >> 2);
+    }
+
+    /// Step each axis by one using the signed, wrapping byte difference.
+    pub(crate) fn approach_velocity(&mut self, x: u8, y: u8) {
+        fn step(current: u8, target: u8) -> i8 {
+            -(current.wrapping_sub(target) as i8).signum()
+        }
+
+        let dx = step(self.x_velocity(), x);
+        if dx != 0 {
+            self.add_x_velocity(dx as u8);
+        }
+        let dy = step(self.y_velocity(), y);
+        if dy != 0 {
+            self.add_y_velocity(dy as u8);
+        }
+    }
+
+    pub(crate) fn move_xy(&mut self) {
+        self.move_x();
+        self.move_y();
+    }
+
+    pub(crate) fn move_xyz(&mut self) {
+        self.move_z();
+        self.move_xy();
     }
 
     pub(crate) fn move_x(&mut self) {

@@ -38,10 +38,10 @@ impl ZeldaState {
                 if ty != 0xec && ty != 0xd2 {
                     self.follower_link_state_mut().clear_picking_throw_state();
                     self.follower_link_state_mut().clear_state_bits();
-                    self.sprite_slot_view_mut(k).set_state(0);
+                    self.sprite_mut(k).set_state(0);
                 }
             } else if ty != 0x6c && self.sprite_slot_view(k).room() != area {
-                self.sprite_slot_view_mut(k).set_state(0);
+                self.sprite_mut(k).set_state(0);
             }
         }
         for k in (0..=7usize).rev() {
@@ -65,7 +65,7 @@ impl ZeldaState {
             if self.sprite_slot_view(k).state() != 0
                 && self.sprite_slot_view(k).sprite_type() == 0x6c
             {
-                self.sprite_slot_view_mut(k).set_state(0);
+                self.sprite_mut(k).set_state(0);
             }
         }
     }
@@ -81,7 +81,7 @@ impl ZeldaState {
         let y = bird.y.wrapping_add(8);
         self.sprite_set_x(ju, x);
         self.sprite_set_y(ju, y);
-        let mut slot = self.sprite_slot_view_mut(ju);
+        let mut slot = self.sprite_mut(ju);
         slot.set_floor(0);
         slot.set_ignore_projectile(1);
     }
@@ -97,21 +97,6 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn sprite_disable_all(&mut self) {
         // $09:C22F..C28F complete entry. Partial reset continuations below
         // bypass this entry and retain their own instruction-work ownership.
-
-        for k in (0..16).rev() {
-            if self.sprite_slot_view(k).state() == 0 {
-            } else {
-                if self.game_state.world.location.is_indoors() {
-                } else {
-                    if self.sprite_slot_view(k).sprite_type() == 0x6c {
-                    }
-                }
-            }
-
-        }
-
-
-
 
         self.apply_sprite_disable_actions_through(
             None,
@@ -141,7 +126,7 @@ impl ZeldaState {
                         && (self.game_state.world.location.is_indoors()
                             || self.sprite_slot_view(k).sprite_type() != 0x6c)
                     {
-                        self.sprite_slot_view_mut(k).set_state(0);
+                        self.sprite_mut(k).set_state(0);
                     }
                 }
                 16..=25 => {
@@ -502,7 +487,7 @@ impl ZeldaState {
             }
             let k = k as usize;
             self.set_overworld_sprite_loaded_mask(blk, loadedmask);
-            let mut sprite = self.sprite_slot_view_mut(k);
+            let mut sprite = self.sprite_mut(k);
             sprite.set_n_word(blk);
             sprite.set_sprite_type(sprite_to_spawn.wrapping_sub(1));
             sprite.set_state(8);
@@ -511,11 +496,11 @@ impl ZeldaState {
             let value = (((blk >> 8) & 3) as u8).wrapping_add(
                 (self.game_state.sprites.garnish_runtime.sprcoll_x_word() >> 8) as u8,
             );
-            self.sprite_slot_view_mut(k).set_x_high(value);
+            self.sprite_mut(k).set_x_high(value);
             let value = ((blk >> 10) as u8).wrapping_add(
                 (self.game_state.sprites.garnish_runtime.sprcoll_y_word() >> 8) as u8,
             );
-            let mut sprite = self.sprite_slot_view_mut(k);
+            let mut sprite = self.sprite_mut(k);
             sprite.set_y_high(value);
             sprite.set_floor(0);
             sprite.set_subtype(0);
@@ -882,7 +867,7 @@ impl ZeldaState {
             if y == 0xfe || y == 0xfd {
                 if k != 0 {
                     let value = if y == 0xfe { 1 } else { 2 };
-                    self.sprite_slot_view_mut(k - 1).set_die_action(value);
+                    self.sprite_mut(k - 1).set_die_action(value);
                 }
                 return k as isize - 1;
             }
@@ -924,21 +909,21 @@ impl ZeldaState {
             completed.is_none_or(|completed| checkpoint > completed) && checkpoint <= through
         };
         if should_apply(DungeonSpriteLoadCheckpoint::State) {
-            self.sprite_slot_view_mut(k).set_state(8);
+            self.sprite_mut(k).set_state(8);
         }
         if should_apply(DungeonSpriteLoadCheckpoint::TempY) {
             self.game_state.scratch_counter.set(y);
         }
         if should_apply(DungeonSpriteLoadCheckpoint::Floor) {
-            self.sprite_slot_view_mut(k).set_floor(y >> 7);
+            self.sprite_mut(k).set_floor(y >> 7);
         }
         let y_coord = (((y as u16) << 4) & 0x01ff)
             + ((self.game_state.sprites.workspace.room_origin_y_high() as u16) << 8);
         if should_apply(DungeonSpriteLoadCheckpoint::YLow) {
-            self.sprite_slot_view_mut(k).set_y_low(y_coord as u8);
+            self.sprite_mut(k).set_y_low(y_coord as u8);
         }
         if should_apply(DungeonSpriteLoadCheckpoint::YHigh) {
-            self.sprite_slot_view_mut(k)
+            self.sprite_mut(k)
                 .set_y_high((y_coord >> 8) as u8);
         }
         if should_apply(DungeonSpriteLoadCheckpoint::SharedX) {
@@ -947,17 +932,17 @@ impl ZeldaState {
         let x_coord = (((x as u16) << 4) & 0x01ff)
             + ((self.game_state.sprites.workspace.room_origin_x_high() as u16) << 8);
         if should_apply(DungeonSpriteLoadCheckpoint::XLow) {
-            self.sprite_slot_view_mut(k).set_x_low(x_coord as u8);
+            self.sprite_mut(k).set_x_low(x_coord as u8);
         }
         if should_apply(DungeonSpriteLoadCheckpoint::XHigh) {
-            self.sprite_slot_view_mut(k)
+            self.sprite_mut(k)
                 .set_x_high((x_coord >> 8) as u8);
         }
         if should_apply(DungeonSpriteLoadCheckpoint::Type) {
-            self.sprite_slot_view_mut(k).set_sprite_type(sprite_type);
+            self.sprite_mut(k).set_sprite_type(sprite_type);
         }
         if should_apply(DungeonSpriteLoadCheckpoint::SubtypeClear) {
-            self.sprite_slot_view_mut(k).set_subtype(0);
+            self.sprite_mut(k).set_subtype(0);
         }
         if should_apply(DungeonSpriteLoadCheckpoint::TempSubtype) {
             let counter = (self.game_state.scratch_counter.value() & 0x60) >> 2;
@@ -965,13 +950,13 @@ impl ZeldaState {
         }
         if should_apply(DungeonSpriteLoadCheckpoint::SubtypeFinal) {
             let subtype = self.game_state.scratch_counter.value() | (x >> 5);
-            self.sprite_slot_view_mut(k).set_subtype(subtype);
+            self.sprite_mut(k).set_subtype(subtype);
         }
         if should_apply(DungeonSpriteLoadCheckpoint::SpawnIndex) {
-            self.sprite_slot_view_mut(k).set_n(k as u8);
+            self.sprite_mut(k).set_n(k as u8);
         }
         if should_apply(DungeonSpriteLoadCheckpoint::Complete) {
-            self.sprite_slot_view_mut(k).set_die_action(0);
+            self.sprite_mut(k).set_die_action(0);
         }
     }
 
@@ -1045,13 +1030,6 @@ impl ZeldaState {
         let value = self.game_state.world.location.indoor_flag();
         self.sprite_system_mut().set_alt_sprites_flag(value);
         for k in (0..16usize).rev() {
-            if self.sprite_slot_view(k).pause() != 0 {
-            } else {
-                if self.sprite_slot_view(k).state() == 4 {
-                } else {
-                    if self.sprite_slot_view(k).state() == 10 {  }
-                }
-            }
             self.dungeon_cache_trans_sprite_fields(k, None, self.dungeon_cache_last_field(k));
 
         }

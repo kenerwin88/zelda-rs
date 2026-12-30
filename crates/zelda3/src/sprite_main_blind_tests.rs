@@ -25,7 +25,7 @@ fn prep_blind_sets_battle_fields_when_unlocked() {
 fn prep_blind_kills_sprite_when_locked() {
     let mut s = fresh_state();
     s.follower_state_mut().set_indicator(6); // wrong indicator -> branch to else
-    s.sprite_slot_view_mut(5).set_state(9);
+    s.sprite_mut(5).set_state(9);
     s.sprite_prep_blind_prepare_battle(5);
     assert_eq!(s.sprite_slot_view(5).state(), 0);
 }
@@ -33,7 +33,7 @@ fn prep_blind_kills_sprite_when_locked() {
 #[test]
 fn blind_spit_fireball_returns_minus_one_when_subtype2_masks() {
     let mut s = fresh_state();
-    s.sprite_slot_view_mut(2).set_subtype2(0xff);
+    s.sprite_mut(2).set_subtype2(0xff);
     let r = s.blind_spit_fireball(2, 0x1f);
     assert_eq!(r, -1);
 }
@@ -43,7 +43,7 @@ fn blind_spit_fireball_writes_velocity_table() {
     let mut s = fresh_state();
     // Zero all sprite states so allocation can succeed (slot 13 picked).
     {
-        let mut sprite = s.sprite_slot_view_mut(0);
+        let mut sprite = s.sprite_mut(0);
         sprite.set_subtype2(0);
         sprite.set_head_direction(8); // xvel=32, yvel=0
     }
@@ -62,7 +62,7 @@ fn blind_decelerate_x_brings_velocity_toward_zero() {
     let mut s = fresh_state();
     // Negative velocity -> add +2.
     {
-        let mut sprite = s.sprite_slot_view_mut(4);
+        let mut sprite = s.sprite_mut(4);
         sprite.set_x_velocity((-5i8) as u8);
         sprite.set_wall_collision(0); // suppress flurry branch
     }
@@ -70,12 +70,12 @@ fn blind_decelerate_x_brings_velocity_toward_zero() {
     assert_eq!(s.sprite_slot_view(4).x_velocity() as i8, -3);
 
     // Positive velocity -> subtract 2.
-    s.sprite_slot_view_mut(4).set_x_velocity(7);
+    s.sprite_mut(4).set_x_velocity(7);
     s.blind_decelerate_x(4);
     assert_eq!(s.sprite_slot_view(4).x_velocity(), 5);
 
     // Zero velocity stays zero.
-    s.sprite_slot_view_mut(4).set_x_velocity(0);
+    s.sprite_mut(4).set_x_velocity(0);
     s.blind_decelerate_x(4);
     assert_eq!(s.sprite_slot_view(4).x_velocity(), 0);
 }
@@ -84,7 +84,7 @@ fn blind_decelerate_x_brings_velocity_toward_zero() {
 fn blind_animate_picks_head_dir_from_table() {
     let mut s = fresh_state();
     {
-        let mut sprite = s.sprite_slot_view_mut(1);
+        let mut sprite = s.sprite_mut(1);
         sprite.set_wall_collision(0);
         sprite.set_direction(2); // t0 = 0, no negation
     }

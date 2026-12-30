@@ -9,7 +9,7 @@ fn spawned_foliage_inherits_the_parent_height() {
     let mut state = ZeldaState::new();
     let parent = 3;
     {
-        let mut sprite = state.sprite_slot_view_mut(parent);
+        let mut sprite = state.sprite_mut(parent);
         sprite.set_state(9);
         sprite.set_x(0x0345);
         sprite.set_y(0x0678);

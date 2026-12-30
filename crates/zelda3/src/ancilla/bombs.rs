@@ -55,10 +55,10 @@ impl ZeldaState {
         let old_z = self.sprite_slot_view(0).z();
         self.sprite_set_x(0, x);
         self.sprite_set_y(0, y);
-        self.sprite_slot_view_mut(0).set_z(0);
+        self.sprite_mut(0).set_z(0);
         let pt = self.sprite_project_speed_towards_link(0, vel);
 
-        self.sprite_slot_view_mut(0).set_z(old_z);
+        self.sprite_mut(0).set_z(old_z);
         self.sprite_set_x(0, old_x);
         self.sprite_set_y(0, old_y);
         pt
@@ -126,8 +126,8 @@ impl ZeldaState {
             );
             let value = 0u8.wrapping_sub(pt.x);
 
-            self.sprite_slot_view_mut(j).set_x_recoil(value);
-            self.sprite_slot_view_mut(j).set_y_recoil(0u8.wrapping_sub(pt.y));
+            self.sprite_mut(j).set_x_recoil(value);
+            self.sprite_mut(j).set_y_recoil(0u8.wrapping_sub(pt.y));
             }
 
         }

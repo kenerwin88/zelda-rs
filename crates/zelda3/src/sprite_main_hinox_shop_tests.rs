@@ -10,7 +10,7 @@ fn fresh_state() -> ZeldaState {
 fn hinox_set_direction_writes_velocity_tables() {
     let mut s = fresh_state();
     // Seed RNG-related state so get_random_number is deterministic.
-    s.sprite_slot_view_mut(3).set_ai_state(0);
+    s.sprite_mut(3).set_ai_state(0);
     s.hinox_set_direction(3, 0);
     let sprite = s.sprite_slot_view(3);
     assert_eq!(sprite.direction(), 0);
@@ -96,7 +96,7 @@ fn shop_item_check_for_a_press_requires_a_button() {
 fn shop_item_make_shields_deflect_writes_expected_flags() {
     let mut s = fresh_state();
     {
-        let mut sprite = s.sprite_slot_view_mut(4);
+        let mut sprite = s.sprite_mut(4);
         sprite.set_ignore_projectile(0xff);
         sprite.set_flags(0);
         sprite.set_deflection_bits(0);
@@ -115,7 +115,7 @@ fn shop_item_make_shields_deflect_writes_expected_flags() {
 fn shop_item_handle_receipt_clears_method_and_skips_msg_for_low_subtype() {
     let mut s = fresh_state();
     s.follower_link_state_mut().set_item_receipt_method(5);
-    s.sprite_slot_view_mut(1).set_subtype2(3); // < 7, no message branch
+    s.sprite_mut(1).set_subtype2(3); // < 7, no message branch
     s.shop_item_handle_receipt(1, 0x2e);
     assert_eq!(s.game_state.player.follower_link.item_receipt_method(), 0);
 }

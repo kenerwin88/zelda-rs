@@ -112,10 +112,10 @@ impl ZeldaState {
         self.sprite_get16_bit_coords(k);
         self.allocate_sprite_oam(k);
         if self.game_state.frame.submodule == 0 && self.game_state.frame.modal_pause_flag == 0 {
-            self.sprite_slot_view_mut(k).tick_delays_before_hit();
+            self.sprite_mut(k).tick_delays_before_hit();
             self.tick_sprite_hit(k);
             // Damage handlers can replace aux4 before its countdown.
-            self.sprite_slot_view_mut(k).tick_delay_after_hit();
+            self.sprite_mut(k).tick_delay_after_hit();
         }
         self.apply_sprite_floor_priority(k);
     }
@@ -136,7 +136,7 @@ impl ZeldaState {
     fn tick_sprite_hit(&mut self, k: usize) {
         let timer = self.sprite_slot_view(k).hit_timer() & 0x7f;
         if timer == 0 {
-            let mut sprite = self.sprite_slot_view_mut(k);
+            let mut sprite = self.sprite_mut(k);
             sprite.set_hit_timer(0);
             sprite.set_object_priority(0);
             return;
@@ -156,9 +156,9 @@ impl ZeldaState {
         // Read the full timer again after damage, including the high bit.
         let timer = self.sprite_slot_view(k).hit_timer();
         if self.sprite_slot_view(k).incoming_damage() < 251 {
-            self.sprite_slot_view_mut(k).set_object_priority((timer << 1) & 0x0e);
+            self.sprite_mut(k).set_object_priority((timer << 1) & 0x0e);
         }
-        self.sprite_slot_view_mut(k).set_hit_timer(timer.wrapping_sub(1));
+        self.sprite_mut(k).set_hit_timer(timer.wrapping_sub(1));
     }
 
     fn apply_sprite_floor_priority(&mut self, k: usize) {
@@ -168,7 +168,7 @@ impl ZeldaState {
         }
         let value = (self.sprite_slot_view(k).object_priority() & 0xcf)
             | SPRITE_TIMERS_AND_OAM_SPRITE_PRIOS[floor];
-        self.sprite_slot_view_mut(k).set_object_priority(value);
+        self.sprite_mut(k).set_object_priority(value);
     }
 
     pub(in crate::zelda_rtl) fn oam_get_buffer_position(&mut self, num: u8, y: u8) -> u16 {

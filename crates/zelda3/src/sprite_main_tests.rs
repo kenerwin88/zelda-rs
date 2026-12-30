@@ -7,7 +7,7 @@ fn catfish_medallion_spawn_is_visible_before_its_graphics_decode() {
     atomic.set_submodule(0);
     atomic.oam_state_mut().set_current_pointer(OAM_BUF as u16);
     {
-        let mut sprite = atomic.sprite_slot_view_mut(11);
+        let mut sprite = atomic.sprite_mut(11);
         sprite.set_state(9);
         sprite.set_sprite_type(0xc0);
         sprite.set_ai_state(3);
@@ -37,11 +37,11 @@ fn catfish_splash_carry_controls_the_conversation_table_overread() {
         state.oam_state_mut().set_current_pointer(OAM_BUF as u16);
         if exhausted {
             for slot in 0..16 {
-                state.sprite_slot_view_mut(slot).set_state(9);
+                state.sprite_mut(slot).set_state(9);
             }
         }
         {
-            let mut sprite = state.sprite_slot_view_mut(11);
+            let mut sprite = state.sprite_mut(11);
             sprite.set_state(9);
             sprite.set_sprite_type(0xc0);
             sprite.set_ai_state(3);
@@ -51,7 +51,7 @@ fn catfish_splash_carry_controls_the_conversation_table_overread() {
         }
         state.catfish_big_fish(11);
         assert_eq!(state.sprite_slot_view(11).graphics(), expected);
-        state.sprite_slot_view_mut(11).set_delay_main(159);
+        state.sprite_mut(11).set_delay_main(159);
         state.catfish_big_fish(11);
         assert_eq!(state.sprite_slot_view(11).graphics(), 6);
     }
@@ -66,7 +66,7 @@ fn kholdstare_damage_continuation_preserves_completed_movement() {
     atomic.sprite_set_x(0, 0x40);
     atomic.sprite_set_y(0, 0x50);
     {
-        let mut sprite = atomic.sprite_slot_view_mut(0);
+        let mut sprite = atomic.sprite_mut(0);
         sprite.set_state(9);
         sprite.set_sprite_type(0xa2);
         sprite.set_ai_state(1);
@@ -95,7 +95,7 @@ fn antifairy_bounce_continuation_preserves_movement_and_animation_prefix() {
     atomic.sprite_set_x(0, 0x40);
     atomic.sprite_set_y(0, 0x50);
     {
-        let mut sprite = atomic.sprite_slot_view_mut(0);
+        let mut sprite = atomic.sprite_mut(0);
         sprite.set_state(9);
         sprite.set_sprite_type(0x15);
         sprite.set_x_velocity(0xf0);
@@ -120,7 +120,7 @@ fn pengator_slide_continuation_does_not_repeat_movement() {
     atomic.sprite_set_x(6, 0x40);
     atomic.sprite_set_y(6, 0x50);
     {
-        let mut sprite = atomic.sprite_slot_view_mut(6);
+        let mut sprite = atomic.sprite_mut(6);
         sprite.set_state(9);
         sprite.set_sprite_type(0x99);
         sprite.set_ai_state(3);
@@ -180,8 +180,8 @@ fn guard_body_packs_skipped_oam_and_hides_type_46_blank_tiles() {
         s.oam_state_mut().set_entry_char(base, 0xee);
     }
     let k = 0;
-    s.sprite_slot_view_mut(k).set_sprite_type(0x46);
-    s.sprite_slot_view_mut(k).set_graphics(graphics as u8);
+    s.sprite_mut(k).set_sprite_type(0x46);
+    s.sprite_mut(k).set_graphics(graphics as u8);
 
     s.guard_animate_body(
         k,

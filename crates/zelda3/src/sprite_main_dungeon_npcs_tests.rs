@@ -12,7 +12,7 @@ fn passage_uncle_item_receipt_predicate_matches_the_executable_ai_state() {
     state.set_main_module(7);
     state.set_submodule(0);
     {
-        let mut uncle = state.sprite_slot_view_mut(k);
+        let mut uncle = state.sprite_mut(k);
         uncle.set_state(9);
         uncle.set_sprite_type(SPRITE_TYPE_UNCLE_AND_PRIEST);
         uncle.set_e(0);
@@ -21,12 +21,12 @@ fn passage_uncle_item_receipt_predicate_matches_the_executable_ai_state() {
     }
     assert!(state.uncle_passage_item_receipt_starts_this_main_slice());
 
-    state.sprite_slot_view_mut(k).set_ai_state(0);
+    state.sprite_mut(k).set_ai_state(0);
     assert!(!state.uncle_passage_item_receipt_starts_this_main_slice());
-    state.sprite_slot_view_mut(k).set_ai_state(1);
-    state.sprite_slot_view_mut(k).set_e(1);
+    state.sprite_mut(k).set_ai_state(1);
+    state.sprite_mut(k).set_e(1);
     assert!(!state.uncle_passage_item_receipt_starts_this_main_slice());
-    state.sprite_slot_view_mut(k).set_e(0);
+    state.sprite_mut(k).set_e(0);
     state.set_submodule(1);
     assert!(!state.uncle_passage_item_receipt_starts_this_main_slice());
 }
@@ -35,11 +35,11 @@ fn passage_uncle_item_receipt_predicate_matches_the_executable_ai_state() {
 fn uncle_departure_releases_sprite_and_retains_equipment_dma() {
     let mut s = fresh_state();
     let k = 0;
-    s.sprite_slot_view_mut(k).set_state(9);
-    s.sprite_slot_view_mut(k).set_ai_state(4);
-    s.sprite_slot_view_mut(k).set_direction(0xbd);
-    s.sprite_slot_view_mut(k).set_flags2(6);
-    s.sprite_slot_view_mut(k).set_oam_flags(0x27);
+    s.sprite_mut(k).set_state(9);
+    s.sprite_mut(k).set_ai_state(4);
+    s.sprite_mut(k).set_direction(0xbd);
+    s.sprite_mut(k).set_flags2(6);
+    s.sprite_mut(k).set_oam_flags(0x27);
     s.sprite_workspace_mut().set_current_sprite_x(0x78);
     s.sprite_workspace_mut().set_current_sprite_y(0x106);
     s.ram[0x18e3..0x1913].copy_from_slice(&[
@@ -95,8 +95,8 @@ fn priest_dying_state2_clears_sprite_state() {
     // case 2: sprite_state[k] = 0;
     let mut s = fresh_state();
     let k = 0;
-    s.sprite_slot_view_mut(k).set_state(9);
-    s.sprite_slot_view_mut(k).set_ai_state(2);
+    s.sprite_mut(k).set_state(9);
+    s.sprite_mut(k).set_ai_state(2);
     s.priest_dying(k);
     assert_eq!(s.sprite_slot_view(k).state(), 0);
     // head_dir/D should still have been written to 4.
@@ -113,8 +113,8 @@ fn priest_chillin_picks_message_by_pendants_and_map() {
     let mut s = fresh_state();
     let k = 1;
     // Put link to the east of the sprite so direction = 1.
-    s.sprite_slot_view_mut(k).set_x_low(0x10);
-    s.sprite_slot_view_mut(k).set_y_low(0x10);
+    s.sprite_mut(k).set_x_low(0x10);
+    s.sprite_mut(k).set_y_low(0x10);
     s.follower_link_state_mut().set_x(0x100);
     s.follower_link_state_mut().set_y(0x10);
     s.game_state.inventory.player_resources.set_pendant_flags(7);
@@ -163,15 +163,15 @@ fn thief_grab_booty_absorbs_when_close() {
     let mut s = fresh_state();
     let k = 0;
     let j = 5;
-    s.sprite_slot_view_mut(j).set_state(9);
-    s.sprite_slot_view_mut(j).set_sprite_type(0xd9); // rupee
+    s.sprite_mut(j).set_state(9);
+    s.sprite_mut(j).set_sprite_type(0xd9); // rupee
                                                      // Put j right next to cur_sprite_x/y so dx,dy are inside the window.
     s.sprite_workspace_mut().set_current_sprite_x(0x100);
     s.sprite_workspace_mut().set_current_sprite_y(0x100);
-    s.sprite_slot_view_mut(j).set_x_low(0x00);
-    s.sprite_slot_view_mut(j).set_x_high(0x01);
-    s.sprite_slot_view_mut(j).set_y_low(0x00);
-    s.sprite_slot_view_mut(j).set_y_high(0x01);
+    s.sprite_mut(j).set_x_low(0x00);
+    s.sprite_mut(j).set_x_high(0x01);
+    s.sprite_mut(j).set_y_low(0x00);
+    s.sprite_mut(j).set_y_high(0x01);
     s.thief_grab_booty(k, j);
     assert_eq!(s.sprite_slot_view(j).state(), 0);
     assert_eq!(s.sprite_slot_view(k).delay_main(), 14);
@@ -181,11 +181,11 @@ fn thief_grab_booty_absorbs_when_close() {
 fn dn_dynamic_spawn_ex_uses_c_inclusive_slot_bound() {
     let mut s = fresh_state();
     let parent = 12;
-    s.sprite_slot_view_mut(parent).set_state(9);
+    s.sprite_mut(parent).set_state(9);
     for slot in 8..=15 {
-        s.sprite_slot_view_mut(slot).set_state(9);
+        s.sprite_mut(slot).set_state(9);
     }
-    s.sprite_slot_view_mut(7).set_state(0);
+    s.sprite_mut(7).set_state(0);
 
     let spawned = s
         .spawn_sprite_dynamically_ex(parent, 0xd9, 7)
@@ -201,7 +201,7 @@ fn dn_dynamic_spawn_ex_uses_c_inclusive_slot_bound() {
 fn cucco_calm_seeds_velocity_when_delay_zero() {
     let mut s = fresh_state();
     let k = 0;
-    s.sprite_slot_view_mut(k).set_delay_main(0);
+    s.sprite_mut(k).set_delay_main(0);
     s.cucco_calm(k);
     // After firing, ai_state advances and graphics is 0.
     assert_eq!(s.sprite_slot_view(k).graphics(), 0);
@@ -215,11 +215,11 @@ fn cucco_calm_seeds_velocity_when_delay_zero() {
 fn chicken_hopping_bounces_when_z_wraps_negative() {
     let mut s = fresh_state();
     let k = 0;
-    s.sprite_slot_view_mut(k).set_ai_state(2);
-    s.sprite_slot_view_mut(k).set_z(0);
-    s.sprite_slot_view_mut(k).set_z_velocity((-16i8) as u8);
-    s.sprite_slot_view_mut(k).set_delay_main(0);
-    s.sprite_slot_view_mut(k).set_subtype2(0x0f);
+    s.sprite_mut(k).set_ai_state(2);
+    s.sprite_mut(k).set_z(0);
+    s.sprite_mut(k).set_z_velocity((-16i8) as u8);
+    s.sprite_mut(k).set_delay_main(0);
+    s.sprite_mut(k).set_subtype2(0x0f);
     s.chicken_hopping(k);
     assert_eq!(s.sprite_slot_view(k).z(), 0);
     assert_eq!(s.sprite_slot_view(k).z_velocity(), 10);
@@ -275,7 +275,7 @@ fn cucco_avenger_coordinates_preserve_the_rng_carry_across_rom_adc_chain() {
 fn smithy_listen_for_hammer_checks_all_preconditions() {
     let mut s = fresh_state();
     let k = 0;
-    s.sprite_slot_view_mut(k).set_delay_aux1(0);
+    s.sprite_mut(k).set_delay_aux1(0);
     s.game_state.inventory.save_progress.set_hud_current_item(HUD_ITEM_HAMMER);
     s.follower_link_state_mut().set_item_in_hand(2);
     s.follower_link_state_mut().set_action_handler_timer(2);
@@ -291,7 +291,7 @@ fn smithy_spawn_dwarf_pal_writes_x_offset_and_dir() {
     let k = 0;
     // Free all sprite slots so the shim has a slot to pick.
     for j in 0..16 {
-        s.sprite_slot_view_mut(j).set_state(0);
+        s.sprite_mut(j).set_state(0);
     }
     s.sprite_workspace_mut().set_current_sprite_x(0x180);
     s.sprite_workspace_mut().set_current_sprite_y(0x240);
@@ -310,8 +310,8 @@ fn smithy_spawn_dwarf_pal_writes_x_offset_and_dir() {
 fn returning_smithy_homecoming_state1_clears_immobilized() {
     let mut s = fresh_state();
     let k = 0;
-    s.sprite_slot_view_mut(k).set_state(9);
-    s.sprite_slot_view_mut(k).set_ai_state(1);
+    s.sprite_mut(k).set_state(9);
+    s.sprite_mut(k).set_ai_state(1);
     s.follower_link_state_mut().immobilize();
     s.smithy_homecoming(k);
     assert!(!s.game_state.player.follower_link.is_immobilized());

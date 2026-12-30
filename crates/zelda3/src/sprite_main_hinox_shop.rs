@@ -103,7 +103,6 @@ sprite_frames! {
     };
 }
 
-
 // Hinox_SetDirection velocity tables (sprite_main.c:9043-9044).
 const HINOX_X_VELOCITIES: [i8; 4] = [8, -8, 0, 0];
 const HINOX_Y_VELOCITIES: [i8; 4] = [0, 0, 8, -8];
@@ -123,7 +122,7 @@ impl ZeldaState {
 
         self.hinox_set_direction(k, dir);
 
-        let mut sprite = self.sprite_slot_view_mut(k);
+        let mut sprite = self.sprite_mut(k);
         sprite.shift_x_velocity_left(1);
         sprite.shift_y_velocity_left(1);
     }
@@ -135,12 +134,11 @@ impl ZeldaState {
         let r = self.get_random_number_with_carry();
 
         let idx = (dir as usize) & 3;
-        let mut sprite = self.sprite_slot_view_mut(k);
+        let mut sprite = self.sprite_mut(k);
         sprite.set_direction(dir);
         sprite.set_delay_main(r.masked_adc(63, 96));
         sprite.increment_ai_state();
-        sprite.set_x_velocity(HINOX_X_VELOCITIES[idx] as u8);
-        sprite.set_y_velocity(HINOX_Y_VELOCITIES[idx] as u8);
+        sprite.set_velocity_xy(HINOX_X_VELOCITIES[idx] as u8, HINOX_Y_VELOCITIES[idx] as u8);
     }
 
     pub(super) fn hinox_draw(&mut self, k: usize) {
@@ -166,7 +164,7 @@ impl ZeldaState {
                 self.sprite_show_message_unconditional(0x16d);
                 self.shop_item_play_beep(k);
             } else if self.shop_item_handle_cost(150) {
-                self.sprite_slot_view_mut(k).clear();
+                self.sprite_mut(k).clear();
                 self.shop_item_handle_receipt(k, 0x2e);
             } else {
                 self.sprite_show_message_unconditional(0x17c);
@@ -194,10 +192,10 @@ impl ZeldaState {
                 self.shop_item_play_beep(k);
                 return;
             }
-            self.sprite_slot_view_mut(k).clear();
+            self.sprite_mut(k).clear();
             self.shop_item_handle_receipt(k, 4);
         }
-        self.sprite_slot_view_mut(k).set_flags4(0x1c);
+        self.sprite_mut(k).set_flags4(0x1c);
     }
 
     pub(super) fn shop_item_fire_shield(&mut self, k: usize) {
@@ -219,15 +217,15 @@ impl ZeldaState {
                 self.shop_item_play_beep(k);
                 return;
             }
-            self.sprite_slot_view_mut(k).clear();
+            self.sprite_mut(k).clear();
             self.shop_item_handle_receipt(k, 5);
         }
-        self.sprite_slot_view_mut(k).set_flags4(0x1c);
+        self.sprite_mut(k).set_flags4(0x1c);
     }
 
     pub(super) fn shop_item_make_shields_deflect(&mut self, k: usize) {
         {
-            let mut sprite = self.sprite_slot_view_mut(k);
+            let mut sprite = self.sprite_mut(k);
             sprite.set_ignore_projectile(0);
             sprite.set_flags(8);
             sprite.set_deflection_bits(4);
@@ -235,7 +233,7 @@ impl ZeldaState {
         }
         // ROM $1E:F273 JSL $06:F2AA
         self.sprite_check_damage_from_link(k);
-        self.sprite_slot_view_mut(k).set_flags4(0xa);
+        self.sprite_mut(k).set_flags4(0xa);
     }
 
     pub(super) fn shop_item_heart(&mut self, k: usize) {
@@ -251,7 +249,7 @@ impl ZeldaState {
             {
                 self.shop_item_play_beep(k);
             } else if self.shop_item_handle_cost(10) {
-                self.sprite_slot_view_mut(k).clear();
+                self.sprite_mut(k).clear();
                 self.shop_item_handle_receipt(k, 0x42);
             } else {
                 self.sprite_show_message_unconditional(0x17c);
@@ -279,7 +277,7 @@ impl ZeldaState {
                 self.sprite_show_solicited_message(k, 0x16e);
                 self.shop_item_play_beep(k);
             } else if self.shop_item_handle_cost(30) {
-                self.sprite_slot_view_mut(k).clear();
+                self.sprite_mut(k).clear();
                 self.shop_item_handle_receipt(k, 0x44);
             } else {
                 self.sprite_show_message_unconditional(0x17c);
@@ -306,7 +304,7 @@ impl ZeldaState {
                 self.sprite_show_solicited_message(k, 0x16e);
                 self.shop_item_play_beep(k);
             } else if self.shop_item_handle_cost(50) {
-                self.sprite_slot_view_mut(k).clear();
+                self.sprite_mut(k).clear();
                 self.shop_item_handle_receipt(k, 0x31);
             } else {
                 self.sprite_show_message_unconditional(0x17c);
@@ -327,7 +325,7 @@ impl ZeldaState {
                 self.sprite_show_solicited_message(k, 0x16d);
                 self.shop_item_play_beep(k);
             } else if self.shop_item_handle_cost(10) {
-                self.sprite_slot_view_mut(k).clear();
+                self.sprite_mut(k).clear();
                 self.shop_item_handle_receipt(k, 0xe);
             } else {
                 self.sprite_show_message_unconditional(0x17c);
@@ -360,7 +358,7 @@ impl ZeldaState {
             self.shop_keeper_rapid_terminate_receive_item();
         }
         if flags4 {
-            self.sprite_slot_view_mut(k).set_flags4(0x1c);
+            self.sprite_mut(k).set_flags4(0x1c);
         }
     }
 

@@ -330,7 +330,7 @@ fn fire_debirando_nested_property_reset_resumes_from_the_exact_source_call() {
     let mut split = ZeldaState::new();
     let slot = 0;
     {
-        let mut sprite = split.sprite_slot_view_mut(slot);
+        let mut sprite = split.sprite_mut(slot);
         sprite.set_state(8);
         sprite.set_sprite_type(0x64);
         sprite.set_head_direction(0x0e);
@@ -339,7 +339,7 @@ fn fire_debirando_nested_property_reset_resumes_from_the_exact_source_call() {
     let mut atomic = split.clone();
 
     split.sprite_module_initialize_properties(slot);
-    split.sprite_slot_view_mut(slot).set_sprite_type(0x63);
+    split.sprite_mut(slot).set_sprite_type(0x63);
     split.sprite_prep_reset_properties_prefix(slot, 1);
     {
         let sprite = split.sprite_slot_view(slot);

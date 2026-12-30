@@ -111,7 +111,7 @@ impl ZeldaState {
     /// Coordinates and pause precede KillSelf; draw scratch belongs to the
     /// shared return path and must remain unpublished while that call is parked.
     fn sprite_prep_oam_coord_prefix(&mut self, k: usize) -> (bool, bool) {
-        self.sprite_slot_view_mut(k).set_pause(0);
+        self.sprite_mut(k).set_pause(0);
         let cur_x = self.game_state.sprites.workspace.current_sprite_x();
         let cur_y = self.game_state.sprites.workspace.current_sprite_y();
         let x = cur_x.wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_h_copy2());
@@ -143,7 +143,7 @@ impl ZeldaState {
             || (y.wrapping_add(0x40) >= 0x170 && self.sprite_slot_view(k).flags4() & 0x20 == 0);
         if out {
             let pause = self.sprite_slot_view(k).pause().wrapping_add(1);
-            self.sprite_slot_view_mut(k).set_pause(pause);
+            self.sprite_mut(k).set_pause(pause);
             if (self.sprite_slot_view(k).deflection_bits() & 0x80) == 0 {
                 return (true, true);
             }
@@ -611,22 +611,10 @@ impl ZeldaState {
         {
             base = base.wrapping_add(0x20);
         }
-        if garnish_sprite == 4 {   }
-        else {
-            if garnish_sprite != 2 {  }
-            else {
-                if self.game_state.world.location.is_indoors() {  }
-            }
-        }
 
         let mut oam = self.game_state.oam.current_pointer_usize();
         for i in (0..=3usize).rev() {
             let j = usize::from(base) + i;
-
-            if self.game_state.scratch_counter.value() == 0 {  }
-            else {
-                if self.game_state.scratch_counter.value() < 0x80 {  }
-            }
 
             let chr = if self.game_state.scratch_counter.value() == 0 {
                 0x4e

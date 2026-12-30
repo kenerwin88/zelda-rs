@@ -93,8 +93,8 @@ fn overworld_sprite_activation_receipt_executes_the_native_c_leaf() {
     state.game_state.sprites.garnish_runtime.set_sprcoll_x_base(0x0600);
     state.game_state.sprites.garnish_runtime.set_sprcoll_y_base(0x0400);
     state.set_overworld_sprite_presence_marker(0x0198, 0xad);
-    state.sprite_slot_view_mut(15).set_state(1);
-    state.sprite_slot_view_mut(14).set_state(1);
+    state.sprite_mut(15).set_state(1);
+    state.sprite_mut(14).set_state(1);
 
     state.overworld_load_proxima_sprite_if_alive(0x0198);
 

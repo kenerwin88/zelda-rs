@@ -12,7 +12,7 @@ fn initialize_seeds_overlord_registers_and_writes_x_table() {
     let mut s = fresh_state();
     // Use subtype2 = 1 so we exercise both arms of the modulo wrap.
     let k = 4;
-    s.sprite_slot_view_mut(k).set_subtype2(1);
+    s.sprite_mut(k).set_subtype2(1);
     s.helmasaur_king_initialize(k);
     assert_eq!(s.ram[OVERLORD_GEN1 + 7], 0x30);
     assert_eq!(s.ram[OVERLORD_GEN1 + 5], 0x80);
@@ -36,9 +36,9 @@ fn handle_movement_increments_subtype2_and_calls_move_xy() {
     let mut s = fresh_state();
     let k = 2;
     s.set_frame_counter(0);
-    s.sprite_slot_view_mut(k).set_c(4);
+    s.sprite_mut(k).set_c(4);
     // Subtype2 starts so that one increment lands on a multiple-of-16 boundary.
-    s.sprite_slot_view_mut(k).set_subtype2(14); // +3 -> 17, which has &15 == 1 (no sfx); but +2 -> 16 hits sfx
+    s.sprite_mut(k).set_subtype2(14); // +3 -> 17, which has &15 == 1 (no sfx); but +2 -> 16 hits sfx
     s.helmasaur_king_handle_movement(k);
     assert_eq!(s.sprite_slot_view(k).subtype2(), 14u8.wrapping_add(3));
     // sound_effect_1 should have fired on the increment that produced 16.
@@ -51,7 +51,7 @@ fn maybe_fireball_arms_delay_when_subtype_reaches_four() {
     let mut s = fresh_state();
     let k = 0;
     // Pre-seed subtype to 3 so the next call is the 4-trigger.
-    s.sprite_slot_view_mut(k).set_subtype(3);
+    s.sprite_mut(k).set_subtype(3);
     // Drive get_random_number deterministically: feed RNG bytes so the
     // first call returns an odd value (the "delay_aux2 = 127" branch).
     // The RNG is hidden — set the resulting state directly afterwards.
@@ -70,7 +70,7 @@ fn maybe_fireball_arms_delay_when_subtype_reaches_four() {
 fn maybe_fireball_returns_false_when_subtype_not_four() {
     let mut s = fresh_state();
     let k = 1;
-    s.sprite_slot_view_mut(k).set_subtype(0);
+    s.sprite_mut(k).set_subtype(0);
     assert!(!s.helmasaur_king_maybe_fireball(k));
     let sprite = s.sprite_slot_view(k);
     assert_eq!(sprite.subtype(), 1);
@@ -82,10 +82,10 @@ fn maybe_fireball_returns_false_when_subtype_not_four() {
 fn helmasaur_fireball_quad_split_spawns_four_projectiles() {
     let mut s = fresh_state();
     let k = 2;
-    s.sprite_slot_view_mut(k).set_state(9);
+    s.sprite_mut(k).set_state(9);
     s.sprite_set_x(k, 0x0120);
     s.sprite_set_y(k, 0x0340);
-    s.sprite_slot_view_mut(k).set_z(7);
+    s.sprite_mut(k).set_z(7);
     s.helmasaur_fireball_quad_split(k);
     assert_eq!(s.sprite_slot_view(k).state(), 0);
     assert_eq!(s.game_state.system_signals.sound_effect_2() & 0x3f, 0x36);
@@ -114,10 +114,10 @@ fn helmasaur_fireball_quad_split_spawns_four_projectiles() {
 fn helmasaur_fireball_tri_split_spawns_three_projectiles_with_delays() {
     let mut s = fresh_state();
     let k = 3;
-    s.sprite_slot_view_mut(k).set_state(9);
+    s.sprite_mut(k).set_state(9);
     s.sprite_set_x(k, 0x0040);
     s.sprite_set_y(k, 0x0060);
-    s.sprite_slot_view_mut(k).set_z(5);
+    s.sprite_mut(k).set_z(5);
     s.helmasaur_fireball_tri_split(k);
     assert_eq!(s.sprite_slot_view(k).state(), 0);
     assert_eq!(s.game_state.system_signals.sound_effect_2() & 0x3f, 0x36);
@@ -152,7 +152,7 @@ fn chip_away_at_mask_seeds_tmp_counter_and_invokes_debris() {
     // SpawnMaskDebris is invoked which reads tmp_counter as an index.
     let mut s = fresh_state();
     let k = 3;
-    s.sprite_slot_view_mut(k).set_c(2); // -> tmp_counter = 9
+    s.sprite_mut(k).set_c(2); // -> tmp_counter = 9
                                         // Pre-clear sprite slot 15 (the spawn shim picks highest free slot).
     s.helmasaur_king_chip_away_at_mask(k);
     assert_eq!(s.game_state.scratch_counter.value(), 9);
@@ -176,7 +176,7 @@ fn explode_mask_clears_other_sprites_and_iterates_seven_to_minus_one() {
     let mut s = fresh_state();
     // Slot 0 is preserved (the boss itself); slots 1..15 should be cleared.
     for j in 0..16 {
-        s.sprite_slot_view_mut(j).set_state(9);
+        s.sprite_mut(j).set_state(9);
     }
     s.helmasaur_king_explode_mask(0);
     for j in 1..16 {

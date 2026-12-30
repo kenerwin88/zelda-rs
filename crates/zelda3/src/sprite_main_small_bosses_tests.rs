@@ -11,10 +11,10 @@ fn trinexx_cache_position_writes_all_four_components() {
     // the C source 1:1.
     let mut s = fresh_state();
     let k = 3;
-    s.sprite_slot_view_mut(k).set_x_low(0x40);
-    s.sprite_slot_view_mut(k).set_x_high(0x01);
-    s.sprite_slot_view_mut(k).set_y_low(0x80);
-    s.sprite_slot_view_mut(k).set_y_high(0x02);
+    s.sprite_mut(k).set_x_low(0x40);
+    s.sprite_mut(k).set_x_high(0x01);
+    s.sprite_mut(k).set_y_low(0x80);
+    s.sprite_mut(k).set_y_high(0x02);
     s.trinexx_cache_position(k);
     assert_eq!(s.sprite_slot_view(k).a(), 0x40);
     assert_eq!(s.sprite_slot_view(k).b(), 0x01);
@@ -28,9 +28,9 @@ fn trinexx_restore_xy_recomputes_y_with_plus_12() {
     // (sprite_G << 8) + sprite_C + 12.
     let mut s = fresh_state();
     let k = 5;
-    s.sprite_slot_view_mut(k).set_a(0x77);
-    s.sprite_slot_view_mut(k).set_g(0x01);
-    s.sprite_slot_view_mut(k).set_c(0xf0);
+    s.sprite_mut(k).set_a(0x77);
+    s.sprite_mut(k).set_g(0x01);
+    s.sprite_mut(k).set_c(0xf0);
     s.trinexx_restore_xy(k);
     assert_eq!(s.sprite_slot_view(k).x_low(), 0x77);
     // (1 << 8) + 0xf0 + 12 = 0x100 + 0xf0 + 0x0c = 0x1fc.
@@ -71,7 +71,7 @@ fn vitreous_set_minions_forth_activates_dormant_minion() {
     let mut s = fresh_state();
     let k = 0;
     // Pre-arm subtype2 so the next increment hits 64.
-    s.sprite_slot_view_mut(k).set_subtype2(63);
+    s.sprite_mut(k).set_subtype2(63);
     // Use the get_random_number seed default; whichever minion slot
     // it picks should transition from 0 -> 1.
     let rand_peek = {
@@ -81,7 +81,7 @@ fn vitreous_set_minions_forth_activates_dormant_minion() {
     };
     let pick = VITREOUS_MINION_ACTIVATION_SLOTS[(rand_peek & 15) as usize] as usize;
     // Mark the picked slot dormant so we exercise the activation arm.
-    s.sprite_slot_view_mut(pick).set_ai_state(0);
+    s.sprite_mut(pick).set_ai_state(0);
     s.vitreous_set_minions_forth(k);
     assert_eq!(s.sprite_slot_view(pick).ai_state(), 1);
     assert_eq!(s.game_state.system_signals.sound_effect_1(), 0x15);
@@ -96,13 +96,13 @@ fn vitreous_set_minions_forth_rolls_back_when_minion_busy() {
     // keeps trying.
     let mut s = fresh_state();
     let k = 0;
-    s.sprite_slot_view_mut(k).set_subtype2(63);
+    s.sprite_mut(k).set_subtype2(63);
     let rand_peek = {
         let mut clone = s.clone();
         clone.get_random_number()
     };
     let pick = VITREOUS_MINION_ACTIVATION_SLOTS[(rand_peek & 15) as usize] as usize;
-    s.sprite_slot_view_mut(pick).set_ai_state(2); // anything non-zero.
+    s.sprite_mut(pick).set_ai_state(2); // anything non-zero.
     s.vitreous_set_minions_forth(k);
     assert_eq!(s.sprite_slot_view(pick).ai_state(), 2);
     assert_eq!(s.sprite_slot_view(k).subtype2(), 63);
@@ -116,12 +116,12 @@ fn generate_iceball_spawns_at_link_when_counter_wraps() {
     s.sprite_set_y(k, 0x0200);
     s.follower_link_state_mut().set_x(0x0340);
     s.follower_link_state_mut().set_y(0x0450);
-    s.sprite_slot_view_mut(k).set_subtype2(126);
+    s.sprite_mut(k).set_subtype2(126);
     s.generate_iceball(k);
     assert_eq!(s.sprite_slot_view(k).subtype2(), 127);
     assert_eq!(s.sprite_slot_view(15).sprite_type(), 0);
 
-    s.sprite_slot_view_mut(k).set_subtype2(127);
+    s.sprite_mut(k).set_subtype2(127);
     s.generate_iceball(k);
     assert_eq!(s.sprite_slot_view(k).subtype2(), 128);
     assert_eq!(s.sprite_slot_view(15).sprite_type(), 0xa4);
@@ -138,7 +138,7 @@ fn ice_ball_split_spawns_four_shards_from_source_position() {
     let k = 2;
     s.sprite_set_x(k, 0x0120);
     s.sprite_set_y(k, 0x0240);
-    s.sprite_slot_view_mut(k).set_z(6);
+    s.sprite_mut(k).set_z(6);
     s.ice_ball_split(k);
     assert_eq!(s.game_state.system_signals.sound_effect_1() & 0x3f, 0x1f);
     assert_eq!(s.game_state.scratch_counter.value(), 0xff);
@@ -172,7 +172,7 @@ fn red_bari_split_spawns_two_children_with_recoil_state() {
     let k = 4;
     s.sprite_set_x(k, 0x0180);
     s.sprite_set_y(k, 0x0240);
-    s.sprite_slot_view_mut(k).set_z(7);
+    s.sprite_mut(k).set_z(7);
     s.red_bari_split(k);
 
     assert_eq!(s.game_state.scratch_counter.value(), 0xff);
@@ -196,8 +196,8 @@ fn red_bari_split_spawns_two_children_with_recoil_state() {
 fn sidenexx_exhale_danger_spawns_two_blue_fire_heads() {
     let mut s = fresh_state();
     let k = 1;
-    s.sprite_slot_view_mut(k).set_sprite_type(0xcd);
-    s.sprite_slot_view_mut(k).set_floor(3);
+    s.sprite_mut(k).set_sprite_type(0xcd);
+    s.sprite_mut(k).set_floor(3);
     s.sprite_set_x(k, 0x0108);
     s.sprite_set_y(k, 0x0210);
     s.sidenexx_exhale_danger(k);
@@ -223,10 +223,10 @@ fn sidenexx_exhale_danger_spawns_two_blue_fire_heads() {
 fn sidenexx_exhale_danger_spawns_single_matching_red_head() {
     let mut s = fresh_state();
     let k = 2;
-    s.sprite_slot_view_mut(k).set_sprite_type(0xcc);
+    s.sprite_mut(k).set_sprite_type(0xcc);
     s.sprite_set_x(k, 0x0130);
     s.sprite_set_y(k, 0x0228);
-    s.sprite_slot_view_mut(15).set_flags2(0xff);
+    s.sprite_mut(15).set_flags2(0xff);
     s.sidenexx_exhale_danger(k);
 
     assert_eq!(s.ram[SMALL_BOSS_SHARED_WORK_A], 0);
@@ -253,8 +253,8 @@ fn spike_block_check_statue_collision_filters_by_frame_parity_and_overlap() {
     s.sprite_set_x(spike, 0x0100);
     s.sprite_set_y(spike, 0x0200);
 
-    s.sprite_slot_view_mut(statue_even).set_state(9);
-    s.sprite_slot_view_mut(statue_even).set_sprite_type(0x1c);
+    s.sprite_mut(statue_even).set_state(9);
+    s.sprite_mut(statue_even).set_sprite_type(0x1c);
     s.sprite_set_x(statue_even, 0x010f);
     s.sprite_set_y(statue_even, 0x0207);
     assert!(!s.spike_block_check_statue_collision(spike));
@@ -262,8 +262,8 @@ fn spike_block_check_statue_collision_filters_by_frame_parity_and_overlap() {
     s.sprite_set_x(statue_even, 0x0120);
     assert!(s.spike_block_check_statue_collision(spike));
 
-    s.sprite_slot_view_mut(statue_odd).set_state(9);
-    s.sprite_slot_view_mut(statue_odd).set_sprite_type(0x1c);
+    s.sprite_mut(statue_odd).set_state(9);
+    s.sprite_mut(statue_odd).set_sprite_type(0x1c);
     s.sprite_set_x(statue_odd, 0x0100);
     s.sprite_set_y(statue_odd, 0x0200);
     assert!(s.spike_block_check_statue_collision(spike));
@@ -278,7 +278,7 @@ fn yellow_stalfos_animate_reads_past_the_table_like_the_rom() {
     // kYellowStalfos_Gfx2 and gets 0xB0, with or without a cartridge image.
     let mut s = fresh_state();
     let k = 2;
-    s.sprite_slot_view_mut(k).set_direction(0x24);
+    s.sprite_mut(k).set_direction(0x24);
     s.yellow_stalfos_animate(k);
     assert_eq!(s.sprite_slot_view(k).graphics(), 0xb0);
 }
@@ -289,9 +289,9 @@ fn yellow_stalfos_animate_maps_d_to_gfx2() {
     // flags3 has bit 0x40 cleared.
     let mut s = fresh_state();
     let k = 2;
-    s.sprite_slot_view_mut(k).set_flags3(0xff);
+    s.sprite_mut(k).set_flags3(0xff);
     for d in 0u8..4 {
-        s.sprite_slot_view_mut(k).set_direction(d);
+        s.sprite_mut(k).set_direction(d);
         s.yellow_stalfos_animate(k);
         assert_eq!(
             s.sprite_slot_view(k).graphics(),
@@ -301,6 +301,6 @@ fn yellow_stalfos_animate_maps_d_to_gfx2() {
         // The non-0x40 bits should remain set.
         assert_eq!(s.sprite_slot_view(k).flags3(), !0x40);
         // Restore for the next iteration.
-        s.sprite_slot_view_mut(k).set_flags3(0xff);
+        s.sprite_mut(k).set_flags3(0xff);
     }
 }

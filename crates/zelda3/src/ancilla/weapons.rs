@@ -554,17 +554,17 @@ impl ZeldaState {
             if self.sprite_slot_view(sprite).sprite_type() == 0x65 {
                 if self.sprite_slot_view(sprite).a() == 1 {
                     self.set_sound_effect_2(0x2d);
-                    self.sprite_slot_view_mut(sprite).set_delay_aux2(0x80);
-                    self.sprite_slot_view_mut(0).set_delay_aux4(128);
+                    self.sprite_mut(sprite).set_delay_aux2(0x80);
+                    self.sprite_mut(0).set_delay_aux4(128);
                     if self.game_state.archery_game.hit_counter() < 9 {
                         self.game_state.archery_game.increment_hit_counter();
                     }
                     let value = self.game_state.archery_game.hit_counter();
-                    self.sprite_slot_view_mut(sprite).set_b(value);
+                    self.sprite_mut(sprite).set_b(value);
                     let value = self.sprite_slot_view(sprite).g().wrapping_add(1);
-                    self.sprite_slot_view_mut(sprite).set_g(value);
+                    self.sprite_mut(sprite).set_g(value);
                 } else {
-                    self.sprite_slot_view_mut(sprite).set_delay_aux3(4);
+                    self.sprite_mut(sprite).set_delay_aux3(4);
                     self.game_state.archery_game.clear_hit_counter();
                 }
             } else {
@@ -1721,21 +1721,21 @@ impl ZeldaState {
         self.ancilla_slot_view_mut(k).set_ancilla_type(value);
         if let Some((j, _)) = self.spawn_sprite_dynamically(k, 0x1b) {
             let value = self.ancilla_slot_view(k).x_low();
-            self.sprite_slot_view_mut(j).set_x_low(value);
+            self.sprite_mut(j).set_x_low(value);
             let value = self.ancilla_slot_view(k).x_high();
-            self.sprite_slot_view_mut(j).set_x_high(value);
+            self.sprite_mut(j).set_x_high(value);
             let value = self.ancilla_slot_view(k).y_low();
-            self.sprite_slot_view_mut(j).set_y_low(value);
+            self.sprite_mut(j).set_y_low(value);
             let value = self.ancilla_slot_view(k).y_high();
-            self.sprite_slot_view_mut(j).set_y_high(value);
-            self.sprite_slot_view_mut(j).set_state(6);
-            self.sprite_slot_view_mut(j).set_delay_main(31);
+            self.sprite_mut(j).set_y_high(value);
+            self.sprite_mut(j).set_state(6);
+            self.sprite_mut(j).set_delay_main(31);
             let value = self.ancilla_slot_view(k).x_velocity();
-            self.sprite_slot_view_mut(j).set_x_velocity(value);
+            self.sprite_mut(j).set_x_velocity(value);
             let value = self.ancilla_slot_view(k).y_velocity();
-            self.sprite_slot_view_mut(j).set_y_velocity(value);
+            self.sprite_mut(j).set_y_velocity(value);
             let value = self.game_state.player.follower_link.lower_level_state();
-            self.sprite_slot_view_mut(j).set_floor(value);
+            self.sprite_mut(j).set_floor(value);
             self.sprite_place_weapon_tink(j);
         }
     }

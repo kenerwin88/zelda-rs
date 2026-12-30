@@ -606,7 +606,7 @@ fn happiness_pond_payment_precedes_graphics_and_is_not_replayed() {
         state.follower_link_state_mut().set_position(0x80, 0x80);
         state.game_state.inventory.player_resources.set_rupees_goal(300);
         {
-            let mut sprite = state.sprite_slot_view_mut(5);
+            let mut sprite = state.sprite_mut(5);
             sprite.set_state(9);
             sprite.set_sprite_type(0x72);
             sprite.set_ai_state(3);

@@ -266,7 +266,7 @@ fn item_tile_behavior_routes_overworld_attr_to_tile_execute() {
 fn pre_overworld_sprite_reset_phase_clears_old_sprite_slots_before_the_reload_tail() {
     let mut state = ZeldaState::new();
     {
-        let mut sprite = state.sprite_slot_view_mut(0);
+        let mut sprite = state.sprite_mut(0);
         sprite.set_sprite_type(0x73);
         sprite.set_state(9);
     }

@@ -378,15 +378,15 @@ fn trinexx_breath_tile_collision_checkpoint_resumes_to_the_atomic_breath() {
     for sprite_type in [0xccu8, 0xcd] {
         let mut state = ZeldaState::new();
         state.oam_state_mut().set_current_pointer(OAM_BUF as u16);
-        state.sprite_slot_view_mut(12).set_sprite_type(sprite_type);
-        state.sprite_slot_view_mut(12).set_state(9);
-        state.sprite_slot_view_mut(12).set_e(1);
-        state.sprite_slot_view_mut(12).set_subtype2(0x32);
-        state.sprite_slot_view_mut(12).set_x_velocity(0x10);
-        state.sprite_slot_view_mut(12).set_x_low(0x45);
-        state.sprite_slot_view_mut(12).set_x_high(8);
-        state.sprite_slot_view_mut(12).set_y_low(0xa9);
-        state.sprite_slot_view_mut(12).set_y_high(0x15);
+        state.sprite_mut(12).set_sprite_type(sprite_type);
+        state.sprite_mut(12).set_state(9);
+        state.sprite_mut(12).set_e(1);
+        state.sprite_mut(12).set_subtype2(0x32);
+        state.sprite_mut(12).set_x_velocity(0x10);
+        state.sprite_mut(12).set_x_low(0x45);
+        state.sprite_mut(12).set_x_high(8);
+        state.sprite_mut(12).set_y_low(0xa9);
+        state.sprite_mut(12).set_y_high(0x15);
         let mut atomic = state.clone();
         if sprite_type == 0xcc {
             atomic.sprite_cc(12);
@@ -412,7 +412,7 @@ fn c_dungeon_cache_trans_sprites_resumes_after_slot15_state_clear() {
     let mut state = ZeldaState::new();
     state.set_indoor_flag(1);
     for slot in 0..16 {
-        let mut live = state.sprite_slot_view_mut(slot);
+        let mut live = state.sprite_mut(slot);
         live.set_state(9);
         live.set_sprite_type(0x20 + slot as u8);
         live.set_x_low(0x30 + slot as u8);

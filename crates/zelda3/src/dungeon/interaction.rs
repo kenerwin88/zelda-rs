@@ -490,7 +490,7 @@ impl ZeldaState {
                     && y.wrapping_sub(sy).wrapping_add(0x10) < 0x20
                 {
                     let k = facing as usize;
-                    let mut sprite = self.sprite_slot_view_mut(j);
+                    let mut sprite = self.sprite_mut(j);
                     sprite.set_f(8);
                     sprite.set_x_recoil(
                         PUSH_BLOCK_APPLY_VELOCITY_PUSH_BLOCK_X_RECOIL_BY_DIRECTION[k],

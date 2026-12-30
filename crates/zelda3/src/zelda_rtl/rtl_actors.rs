@@ -100,7 +100,7 @@ impl ZeldaState {
         self.game_state.sprites.sprite_slots.slot(slot)
     }
 
-    pub(crate) fn sprite_slot_view_mut(&mut self, slot: usize) -> NativeSpriteSlotBridgeMut<'_> {
+    pub(crate) fn sprite_mut(&mut self, slot: usize) -> NativeSpriteSlotBridgeMut<'_> {
         self.game_state
             .sprites
             .sprite_slots

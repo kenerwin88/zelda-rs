@@ -16,9 +16,9 @@ impl ZeldaState {
 
     pub(in crate::zelda_rtl) fn sprite_inactive_sprite(&mut self, k: usize) {
         if self.game_state.world.location.is_outdoors() {
-            self.sprite_slot_view_mut(k).set_n_word(0xffff);
+            self.sprite_mut(k).set_n_word(0xffff);
         } else {
-            self.sprite_slot_view_mut(k).set_n(0xff);
+            self.sprite_mut(k).set_n(0xff);
         }
     }
 
@@ -28,7 +28,7 @@ impl ZeldaState {
         {
             return;
         }
-        self.sprite_slot_view_mut(k).set_state(0);
+        self.sprite_mut(k).set_state(0);
         let blk = self.sprite_slot_view(k).n_word();
         if blk < 0xffff {
             let loadedmask = 0x80u8 >> (blk & 7);
@@ -42,9 +42,9 @@ impl ZeldaState {
             self.store_overworld_sprite_loaded_byte_wrapped(addr, old & !loadedmask);
         }
         if self.game_state.world.location.is_outdoors() {
-            self.sprite_slot_view_mut(k).set_n_word(0xffff);
+            self.sprite_mut(k).set_n_word(0xffff);
         } else {
-            self.sprite_slot_view_mut(k).set_n(0xff);
+            self.sprite_mut(k).set_n(0xff);
         }
     }
 
@@ -74,7 +74,7 @@ impl ZeldaState {
             {
                 let value = ((((k as u8) ^ self.game_state.frame.frame_counter) >> 5) | 2) & 3
                     ^ (self.sprite_slot_view(k).head_direction() & 2);
-                self.sprite_slot_view_mut(k).set_direction(value);
+                self.sprite_mut(k).set_direction(value);
 
                 return false;
             }
@@ -82,7 +82,7 @@ impl ZeldaState {
         }
 
         let direction = self.sprite_slot_view(k).head_direction();
-        self.sprite_slot_view_mut(k).set_direction(direction);
+        self.sprite_mut(k).set_direction(direction);
         true
     }
 
@@ -152,12 +152,12 @@ impl ZeldaState {
         }
 
         if (self.game_state.frame.frame_counter & 1) == 0 {
-            self.sprite_slot_view_mut(k).decrement_stunned();
+            self.sprite_mut(k).decrement_stunned();
         }
 
         let a = self.sprite_slot_view(k).stunned();
         if a == 0 {
-            self.sprite_slot_view_mut(k).set_state(0);
+            self.sprite_mut(k).set_state(0);
         }
 
         if a >= 0x28 {
@@ -178,13 +178,9 @@ impl ZeldaState {
             return false;
         }
 
-        if self.game_state.oam.has_sprite_sorting() {
-        } else {
-            if self.game_state.world.location.is_outdoors() {  }
-        }
         if !self.game_state.oam.has_sprite_sorting() && self.game_state.world.location.is_indoors()
         {
-            self.sprite_slot_view_mut(k).set_object_priority(0x30);
+            self.sprite_mut(k).set_object_priority(0x30);
         }
 
         if self.game_state.sprites.system.chr_halfslot_state() >= 3 {
@@ -197,7 +193,7 @@ impl ZeldaState {
 
         if self.sprite_slot_view(k).e() != 0 {
             if self.game_state.enhanced_features.has(4096) {
-                self.sprite_slot_view_mut(k).set_b(0);
+                self.sprite_mut(k).set_b(0);
             }
             return true;
         }
@@ -225,7 +221,7 @@ impl ZeldaState {
                     return false;
                 }
 
-                self.sprite_slot_view_mut(k).set_graphics(1);
+                self.sprite_mut(k).set_graphics(1);
             }
 
             self.sprite_draw_single_large(k);
@@ -266,15 +262,9 @@ impl ZeldaState {
         self.sprite_draw_shadow_custom(k, &mut info, 10);
     }
 
-    pub(in crate::zelda_rtl) fn sprite_halve_speed_xy(&mut self, k: usize) {
-        let mut sprite = self.sprite_slot_view_mut(k);
-        sprite.halve_x_velocity();
-        sprite.halve_y_velocity();
-    }
-
     pub(in crate::zelda_rtl) fn sprite_apply_ricochet(&mut self, k: usize) {
-        self.sprite_invert_speed_xy(k);
-        self.sprite_halve_speed_xy(k);
+        self.sprite_mut(k).reverse_velocity();
+        self.sprite_mut(k).halve_velocity();
         self.throwable_scenery_transmute_if_valid(k);
     }
 
@@ -308,7 +298,7 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn sprite_func18(&mut self, k: usize, new_type: u8) {
-        self.sprite_slot_view_mut(k).set_sprite_type(new_type);
+        self.sprite_mut(k).set_sprite_type(new_type);
         self.sprite_prep_load_properties(k);
 
         self.sprite_spawn_poof_garnish(k);
@@ -316,7 +306,7 @@ impl ZeldaState {
         self.set_sound_effect_2(0);
         self.sprite_sfx_queue_sfx3_with_pan(k, 0x32);
 
-        let mut sprite = self.sprite_slot_view_mut(k);
+        let mut sprite = self.sprite_mut(k);
         sprite.set_hit_timer(0);
         sprite.set_incoming_damage(0);
     }
@@ -333,13 +323,9 @@ impl ZeldaState {
 
         let is_running = self.game_state.player.follower_link.is_running();
         let item_in_hand_has_sword_mask = self.game_state.player.follower_link.item_in_hand_has(10);
-        self.sprite_slot_view_mut(k).set_draw_work_byte_1(u8::from(is_running));
+        self.sprite_mut(k).set_draw_work_byte_1(u8::from(is_running));
         let mut a = self.game_state.inventory.items.sword_type().wrapping_sub(1);
         if !is_running {
-            if sign8(self.game_state.player.follower_link.button_b_frames()) {   }
-            else {
-                if sign8(self.game_state.player.follower_link.button_b_frames().wrapping_sub(9)) {  }
-            }
             a |= if sign8(self.game_state.player.follower_link.button_b_frames()) {
                 4
             } else if sign8(
@@ -371,10 +357,6 @@ impl ZeldaState {
         // ED3F falls through here; the direct JSL entry and this tail share
         // ED89's physical work. GiveDamage owns its separate fallthrough.
 
-        if self.sprite_slot_view(k).flags3() & 0x40 != 0 {   }
-        else {
-            if self.sprite_slot_view(k).sprite_type() >= 0xd8 {  }
-        }
         if self.sprite_slot_view(k).flags3() & 0x40 != 0
             || self.sprite_slot_view(k).sprite_type() >= 0xd8
         {
@@ -430,7 +412,7 @@ impl ZeldaState {
         if dmg == 250 {
             self.sprite_func18(k, 0x8f);
 
-            let mut sprite = self.sprite_slot_view_mut(k);
+            let mut sprite = self.sprite_mut(k);
             sprite.set_ai_state(2);
             sprite.set_z_velocity(32);
             sprite.set_oam_flags(8);
@@ -443,7 +425,7 @@ impl ZeldaState {
         }
 
         if dmg >= self.sprite_slot_view(k).incoming_damage() {
-            self.sprite_slot_view_mut(k).set_incoming_damage(dmg);
+            self.sprite_mut(k).set_incoming_damage(dmg);
         }
 
         if dmg == 0 {
@@ -456,14 +438,14 @@ impl ZeldaState {
                 self.follower_link_state_mut().clear_sword_delay_timer();
             }
 
-            let mut sprite = self.sprite_slot_view_mut(k);
+            let mut sprite = self.sprite_mut(k);
             sprite.set_hit_timer(0);
             sprite.set_incoming_damage(0);
             return;
         }
 
         if dmg >= 254 && self.sprite_slot_view(k).state() == 11 {
-            let mut sprite = self.sprite_slot_view_mut(k);
+            let mut sprite = self.sprite_mut(k);
             sprite.set_hit_timer(0);
             sprite.set_incoming_damage(0);
             return;
@@ -472,7 +454,7 @@ impl ZeldaState {
         if self.sprite_slot_view(k).sprite_type() == 0x9a
             && self.sprite_slot_view(k).incoming_damage() < 0xf0
         {
-            let mut sprite = self.sprite_slot_view_mut(k);
+            let mut sprite = self.sprite_mut(k);
             sprite.set_state(9);
             sprite.set_ai_state(4);
             sprite.set_delay_main(15);
@@ -491,12 +473,8 @@ impl ZeldaState {
             return;
         }
 
-        self.sprite_slot_view_mut(k).set_hit_timer(r0_hit_timer);
-        if self.sprite_slot_view(k).sprite_type()!=0x92 {  }
-        else {  if self.sprite_slot_view(k).c()<3 {  } }
+        self.sprite_mut(k).set_hit_timer(r0_hit_timer);
         if self.sprite_slot_view(k).sprite_type() != 0x92 || self.sprite_slot_view(k).c() >= 3 {
-            if self.sprite_slot_view(k).flags()&2!=0 {  }
-            else {  if self.sprite_slot_view(k).flags5()&0x10==0 {  } }
 
             let sfx = if self.sprite_slot_view(k).flags() & 2 != 0 {
                 0x21
@@ -523,70 +501,36 @@ impl ZeldaState {
         } else {
             15
         };
-        self.sprite_slot_view_mut(k).set_f(value);
+        self.sprite_mut(k).set_f(value);
     }
 
     pub(in crate::zelda_rtl) fn sprite_schedule_for_breakage(&mut self, k: usize) {
-        let mut sprite = self.sprite_slot_view_mut(k);
+        let mut sprite = self.sprite_mut(k);
         sprite.set_delay_main(31);
         sprite.set_state(6);
         sprite.add_flags2(4);
-    }
-
-    pub(in crate::zelda_rtl) fn sprite_zero_velocity_xy(&mut self, k: usize) {
-        let mut sprite = self.sprite_slot_view_mut(k);
-        sprite.set_y_velocity(0);
-        sprite.set_x_velocity(sprite.view().y_velocity());
-    }
-
-    pub(in crate::zelda_rtl) fn sprite_invert_xy_speeds(&mut self, k: usize) {
-        let mut sprite = self.sprite_slot_view_mut(k);
-        sprite.negate_x_velocity();
-        sprite.negate_y_velocity();
     }
 
     pub(in crate::zelda_rtl) fn sprite_bounce_off_wall(&mut self, k: usize) {
         // $06:D9C0..D9D4, M8/X8; called inversion bodies are excluded.
 
         if (self.sprite_slot_view(k).wall_collision() & 3) != 0 {
-            self.sprite_slot_view_mut(k).negate_x_velocity();
+            self.sprite_mut(k).negate_x_velocity();
         }
 
         if (self.sprite_slot_view(k).wall_collision() & 12) != 0 {
-            self.sprite_slot_view_mut(k).negate_y_velocity();
+            self.sprite_mut(k).negate_y_velocity();
         }
 
-    }
-
-    pub(in crate::zelda_rtl) fn sprite_invert_speed_xy(&mut self, k: usize) {
-        let mut sprite = self.sprite_slot_view_mut(k);
-        sprite.negate_x_velocity();
-        sprite.negate_y_velocity();
     }
 
     pub(in crate::zelda_rtl) fn sprite_apply_speed_towards_link(&mut self, k: usize, vel: u8) {
         let pt = self.sprite_project_speed_towards_link(k, vel);
-        let mut sprite = self.sprite_slot_view_mut(k);
-        sprite.set_x_velocity(pt.x);
-        sprite.set_y_velocity(pt.y);
-    }
-
-    pub(in crate::zelda_rtl) fn sprite_apply_speed_towards_link_long_marked(&mut self, k: usize, vel: u8) {
-        {
-            self.sprite_apply_speed_towards_link(k, vel);
-
-        }
-
-    }
-
-    pub(in crate::zelda_rtl) fn sprite_project_speed_towards_link_long_marked(&self, k: usize, vel: u8) -> ProjectSpeedRet {
-        
-
-        self.sprite_project_speed_towards_link(k, vel)
+        self.sprite_mut(k).set_velocity(pt);
     }
 
     pub(in crate::zelda_rtl) fn sprite_set_spawned_coordinates(&mut self, k: usize, info: &SpriteSpawnInfo) {
-        let mut sprite = self.sprite_slot_view_mut(k);
+        let mut sprite = self.sprite_mut(k);
         sprite.set_x(info.r0_x);
         sprite.set_y(info.r2_y);
         sprite.set_z(info.r4_z);
@@ -602,9 +546,9 @@ impl ZeldaState {
         }
         let j = j as usize;
         self.sprite_set_spawned_coordinates(j, &info);
-        self.sprite_slot_view_mut(j).set_z_velocity(32);
+        self.sprite_mut(j).set_z_velocity(32);
         let floor = self.game_state.player.follower_link.lower_level_state();
-        let mut slot = self.sprite_slot_view_mut(j);
+        let mut slot = self.sprite_mut(j);
         slot.set_floor(floor);
         slot.set_a(if j == 9 { 2 } else { 6 });
         self.sprite_set_y(j, info.r2_y.wrapping_add(3));
@@ -615,7 +559,7 @@ impl ZeldaState {
         if self.game_state.scratch_counter.value() == 0xcb {
             let link_x_hi = (self.game_state.player.follower_link.x() >> 8) as u8;
             let link_y_hi = (self.game_state.player.follower_link.y() >> 8) as u8;
-            let mut slot = self.sprite_slot_view_mut(j);
+            let mut slot = self.sprite_mut(j);
             slot.set_y_low(0x78);
             slot.set_x_low(0x78);
             slot.set_x_high(link_x_hi);
@@ -672,16 +616,14 @@ impl ZeldaState {
         if ((self.game_state.frame.frame_counter & 3)
             | self.game_state.frame.submodule | self.game_state.frame.modal_pause_flag) == 0
         {
-            self.sprite_slot_view_mut(k).increment_delay_main();
+            self.sprite_mut(k).increment_delay_main();
         }
 
         self.sprite_death_draw_poof_marked(k);
 
-        if self.sprite_slot_view(k).sprite_type() == 0x40 {  }
-        else {
-            if self.sprite_slot_view(k).delay_main() < 10 {
-                return;
-            }
+        let sprite = self.sprite_slot_view(k);
+        if sprite.sprite_type() != 0x40 && sprite.delay_main() < 10 {
+            return;
         }
 
         let oam = self.game_state.oam.current_pointer().wrapping_add(16);
@@ -689,10 +631,10 @@ impl ZeldaState {
         self.oam_state_mut().set_current_pointer(oam);
         self.oam_state_mut().set_current_extended_pointer(ext);
         let bak = self.sprite_slot_view(k).flags2();
-        self.sprite_slot_view_mut(k).set_flags2(bak.wrapping_sub(4));
+        self.sprite_mut(k).set_flags2(bak.wrapping_sub(4));
         self.sprite_active_main_jsr(k);
 
-        self.sprite_slot_view_mut(k).set_flags2(bak);
+        self.sprite_mut(k).set_flags2(bak);
 
     }
 
@@ -700,7 +642,7 @@ impl ZeldaState {
         let type_ = self.sprite_slot_view(k).sprite_type();
         if type_ == 0xbe {
             let g = self.sprite_slot_view(0).g().wrapping_sub(1);
-            self.sprite_slot_view_mut(0).set_g(g);
+            self.sprite_mut(0).set_g(g);
         }
 
         if type_ == 0xaa && self.sprite_slot_view(k).e() != 0 {
@@ -708,13 +650,13 @@ impl ZeldaState {
             let item = SPRITE_DO_THE_DEATH_PIKIT_DROP_ITEMS
                 [usize::from(self.sprite_slot_view(k).e().wrapping_sub(1))];
             self.prepare_enemy_drop(k, item);
-            self.sprite_slot_view_mut(k).set_subtype(bak);
+            self.sprite_mut(k).set_subtype(bak);
             if bak == 1 {
-                let mut sprite = self.sprite_slot_view_mut(k);
+                let mut sprite = self.sprite_mut(k);
                 sprite.set_oam_flags(9);
                 sprite.set_flags3(0xf0);
             }
-            self.sprite_slot_view_mut(k).increment_head_direction();
+            self.sprite_mut(k).increment_head_direction();
             return;
         }
 
@@ -727,7 +669,7 @@ impl ZeldaState {
 
         let drop_item = self.sprite_slot_view(k).die_action();
         if drop_item != 0 {
-            let mut sprite = self.sprite_slot_view_mut(k);
+            let mut sprite = self.sprite_mut(k);
             sprite.set_subtype(sprite.view().n());
             sprite.set_n(255);
             let arg = if drop_item == 1 {
@@ -763,7 +705,7 @@ impl ZeldaState {
                 }
             }
         }
-        self.sprite_slot_view_mut(k).set_state(0);
+        self.sprite_mut(k).set_state(0);
         self.sprite_death_func4(k);
     }
 
@@ -775,7 +717,7 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn prepare_enemy_drop(&mut self, k: usize, item: u8) {
-        self.sprite_slot_view_mut(k).set_sprite_type(item);
+        self.sprite_mut(k).set_sprite_type(item);
         if item == 0xe5 {
             self.sprite_prep_big_key_load_graphics(k);
         } else if item == 0xe4 {
@@ -786,16 +728,16 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn complete_prepare_enemy_drop(&mut self, k: usize) {
-        self.sprite_slot_view_mut(k).set_state(9);
+        self.sprite_mut(k).set_state(9);
         let zbak = self.sprite_slot_view(k).z();
         self.sprite_prep_load_properties(k);
-        self.sprite_slot_view_mut(k).increment_ignore_projectile();
+        self.sprite_mut(k).increment_ignore_projectile();
 
         let pz = PREPARE_ENEMY_DROP_PRIZE_Z
             [usize::from(self.sprite_slot_view(k).sprite_type().wrapping_sub(0xd8))];
-        self.sprite_slot_view_mut(k).set_z_velocity(pz & 0xf0);
+        self.sprite_mut(k).set_z_velocity(pz & 0xf0);
         self.sprite_set_x(k, self.sprite_get_x(k).wrapping_add(u16::from(pz & 0x0f)));
-        let mut sprite = self.sprite_slot_view_mut(k);
+        let mut sprite = self.sprite_mut(k);
         sprite.set_z(zbak);
         sprite.set_delay_aux4(21);
         sprite.set_stunned(255);
@@ -810,7 +752,7 @@ impl ZeldaState {
         self.sprite_manually_set_death_flag_uw(k);
         self.game_state.sprite_battle.increment_sprites_killed();
         if self.sprite_slot_view(k).sprite_type() == 0x40 {
-            let mut sprite = self.sprite_slot_view_mut(k);
+            let mut sprite = self.sprite_mut(k);
             sprite.set_state(9);
             sprite.set_graphics(4);
             self.sprite_death_main_ex(k, true);
@@ -819,7 +761,7 @@ impl ZeldaState {
 
     fn sprite_death_draw_poof(&mut self, k: usize) {
         if self.game_state.dungeon.room_load.header_collision() == 4 {
-            self.sprite_slot_view_mut(k).set_object_priority(0x30);
+            self.sprite_mut(k).set_object_priority(0x30);
         }
 
         let Some((_x, _y, flags)) = self.sprite_prep_oam_coord_or_double_ret(k) else {
@@ -864,7 +806,7 @@ impl ZeldaState {
         // $06:852E..8542 is a tail of the $06:84E2 state dispatch.
 
         if self.sprite_slot_view(k).delay_main() == 0 {
-            self.sprite_slot_view_mut(k).set_state(0);
+            self.sprite_mut(k).set_state(0);
             self.sprite_manually_set_death_flag_uw(k);
 
             return;
@@ -883,7 +825,7 @@ impl ZeldaState {
     }
 
     fn sprite_module_burn_body(&mut self, k: usize) {
-        self.sprite_slot_view_mut(k).set_hit_timer(0);
+        self.sprite_mut(k).set_hit_timer(0);
         let j = i16::from(self.sprite_slot_view(k).delay_main()) - 1;
         if j == 0 {
             self.sprite_do_the_death(k);
@@ -893,12 +835,12 @@ impl ZeldaState {
 
         let bak_graphics = self.sprite_slot_view(k).graphics();
         let bak_oam = self.sprite_slot_view(k).oam_flags();
-        let mut sprite = self.sprite_slot_view_mut(k);
+        let mut sprite = self.sprite_mut(k);
         sprite.set_graphics(SPRITE_MODULE_BURN_FLAME_GFX[(j >> 3) as usize]);
         sprite.set_oam_flags(3);
         self.flame_draw(k);
 
-        let mut sprite = self.sprite_slot_view_mut(k);
+        let mut sprite = self.sprite_mut(k);
         sprite.set_oam_flags(bak_oam);
         sprite.set_graphics(bak_graphics);
         let next_oam = self.game_state.oam.current_pointer().wrapping_add(8);
@@ -911,10 +853,10 @@ impl ZeldaState {
         self.oam_state_mut().set_current_extended_pointer(next_ext);
         if self.sprite_slot_view(k).delay_main() >= 0x10 {
             let bak = self.sprite_slot_view(k).flags2();
-            self.sprite_slot_view_mut(k).subtract_flags2(2);
+            self.sprite_mut(k).subtract_flags2(2);
             self.sprite_active_main_long(k);
 
-            self.sprite_slot_view_mut(k).set_flags2(bak);
+            self.sprite_mut(k).set_flags2(bak);
         }
 
     }
@@ -927,7 +869,7 @@ impl ZeldaState {
                 let bakx = self.sprite_get_x(k);
                 self.prepare_enemy_drop(k, 0x0d);
                 self.sprite_set_x(k, bakx);
-                let mut sprite = self.sprite_slot_view_mut(k);
+                let mut sprite = self.sprite_mut(k);
                 sprite.set_z_velocity(0);
                 sprite.set_ignore_projectile(0);
             } else if self.sprite_slot_view(k).die_action() == 0 {
@@ -970,13 +912,13 @@ impl ZeldaState {
                 self.oam_allocate_from_region_c(8);
             }
 
-            self.sprite_slot_view_mut(k).xor_flags3(16);
+            self.sprite_mut(k).xor_flags3(16);
             self.sprite_draw_single_large(k);
 
             let oam = self.game_state.oam.current_pointer_usize();
             let j = self.sprite_slot_view(k).delay_main();
             if j == 1 {
-                self.sprite_slot_view_mut(k).set_state(0);
+                self.sprite_mut(k).set_state(0);
             }
 
             if j != 0 {
@@ -999,13 +941,13 @@ impl ZeldaState {
                 return;
             }
 
-            self.sprite_slot_view_mut(k).increment_subtype2();
-            self.sprite_move_xy(k);
-            self.sprite_move_z(k);
+            self.sprite_mut(k).increment_subtype2();
+            self.sprite_mut(k).move_xy();
+            self.sprite_mut(k).move_z();
 
-            self.sprite_slot_view_mut(k).subtract_z_velocity(2);
+            self.sprite_mut(k).apply_gravity(2);
             if sign8(self.sprite_slot_view(k).z()) {
-                let mut sprite = self.sprite_slot_view_mut(k);
+                let mut sprite = self.sprite_mut(k);
                 sprite.set_z(0);
                 sprite.set_delay_main(18);
                 sprite.and_flags3(!0x10);
@@ -1017,14 +959,14 @@ impl ZeldaState {
             }
 
             if self.game_state.frame.frame_counter & 1 == 0 {
-                self.sprite_slot_view_mut(k).increment_delay_main();
+                self.sprite_mut(k).increment_delay_main();
             }
 
-            let mut sprite = self.sprite_slot_view_mut(k);
+            let mut sprite = self.sprite_mut(k);
             sprite.set_oam_flags(0);
             sprite.set_hit_timer(0);
             if self.sprite_slot_view(k).delay_main() == 0 {
-                self.sprite_slot_view_mut(k).set_state(0);
+                self.sprite_mut(k).set_state(0);
             }
 
             let frame = usize::from((self.sprite_slot_view(k).delay_main() & 0x7c) >> 2).min(3);
@@ -1036,7 +978,7 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn sprite_module_explode(&mut self, k: usize) {
         if self.sprite_slot_view(k).a() != 0 {
             if self.sprite_slot_view(k).delay_main() == 0 {
-                self.sprite_slot_view_mut(k).set_state(0);
+                self.sprite_mut(k).set_state(0);
                 if !(0..16).any(|j| self.sprite_slot_view(j).state() == 4) {
                     self.set_chr_halfslot_request(1);
                     if !self.sprite_check_if_screen_is_clear() {
@@ -1049,9 +991,9 @@ impl ZeldaState {
             }
             return;
         }
-        self.sprite_slot_view_mut(k).set_floor(2);
+        self.sprite_mut(k).set_floor(2);
         if self.sprite_slot_view(k).delay_main() == 32 {
-            self.sprite_slot_view_mut(k).set_state(0);
+            self.sprite_mut(k).set_state(0);
             self.follower_link_state_mut().clear_immobilized();
             if !self.game_state.player.follower_link.near_pit_state_is(2)
                 && self.sprite_check_if_screen_is_clear()
@@ -1092,7 +1034,7 @@ impl ZeldaState {
                 [0, 4, 8, 12, -4, -8, -12, 0, 0, 8, 16, 24, -24, -16, -8, 0];
             let j = j as usize;
             self.set_chr_halfslot_request(11);
-            let mut slot = self.sprite_slot_view_mut(j);
+            let mut slot = self.sprite_mut(j);
             slot.set_state(4);
             slot.set_flags2(3);
             slot.set_oam_flags(0x0c);
@@ -1108,7 +1050,7 @@ impl ZeldaState {
                     .wrapping_add(yoff as i16 as u16)
                     .wrapping_sub(u16::from(info.r4_z)),
             );
-            let mut slot = self.sprite_slot_view_mut(j);
+            let mut slot = self.sprite_mut(j);
             slot.set_delay_main(31);
             slot.set_a(31);
         }
@@ -1117,7 +1059,7 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn sprite_module_fall2(&mut self, k: usize) {
         let mut delay = self.sprite_slot_view(k).delay_main();
         if delay == 0 {
-            self.sprite_slot_view_mut(k).set_state(0);
+            self.sprite_mut(k).set_state(0);
             self.sprite_manually_set_death_flag_uw(k);
             return;
         }
@@ -1137,7 +1079,7 @@ impl ZeldaState {
                 self.sprite_draw_distress_custom(x, y.wrapping_sub(8), delay.wrapping_add(20));
                 return;
             }
-            self.sprite_slot_view_mut(k).set_delay_main(63);
+            self.sprite_mut(k).set_delay_main(63);
             delay = 63;
         }
         if delay == 61 {
@@ -1147,7 +1089,7 @@ impl ZeldaState {
         if self.sprite_slot_view(k).sprite_type() == 0x26
             || self.sprite_slot_view(k).sprite_type() == 0x13
         {
-            self.sprite_slot_view_mut(k).set_graphics(SPRITE_MODULE_FALL2_FALLING_HELMA_BEETLE_GFX_BY_DELAY[j]);
+            self.sprite_mut(k).set_graphics(SPRITE_MODULE_FALL2_FALLING_HELMA_BEETLE_GFX_BY_DELAY[j]);
             self.sprite_draw_falling_helma_beetle(k);
         } else {
             let mut t = SPRITE_MODULE_FALL2_FALLING_HUMANOID_GFX_BY_DELAY[j];
@@ -1157,7 +1099,7 @@ impl ZeldaState {
                         [usize::from(self.sprite_slot_view(k).direction() & 3)],
                 );
             }
-            self.sprite_slot_view_mut(k).set_graphics(t);
+            self.sprite_mut(k).set_graphics(t);
             self.sprite_draw_falling_humanoid(k);
         }
         if (self.game_state.frame.frame_counter
@@ -1170,19 +1112,21 @@ impl ZeldaState {
         }
         self.sprite_check_tile_property(k, 0x68);
         if self.game_state.sprites.workspace.tile() != NativeTile::PIT {
-            let mut sprite = self.sprite_slot_view_mut(k);
+            let mut sprite = self.sprite_mut(k);
             sprite.set_y_recoil(0);
             sprite.set_x_recoil(0);
         }
-        let mut sprite = self.sprite_slot_view_mut(k);
-        sprite.set_y_velocity(((sprite.view().y_recoil() as i8) >> 2) as u8);
-        sprite.set_x_velocity(((sprite.view().x_recoil() as i8) >> 2) as u8);
-        self.sprite_move_xy(k);
+        let mut sprite = self.sprite_mut(k);
+        sprite.set_velocity_yx(
+            ((sprite.view().y_recoil() as i8) >> 2) as u8,
+            ((sprite.view().x_recoil() as i8) >> 2) as u8,
+        );
+        self.sprite_mut(k).move_xy();
     }
 
     pub(in crate::zelda_rtl) fn sprite_module_carried(&mut self, k: usize) {
         let room = self.game_state.world.region.overworld_area_low();
-        self.sprite_slot_view_mut(k).set_room(room);
+        self.sprite_mut(k).set_room(room);
         if self.sprite_slot_view(k).draw_work_byte_3() != 3 {
             if self.sprite_slot_view(k).delay_main() == 0 {
                 let value = if self.sprite_slot_view(k).c() == 6 {
@@ -1191,13 +1135,13 @@ impl ZeldaState {
                     4
                 };
 
-                let mut sprite = self.sprite_slot_view_mut(k);
+                let mut sprite = self.sprite_mut(k);
                 sprite.set_delay_main(value);
                 sprite.increment_draw_work_byte_3();
             }
 
         } else {
-            self.sprite_slot_view_mut(k).and_flags3(!0x10);
+            self.sprite_mut(k).and_flags3(!0x10);
         }
 
         let t = self.sprite_slot_view(k).delay_aux4().wrapping_sub(1);
@@ -1220,7 +1164,7 @@ impl ZeldaState {
             + ((t1 >> 8) & 1)
             + ((t0 >> 8) & 1)
             + u16::from((offset >> 8) as u8);
-        let mut sprite = self.sprite_slot_view_mut(k);
+        let mut sprite = self.sprite_mut(k);
         sprite.set_x_low(t1 as u8);
         sprite.set_x_high(t2 as u8);
         sprite.set_z(SPRITE_MODULE_CARRIED_SPRITE_HELD_Z[j]);
@@ -1247,7 +1191,7 @@ impl ZeldaState {
                 .wrapping_sub(z),
         );
         let floor = self.game_state.player.follower_link.lower_level_state() & 1;
-        self.sprite_slot_view_mut(k).set_floor(floor);
+        self.sprite_mut(k).set_floor(floor);
 
         self.carried_sprite_check_for_throw(k);
 
@@ -1257,7 +1201,7 @@ impl ZeldaState {
             self.sprite_active_main_jsr(k);
 
             if self.sprite_slot_view(k).delay_aux4() == 1 {
-                let mut sprite = self.sprite_slot_view_mut(k);
+                let mut sprite = self.sprite_mut(k);
                 sprite.set_state(9);
                 sprite.set_b(0);
                 sprite.set_delay_aux4(96);
@@ -1314,7 +1258,7 @@ impl ZeldaState {
         self.sprite_sfx_queue_sfx3_with_pan(k, 0x13);
 
         self.follower_link_state_mut().set_picking_throw_state(2);
-        let mut sprite = self.sprite_slot_view_mut(k);
+        let mut sprite = self.sprite_mut(k);
         sprite.set_state(sprite.view().draw_work_byte_4());
         sprite.set_z_velocity(0);
         sprite.set_draw_work_byte_3(0);
@@ -1323,11 +1267,13 @@ impl ZeldaState {
                 SPRITE_INIT_FLAGS3_TABLE,
                 self.sprite_slot_view(k).sprite_type(),
             ) & 0x10);
-        self.sprite_slot_view_mut(k).set_flags3(value);
+        self.sprite_mut(k).set_flags3(value);
         let j = self.game_state.player.follower_link.facing_index() & 3;
-        let mut sprite = self.sprite_slot_view_mut(k);
-        sprite.set_x_velocity(CARRIED_SPRITE_CHECK_FOR_THROW_SPRITE_HELD_THROW_XVEL[j]);
-        sprite.set_y_velocity(CARRIED_SPRITE_CHECK_FOR_THROW_SPRITE_HELD_THROW_YVEL[j]);
+        let mut sprite = self.sprite_mut(k);
+        sprite.set_velocity_xy(
+            CARRIED_SPRITE_CHECK_FOR_THROW_SPRITE_HELD_THROW_XVEL[j],
+            CARRIED_SPRITE_CHECK_FOR_THROW_SPRITE_HELD_THROW_YVEL[j],
+        );
         sprite.set_z_velocity(CARRIED_SPRITE_CHECK_FOR_THROW_SPRITE_HELD_THROW_ZVEL[j]);
         sprite.set_delay_aux4(0);
 
@@ -1349,12 +1295,12 @@ impl ZeldaState {
 
     /// Shared JMP tail of the fake-sword landing and Sprite_Func22.
     pub(in crate::zelda_rtl) fn sprite_flags2_three_return(&mut self, k: usize) {
-        self.sprite_slot_view_mut(k).set_flags2(3);
+        self.sprite_mut(k).set_flags2(3);
 
     }
 
     pub(in crate::zelda_rtl) fn throwable_scenery_interact_with_sprites_and_tiles(&mut self, k: usize) {
-        self.sprite_move_xy(k);
+        self.sprite_mut(k).move_xy();
 
         if self.sprite_slot_view(k).e() == 0 {
             self.sprite_check_tile_collision(k);
@@ -1374,12 +1320,11 @@ impl ZeldaState {
 
             if self.sprite_slot_view(k).f() != 0 {
                 if sign8(self.sprite_slot_view(k).f()) {
-                    self.sprite_slot_view_mut(k).set_f(0);
+                    self.sprite_mut(k).set_f(0);
                 }
 
-                let mut actor = self.sprite_slot_view_mut(k);
-                actor.set_y_velocity(0);
-                actor.set_x_velocity(0);
+                let mut actor = self.sprite_mut(k);
+                actor.stop_moving_y_first();
             }
 
             if self.sprite_slot_view(k).delay_main() < 0x20 {
@@ -1390,7 +1335,7 @@ impl ZeldaState {
                 return;
             }
 
-            self.sprite_move_xy(k);
+            self.sprite_mut(k).move_xy();
 
             if self.sprite_slot_view(k).e() == 0 {
                 self.sprite_check_tile_collision(k);
@@ -1412,7 +1357,7 @@ impl ZeldaState {
             if self.sprite_slot_view(k).state() == 11 {
                 self.sprite_sfx_queue_sfx2_with_pan(k, 5);
             }
-        } else if checks_wall {  }
+        }
 
         self.sprite_check_tile_property(k, 0x68);
 
@@ -1422,24 +1367,24 @@ impl ZeldaState {
         ) & 0x10
             != 0
         {
-            self.sprite_slot_view_mut(k).or_flags3(0x10);
+            self.sprite_mut(k).or_flags3(0x10);
             if self.game_state.sprites.workspace.tile() == NativeTile::PIT {
-                self.sprite_slot_view_mut(k).and_flags3(!0x10);
+                self.sprite_mut(k).and_flags3(!0x10);
             }
         }
 
-        self.sprite_move_z(k);
+        self.sprite_mut(k).move_z();
 
-        self.sprite_slot_view_mut(k).subtract_z_velocity(2);
+        self.sprite_mut(k).apply_gravity(2);
         let landed = self.sprite_slot_view(k).z().wrapping_sub(1) >= 0xf0;
 
         if landed {
-            self.sprite_slot_view_mut(k).set_z(0);
+            self.sprite_mut(k).set_z(0);
             let fake_sword = self.sprite_slot_view(k).sprite_type() == 0xe8;
 
             let breaks = fake_sword && (self.sprite_slot_view(k).z_velocity().wrapping_sub(0xe8) as i8).is_negative();
             if breaks {
-                let mut actor = self.sprite_slot_view_mut(k);
+                let mut actor = self.sprite_mut(k);
                 actor.set_state(6);
                 actor.set_delay_main(8);
                 self.sprite_flags2_three_return(k);
@@ -1464,7 +1409,7 @@ impl ZeldaState {
 
             if surface == NativeTile::SHALLOW_WATER {
                 let z_vel = self.sprite_slot_view(k).z_velocity();
-                self.sprite_slot_view_mut(k).set_z_velocity(0);
+                self.sprite_mut(k).set_z_velocity(0);
                 if (z_vel.wrapping_sub(0xf0) as i8).is_negative() {
                     let mut info = SpriteSpawnInfo::default();
                     let j = self.sprite_spawn_dynamically(k, 0xec, &mut info);
@@ -1498,19 +1443,19 @@ impl ZeldaState {
             if (z_vel as i8).is_negative() {
                 let bounced = z_vel.wrapping_neg() >> 1;
 
-                self.sprite_slot_view_mut(k).set_z_velocity(if bounced < 9 { 0 } else { bounced });
+                self.sprite_mut(k).set_z_velocity(if bounced < 9 { 0 } else { bounced });
             }
 
             let x_velocity = ((self.sprite_slot_view(k).x_velocity() as i8) >> 1) as u8;
-            self.sprite_slot_view_mut(k).set_x_velocity(x_velocity);
+            self.sprite_mut(k).set_x_velocity(x_velocity);
             if self.sprite_slot_view(k).x_velocity() == 0xff {
-                self.sprite_slot_view_mut(k).set_x_velocity(0);
+                self.sprite_mut(k).set_x_velocity(0);
             }
 
             let y_velocity = ((self.sprite_slot_view(k).y_velocity() as i8) >> 1) as u8;
-            self.sprite_slot_view_mut(k).set_y_velocity(y_velocity);
+            self.sprite_mut(k).set_y_velocity(y_velocity);
             if self.sprite_slot_view(k).y_velocity() == 0xff {
-                self.sprite_slot_view_mut(k).set_y_velocity(0);
+                self.sprite_mut(k).set_y_velocity(0);
             }
         }
 
@@ -1540,7 +1485,7 @@ impl ZeldaState {
         if self.sprite_slot_view(k).draw_work_byte_5() != 0 {
             if self.sprite_slot_view(k).delay_main() < 32 {
                 let oam_flags = (self.sprite_slot_view(k).oam_flags() & 0xf1) | 4;
-                self.sprite_slot_view_mut(k).set_oam_flags(oam_flags);
+                self.sprite_mut(k).set_oam_flags(oam_flags);
             }
 
             let t = (((k as u8) << 4) ^ self.game_state.frame.frame_counter)
@@ -1574,16 +1519,16 @@ impl ZeldaState {
 
         let t = self.sprite_slot_view(k).stunned();
         if t != 0 {
-            self.sprite_slot_view_mut(k).decrement_stunned();
+            self.sprite_mut(k).decrement_stunned();
             if t < 0x38 {
-                self.sprite_slot_view_mut(k).set_x_velocity(if (t & 1) != 0 { (-8i8) as u8 } else { 8 });
-                self.sprite_move_x(k);
+                self.sprite_mut(k).set_x_velocity(if (t & 1) != 0 { (-8i8) as u8 } else { 8 });
+                self.sprite_mut(k).move_x();
             }
 
             return;
         }
 
-        let mut sprite = self.sprite_slot_view_mut(k);
+        let mut sprite = self.sprite_mut(k);
         sprite.set_state(9);
         sprite.set_x_recoil(0);
         sprite.set_y_recoil(0);
@@ -1597,11 +1542,11 @@ impl ZeldaState {
         }
         let j = j as usize;
         self.sprite_set_spawned_coordinates(j, &info);
-        let mut slot = self.sprite_slot_view_mut(j);
+        let mut slot = self.sprite_mut(j);
         slot.set_ai_state(2);
         slot.set_delay_main(48);
         if self.sprite_slot_view(k).sprite_type() == 0xd2 {
-            self.sprite_slot_view_mut(j).set_a(0xd2);
+            self.sprite_mut(j).set_a(0xd2);
         }
     }
 
@@ -1620,7 +1565,7 @@ impl ZeldaState {
             let x_high = ancilla.x_high();
             let y_low = ancilla.y_low();
             let y_high = ancilla.y_high();
-            let mut sprite = self.sprite_slot_view_mut(k);
+            let mut sprite = self.sprite_mut(k);
             sprite.set_x_low(x_low);
             sprite.set_x_high(x_high);
             sprite.set_y_low(y_low);
@@ -1637,7 +1582,7 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn sprite_handle_absorption_by_player(&mut self, k: usize) {
-        self.sprite_slot_view_mut(k).set_state(0);
+        self.sprite_mut(k).set_state(0);
         let t = self.sprite_slot_view(k).sprite_type().wrapping_sub(0xd8);
         if usize::from(t) < SPRITE_HANDLE_ABSORPTION_BY_PLAYER_ABSORPTION_SFX.len() {
             self.sprite_sfx_queue_sfx3_with_pan(
@@ -1707,7 +1652,7 @@ impl ZeldaState {
 
     fn finish_absorbed_key_or_big_key(&mut self, k: usize, absorb_big_key: &[u16; 2]) {
         let next_n = self.sprite_slot_view(k).subtype();
-        self.sprite_slot_view_mut(k).set_n(next_n);
+        self.sprite_mut(k).set_n(next_n);
         let idx = usize::from(self.sprite_slot_view(k).die_action());
         let bits =
             self.game_state.dungeon.savegame_state.savegame_state_bits() | absorb_big_key[idx];

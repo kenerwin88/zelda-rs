@@ -860,9 +860,9 @@ impl ZeldaState {
 
         self.sprite_set_x(k, x);
         self.sprite_set_y(k, y);
-        self.sprite_slot_view_mut(k).set_z(0);
+        self.sprite_mut(k).set_z(0);
         self.sprite_get_16_bit_coords(k);
-        let mut soldier = self.sprite_slot_view_mut(k);
+        let mut soldier = self.sprite_mut(k);
         soldier.set_direction(dir);
         soldier.set_head_direction(dir);
         soldier.set_graphics(SPRITE_SIMULATE_SOLDIER_GRAPHICS_BY_DIRECTION[dir as usize].wrapping_add(gfx));

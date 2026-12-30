@@ -29,23 +29,7 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn sprite_active_main(&mut self, k: usize) {
-        if (0x41..=0x70).contains(&self.sprite_slot_view(k).sprite_type()) {
-            return self.sprite_active_main_dispatch(k);
-        }
-        self.charge_sprite_active_main_dispatch(k);
-        // Types $79-$BC and $BD-$D7 dispatch to the bank-6 bounces
-        let (_long, _main) = match self.sprite_slot_view(k).sprite_type() {
-            0x79..=0xbc => (0x1e_8b11, 0x1e_8b19),
-            0xbd..=0xd7 => (0x1d_c21a, 0x1d_c222),
-            _ => return self.sprite_active_main_dispatch(k),
-        };
-
         self.sprite_active_main_dispatch(k);
-    }
-
-    pub(in crate::zelda_rtl) fn charge_sprite_active_main_dispatch(&self, k: usize) {
-        if (0x41..=0x70).contains(&self.sprite_slot_view(k).sprite_type()) {
-        }
     }
 
     /// `SpriteActive_Main` reached by `JSR $06:9271` (SpriteDeath_MainEx,
@@ -332,7 +316,7 @@ impl ZeldaState {
 
     // -----------------------------------------------------------------------
     pub(super) fn dust_cloud_draw(&mut self, k: usize) {
-        self.sprite_slot_view_mut(k).set_oam_flags(0x14);
+        self.sprite_mut(k).set_oam_flags(0x14);
         self.draw_animation_frame(k, &DUST_CLOUD_DRAW_FRAMES);
     }
 
@@ -345,14 +329,14 @@ impl ZeldaState {
         if self.sprite_slot_view(k).delay_main() != 0 {
             return;
         }
-        self.sprite_slot_view_mut(k).set_delay_main(5);
+        self.sprite_mut(k).set_delay_main(5);
         let a = self.sprite_slot_view(k).a() as usize;
         if !sign8(DUST_CLOUD_GRAPHICS[a]) {
-            let mut sprite = self.sprite_slot_view_mut(k);
+            let mut sprite = self.sprite_mut(k);
             sprite.set_graphics(DUST_CLOUD_GRAPHICS[a]);
             sprite.add_a(1);
         } else {
-            self.sprite_slot_view_mut(k).set_state(0);
+            self.sprite_mut(k).set_state(0);
         }
     }
 
@@ -410,10 +394,10 @@ impl ZeldaState {
         self.sprite_workspace_mut().set_current_sprite_x(cur_x);
         self.sprite_workspace_mut().set_current_sprite_y(cur_y);
         let bak = self.sprite_slot_view(k).object_priority();
-        self.sprite_slot_view_mut(k).and_object_priority(!0x0f);
+        self.sprite_mut(k).and_object_priority(!0x0f);
         let frame = usize::from(g.wrapping_sub(1));
         self.sprite_draw_multiple(k, TRIDENT_DRAW_FRAMES[frame]);
-        self.sprite_slot_view_mut(k).set_object_priority(bak);
+        self.sprite_mut(k).set_object_priority(bak);
         self.sprite_get16_bit_coords(k);
     }
 }
