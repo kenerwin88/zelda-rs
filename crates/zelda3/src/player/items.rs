@@ -2,6 +2,55 @@
 
 use super::*;
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+#[repr(u8)]
+pub(super) enum Medallion {
+    Ether = 8,
+    Bombos = 9,
+    Quake = 10,
+}
+
+impl Medallion {
+    // Each pair is (pose, delay counter). The counter advances on underflow.
+    fn animation(self, dim_flashes: bool) -> &'static [(u8, u8)] {
+        match self {
+            Self::Ether if dim_flashes => &ETHER_DIM,
+            Self::Ether => &ETHER,
+            Self::Bombos => &BOMBOS,
+            Self::Quake => &QUAKE,
+        }
+    }
+
+    fn cast_step(self) -> u8 {
+        match self {
+            Self::Ether => 10,
+            Self::Bombos => 19,
+            Self::Quake => 11,
+        }
+    }
+}
+
+const DIM_FLASHES: u32 = 1 << 16;
+const ETHER: [(u8, u8); 12] = [
+    (0, 5), (1, 5), (2, 5), (3, 5), (0, 5), (1, 5), (2, 5), (3, 5),
+    (4, 7), (5, 7), (6, 3), (7, 3),
+];
+const ETHER_DIM: [(u8, u8); 12] = {
+    let mut frames = ETHER;
+    frames[10].1 = 24;
+    frames[11].1 = 24;
+    frames
+};
+const BOMBOS: [(u8, u8); 20] = [
+    (0, 5), (1, 5), (2, 5), (3, 5), (0, 5), (1, 5), (2, 5), (3, 5),
+    (8, 3), (9, 3), (10, 3), (11, 3), (12, 3), (10, 7),
+    (8, 1), (13, 1), (14, 1), (15, 1), (16, 1), (17, 13),
+];
+const QUAKE: [(u8, u8); 12] = [
+    (0, 5), (1, 5), (2, 5), (3, 5), (0, 5), (1, 5), (2, 5), (3, 5),
+    (18, 5), (19, 5), (20, 5), (22, 19),
+];
+
 impl ZeldaState {
     pub(in crate::zelda_rtl) fn link_force_unequip_cape_quietly(&mut self) {
 
@@ -1018,9 +1067,9 @@ impl ZeldaState {
             12 => self.link_item_book(),
             13 => self.link_item_cane_of_byrna(),
             14 => self.link_item_hookshot(),
-            15 => self.link_item_bombos(),
-            16 => self.link_item_ether(),
-            17 => self.link_item_quake(),
+            15 => self.start_medallion_item(Medallion::Bombos),
+            16 => self.start_medallion_item(Medallion::Ether),
+            17 => self.start_medallion_item(Medallion::Quake),
             18 => self.link_item_cane_of_somaria(),
             19 => self.link_item_cape(),
             20 => self.link_item_mirror(),
@@ -1030,96 +1079,65 @@ impl ZeldaState {
         }
     }
 
-    pub(in crate::zelda_rtl) fn link_item_ether(&mut self) {
-        self.start_medallion_item(
-            8,
-            LINK_ITEM_ETHER_ETHER_ANIM_DELAYS[0],
-            LINK_ITEM_ETHER_ETHER_ANIM_STATES[0],
-            None,
-        );
-    }
+    fn start_medallion_item(&mut self, spell: Medallion) {
+        if !self.check_y_button_press() {
+            return;
+        }
+        self.follower_link_state_mut()
+            .clear_button_mask_b_y_bits(0x40);
 
-    pub(in crate::zelda_rtl) fn link_item_bombos(&mut self) {
-        self.start_medallion_item(
-            9,
-            LINK_ITEM_BOMBOS_BOMBOS_ANIM_DELAYS[0],
-            LINK_ITEM_BOMBOS_BOMBOS_ANIM_STATES[0],
-            None,
-        );
-    }
+        let sword_ok = self.game_state.inventory.items.sword_type().wrapping_add(1) & !1 != 0;
+        let blocked = self.game_state.player.follower_link.doorway_state() != 0
+            || self.game_state.player.follower_link.is_menu_blocked()
+            || self.game_state.dungeon.savegame_state.savegame_state_bits() & 0x8000 != 0
+            || !sword_ok
+            || (self.game_state.sprites.follower_runtime.dropped() != 0
+                && self.game_state.sprites.follower_runtime.indicator() == 13);
+        if blocked {
+            self.ancilla_sfx2_near(60);
+            return;
+        }
 
-    pub(in crate::zelda_rtl) fn link_item_quake(&mut self) {
-        self.start_medallion_item(
-            10,
-            LINK_ITEM_QUAKE_QUAKE_ANIM_DELAYS[0],
-            LINK_ITEM_QUAKE_QUAKE_ANIM_STATES[0],
-            Some(()),
-        );
-    }
-
-    pub(in crate::zelda_rtl) fn link_state_using_ether(&mut self) {
-        self.increment_modal_pause_flag();
-        if (self
-            .follower_link_state_mut()
-            .decrement_spin_attack_delay_timer() as i8)
-            >= 0
-        {
+        if (0..3).any(|i| self.ancilla_slot_view(i).ancilla_type() != 0) {
+            return;
+        }
+        if !self.link_check_magic_cost(1) {
             return;
         }
 
         self.follower_link_state_mut()
-            .increment_spin_animation_step_counter();
-        if self
-            .game_state
-            .player
-            .follower_link
-            .spin_animation_step_counter()
-            == 4
-        {
-            self.ancilla_sfx3_near(35);
-        } else if self
-            .game_state
-            .player
-            .follower_link
-            .spin_animation_step_counter()
-            == 9
-        {
-            self.ancilla_sfx2_near(44);
-        } else if self
-            .game_state
-            .player
-            .follower_link
-            .spin_animation_step_counter()
-            == 12
-        {
+            .set_handler_state(spell as u8);
+        self.follower_link_state_mut().set_direction_lock_bits(1);
+        self.set_medallion_pose(spell, 0);
+        self.follower_link_state_mut()
+            .clear_spin_animation_step_counter();
+        self.follower_link_state_mut()
+            .set_spin_attack_sound_latch(0);
+        if spell == Medallion::Quake {
             self.follower_link_state_mut()
-                .set_spin_animation_step_counter(10);
+                .set_actual_z_velocity_mirror_and_copy(40);
+            self.follower_link_state_mut().clear_z_mirror_low();
+        }
+        self.ancilla_sfx3_near(35);
+    }
+
+    fn set_medallion_pose(&mut self, spell: Medallion, step: u8) {
+        let animation = spell.animation(self.game_state.enhanced_features.has(DIM_FLASHES));
+        let (pose, delay) = animation[usize::from(step)];
+        self.follower_link_state_mut()
+            .set_spin_attack_delay_timer(delay);
+        self.follower_link_state_mut()
+            .set_state_for_spin_attack(pose);
+    }
+
+    pub(super) fn update_medallion(&mut self, spell: Medallion) {
+        self.increment_modal_pause_flag();
+        if spell == Medallion::Quake {
+            self.follower_link_state_mut().clear_actual_velocity_xy();
         }
 
-        let step = self
-            .game_state
-            .player
-            .follower_link
-            .spin_animation_step_counter() as usize;
-        let delays = if self
-            .game_state
-            .enhanced_features
-            .has(LINK_STATE_USING_ETHER_FEATURES0_DIM_FLASHES)
-        {
-            LINK_STATE_USING_ETHER_ETHER_ANIM_DELAYS_NO_FLASH
-        } else {
-            LINK_STATE_USING_ETHER_ETHER_ANIM_DELAYS
-        };
-        self.follower_link_state_mut()
-            .set_spin_attack_delay_timer(delays[step]);
-        self.follower_link_state_mut()
-            .set_state_for_spin_attack(LINK_STATE_USING_ETHER_ETHER_ANIM_STATES[step]);
-        if self
-            .game_state
-            .player
-            .follower_link
-            .spin_attack_sound_latch()
-            == 0
+        // While jumping, landing replaces the usual timer as the step trigger.
+        if spell == Medallion::Quake
             && self
                 .game_state
                 .player
@@ -1127,17 +1145,10 @@ impl ZeldaState {
                 .spin_animation_step_counter()
                 == 10
         {
-            self.follower_link_state_mut()
-                .set_spin_attack_sound_latch(1);
-            self.ancilla_add_ether_spell(24, 0);
-            self.follower_link_state_mut().clear_auxiliary_state();
-            self.follower_link_state_mut().set_incapacitated_timer(0);
-        }
-    }
-
-    pub(super) fn link_state_using_bombos(&mut self) {
-        self.increment_modal_pause_flag();
-        if (self
+            if !self.quake_jump_landed() {
+                return;
+            }
+        } else if (self
             .follower_link_state_mut()
             .decrement_spin_attack_delay_timer() as i8)
             >= 0
@@ -1145,169 +1156,66 @@ impl ZeldaState {
             return;
         }
 
-        self.follower_link_state_mut()
+        let mut step = self
+            .follower_link_state_mut()
             .increment_spin_animation_step_counter();
-        if self
-            .game_state
-            .player
-            .follower_link
-            .spin_animation_step_counter()
-            == 4
-        {
-            self.ancilla_sfx3_near(35);
-        } else if self
-            .game_state
-            .player
-            .follower_link
-            .spin_animation_step_counter()
-            == 10
-        {
-            self.ancilla_sfx2_near(44);
-        } else if self
-            .game_state
-            .player
-            .follower_link
-            .spin_animation_step_counter()
-            == 20
-        {
-            self.follower_link_state_mut()
-                .set_spin_animation_step_counter(19);
+        match (spell, step) {
+            (_, 4) => self.ancilla_sfx3_near(35),
+            (Medallion::Ether, 9) | (Medallion::Bombos | Medallion::Quake, 10) => {
+                self.ancilla_sfx2_near(44);
+            }
+            (Medallion::Quake, 11) => {
+                self.ancilla_sfx2_near(12);
+            }
+            (Medallion::Ether | Medallion::Quake, 12) | (Medallion::Bombos, 20) => {
+                step = spell.cast_step();
+                self.follower_link_state_mut()
+                    .set_spin_animation_step_counter(step);
+            }
+            _ => {}
         }
-        let step = self
-            .game_state
-            .player
-            .follower_link
-            .spin_animation_step_counter() as usize;
-        self.follower_link_state_mut()
-            .set_spin_attack_delay_timer(LINK_STATE_USING_BOMBOS_BOMBOS_ANIM_DELAYS[step]);
-        self.follower_link_state_mut()
-            .set_state_for_spin_attack(LINK_STATE_USING_BOMBOS_BOMBOS_ANIM_STATES[step]);
-        if self
-            .game_state
-            .player
-            .follower_link
-            .spin_attack_sound_latch()
-            == 0
-            && self
+        self.set_medallion_pose(spell, step);
+
+        // The animation repeats from the cast pose, but the spell fires only once.
+        if step != spell.cast_step()
+            || self
                 .game_state
                 .player
                 .follower_link
-                .spin_animation_step_counter()
-                == 19
+                .spin_attack_sound_latch()
+                != 0
         {
-            self.follower_link_state_mut()
-                .set_spin_attack_sound_latch(1);
-            self.ancilla_add_bombos_spell(25, 0);
-            self.follower_link_state_mut().clear_auxiliary_state();
-            self.follower_link_state_mut().set_incapacitated_timer(0);
+            return;
         }
+        self.follower_link_state_mut()
+            .set_spin_attack_sound_latch(1);
+        match spell {
+            Medallion::Ether => self.ancilla_add_ether_spell(24, 0),
+            Medallion::Bombos => self.ancilla_add_bombos_spell(25, 0),
+            Medallion::Quake => self.ancilla_add_quake_spell(28, 0),
+        }
+        self.follower_link_state_mut().clear_auxiliary_state();
+        self.follower_link_state_mut().set_incapacitated_timer(0);
     }
 
-    pub(super) fn link_state_using_quake(&mut self) {
-        self.increment_modal_pause_flag();
-        self.follower_link_state_mut().clear_actual_velocity_xy();
-
-        if self
-            .game_state
-            .player
-            .follower_link
-            .spin_animation_step_counter()
-            == 10
-        {
-            self.follower_link_state_mut()
-                .restore_actual_z_velocity_from_mirror();
-            self.follower_link_state_mut().restore_z_low_from_mirror();
-            self.follower_link_state_mut().set_auxiliary_state(2);
-            self.player_change_z(2);
-            self.link_move_position();
-            self.follower_link_state_mut()
-                .cache_actual_z_velocity_to_mirror();
-            self.follower_link_state_mut().cache_z_low_to_mirror();
-            if !self.game_state.player.follower_link.is_z_low_negative() {
-                let spin_state =
-                    if (self.game_state.player.follower_link.actual_z_velocity() as i8) < 0 {
-                        21
-                    } else {
-                        20
-                    };
-                self.follower_link_state_mut()
-                    .set_state_for_spin_attack(spin_state);
-                return;
-            }
-        } else {
-            if (self
-                .follower_link_state_mut()
-                .decrement_spin_attack_delay_timer() as i8)
-                >= 0
-            {
-                return;
-            }
-        }
-
+    fn quake_jump_landed(&mut self) -> bool {
         self.follower_link_state_mut()
-            .increment_spin_animation_step_counter();
-        if self
-            .game_state
-            .player
-            .follower_link
-            .spin_animation_step_counter()
-            == 4
-        {
-            self.ancilla_sfx3_near(35);
-        } else if self
-            .game_state
-            .player
-            .follower_link
-            .spin_animation_step_counter()
-            == 10
-        {
-            self.ancilla_sfx2_near(44);
-        } else if self
-            .game_state
-            .player
-            .follower_link
-            .spin_animation_step_counter()
-            == 11
-        {
-            self.ancilla_sfx2_near(12);
-        } else if self
-            .game_state
-            .player
-            .follower_link
-            .spin_animation_step_counter()
-            == 12
-        {
-            self.follower_link_state_mut()
-                .set_spin_animation_step_counter(11);
-        }
-        let step = self
-            .game_state
-            .player
-            .follower_link
-            .spin_animation_step_counter() as usize;
+            .restore_actual_z_velocity_from_mirror();
+        self.follower_link_state_mut().restore_z_low_from_mirror();
+        self.follower_link_state_mut().set_auxiliary_state(2);
+        self.player_change_z(2);
+        self.link_move_position();
         self.follower_link_state_mut()
-            .set_spin_attack_delay_timer(LINK_STATE_USING_QUAKE_QUAKE_ANIM_DELAYS[step]);
-        self.follower_link_state_mut()
-            .set_state_for_spin_attack(LINK_STATE_USING_QUAKE_QUAKE_ANIM_STATES[step]);
-        if self
-            .game_state
-            .player
-            .follower_link
-            .spin_attack_sound_latch()
-            == 0
-            && self
-                .game_state
-                .player
-                .follower_link
-                .spin_animation_step_counter()
-                == 11
-        {
-            self.follower_link_state_mut()
-                .set_spin_attack_sound_latch(1);
-            self.ancilla_add_quake_spell(28, 0);
-            self.follower_link_state_mut().clear_auxiliary_state();
-            self.follower_link_state_mut().set_incapacitated_timer(0);
+            .cache_actual_z_velocity_to_mirror();
+        self.follower_link_state_mut().cache_z_low_to_mirror();
+        let link = &self.game_state.player.follower_link;
+        if link.is_z_low_negative() {
+            return true;
         }
+        let falling = (link.actual_z_velocity() as i8) < 0;
+        self.follower_link_state_mut()
+            .set_state_for_spin_attack(if falling { 21 } else { 20 });
+        false
     }
 
     pub(in crate::zelda_rtl) fn link_item_mirror(&mut self) {
@@ -1937,57 +1845,6 @@ impl ZeldaState {
         }
     }
 
-    fn start_medallion_item(
-        &mut self,
-        player_state: u8,
-        delay: u8,
-        spin_state: u8,
-        quake: Option<()>,
-    ) {
-        if !self.check_y_button_press() {
-            return;
-        }
-        self.follower_link_state_mut()
-            .clear_button_mask_b_y_bits(0x40);
-
-        let sword_ok = self.game_state.inventory.items.sword_type().wrapping_add(1) & !1 != 0;
-        let blocked = self.game_state.player.follower_link.doorway_state() != 0
-            || self.game_state.player.follower_link.is_menu_blocked()
-            || self.game_state.dungeon.savegame_state.savegame_state_bits() & 0x8000 != 0
-            || !sword_ok
-            || (self.game_state.sprites.follower_runtime.dropped() != 0
-                && self.game_state.sprites.follower_runtime.indicator() == 13);
-        if blocked {
-            self.ancilla_sfx2_near(60);
-            return;
-        }
-
-        if (0..3).any(|i| self.ancilla_slot_view(i).ancilla_type() != 0) {
-            return;
-        }
-        if !self.link_check_magic_cost(1) {
-            return;
-        }
-
-        self.follower_link_state_mut()
-            .set_handler_state(player_state);
-        self.follower_link_state_mut().set_direction_lock_bits(1);
-        self.follower_link_state_mut()
-            .set_spin_attack_delay_timer(delay);
-        self.follower_link_state_mut()
-            .set_state_for_spin_attack(spin_state);
-        self.follower_link_state_mut()
-            .clear_spin_animation_step_counter();
-        self.follower_link_state_mut()
-            .set_spin_attack_sound_latch(0);
-        if quake.is_some() {
-            self.follower_link_state_mut()
-                .set_actual_z_velocity_mirror_and_copy(40);
-            self.follower_link_state_mut().clear_z_mirror_low();
-        }
-        self.ancilla_sfx3_near(35);
-    }
-
     fn start_mirror_transition(&mut self, submodule: u8) {
         self.set_submodule(submodule);
         self.follower_link_state_mut()
@@ -2088,5 +1945,48 @@ impl ZeldaState {
 
 
         self.follower_link_state_mut().cancel_sword_and_item_usage();
+    }
+}
+
+#[test]
+fn medallion_cast_and_repeat_timing() {
+    // Item, features, first cast frame, cast pose, frames until the next pose update.
+    for (item, features, cast, pose, interval) in [
+        (15, 0, 86, 17, 14),
+        (16, 0, 64, 6, 4),
+        (16, DIM_FLASHES, 64, 6, 25),
+        (17, 0, 100, 22, 20),
+    ] {
+        let mut state = ZeldaState::new();
+        state.game_state.enhanced_features.set_bits(features);
+        state.game_state.inventory.items.set_sword_type(2);
+        state
+            .game_state
+            .inventory
+            .player_resources
+            .magic
+            .set_magic_power(128);
+        state.follower_link_state_mut().set_filtered_joypad_h(0x40);
+        state.link_dispatch_y_item(item);
+
+        for frame in 1..=cast + interval {
+            state.link_control_handler();
+            let link = &state.game_state.player.follower_link;
+            assert_eq!(
+                link.spin_attack_sound_latch(),
+                u8::from(frame >= cast),
+                "item {item}, frame {frame}"
+            );
+            if frame >= cast {
+                let elapsed = (frame - cast) % interval;
+                assert_eq!(link.spin_attack_delay_timer(), interval - elapsed - 1);
+                let next_pose = if item == 16 && frame == cast + interval {
+                    7
+                } else {
+                    pose
+                };
+                assert_eq!(link.state_for_spin_attack(), next_pose);
+            }
+        }
     }
 }

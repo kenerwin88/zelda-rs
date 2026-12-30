@@ -254,47 +254,6 @@ pub(super) const LINK_ITEM_SHOVEL_SHOVEL_ANIM_DELAY: [u8; 6] = [7, 18, 16, 7, 18
 
 pub(super) const LINK_ITEM_SHOVEL_SHOVEL_ANIM_DELAY2: [u8; 6] = [0, 1, 2, 0, 1, 2];
 
-pub(super) const LINK_ITEM_ETHER_ETHER_ANIM_DELAYS: [u8; 12] = [5, 5, 5, 5, 5, 5, 5, 5, 7, 7, 3, 3];
-
-pub(super) const LINK_ITEM_ETHER_ETHER_ANIM_STATES: [u8; 12] = [0, 1, 2, 3, 0, 1, 2, 3, 4, 5, 6, 7];
-
-pub(super) const LINK_ITEM_BOMBOS_BOMBOS_ANIM_DELAYS: [u8; 20] =
-    [5, 5, 5, 5, 5, 5, 5, 5, 3, 3, 3, 3, 3, 7, 1, 1, 1, 1, 1, 13];
-
-pub(super) const LINK_ITEM_BOMBOS_BOMBOS_ANIM_STATES: [u8; 20] = [
-    0, 1, 2, 3, 0, 1, 2, 3, 8, 9, 10, 11, 12, 10, 8, 13, 14, 15, 16, 17,
-];
-
-pub(super) const LINK_ITEM_QUAKE_QUAKE_ANIM_DELAYS: [u8; 12] =
-    [5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 19];
-
-pub(super) const LINK_ITEM_QUAKE_QUAKE_ANIM_STATES: [u8; 12] =
-    [0, 1, 2, 3, 0, 1, 2, 3, 18, 19, 20, 22];
-
-pub(super) const LINK_STATE_USING_ETHER_ETHER_ANIM_DELAYS: [u8; 12] =
-    [5, 5, 5, 5, 5, 5, 5, 5, 7, 7, 3, 3];
-
-pub(super) const LINK_STATE_USING_ETHER_ETHER_ANIM_DELAYS_NO_FLASH: [u8; 12] =
-    [5, 5, 5, 5, 5, 5, 5, 5, 7, 7, 24, 24];
-
-pub(super) const LINK_STATE_USING_ETHER_ETHER_ANIM_STATES: [u8; 12] =
-    [0, 1, 2, 3, 0, 1, 2, 3, 4, 5, 6, 7];
-
-pub(super) const LINK_STATE_USING_ETHER_FEATURES0_DIM_FLASHES: u32 = 65536;
-
-pub(super) const LINK_STATE_USING_BOMBOS_BOMBOS_ANIM_DELAYS: [u8; 20] =
-    [5, 5, 5, 5, 5, 5, 5, 5, 3, 3, 3, 3, 3, 7, 1, 1, 1, 1, 1, 13];
-
-pub(super) const LINK_STATE_USING_BOMBOS_BOMBOS_ANIM_STATES: [u8; 20] = [
-    0, 1, 2, 3, 0, 1, 2, 3, 8, 9, 10, 11, 12, 10, 8, 13, 14, 15, 16, 17,
-];
-
-pub(super) const LINK_STATE_USING_QUAKE_QUAKE_ANIM_DELAYS: [u8; 12] =
-    [5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 19];
-
-pub(super) const LINK_STATE_USING_QUAKE_QUAKE_ANIM_STATES: [u8; 12] =
-    [0, 1, 2, 3, 0, 1, 2, 3, 18, 19, 20, 22];
-
 pub(super) const LINK_ITEM_MIRROR_FEATURES0_MIRROR_TO_DARKWORLD: u32 = 8;
 
 pub(super) const LINK_STATE_HOOKSHOTTING_HOOKSHOT_TARGET_Y_OFFSETS: [i8; 4] = [-8, -16, 0, 0];
