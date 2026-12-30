@@ -6,24 +6,17 @@ pub(in crate::zelda_rtl::sprite_main_draw) const HUD_ITEM_FLUTE_DRAW: u8 = 13;
 // hud.h:7 — kHudItem_Mushroom.
 pub(in crate::zelda_rtl::sprite_main_draw) const HUD_ITEM_MUSHROOM_DRAW: u8 = 5;
 
-pub(in crate::zelda_rtl::sprite_main_draw) const FLUTE_BOY_DRAW_FRAMES: [DrawMultipleData; 16] = [
-    small_sprite(-1, -1, 0xbe).xor_palette(5),
-    large_sprite(0, 0, 0xaa).xor_palette(5),
-    large_sprite(0, -10, 0xa8).xor_palette(5),
-    large_sprite(0, 0, 0xaa).xor_palette(5),
-    small_sprite(-1, -1, 0xbe).xor_palette(5),
-    small_sprite(0, 8, 0xbf).xor_palette(5),
-    large_sprite(0, -10, 0xa8).xor_palette(5),
-    large_sprite(0, 0, 0xaa).xor_palette(5),
-    small_sprite(-1, -1, 0xbe).xor_palette(5),
-    large_sprite(0, 0, 0xaa).xor_palette(5),
-    large_sprite(0, -10, 0xa8).xor_palette(5),
-    large_sprite(0, 0, 0xaa).xor_palette(5),
-    small_sprite(-1, -1, 0xbe).xor_palette(5),
-    small_sprite(0, 8, 0xbf).xor_palette(5),
-    large_sprite(0, -10, 0xa8).xor_palette(5),
-    large_sprite(0, 0, 0xaa).xor_palette(5),
-];
+pub(in crate::zelda_rtl::sprite_main_draw) const FLUTE_BOY_DRAW_FRAMES: [[DrawMultipleData; 4]; 4] = {
+    let instrument_or_sleeve = small_sprite(-1, -1, 0xbe).xor_palette(5);
+    let body = large_sprite(0, 0, 0xaa).xor_palette(5);
+    let head = large_sprite(0, -10, 0xa8).xor_palette(5);
+    let alternate_foot = small_sprite(0, 8, 0xbf).xor_palette(5);
+
+    // The repeated body keeps all four OAM slots in their original order.
+    let resting = [instrument_or_sleeve, body, head, body];
+    let tapping = [instrument_or_sleeve, alternate_foot, head, body];
+    [resting, tapping, resting, tapping]
+};
 
 pub(in crate::zelda_rtl::sprite_main_draw) const FLUTE_AARDVARK_DRAW_FRAMES: [DrawMultipleData; 8] = [
     large_sprite(0, -16, 0xe6).xor_palette(3),

@@ -8,9 +8,9 @@ impl ZeldaState {
     // -----------------------------------------------------------------------
     pub(in crate::zelda_rtl) fn flute_boy_draw(&mut self, k: usize) -> u8 {
         self.oam_allocate_from_region_b(0x10);
-        let base = (self.sprite_slot_view(k).direction() as usize) * 8
-            + (self.sprite_slot_view(k).graphics() as usize) * 4;
-        let info = self.sprite_draw_multiple(k, &FLUTE_BOY_DRAW_FRAMES[base..base + 4]);
+        let sprite = self.sprite_slot_view(k);
+        let frame = usize::from(sprite.direction()) * 2 + usize::from(sprite.graphics());
+        let info = self.sprite_draw_multiple(k, &FLUTE_BOY_DRAW_FRAMES[frame]);
         ((info.x | info.y) >> 8) as u8
     }
 

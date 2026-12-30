@@ -19,8 +19,63 @@ TABLES = ROOT / "crates/zelda3/src/sprite_main_draw_shared/npcs.rs"
 SEEDS = ROOT / "target/logical-ledger/full-v2/seeds"
 
 
+def parse_part(line):
+    part = re.fullmatch(
+        r"(small|large)_sprite\((-?\d+), (-?\d+), (0x\w+)\)(.*?),?", line.strip()
+    )
+    if not part:
+        raise ValueError(f"Unsupported draw entry: {line}")
+    size, x, y, tile, rest = part.groups()
+    mask = 0
+    while rest:
+        modifier = re.match(
+            r"\.(flip_x|flip_y|toggle_bank|xor_priority|xor_palette)\((\d*)\)", rest
+        )
+        if not modifier:
+            raise ValueError(f"Unknown modifier: {rest}")
+        shift = dict(flip_x=6, flip_y=7, toggle_bank=0, xor_priority=4, xor_palette=1)
+        mask ^= int(modifier[2] or 1) << shift[modifier[1]]
+        rest = rest[modifier.end() :]
+    return int(x), int(y), int(tile, 16), mask, 16 if size == "large" else 8
+
+
+def names(array):
+    if not array.startswith("[") or not array.endswith("]"):
+        raise ValueError(f"Expected an array of names: {array}")
+    return [name.strip() for name in array[1:-1].rstrip(",").split(",")]
+
+
 def read_frames(table, width):
+    """Return ordered frames and any labels defined by the table's local bindings."""
     source = TABLES.read_text()
+    named = re.search(
+        rf"const {re.escape(table)}:\s*\[\[DrawMultipleData;\s*(\d+)\];\s*(\d+)\]\s*=\s*\{{(.*?)\}};",
+        source,
+        re.S,
+    )
+    if named:
+        parts, poses = {}, {}
+        *bindings, order = re.sub(r"//[^\n]*", "", named[3]).split(";")
+        for binding in bindings:
+            match = re.fullmatch(r"\s*let\s+(\w+)\s*=\s*(.*?)\s*", binding, re.S)
+            if not match:
+                raise ValueError(f"Unsupported binding: {binding}")
+            key, value = match.groups()
+            if value.startswith("["):
+                poses[key] = [parts[name] for name in names(value)]
+            else:
+                parts[key] = parse_part(value)
+        frames = [poses[name] for name in names(order.strip())]
+        if (
+            width != int(named[1])
+            or len(frames) != int(named[2])
+            or any(len(frame) != width for frame in frames)
+        ):
+            raise ValueError("Named frame dimensions do not match")
+        return frames, {
+            part: name.replace("_", " ").capitalize() for name, part in parts.items()
+        }
+
     match = re.search(
         rf"const {re.escape(table)}:\s*\[DrawMultipleData;\s*(\d+)\]\s*=\s*\[(.*?)\];",
         source,
@@ -28,32 +83,10 @@ def read_frames(table, width):
     )
     if not match or width < 1 or int(match[1]) % width:
         raise ValueError("Expected a fixed-width NPC draw table")
-    entries = []
-    for line in match[2].strip().splitlines():
-        part = re.fullmatch(
-            r"(small|large)_sprite\((-?\d+), (-?\d+), (0x\w+)\)(.*?),?", line.strip()
-        )
-        if not part:
-            raise ValueError(f"Unsupported draw entry: {line}")
-        size, x, y, tile, rest = part.groups()
-        mask = 0
-        while rest:
-            modifier = re.match(
-                r"\.(flip_x|flip_y|toggle_bank|xor_priority|xor_palette)\((\d*)\)", rest
-            )
-            if not modifier:
-                raise ValueError(f"Unknown modifier: {rest}")
-            shift = dict(
-                flip_x=6, flip_y=7, toggle_bank=0, xor_priority=4, xor_palette=1
-            )
-            mask ^= int(modifier[2] or 1) << shift[modifier[1]]
-            rest = rest[modifier.end() :]
-        entries.append(
-            (int(x), int(y), int(tile, 16), mask, 16 if size == "large" else 8)
-        )
+    entries = [parse_part(line) for line in match[2].strip().splitlines()]
     if len(entries) != int(match[1]):
         raise ValueError("Table size mismatch")
-    return [entries[i : i + width] for i in range(0, len(entries), width)]
+    return [entries[i : i + width] for i in range(0, len(entries), width)], {}
 
 
 def match_oam(oam, start, frame):
@@ -92,7 +125,7 @@ def check_pack(pack, tiles):
 
 
 def build_review(table, width, seed, start):
-    frames = read_frames(table, width)
+    frames, labels = read_frames(table, width)
     data = seed.read_bytes()
     ppu = json.loads(data[0x32420:])
     if (ppu["obj_size"], ppu["obj_tile_adr2"], ppu["brightness"]) != (0, 0x5000, 15):
@@ -129,6 +162,7 @@ def build_review(table, width, seed, start):
             if entry not in parts:
                 parts[entry] = dict(
                     id=chr(65 + len(parts)),
+                    label=labels.get(entry, ""),
                     tile=f"0x{tile:02X}",
                     x=x,
                     y=y,

@@ -7,11 +7,23 @@ import sprite_review as review
 
 class SpriteReviewTests(unittest.TestCase):
     def test_flute_boy_poses(self):
-        frames = review.read_frames("FLUTE_BOY_DRAW_FRAMES", 4)
+        frames, labels = review.read_frames("FLUTE_BOY_DRAW_FRAMES", 4)
+        self.assertEqual(
+            [[labels[part] for part in frame] for frame in frames[:2]],
+            [
+                ["Instrument or sleeve", "Body", "Head", "Body"],
+                ["Instrument or sleeve", "Alternate foot", "Head", "Body"],
+            ],
+        )
         self.assertEqual(frames[:2], frames[2:])
         self.assertEqual(frames[0][0], (-1, -1, 0xBE, 10, 8))
         self.assertEqual(frames[0][1], frames[0][3])
         self.assertEqual(frames[1][1], (0, 8, 0xBF, 10, 8))
+
+    def test_unnamed_frames_still_work(self):
+        frames, labels = review.read_frames("FLUTE_AARDVARK_DRAW_FRAMES", 2)
+        self.assertEqual(len(frames), 4)
+        self.assertEqual(labels, {})
 
     def test_requires_matching_visible_oam(self):
         frame = [(0, 0, 5, 0, 8), (1, -1, 6, 0x40, 16)]
