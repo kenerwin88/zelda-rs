@@ -24,11 +24,13 @@ For an untouched export, `byte_identical` must be `true`. The whole pack,
 including unrelated assets, header bytes, alignment padding and trailing data,
 must match. Build outputs and project directories are create-only.
 
-The project contains:
+## Project layout
 
 | File | Role |
 | --- | --- |
-| `world.json` | Versioned, typed dungeon definitions and shared resources; the canonical content |
+| `world.json` | Version and 320 room paths in numeric ID order |
+| `rooms/<path>.json` | One room with its local content, shared references and matching door slots |
+| `shared/*.json` | Shared and unreferenced resources, ordered global tables and layouts |
 | `compatibility/manifest.json` | Original allocations, pointer sharing, source hashes, and explicitly unused spans |
 | `compatibility/pack-shell.bin` | Pack container and unrelated assets; all 55 modeled dungeon assets are entirely zeroed |
 
@@ -43,6 +45,51 @@ default layouts, overlay commands, secrets, attribute themes and data, movable
 blocks, torches and the copied torch-tail words, and actor streams/indexes.
 Graphics, audio, enemy damage, and other assets retain their existing formats
 inside the shell. Runtime-defined object behavior remains in the engine.
+
+## Find and edit a room
+
+Start with `rooms/interiors/links_house.json` or
+`rooms/dungeons/eastern_palace/boss_0c8.json`. Export uses the dungeon floor
+maps and compass markers to group rooms. Cave doors, entrance records and
+room ranges guide the remaining classifications. Ambiguous rooms stay in
+`unclassified/`. Hex suffixes distinguish rooms with the same role.
+To rename a path, move the file, edit the same index slot and replace all
+references to that path. Use lowercase letters, digits, underscores and hyphens
+within each path component. Keep the room ID unchanged.
+
+A local resource has a `key` and editable `content`. A `shared` key points
+to the corresponding table in `shared/`, such as `shared/headers.json`.
+Changing that entry affects every room that uses it. Keep object order within
+each drawing pass. For example, this entry from Link's house draws a row.
+
+```json
+{"object":"full_row2x4_01","repeat":10,"x":38,"y":40}
+```
+
+Known runs use `repeat`. Full runs support 1–15 or their full length (26 or
+32), and ordinary runs support 1–16. Other sized objects retain the original
+width and height bits. Object suffixes distinguish variants of a draw routine.
+Actor IDs, door types and header tags use the [name tables](../../crates/map-tools/src/project/names.rs).
+Unknown codes retain their number or a family-specific identifier.
+For `door_reference.content` equal to `"last_pass"`, edit doors once in
+`program.content.passes[2].doors`. The compiler derives both views.
+
+## Check connections and migrate an existing project
+
+```sh
+# For an existing single-file v1 project only. Choose a fresh output directory.
+target/debug/dungeon-project split --project old-project --out new-project
+target/debug/dungeon-project validate --project new-project
+target/debug/dungeon-project connections --project new-project > connections.tsv
+```
+
+The report lists one row per direction of a matched door pair, five header
+travel slots per room and each outside entrance. A slot can be unused even
+when it names a room. The `paired_doors` field records matching opposite slots
+in adjacent rooms. For example, `south_10` in sewer room 002 matches
+`north_4` in the sanctuary. Changing those slots requires updating the
+corresponding declarations at both ends. Validation reports the expected
+mapping. These checks cannot prove that a player can traverse a door.
 
 ## Edit through Tiled
 
@@ -72,7 +119,7 @@ to the project's current compiled content hash. Import a batch of edits with
 next editing round. This prevents an old map from overwriting newer changes.
 Tiled import retains its position-only checks and rejects edits to storage
 shared with other rooms. Names and other editor-only annotations stay in Tiled;
-they do not become runtime data in `world.json`.
+they do not become runtime data in the room files.
 
 ## Generate artwork from a project
 
@@ -99,17 +146,13 @@ overlays, and related records. It depends only on Serde, with no engine,
 filesystem, ROM or legacy codec dependency. It validates content references,
 IDs, field ranges, control commands and reserved encodings on its own.
 
-`world.json` uses `zelda3_dungeon_world_v1`. Unknown versions and unknown fields
-are errors. No implicit migration from the older, incomplete single-room JSON
-is performed: export a complete project from its pack. Subsequent format changes
-must add an explicit version migration before accepting older source schemas.
+New exports use `zelda3_room_project_v2`. The loader also accepts complete
+`zelda3_dungeon_world_v1` projects. Both compile through the same typed
+model. Unknown versions and fields are errors. For older incomplete
+single-room JSON, export a complete project from its pack.
 
-Ordered vectors preserve execution order. Room IDs, not the order of the room
-list, determine table entries. Shared programs/headers/actors have explicit IDs;
-editing a shared resource intentionally affects every room referring to it.
-Separate compatibility checks protect partially overlapping storage, such as
-door references into a program suffix. Door edits may require updating both
-consistent views of a shared byte; the compiler never selects a winner silently.
+Ordered vectors preserve execution order. The compiler checks overlapping
+storage and rejects conflicting edits to the same bytes.
 
 Room objects retain the three engine object families. Overlay commands have a
 separate type because their x/y decoding differs from room objects. Signed floor

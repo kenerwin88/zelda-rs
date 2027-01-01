@@ -277,6 +277,9 @@ fn cli_build_works_after_the_original_pack_is_removed() {
             .status
             .success()
     );
+    let report = run(&["connections", "--project", "portable"]);
+    assert!(report.status.success());
+    assert!(report.stdout.starts_with(b"source\tkind\tslot\ttarget\n"));
     let mut source = read_json(&root.join("portable/world.json")).unwrap();
     source["unexpected"] = json!(true);
     fs::write(
@@ -332,6 +335,23 @@ fn real_portable_project() {
     p.save_new(&root).unwrap();
     let mut p = Project::load(&root).unwrap();
     assert_eq!(p.build().unwrap().0, pack.data());
+    let house = root.join("rooms/interiors/links_house.json");
+    let mut room = read_json(&house).unwrap();
+    assert_eq!(room["door_reference"]["content"], "last_pass");
+    let kind = &mut room["program"]["content"]["passes"][2]["doors"][0]["door_type"];
+    assert_eq!(kind, "regular");
+    *kind = json!("priority_passage");
+    fs::write(&house, json_bytes(&room).unwrap()).unwrap();
+    let edited = Project::load(&root).unwrap().build().unwrap().0;
+    assert_eq!(
+        edited
+            .iter()
+            .zip(pack.data())
+            .filter(|(a, b)| a != b)
+            .count(),
+        1
+    );
+
     let maps = tmp.path().join("maps");
     p.export_tiled(&maps).unwrap();
     p.import_tiled_world(&maps.join("dungeons.world")).unwrap();
@@ -355,4 +375,59 @@ fn real_portable_project() {
         1
     );
     eprintln!("320 portable rooms and Tiled world reproduce whole pack {}; pot edit changes exactly one byte",pack.hash());
+}
+
+#[test]
+fn room_sources_reject_bad_links_names_sizes_and_paths_and_load_legacy() {
+    let pack = fixture();
+    let project = Project::from_pack(&pack).unwrap();
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().join("world");
+    project.save_new(&root).unwrap();
+    let manifest = root.join("world.json");
+    let mut index = read_json(&manifest).unwrap();
+    let path = root.join(format!(
+        "rooms/{}.json",
+        index["rooms"][0].as_str().unwrap()
+    ));
+    let original = read_json(&path).unwrap();
+    let object = &original["program"]["content"]["passes"][0]["objects"][0];
+    assert_eq!(object["repeat"], 26);
+    assert_eq!(object["object"], "full_row2x4_01");
+    for (pointer, value, error) in [
+        (
+            "/program/content/passes/0/objects/0/object",
+            json!("typo"),
+            "unknown object",
+        ),
+        (
+            "/program/content/passes/0/objects/0/repeat",
+            json!(17),
+            "invalid repeat",
+        ),
+        (
+            "/header/content/travel_destinations/0",
+            json!("bad"),
+            "unknown room",
+        ),
+        ("/paired_doors", json!({"north_1":"bad"}), "paired_doors"),
+    ] {
+        let mut room = original.clone();
+        *room.pointer_mut(pointer).unwrap() = value;
+        fs::write(&path, json_bytes(&room).unwrap()).unwrap();
+        let e = Project::load(&root).err().unwrap().to_string();
+        assert!(e.contains(error), "{e}");
+    }
+    index["rooms"][0] = json!("../bad");
+    fs::write(&manifest, json_bytes(&index).unwrap()).unwrap();
+    assert!(Project::load(&root)
+        .err()
+        .unwrap()
+        .to_string()
+        .contains("invalid or duplicate"));
+    fs::write(&manifest, serde_json::to_vec(&project.world).unwrap()).unwrap();
+    assert_eq!(
+        Project::load(&root).unwrap().build().unwrap().0,
+        pack.data()
+    );
 }

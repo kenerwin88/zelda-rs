@@ -1,5 +1,9 @@
 //! Portable project import/export. Modeled bytes are absent from pack-shell.bin:
 //! every such byte is regenerated from typed sources or an explicit unused span.
+mod files;
+mod locations;
+mod names;
+mod vocabulary;
 use crate::{
     ensure, json_bytes, project_codec as codec, read_json,
     room::{self, Pack, ROOM_COUNT},
@@ -47,6 +51,7 @@ pub struct Project {
     pub world: DungeonWorld,
     pub compatibility: Compatibility,
     shell: Vec<u8>,
+    paths: Vec<String>,
 }
 
 fn verify_asset_names(pack: &Pack) -> Result<()> {
@@ -413,6 +418,7 @@ impl Project {
         }
         c.shell_sha256 = room::sha256(&shell);
         let project = Self {
+            paths: locations::paths(pack, &world)?,
             world,
             compatibility: c,
             shell,
@@ -426,12 +432,18 @@ impl Project {
     }
 
     pub fn load(root: &Path) -> Result<Self> {
-        let world: DungeonWorld = serde_json::from_slice(&std::fs::read(root.join("world.json"))?)?;
+        let (world, paths) = files::load(root)?;
+        world.validate()?;
         let compatibility =
             serde_json::from_slice(&std::fs::read(root.join("compatibility/manifest.json"))?)?;
         let shell = std::fs::read(root.join("compatibility/pack-shell.bin"))?;
+        let paths = match paths {
+            Some(paths) => paths,
+            None => locations::paths(&Pack::parse(shell.clone())?, &world)?,
+        };
         let project = Self {
             world,
+            paths,
             compatibility,
             shell,
         };
@@ -445,16 +457,13 @@ impl Project {
             std::fs::create_dir_all(parent)?;
         }
         std::fs::create_dir(root)?;
-        write_new(
-            &root.join("world.json"),
-            &json_bytes(&serde_json::to_value(&self.world)?)?,
-        )?;
+        files::save(root, self)?;
         write_new(
             &root.join("compatibility/manifest.json"),
             &json_bytes(&serde_json::to_value(&self.compatibility)?)?,
         )?;
         write_new(&root.join("compatibility/pack-shell.bin"), &self.shell)?;
-        write_new(&root.join("README.txt"),b"world.json is the canonical dungeon source. Shared resources have explicit IDs.\ncompatibility/ contains fixed storage placements and unused bytes. pack-shell.bin has all modeled dungeon assets zeroed.\nBuild with: dungeon-project build --project THIS_DIRECTORY --out NEW_PACK.dat\nNo original pack or ROM is required to build. Runtime consumption still uses the compatibility pack.\n")?;
+        write_new(&root.join("README.txt"),b"world.json indexes rooms/ by ID. Edit local content in each room or follow shared references into shared/.\nRun dungeon-project connections --project THIS_DIRECTORY to inspect matching doors and travel slots.\ncompatibility/ contains fixed storage placements and unused bytes. pack-shell.bin has all modeled dungeon assets zeroed.\nBuild with: dungeon-project build --project THIS_DIRECTORY --out NEW_PACK.dat\nNo original pack or ROM is required to build. Runtime consumption still uses the compatibility pack.\n")?;
         Ok(())
     }
 
@@ -780,7 +789,7 @@ impl Project {
 }
 
 pub fn main() {
-    let usage="dungeon-project export --base-pack PACK --out NEW_DIR\ndungeon-project build --project DIR --out NEW_PACK.dat\ndungeon-project validate --project DIR\ndungeon-project export-tiled --project DIR --out NEW_DIR\ndungeon-project import-tiled --project DIR (--map ROOM.tmj | --world dungeons.world) --out NEW_DIR\ndungeon-project preview --project DIR --rom ROM --room ID --out NEW_DIR (requires preview feature)";
+    let usage="dungeon-project export --base-pack PACK --out NEW_DIR\ndungeon-project build --project DIR --out NEW_PACK.dat\ndungeon-project validate --project DIR\ndungeon-project connections --project DIR\ndungeon-project split --project DIR --out NEW_DIR\ndungeon-project export-tiled --project DIR --out NEW_DIR\ndungeon-project import-tiled --project DIR (--map ROOM.tmj | --world dungeons.world) --out NEW_DIR\ndungeon-project preview --project DIR --rom ROM --room ID --out NEW_DIR (requires preview feature)";
     let run = || -> Result<()> {
         let mut args = std::env::args_os().skip(1);
         let command = args.next().ok_or(usage)?;
@@ -791,8 +800,8 @@ pub fn main() {
         let command = command.to_str().ok_or("invalid command")?;
         let allowed: &[&str] = match command {
             "export" => &["--base-pack", "--out"],
-            "build" | "export-tiled" => &["--project", "--out"],
-            "validate" => &["--project"],
+            "split" | "build" | "export-tiled" => &["--project", "--out"],
+            "connections" | "validate" => &["--project"],
             "import-tiled" => &["--project", "--map", "--world", "--out"],
             "preview" => &["--project", "--rom", "--room", "--out"],
             _ => return Err(usage.into()),
@@ -839,6 +848,10 @@ pub fn main() {
         } else {
             let mut project = Project::load(path("--project")?)?;
             match command {
+                "split" => project.save_new(path("--out")?)?,
+                "connections" => {
+                    print!("{}", locations::connections(&project.world, &project.paths))
+                }
                 "build" | "validate" => {
                     let (data, receipt) = project.build()?;
                     if command == "build" {
@@ -881,7 +894,7 @@ pub fn main() {
                 _ => unreachable!(),
             }
         }
-        if command != "build" && command != "validate" {
+        if command != "build" && options.contains_key("--out") {
             println!("wrote {}", path("--out")?.display());
         }
         Ok(())

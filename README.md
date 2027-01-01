@@ -51,8 +51,9 @@ and saved route artifacts.
 ## Generated Assets
 
 The Rust [portable dungeon project workflow](docs/assets/portable-dungeon-projects.md)
-exports all dungeon data into typed modern sources and rebuilds byte-exact stock
-packs without the original map data as an input. Use `dungeon-project --help`
+exports 320 named room files, shared resources and a room index. Inspect door
+pairs with `dungeon-project connections` and rebuild byte-exact stock packs
+without the original map data. Use `dungeon-project --help`
 after building `zelda3-map-tools`.
 
 For standard Tiled `.tmj` dungeon maps with byte-exact vanilla compilation,

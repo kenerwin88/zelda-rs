@@ -13,7 +13,7 @@ migration we retain both, without equating an asset round trip to gameplay proof
 ## Current boundary
 
 The [portable project workflow](portable-dungeon-projects.md) now owns all 55
-dungeon assets as typed modern sources in `world.json`. It rebuilds an untouched
+dungeon assets in `rooms/` and `shared/`, indexed by `world.json`. It rebuilds an untouched
 whole pack exactly without the original pack or ROM. Shared resources are
 explicit; the compatibility shell has every modeled dungeon asset zeroed.
 The `zelda3-map` crate owns the content types and standalone validation, and
