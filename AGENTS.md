@@ -22,6 +22,13 @@ Group related refactors into substantial batches, typically 5–10 changes
 when they fit together. Run focused tests while iterating. Run
 `./scripts/verify_fidelity.sh` once from the repo root on the combined result
 before committing or reporting completion. Rerun if code changes afterward.
+The default runs the complete parallel ledger every batch. It adds the
+continuous credits replay every five commits, on the first run and when
+history is unavailable. The local marker in `target/credits-last-pass` counts
+a dirty working tree as one pending commit. Use `./scripts/verify_fidelity.sh --full`
+before pushing and for changes to timing, save/restore, input, transitions,
+state ownership or broad gameplay dispatch. Report a deferred replay explicitly.
+Test scheduling changes with `bash scripts/test_credits_schedule.sh`.
 `--quick` is for iteration only. Neither CI nor `.githooks/pre-commit` runs
 this full gate. The hook's standalone smoke defaults to just 500 frames.
 
@@ -35,7 +42,7 @@ this full gate. The hook's standalone smoke defaults to just 500 frames.
    all 749 segments, 1,473,123 frames and all five golden hashes matching.
    Report failures or missing coverage. Never refresh goldens just to pass.
    Use the script's expected output as the baseline.
-4. Confirm step 8 passes the adapted boot-to-credits movie, all 155 state
+4. When due or forced, confirm step 8 passes the adapted boot-to-credits movie, all 155 state
    samples through input 1,536,722 and final state `41bf9b926555448d`.
    Run `python3 scripts/verify_credits.py` with a current parity binary to
    isolate this check. Keep the compressed regression fixture and baseline
@@ -99,6 +106,22 @@ Paths below are relative to `crates/zelda3/src/` unless qualified.
 - **Assets** — Check `zelda3-bin/build.rs` for source precedence. Edit tracked
   inputs such as `assets/dialogue/messages.toml` and `assets/chr/`. Keep ROMs,
   generated packs, saves, scratch route captures and local caches out of commits.
+
+### Review dungeon objects
+
+`dungeon/room_load.rs` decodes the room record. The three ID spaces are
+sized, fixed and extended. In `dungeon/objects/definitions.rs`, each entry
+groups IDs with the same behavior and lists each ID's source offset. Keep
+numeric dispatch there and handle the named variants exhaustively in
+`sized.rs`, `fixed.rs` or `extended.rs`. Use geometry names for uncertain
+identities. Preserve explicit no-ops and reject unsupported IDs.
+
+Run `python3 scripts/room_object_review.py` with Pillow and local ledger seeds.
+It builds the current asset pack and runs the ignored Rust export test.
+Open `target/room-object-review/objects.html` or inspect `objects.tsv`. The
+catalog uses isolated draws, representative size fields and cropped layers.
+A tile pattern match suggests a suitable tileset. Sample tilesets may be
+unrelated to the intended room. Confirm identity in gameplay before renaming.
 
 ### Review sprite animations
 

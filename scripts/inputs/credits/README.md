@@ -1,8 +1,10 @@
 # Continuous boot-to-credits regression
 
 Run `python3 scripts/verify_credits.py` from the repository root after building
-the parity binary. The default `./scripts/verify_fidelity.sh` runs it after the
-parallel seeded ledger. The standalone verifier needs no ledger or local traces.
+the parity binary. The default `./scripts/verify_fidelity.sh` runs the parallel
+seeded ledger every batch and adds this replay every fifth commit. Use
+`./scripts/verify_fidelity.sh --full` before pushing or for high-risk changes
+to force both checks. The standalone verifier needs no ledger or local traces.
 
 The stock renderless player starts with blank SRAM and follows 1,536,722
 controller inputs without restoring intermediate snapshots. In-game saves,

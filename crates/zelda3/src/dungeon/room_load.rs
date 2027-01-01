@@ -548,16 +548,16 @@ impl ZeldaState {
             let y = raw >> 10;
             let dsto = y * 64 + x;
             if idx < 0xf8 {
-                self.load_type1_object_subtype1(idx, width, height, dsto);
+                self.draw_sized_object(idx, width, height, dsto);
             } else {
                 let object = ((idx & 7) << 4) | (((raw >> 8) as u8 & 3) << 2) | (raw as u8 & 3);
-                self.load_type1_object_subtype3(object, dsto);
+                self.draw_extended_object(object, dsto);
             }
         } else {
             let x = ((raw & 3) << 4) | ((raw >> 12) & 0x0f);
             let y = (((raw >> 8) & 0x0f) << 2) | ((idx as u16) >> 6);
             let dsto = y * 64 + x;
-            self.load_type1_object_subtype2(idx & 0x3f, dsto);
+            self.draw_fixed_object(idx & 0x3f, dsto);
         }
     }
 

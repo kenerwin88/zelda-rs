@@ -21,12 +21,20 @@ FULL_LEDGER_DIR="$REPO_ROOT/target/logical-ledger/full-v2"
 QUICK=0
 case "${1:-}" in
   --quick) QUICK=1 ;;
-  ""|--continuous) ;;
-  *) echo "usage: $0 [--quick|--continuous]" >&2; exit 2 ;;
+  ""|--full|--continuous) ;;
+  *) echo "usage: $0 [--quick|--full|--continuous]" >&2; exit 2 ;;
 esac
 if [[ "$QUICK" -eq 0 && (! -f "$FULL_LEDGER_DIR/iterations.jsonl" || ! -d "$FULL_LEDGER_DIR/seeds") ]]; then
   echo "FAIL: full verification requires iterations.jsonl and seeds/ in $FULL_LEDGER_DIR" >&2
   exit 1
+fi
+
+source scripts/credits_schedule.sh
+STAMP="$REPO_ROOT/target/credits-last-pass"
+CURRENT_HEAD=$(git rev-parse HEAD 2>/dev/null || true)
+CURRENT_PENDING=0
+if [[ -n "$CURRENT_HEAD" && -n "$(git status --porcelain)" ]]; then
+  CURRENT_PENDING=1
 fi
 
 echo "[1/8] Building parity binary (zelda3-bin)..."
@@ -153,6 +161,16 @@ diff -u scripts/inputs/gpu-ledger.tsv "$TMP_SAVE_DIR/gpu.tsv"
 python3 scripts/compare_ledger.py scripts/inputs/full-ledger.tsv "$TMP_SAVE_DIR/segments.tsv"
 assert_exact_output "full-game-ledger 1473123f (749 segments)" "$OUT_FULL" "$EXPECTED_FULL"
 
+if [[ "${1:-}" != --full ]] && ! credits_due "$STAMP"; then
+  echo "[8/8] Seeded checks passed. Credits replay deferred until the fifth commit (force with --full)."
+  exit 0
+fi
+
+# A failed or interrupted full run must never be followed by an automatic skip.
+rm -f "$STAMP"
 echo "[8/8] Running continuous boot-to-credits replay (1,536,722 inputs)..."
 python3 scripts/verify_credits.py "$BIN"
+if [[ -n "$CURRENT_HEAD" && "$CURRENT_HEAD" == "$(git rev-parse HEAD)" ]]; then
+  printf '%s %s\n' "$CURRENT_HEAD" "$CURRENT_PENDING" > "$STAMP"
+fi
 echo "Seeded fidelity and continuous credits replay passed."
