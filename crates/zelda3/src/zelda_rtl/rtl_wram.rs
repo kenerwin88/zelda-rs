@@ -224,15 +224,19 @@ impl ZeldaState {
         Self::move_direct_native_states(&mut loaded, &mut self.game_state);
     }
 
-    /// Carry all live native-owned structs across a legacy RAM-mirror refresh so
-    /// per-frame `sync_native_game_state_from_ram` never clobbers retired-bridge owners.
-    pub(crate) fn preserve_direct_native_states(from: &mut GameState, to: &mut GameState) {
+    // Registered fields have their own import path. Palette provenance has no WRAM codec.
+    fn preserve_registered_state(from: &mut GameState, to: &mut GameState) {
         to.frame = from.frame;
         to.system_signals = from.system_signals;
         to.inventory.player_resources = from.inventory.player_resources;
         to.inventory.items = from.inventory.items;
         to.inventory.save_progress = std::mem::take(&mut from.inventory.save_progress);
         to.display.palette_provenance = std::mem::take(&mut from.display.palette_provenance);
+    }
+
+    #[cfg(test)]
+    fn preserve_direct_native_states(from: &mut GameState, to: &mut GameState) {
+        Self::preserve_registered_state(from, to);
         // These three addresses are shared with unrelated modes. Keep the
         // freshly loaded values while carrying the dialogue fields forward.
         let shared = to.messaging.runtime;
@@ -243,9 +247,10 @@ impl ZeldaState {
         runtime.message_or_sprite_state_cache = shared.message_or_sprite_state_cache;
     }
 
-    pub(crate) fn reload_direct_native_states_from_ram(&mut self) {
+    pub(crate) fn reload_after_bulk_write(&mut self) {
         let mut loaded = GameState::load_from_ram(&self.ram);
-        Self::move_direct_native_states(&mut loaded, &mut self.game_state);
+        Self::preserve_registered_state(&mut self.game_state, &mut loaded);
+        self.game_state = loaded;
     }
 
     pub(crate) fn flush_direct_native_states_to_ram(&mut self) {
@@ -378,6 +383,47 @@ impl ZeldaState {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn frame_queries_match_the_exported_image_after_import() {
+        use crate::game_state::constants::{
+            MAIN_MODULE, NMI_THREAD_ACTIVE, PLAYER_IS_INDOORS, POLY_THREAD_STACK, SUBMODULE,
+        };
+        let mut state = ZeldaState::new();
+        let mut image = state.wram_image().into_owned();
+        image[MAIN_MODULE] = 14;
+        image[SUBMODULE] = 1;
+        image[PLAYER_IS_INDOORS] = 2;
+        for (active, stack, expected) in [
+            (0, 0x1234u16, crate::RUN_MAIN),
+            (1, 0x1f31, crate::RUN_MAIN),
+            (1, 0x1f30, crate::RUN_POLY),
+        ] {
+            image[NMI_THREAD_ACTIVE] = active;
+            image[POLY_THREAD_STACK..POLY_THREAD_STACK + 2].copy_from_slice(&stack.to_le_bytes());
+            state.import_wram_image(&image);
+            let exported = state.wram_image();
+            assert_eq!(state.main_module(), exported[MAIN_MODULE]);
+            assert_eq!(state.submodule(), exported[SUBMODULE]);
+            assert_eq!(state.player_indoor_flag(), exported[PLAYER_IS_INDOORS]);
+            assert_eq!(state.crash_replay_thread(), expected);
+        }
+    }
+
+    #[test]
+    fn in_place_refresh_matches_full_decode_with_native_owners_restored() {
+        let mut state = ZeldaState::new();
+        for seed in [0x17u8, 0x81, 0xff] {
+            for (i, byte) in state.ram.iter_mut().enumerate() {
+                *byte = seed.wrapping_add(i as u8).rotate_left((i % 7) as u32);
+            }
+            let mut previous = state.game_state.clone();
+            let mut expected = GameState::load_from_ram(&state.ram);
+            ZeldaState::preserve_direct_native_states(&mut previous, &mut expected);
+            state.sync_native_game_state_from_ram();
+            assert!(state.game_state == expected, "refresh mismatch for seed {seed}");
+        }
+    }
 
     #[test]
     fn movement_position_imports_partial_writes_without_reloading_the_other_byte() {

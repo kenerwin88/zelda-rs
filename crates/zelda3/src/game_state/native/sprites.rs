@@ -204,24 +204,27 @@ impl SpriteState {
         self.ancilla_slots = AncillaSlotsState::load_from_ram(ram);
     }
 
-    pub(crate) fn load_from_ram(ram: &[u8]) -> Self {
-        Self {
+    wram_fields! {
+        ram;
+        native {
+            maze_game_timer: MazeGameTimerState::load_from_ram(ram),
+            prize_drop_cycle: PrizeDropCycleState::load_from_ram(ram),
+            dual_layer_tile_cache: DualLayerTileCacheState::load_from_ram(ram),
+            enemy_damage_subclasses: EnemyDamageSubclassTableState::load_from_ram(ram),
+            chain_chomp_history: ChainChompHistoryState::load_from_ram(ram),
+            overworld_sprite_presence: OverworldSpritePresenceState::load_from_ram(ram),
+            garnish_runtime: GarnishRuntimeState::load_from_ram(ram),
+        }
+        mirrors {
             system: SpriteSystemState::load_from_ram(ram),
             workspace: SpriteWorkspaceState::load_from_ram(ram),
             sprite_slots: SpriteSlotsState::load_from_ram(ram),
             ancilla_slots: AncillaSlotsState::load_from_ram(ram),
-            maze_game_timer: MazeGameTimerState::load_from_ram(ram),
-            prize_drop_cycle: PrizeDropCycleState::load_from_ram(ram),
-            dual_layer_tile_cache: DualLayerTileCacheState::load_from_ram(ram),
             draw_hitbox_work: SpriteDrawHitboxWorkState::load_from_ram(ram),
-            enemy_damage_subclasses: EnemyDamageSubclassTableState::load_from_ram(ram),
             tagalong_trail: TagalongTrailState::load_from_ram(ram),
-            chain_chomp_history: ChainChompHistoryState::load_from_ram(ram),
             ether_orbit: EtherOrbitState::load_from_ram(ram),
-            overworld_sprite_presence: OverworldSpritePresenceState::load_from_ram(ram),
             overworld_sprite_loaded: OverworldSpriteLoadedState::load_from_ram(ram),
             failed_spin_sparkle_spawn: FailedSpinSparkleSpawnState::load_from_ram(ram),
-            garnish_runtime: GarnishRuntimeState::load_from_ram(ram),
             follower_runtime: FollowerRuntimeState::load_from_ram(ram),
             cached_sprites: CachedSpritesState::load_from_ram(ram),
         }

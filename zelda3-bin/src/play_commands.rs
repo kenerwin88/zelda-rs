@@ -17,7 +17,7 @@ use crate::live_input_recording::LiveInputRecording;
 use crate::{
     apply_sram_to_game_or_exit, captured_panic_from, developer_destinations,
     install_crash_panic_hook, play_renderer,
-    read_file_or_exit, select_run_what, write_play_crash_report, TRACE_FILTERED_JOYPAD_H,
+    read_file_or_exit, write_play_crash_report, TRACE_FILTERED_JOYPAD_H,
     TRACE_FILTERED_JOYPAD_L, TRACE_JOYPAD1H_LAST, TRACE_JOYPAD1L_LAST, TRACE_MAIN_MODULE_INDEX,
     TRACE_SELECTFILE_ARR2_1, TRACE_SELECTFILE_VAR10, TRACE_SELECTFILE_VAR11, TRACE_SELECTFILE_VAR3,
     TRACE_SELECTFILE_VAR5, TRACE_SELECTFILE_VAR7, TRACE_SELECTFILE_VAR9, TRACE_SUBMODULE_INDEX,
@@ -338,7 +338,7 @@ fn run_play_with_state(mut game: ZeldaState, record_dir: Option<&Path>) {
         if !game_started {
             game_started = true;
         }
-        let run_what = select_run_what(&game.wram_image());
+        let run_what = game.crash_replay_thread();
         if let Some(recording) = input_recording.as_mut() {
             recording
                 .record(host_frame, live_input)
@@ -372,39 +372,42 @@ fn run_play_with_state(mut game: ZeldaState, record_dir: Option<&Path>) {
             game.zelda_write_sram();
             process::exit(101);
         }
-        let trace_state = (
-            live_input,
-            game.wram_image()[TRACE_JOYPAD1H_LAST],
-            game.wram_image()[TRACE_JOYPAD1L_LAST],
-            game.wram_image()[TRACE_FILTERED_JOYPAD_H],
-            game.wram_image()[TRACE_FILTERED_JOYPAD_L],
-            game.wram_image()[TRACE_SELECTFILE_VAR3],
-            game.wram_image()[TRACE_SELECTFILE_VAR5],
-            game.wram_image()[TRACE_SELECTFILE_VAR7],
-            game.wram_image()[TRACE_SELECTFILE_VAR9],
-            game.wram_image()[TRACE_SELECTFILE_VAR10],
-            game.wram_image()[TRACE_SELECTFILE_VAR11],
-            game.wram_image()[TRACE_SELECTFILE_ARR2_1],
-        );
-        if trace_live_input && trace_state != last_traced_live_input {
-            eprintln!(
-                "live-input host_frame={host_frame} input=0x{live_input:04x} joyh=0x{:02x} joyl=0x{:02x} fh=0x{:02x} fl=0x{:02x} main={} sub={} subsub={} sel3={} sel5={} sel7={} sel9={} sel10={} sel11={} arr2_1={}",
-                game.wram_image()[TRACE_JOYPAD1H_LAST],
-                game.wram_image()[TRACE_JOYPAD1L_LAST],
-                game.wram_image()[TRACE_FILTERED_JOYPAD_H],
-                game.wram_image()[TRACE_FILTERED_JOYPAD_L],
-                game.wram_image()[TRACE_MAIN_MODULE_INDEX],
-                game.wram_image()[TRACE_SUBMODULE_INDEX],
-                game.wram_image()[TRACE_SUBSUBMODULE_INDEX],
-                game.wram_image()[TRACE_SELECTFILE_VAR3],
-                game.wram_image()[TRACE_SELECTFILE_VAR5],
-                game.wram_image()[TRACE_SELECTFILE_VAR7],
-                game.wram_image()[TRACE_SELECTFILE_VAR9],
-                game.wram_image()[TRACE_SELECTFILE_VAR10],
-                game.wram_image()[TRACE_SELECTFILE_VAR11],
-                game.wram_image()[TRACE_SELECTFILE_ARR2_1],
+        if trace_live_input {
+            let ram = game.wram_image();
+            let trace_state = (
+                live_input,
+                ram[TRACE_JOYPAD1H_LAST],
+                ram[TRACE_JOYPAD1L_LAST],
+                ram[TRACE_FILTERED_JOYPAD_H],
+                ram[TRACE_FILTERED_JOYPAD_L],
+                ram[TRACE_SELECTFILE_VAR3],
+                ram[TRACE_SELECTFILE_VAR5],
+                ram[TRACE_SELECTFILE_VAR7],
+                ram[TRACE_SELECTFILE_VAR9],
+                ram[TRACE_SELECTFILE_VAR10],
+                ram[TRACE_SELECTFILE_VAR11],
+                ram[TRACE_SELECTFILE_ARR2_1],
             );
-            last_traced_live_input = trace_state;
+            if trace_state != last_traced_live_input {
+                eprintln!(
+                    "live-input host_frame={host_frame} input=0x{live_input:04x} joyh=0x{:02x} joyl=0x{:02x} fh=0x{:02x} fl=0x{:02x} main={} sub={} subsub={} sel3={} sel5={} sel7={} sel9={} sel10={} sel11={} arr2_1={}",
+                    ram[TRACE_JOYPAD1H_LAST],
+                    ram[TRACE_JOYPAD1L_LAST],
+                    ram[TRACE_FILTERED_JOYPAD_H],
+                    ram[TRACE_FILTERED_JOYPAD_L],
+                    ram[TRACE_MAIN_MODULE_INDEX],
+                    ram[TRACE_SUBMODULE_INDEX],
+                    ram[TRACE_SUBSUBMODULE_INDEX],
+                    ram[TRACE_SELECTFILE_VAR3],
+                    ram[TRACE_SELECTFILE_VAR5],
+                    ram[TRACE_SELECTFILE_VAR7],
+                    ram[TRACE_SELECTFILE_VAR9],
+                    ram[TRACE_SELECTFILE_VAR10],
+                    ram[TRACE_SELECTFILE_VAR11],
+                    ram[TRACE_SELECTFILE_ARR2_1],
+                );
+                last_traced_live_input = trace_state;
+            }
         }
         host_frame = host_frame.wrapping_add(1);
     }

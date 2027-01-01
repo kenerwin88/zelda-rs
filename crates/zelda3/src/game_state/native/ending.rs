@@ -549,12 +549,15 @@ pub(crate) struct EndingState {
 }
 
 impl EndingState {
-    pub(crate) fn load_from_ram(ram: &[u8]) -> Self {
-        Self {
-            attract_scene: AttractSceneState::load_from_ram(ram),
+    wram_fields! {
+        ram;
+        native {
             intro_scene: IntroSceneState::load_from_ram(ram),
             intro_actors: IntroActorState::load_from_ram(ram),
             credits: EndingCreditState::load_from_ram(ram),
+        }
+        mirrors {
+            attract_scene: AttractSceneState::load_from_ram(ram),
         }
     }
 

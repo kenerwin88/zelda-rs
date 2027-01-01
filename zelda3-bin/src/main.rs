@@ -53,7 +53,7 @@ use render_diagnostics::format_render_ppu_summary;
 use serde::{Deserialize, Serialize};
 use sheet_dump_commands::{run_dump_dungeon_sheet_png, run_dump_sprite_sheet_png};
 use snes::consts::PPU_EXTRA_LEFT_RIGHT;
-use zelda3::{config::parse_config_file_context, ZeldaState, RUN_MAIN, RUN_POLY};
+use zelda3::{config::parse_config_file_context, ZeldaState};
 
 /// Positional-bincode checkpoint layout/ownership version. Bump the trailing number
 /// whenever a serialized `ZeldaState` field is added, removed or reordered;
@@ -658,7 +658,8 @@ pub(crate) fn write_play_crash_report(
     } else {
         ("after_panic", "unavailable", "disabled".to_string())
     };
-    let trace = TraceState::from_ram(&game.wram_image(), input, run_what);
+    let ram = game.wram_image();
+    let trace = TraceState::from_ram(&ram, input, run_what);
     let panic_message = panic_info
         .map(|info| info.message.as_str())
         .unwrap_or("unknown");
@@ -685,14 +686,14 @@ pub(crate) fn write_play_crash_report(
          link_dma={}\n\
          checkpoint={}\n",
         game.frame_ctr_dbg,
-        fnv1a64(&game.wram_image()),
+        fnv1a64(&ram),
         fnv1a64(&game.sram),
         game.ppu.bg_mode(),
         game.ppu.screen_enabled[0],
         game.ppu.screen_enabled[1],
         game.ppu.forced_blank,
         game.ppu.brightness,
-        format_link_dma_trace(&game.wram_image()),
+        format_link_dma_trace(&ram),
         checkpoint_path,
     );
     let report = if backtrace.is_empty() {
@@ -942,7 +943,7 @@ fn run_replay_crash(args: &[String]) {
         let run_what = if local_frame == 0 {
             checkpoint.run_what
         } else {
-            select_run_what(&game.wram_image())
+            game.crash_replay_thread()
         };
         let host_frame = checkpoint.host_frame.wrapping_add(local_frame);
         let pre_frame_game = game.clone();
@@ -1435,16 +1436,6 @@ impl std::fmt::Display for TraceState {
             self.sprite0_x,
             self.sprite0_y
         )
-    }
-}
-
-pub(crate) fn select_run_what(ram: &[u8]) -> u8 {
-    let is_nmi_thread_active = ram[0x12a] != 0;
-    let thread_other_stack = u16::from_le_bytes([ram[0x1f0a], ram[0x1f0b]]);
-    if is_nmi_thread_active && thread_other_stack != 0x1f31 {
-        RUN_POLY
-    } else {
-        RUN_MAIN
     }
 }
 

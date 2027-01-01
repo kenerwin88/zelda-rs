@@ -185,14 +185,12 @@ pub(crate) struct DungeonState {
 }
 
 impl DungeonState {
-    pub(crate) fn load_from_ram(ram: &[u8]) -> Self {
-        Self {
+    wram_fields! {
+        ram;
+        native {
             header: DungeonHeaderState::load_from_ram(ram),
-            scratch_word: DungeonScratchWordState::load_from_ram(ram),
             entrance_backup: DungeonEntranceBackupState::load_from_ram(ram),
-            torch: DungeonTorchState::load_from_ram(ram),
             savegame_state: DungeonSavegameState::load_from_ram(ram),
-            bg2_attributes: DungeonBg2AttributeState::load_from_ram(ram),
             stair_lists: DungeonStairListsState::load_from_ram(ram),
             stair_movement: DungeonStairMovementState::load_from_ram(ram),
             moving_floor: DungeonMovingFloorState::load_from_ram(ram),
@@ -200,14 +198,19 @@ impl DungeonState {
             object_tracking: DungeonObjectTrackingState::load_from_ram(ram),
             doors: DungeonDoorState::load_from_ram(ram),
             room_load: DungeonRoomLoadState::load_from_ram(ram),
-            environment: DungeonEnvironmentState::load_from_ram(ram),
-            room_tilemaps: DungeonRoomTilemapState::load_from_ram(ram),
             room_items: DungeonRoomItemState::load_from_ram(ram),
-            room_effects: DungeonRoomEffectsState::load_from_ram(ram),
-            room_parser: DungeonRoomParserState::load_from_ram(ram),
             door_setup: DungeonRoomDoorSetupState::load_from_ram(ram),
             room_runtime: DungeonRoomRuntimeState::load_from_ram(ram),
             movable_blocks: DungeonMovableBlockState::load_from_ram(ram),
+        }
+        mirrors {
+            scratch_word: DungeonScratchWordState::load_from_ram(ram),
+            torch: DungeonTorchState::load_from_ram(ram),
+            bg2_attributes: DungeonBg2AttributeState::load_from_ram(ram),
+            environment: DungeonEnvironmentState::load_from_ram(ram),
+            room_tilemaps: DungeonRoomTilemapState::load_from_ram(ram),
+            room_effects: DungeonRoomEffectsState::load_from_ram(ram),
+            room_parser: DungeonRoomParserState::load_from_ram(ram),
         }
     }
 
@@ -457,22 +460,21 @@ impl<'a> NativeDungeonRoomTilemapBridgeMut<'a> {
         }
     }
 
-    pub(crate) fn set_room_tilemap_word_by_byte_offset(
+    pub(crate) fn set_room_tilemap_words(
         &mut self,
         base: usize,
-        byte_offset: usize,
-        value: u16,
+        tiles: impl IntoIterator<Item = (usize, u16)>,
     ) {
-        match base {
-            DUNG_BG1 | DUNG_BG2 => {
-                self.state
-                    .set_room_tilemap_word_by_byte_offset(base, byte_offset, value);
-                self.sync();
+        if matches!(base, DUNG_BG1 | DUNG_BG2) {
+            for (byte_offset, value) in tiles {
+                self.state.set_room_tilemap_word_by_byte_offset(base, byte_offset, value);
             }
-            _ => {
+            self.sync();
+        } else {
+            for (byte_offset, value) in tiles {
                 write_le_u16(self.ram, base + byte_offset, value);
-                *self.state = DungeonRoomTilemapState::load_from_ram(self.ram);
             }
+            *self.state = DungeonRoomTilemapState::load_from_ram(self.ram);
         }
     }
 

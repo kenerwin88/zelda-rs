@@ -991,8 +991,9 @@ pub(crate) struct OverworldState {
 }
 
 impl OverworldState {
-    pub(crate) fn load_from_ram(ram: &[u8]) -> Self {
-        Self {
+    wram_fields! {
+        ram;
+        native {
             event_info: OverworldEventInfoState::load_from_ram(ram),
             config_table: OverworldConfigTableState::load_from_ram(ram),
             map_ui: OverworldMapUiState::load_from_ram(ram),
@@ -1000,11 +1001,13 @@ impl OverworldState {
             bird_travel_destinations: BirdTravelDestinationsState::load_from_ram(ram),
             map_zoom: OverworldMapZoomState::load_from_ram(ram),
             screen_size: OverworldScreenSizeState::load_from_ram(ram),
+            exit: OverworldExitState::load_from_ram(ram),
+            transition: OverworldTransitionState::load_from_ram(ram),
+        }
+        mirrors {
             scroll_delta: OverworldScrollDeltaState::load_from_ram(ram),
             map16: OverworldMap16State::load_from_ram(ram),
             entrance: OverworldEntranceState::load_from_ram(ram),
-            exit: OverworldExitState::load_from_ram(ram),
-            transition: OverworldTransitionState::load_from_ram(ram),
         }
     }
 

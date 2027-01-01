@@ -432,8 +432,7 @@ pub(crate) fn spotlight_hdma_mut() -> NativeSpotlightHdmaBridgeMut {
     pub(super) fn clear_attract_low_work_area(&mut self) {
         self.flush_direct_native_states_to_ram();
         SystemWorkArea::clear_attract_low_work_area(&mut self.ram);
-        self.reload_direct_native_states_from_ram();
-        self.sync_native_game_state_from_ram();
+        self.reload_after_bulk_write();
     }
 
     pub(super) fn restore_link_safe_return_position(&mut self) {
@@ -1065,15 +1064,6 @@ impl crate::zelda_rtl::DisplayUpdate<'_> {
 impl crate::zelda_rtl::MessagingUpdate<'_> {
     pub(crate) fn set_messaging_render_buffer_word(&mut self, index: usize, value: u16) {
         self.messaging_render_buffer_mut().set_word(index, value);
-    }
-
-    pub(crate) fn set_messaging_render_buffer_word_at_byte_offset(
-        &mut self,
-        byte_offset: usize,
-        value: u16,
-    ) {
-        self.messaging_render_buffer_mut()
-            .set_word_at_byte_offset(byte_offset, value);
     }
 
     pub(crate) fn fill_messaging_render_buffer_word_range(

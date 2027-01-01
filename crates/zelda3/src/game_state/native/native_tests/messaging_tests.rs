@@ -388,8 +388,8 @@ fn native_messaging_render_buffer_bridge_syncs_seeded_ram_and_dual_writes_change
     {
         let mut bridge = NativeMessagingRenderBufferBridgeMut::new(&mut render_buffer, &mut ram);
         bridge.set_word(1, 0x2222);
-        bridge.set_word_at_byte_offset(4, 0x3333);
         bridge.draw(|buffer| {
+            buffer.set_word_at_byte_offset(4, 0x3333);
             buffer.xor_mask(6, 0x0f);
             buffer.clear_mask(6, 0xf0);
         });
@@ -510,4 +510,23 @@ fn native_shared_message_timer_bridge_syncs_seeded_ram_and_dual_writes_changes()
 
     assert_eq!(timer.timer, 0x0040);
     assert_eq!(read_le_u16(&ram, SHARED_MESSAGE_TIMER), 0x0040);
+}
+
+#[test]
+fn dialogue_scroll_preserves_shared_tail_and_pre_adoption_scanline() {
+    let mut buffer = MessagingRenderBufferState::default();
+    for index in 0..0x800 {
+        buffer.set_word(index, index as u16 + 1);
+    }
+    let mut expected = buffer.clone();
+    for tile in 0..126 {
+        for line in 0..7 {
+            expected.set_word(tile * 8 + line, buffer.word(tile * 8 + line + 1));
+        }
+        let next = if tile < 105 { buffer.word((tile + 21) * 8) } else { 0 };
+        expected.set_word(tile * 8 + 7, next);
+    }
+    expected.set_word(0, 0xbeef);
+    buffer.scroll_up_one_pixel(0xbeef);
+    assert_eq!(buffer, expected);
 }

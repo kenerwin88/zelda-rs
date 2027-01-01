@@ -67,8 +67,12 @@ pub(crate) struct EffectState {
 }
 
 impl EffectState {
-    pub(crate) fn load_from_ram(ram: &[u8]) -> Self {
-        Self {
+    wram_fields! {
+        ram;
+        native {
+            digging_game_prize: DiggingGamePrizeState::load_from_ram(ram),
+        }
+        mirrors {
             angle_scratch: EffectAngleScratchState::load_from_ram(ram),
             quake_spell: QuakeSpellState::load_from_ram(ram),
             quake_bolts: QuakeBoltState::load_from_ram(ram),
@@ -78,7 +82,6 @@ impl EffectState {
             weather_vane_debris: WeatherVaneDebrisState::load_from_ram(ram),
             sprite_histories: SpriteHistoryScratchState::load_from_ram(ram),
             entrance_effects: EntranceEffectState::load_from_ram(ram),
-            digging_game_prize: DiggingGamePrizeState::load_from_ram(ram),
         }
     }
 

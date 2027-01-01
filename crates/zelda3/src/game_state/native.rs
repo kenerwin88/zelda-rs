@@ -50,6 +50,30 @@ macro_rules! coordinate_words {
     };
 }
 
+// Full imports decode every field. Ordinary frames only read WRAM-backed
+// mirrors, descending into mixed groups without replacing their native fields.
+// The struct literal makes new fields require an explicit ownership choice.
+macro_rules! wram_fields {
+    ($ram:ident;
+        native { $($native:ident: $init:expr,)* }
+        $(mixed { $($child:ident: $load:expr,)* })?
+        mirrors { $($field:ident: $read:expr,)* }
+    ) => {
+        pub(crate) fn load_from_ram($ram: &[u8]) -> Self {
+            Self {
+                $($native: $init,)*
+                $($($child: $load,)*)?
+                $($field: $read,)*
+            }
+        }
+
+        pub(crate) fn refresh_mirrors(&mut self, $ram: &[u8]) {
+            $($(self.$child.refresh_mirrors($ram);)*)?
+            $(self.$field = $read;)*
+        }
+    };
+}
+
 #[macro_use]
 mod bridge_methods;
 pub(crate) mod ram_target;
@@ -194,30 +218,35 @@ pub(crate) struct GameState {
 }
 
 impl GameState {
-    pub(crate) fn load_from_ram(ram: &[u8]) -> Self {
-        Self {
+    wram_fields! {
+        ram;
+        native {
             frame: FrameState::load_from_ram(ram),
             system_signals: SystemSignalsState::load_from_ram(ram),
             enhanced_features: EnhancedFeaturesState::load_from_ram(ram),
             scratch_counter: ScratchCounterState::load_from_ram(ram),
             minigame: MinigameState::load_from_ram(ram),
-            intro_sword: IntroSwordState::load_from_ram(ram),
             archery_game: ArcheryGameState::load_from_ram(ram),
             sprite_battle: SpriteBattleState::load_from_ram(ram),
-            memorized_tiles: MemorizedTileState::load_from_ram(ram),
             dungeon_secret: DungeonSecretState::load_from_ram(ram),
-            save_load_transfer: SaveLoadTransferState::load_from_ram(ram),
-            dungeon_map_display: DungeonMapDisplayState::load_from_ram(ram),
+            inventory: InventoryState::load_from_ram(ram),
+            poly: PolyState::load_from_ram(ram),
+        }
+        mixed {
             dungeon: DungeonState::load_from_ram(ram),
             sprites: SpriteState::load_from_ram(ram),
             player: PlayerState::load_from_ram(ram),
-            inventory: InventoryState::load_from_ram(ram),
             world: WorldState::load_from_ram(ram),
-            poly: PolyState::load_from_ram(ram),
             display: DisplayState::load_from_ram(ram),
             effects: EffectState::load_from_ram(ram),
             ending: EndingState::load_from_ram(ram),
             messaging: MessagingState::load_from_ram(ram),
+        }
+        mirrors {
+            intro_sword: IntroSwordState::load_from_ram(ram),
+            memorized_tiles: MemorizedTileState::load_from_ram(ram),
+            save_load_transfer: SaveLoadTransferState::load_from_ram(ram),
+            dungeon_map_display: DungeonMapDisplayState::load_from_ram(ram),
             oam: OamState::load_from_ram(ram),
         }
     }

@@ -616,13 +616,12 @@ pub(crate) struct MessagingRuntimeState {
 }
 
 impl MessagingRuntimeState {
-    pub(crate) fn load_from_ram(ram: &[u8]) -> Self {
-        Self {
+    wram_fields! {
+        ram;
+        native {
             module: ram.get(MESSAGING_MODULE).copied().unwrap_or(0),
             text_render_state: ram.get(TEXT_RENDER_STATE).copied().unwrap_or(0),
             text_wait_countdown2: ram.get(TEXT_WAIT_COUNTDOWN2).copied().unwrap_or(0),
-            menu_animation_timer: ram.get(MENU_ANIMATION_TIMER).copied().unwrap_or(0),
-            game_over_letter_cursor: ram.get(GAME_OVER_LETTER_CURSOR).copied().unwrap_or(0),
             dialogue_text_color: ram.get(DIALOGUE_TEXT_COLOR).copied().unwrap_or(0),
             dialogue_scroll_speed: ram.get(DIALOGUE_SCROLL_SPEED).copied().unwrap_or(0),
             text_incremental_state: ram.get(TEXT_INCREMENTAL_STATE).copied().unwrap_or(0),
@@ -633,6 +632,10 @@ impl MessagingRuntimeState {
             text_msgbox_topleft_copy: read_le_u16(ram, TEXT_MSGBOX_TOPLEFT_COPY),
             text_tilemap_cur: read_le_u16(ram, TEXT_TILEMAP_CUR),
             dialogue_msg_read_pos: read_le_u16(ram, DIALOGUE_MSG_READ_POS),
+        }
+        mirrors {
+            menu_animation_timer: ram.get(MENU_ANIMATION_TIMER).copied().unwrap_or(0),
+            game_over_letter_cursor: ram.get(GAME_OVER_LETTER_CURSOR).copied().unwrap_or(0),
             message_or_sprite_state_cache: ram
                 .get(MESSAGE_OR_SPRITE_STATE_CACHE)
                 .copied()
@@ -891,6 +894,24 @@ impl MessagingRenderBufferState {
         write_le_u16(&mut self.bytes, byte_offset, value);
     }
 
+    pub(crate) fn scroll_up_one_pixel(&mut self, first_scanline: u16) {
+        const TILE: usize = 16;
+        const ROW: usize = 21 * TILE;
+        const HEIGHT: usize = 6 * ROW;
+
+        // Each tile holds eight two-byte scanlines. Pull the last from the tile below.
+        for tile in (0..HEIGHT).step_by(TILE) {
+            self.bytes.copy_within(tile + 2..tile + TILE, tile);
+            let bottom = tile + TILE - 2;
+            if tile < HEIGHT - ROW {
+                self.bytes.copy_within(tile + ROW..tile + ROW + 2, bottom);
+            } else {
+                self.set_word_at_byte_offset(bottom, 0);
+            }
+        }
+        self.set_word(0, first_scanline);
+    }
+
     pub(crate) fn clear_range(&mut self, byte_count: usize) {
         self.bytes[..byte_count].fill(0);
     }
@@ -1124,17 +1145,22 @@ impl MessagingState {
         }
     }
 
-    pub(crate) fn load_from_ram(ram: &[u8]) -> Self {
-        Self {
-            select_file_menu: SelectFileMenuState::load_from_ram(ram),
+    wram_fields! {
+        ram;
+        native {
             dialogue_message_index: DialogueMessageIndexState::load_from_ram(ram),
             multiselect_choice: MultiselectChoiceState::load_from_ram(ram),
             dialogue_number: DialogueNumberState::load_from_ram(ram),
             dialogue_source_offset: DialogueSourceOffsetState::load_from_ram(ram),
+            shared_message_timer: SharedMessageTimerState::load_from_ram(ram),
+        }
+        mixed {
+            runtime: MessagingRuntimeState::load_from_ram(ram),
+        }
+        mirrors {
+            select_file_menu: SelectFileMenuState::load_from_ram(ram),
             decoded_text: DecodedMessageTextState::load_from_ram(ram),
             dialogue_pointers: DialoguePointerTableState::load_from_ram(ram),
-            runtime: MessagingRuntimeState::load_from_ram(ram),
-            shared_message_timer: SharedMessageTimerState::load_from_ram(ram),
             render_buffer: MessagingRenderBufferState::load_from_ram(ram),
             vwf_render: VwfRenderState::load_from_ram(ram),
         }
@@ -1423,7 +1449,6 @@ impl<'a> NativeMessagingRenderBufferBridgeMut<'a> {
 
     forward_synced! {
         render_buffer;
-        fn set_word_at_byte_offset(byte_offset: usize, value: u16);
         fn fill_word_range(start_index: usize, count: usize, value: u16);
     }
 }

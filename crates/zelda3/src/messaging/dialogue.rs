@@ -634,28 +634,10 @@ impl ZeldaState {
 
     pub(in crate::zelda_rtl) fn render_text_scroll_pixels(&mut self, pixels: u16) -> bool {
         for _ in 0..pixels {
-            for i in (0..0x7e0).step_by(16) {
-                for j in 0..7 {
-                    let value = self
-                        .game_state
-                        .messaging
-                        .render_buffer
-                        .word_at_byte_offset(i + (j + 1) * 2);
-                    self.messaging_update()
-                        .set_messaging_render_buffer_word_at_byte_offset(i + j * 2, value);
-                }
-                let value = self
-                    .game_state
-                    .messaging
-                    .render_buffer
-                    .word_at_byte_offset(i + 168 * 2);
-                self.messaging_update()
-                    .set_messaging_render_buffer_word_at_byte_offset(i + 7 * 2, value);
-            }
-            for column in (0..21).rev() {
-                self.messaging_update()
-                    .set_messaging_render_buffer_word_at_byte_offset(0x69e + column * 16, 0);
-            }
+            // The first source scanline is read before the bridge adopts shared WRAM.
+            let first = self.game_state.messaging.render_buffer.word(1);
+            self.messaging_render_buffer_mut()
+                .draw(|buffer| buffer.scroll_up_one_pixel(first));
             self.scroll_bg3_vwf_glyph_runs_up_one_pixel();
             let source_bank_offset = self
                 .game_state.messaging.dialogue_source_offset

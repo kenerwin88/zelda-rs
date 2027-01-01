@@ -917,16 +917,21 @@ pub(crate) struct WorldState {
 }
 
 impl WorldState {
-    pub(crate) fn load_from_ram(ram: &[u8]) -> Self {
-        Self {
-            location: WorldLocationState::load_from_ram(ram),
+    wram_fields! {
+        ram;
+        native {
             scroll: WorldScrollState::load_from_ram(ram),
             camera_boundaries: WorldCameraBoundariesState::load_from_ram(ram),
             palette_theme: WorldPaletteThemeState::load_from_ram(ram),
             region: WorldRegionState::load_from_ram(ram),
-            transient: WorldTransientState::load_from_ram(ram),
-            overworld: OverworldState::load_from_ram(ram),
             room_bounds: RoomBoundsState::load_from_ram(ram),
+        }
+        mixed {
+            overworld: OverworldState::load_from_ram(ram),
+        }
+        mirrors {
+            location: WorldLocationState::load_from_ram(ram),
+            transient: WorldTransientState::load_from_ram(ram),
         }
     }
 

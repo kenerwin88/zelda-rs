@@ -3,14 +3,32 @@
 use super::*;
 
 impl ZeldaState {
+    pub fn main_module(&self) -> u8 {
+        self.game_state.frame.main_module
+    }
+
+    pub fn submodule(&self) -> u8 {
+        self.game_state.frame.submodule
+    }
+
+    // These bytes remain backing-owned, including immediately after image import.
+    pub fn player_indoor_flag(&self) -> u8 {
+        self.ram[crate::game_state::constants::PLAYER_IS_INDOORS]
+    }
+
+    /// Single-thread selection for crash replay. Live play uses the pacing scheduler.
+    pub fn crash_replay_thread(&self) -> u8 {
+        use crate::game_state::constants::{NMI_THREAD_ACTIVE, POLY_THREAD_STACK};
+        let stack = u16::from_le_bytes([self.ram[POLY_THREAD_STACK], self.ram[POLY_THREAD_STACK + 1]]);
+        if self.ram[NMI_THREAD_ACTIVE] != 0 && stack != 0x1f31 {
+            crate::RUN_POLY
+        } else {
+            crate::RUN_MAIN
+        }
+    }
+
     pub(crate) fn sync_native_game_state_from_ram(&mut self) {
-        // Refresh remaining RAM-mirrored legacy structs while preserving all
-        // live native-owned structs (including retired-bridge owners and
-        // palette provenance). External seeds/checkpoints load native owners
-        // explicitly via `import_wram_image` or `reload_direct_native_states_from_ram`.
-        let mut reloaded = GameState::load_from_ram(&self.ram);
-        Self::preserve_direct_native_states(&mut self.game_state, &mut reloaded);
-        self.game_state = reloaded;
+        self.game_state.refresh_mirrors(&self.ram);
     }
 
     #[cfg(test)]
@@ -57,8 +75,7 @@ impl ZeldaState {
             ending_coords: sprite::PrepOamCoordsRet::default(),
             audio: audio::AudioState::default(),
         };
-        state.reload_direct_native_states_from_ram();
-        state.sync_native_game_state_from_ram();
+        state.reload_after_bulk_write();
         state
     }
 
@@ -412,8 +429,7 @@ impl ZeldaState {
         // The bus clears the native exit coordinates directly. Publish those words
         // before reloading the other owners cleared through the backing image.
         self.game_state.player.special_exit_position.write_to_ram(&mut self.ram);
-        self.reload_direct_native_states_from_ram();
-        self.sync_native_game_state_from_ram();
+        self.reload_after_bulk_write();
         self.initialize_palette_mirror_from_buffers();
         next_offset
     }

@@ -88,8 +88,7 @@ impl ZeldaState {
         self.display_update()
             .restore_spotlight_hdma_from_saveload_buffer();
         self.zelda_restore_music_after_load_locked(false);
-        self.reload_direct_native_states_from_ram();
-        self.sync_native_game_state_from_ram();
+        self.reload_after_bulk_write();
         self.reconstitute_palette_mirror_from_shadow();
         self.assert_native_world_location_state_matches_ram();
         self.assert_native_display_state_matches_ram();
@@ -169,8 +168,7 @@ impl ZeldaState {
 
         self.display_update()
             .restore_spotlight_hdma_from_saveload_buffer();
-        self.reload_direct_native_states_from_ram();
-        self.sync_native_game_state_from_ram();
+        self.reload_after_bulk_write();
         self.reconstitute_palette_mirror_from_shadow();
         self.assert_native_world_location_state_matches_ram();
         self.assert_native_display_state_matches_ram();

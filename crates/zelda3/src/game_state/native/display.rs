@@ -76,8 +76,15 @@ pub(crate) struct DisplayState {
 }
 
 impl DisplayState {
-    pub(crate) fn load_from_ram(ram: &[u8]) -> Self {
-        Self {
+    wram_fields! {
+        ram;
+        native {
+            trinexx_palette: TrinexxPaletteState::load_from_ram(ram),
+            hud_inventory_order: HudInventoryOrderState::load_from_ram(ram),
+            overworld_palette_backup: OverworldPaletteBackupState::load_from_ram(ram),
+            palette_provenance: PaletteProvenance::default(),
+        }
+        mirrors {
             screen_brightness: ram_byte(ram, INIDISP_COPY),
             nmi_update_latch: ram_byte(ram, NMI_BOOLEAN),
             core_update_disable_flag: ram_byte(ram, NMI_DISABLE_CORE_UPDATES),
@@ -123,16 +130,11 @@ impl DisplayState {
             attract_vram_destination_address: read_le_u16(ram, ATTRACT_VRAM_DST),
             palette_buffer: PaletteBufferState::load_from_ram(ram),
             palette_filter: PaletteFilterState::load_from_ram(ram),
-            trinexx_palette: TrinexxPaletteState::load_from_ram(ram),
             hud_runtime: HudRuntimeState::load_from_ram(ram),
             hud_tilemap: HudTilemapState::load_from_ram(ram),
-            hud_inventory_order: HudInventoryOrderState::load_from_ram(ram),
             water_hdma_window: WaterHdmaWindowState::load_from_ram(ram),
-            overworld_palette_backup: OverworldPaletteBackupState::load_from_ram(ram),
             ppu_scroll_copy: PpuScrollCopyState::load_from_ram(ram),
             spotlight_hdma: SpotlightHdmaState::load_from_ram(ram),
-            // Derived metadata: RAM cannot tell us where colors came from.
-            palette_provenance: PaletteProvenance::default(),
         }
     }
 

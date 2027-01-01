@@ -38,7 +38,7 @@ impl std::ops::Deref for GpuRgbaReadbackFrame {
     }
 }
 
-const PLAYER_IS_INDOORS: usize = 0x001b;
+#[cfg(test)]
 const MAIN_MODULE_INDEX: usize = 0x10;
 
 #[derive(Clone)]
@@ -226,13 +226,14 @@ impl LiveGpuFrameCapture {
             );
         }
         if zelda3::debug_env::var_os!("ZELDA3_DEBUG_BG3_PUBLICATION").is_some()
-            && game.wram_image()[MAIN_MODULE_INDEX] == 14
-            && game.wram_image()[0x11] == 1
+            && game.main_module() == 14
+            && game.submodule() == 1
         {
-            let authored = u16::from_le_bytes([game.wram_image()[0x00ea], game.wram_image()[0x00eb]]) & 0x03ff;
+            let ram = game.wram_image();
+            let authored = u16::from_le_bytes([ram[0x00ea], ram[0x00eb]]) & 0x03ff;
             eprintln!(
                 "bg3_publication authored={authored:04x} visible={:04x} main={:02x} sub={:02x}",
-                ppu.bg_layer[2].v_scroll, game.wram_image()[MAIN_MODULE_INDEX], game.wram_image()[0x11],
+                ppu.bg_layer[2].v_scroll, game.main_module(), game.submodule(),
             );
         }
         let source_entries = game.vram_chr_source().as_slice().to_vec();
@@ -359,8 +360,8 @@ impl LiveGpuFrameCapture {
         } else {
             Vec::new()
         };
-        let main_module = game.wram_image()[MAIN_MODULE_INDEX];
-        let player_indoors = game.wram_image()[PLAYER_IS_INDOORS];
+        let main_module = game.main_module();
+        let player_indoors = game.player_indoor_flag();
         let cgram_provenance = game.cgram_provenance_snapshot();
         Self {
             hardware_startup_transient: None,
@@ -1030,7 +1031,7 @@ impl crate::play_renderer::PlayRendererBackend for GpuPlayRenderer {
                 eprintln!(
                     "asset_coverage_missing main={:02x} sub={:02x} mode={} obj=({:04x},{:04x}) {} patterns=[{}]",
                     capture.main_module,
-                    game.wram_image()[0x11],
+                    game.submodule(),
                     gpu_frame.mode,
                     gpu_frame.obj.tile_adr1,
                     gpu_frame.obj.tile_adr2,

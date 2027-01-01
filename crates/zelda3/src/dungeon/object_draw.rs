@@ -1476,20 +1476,15 @@ impl crate::zelda_rtl::DungeonUpdate<'_> {
         tile_data: &[u8],
         dst: usize,
     ) {
-        let mut cursor = dst;
-        for _ in 0..8 {
-            for _ in 0..2 {
-                for y in 0..2 {
-                    for x in 0..4 {
-                        let src = read_word_from_slice(tile_data, src_offset + (y * 4 + x) * 2);
-                        self.dungeon_room_tilemaps_mut()
-                            .set_room_tilemap_word_by_byte_offset(base, cursor + xy(x, y) * 2, src);
-                    }
-                }
-                cursor += xy(0, 2) * 2;
-            }
-            cursor = cursor.wrapping_add(xy(4, 0) * 2).wrapping_sub(xy(0, 4) * 2);
-        }
+        // Eight adjacent 4x4 blocks, each repeating the same two source rows.
+        let tiles = (0..8).flat_map(|block| {
+            (0..16).map(move |tile| {
+                let offset = dst + xy(block * 4 + tile % 4, tile / 4) * 2;
+                let value = read_word_from_slice(tile_data, src_offset + (tile % 8) * 2);
+                (offset, value)
+            })
+        });
+        self.dungeon_room_tilemaps_mut().set_room_tilemap_words(base, tiles);
     }
 
     /// ROM: `Dungeon_DrawRoomOverlay_Apply`
@@ -1508,5 +1503,24 @@ impl crate::zelda_rtl::DungeonUpdate<'_> {
 
             p += 64;
         }
+    }
+}
+
+#[test]
+fn floor_blocks_repeat_two_rows_and_preserve_neighboring_tiles() {
+    use crate::game_state::constants::{DUNG_BG1, DUNG_BG2};
+    let mut game = ZeldaState::new();
+    let source: Vec<u8> = (0u16..=8).flat_map(u16::to_le_bytes).collect();
+    for base in [DUNG_BG1, DUNG_BG2] {
+        let mut expected = game.wram_image().into_owned();
+        for y in 0..4 {
+            for x in 0..32 {
+                let pos = base + 2 * xy(x + 1, y);
+                let tile = 1 + (y % 2) * 4 + x % 4;
+                expected[pos..pos + 2].copy_from_slice(&(tile as u16).to_le_bytes());
+            }
+        }
+        game.dungeon_update().room_draw_many_32x32_blocks(base, 2, &source, 2);
+        assert!(game.wram_image().as_ref() == expected.as_slice());
     }
 }

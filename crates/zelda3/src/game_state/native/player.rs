@@ -145,13 +145,16 @@ pub(crate) struct PlayerState {
 }
 
 impl PlayerState {
-    pub(crate) fn load_from_ram(ram: &[u8]) -> Self {
-        Self {
+    wram_fields! {
+        ram;
+        native {
             special_exit_position: SpecialExitPositionState::load_from_ram(ram),
-            follower_link: FollowerLinkState::load_from_ram(ram),
             swim_acceleration: SwimAccelerationState::load_from_ram(ram),
             pushed_block: PushedBlockState::load_from_ram(ram),
             bg1_movement_accumulator: Bg1MovementAccumulatorState::load_from_ram(ram),
+        }
+        mirrors {
+            follower_link: FollowerLinkState::load_from_ram(ram),
             tile_detection: TileDetectionState::load_from_ram(ram),
         }
     }
