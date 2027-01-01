@@ -1770,7 +1770,7 @@ fn room_bounds_loads_from_and_projects_to_ram() {
 }
 
 #[test]
-fn native_room_bounds_bridge_dual_writes_changes_from_native_state() {
+fn room_bounds_export_preserves_independent_x_bounds() {
     let mut ram = vec![0; WRAM_SIZE];
 
     let mut bounds = RoomBoundsState::default();
@@ -1782,15 +1782,12 @@ fn native_room_bounds_bridge_dual_writes_changes_from_native_state() {
     bounds.set_x_bound(1, 0x0040);
     bounds.set_x_bound(2, 0x0050);
     bounds.set_x_bound(3, 0x0060);
+    bounds.add_y_bounds_a(0x0005);
+    bounds.add_x_bounds_b(0x0007);
+    bounds.set_y_bound(1, 0x0aaa);
+    bounds.set_x_bound(0, 0x0bbb);
+    bounds.set_packed_bounds(0x1000, 0x2000, 0x3000, 0x4000);
     bounds.write_to_ram(&mut ram);
-    {
-        let mut bridge = NativeRoomBoundsBridgeMut::new(&mut bounds, &mut ram);
-        bridge.add_y_bounds_a(0x0005);
-        bridge.add_x_bounds_b(0x0007);
-        bridge.set_y_bound(1, 0x0aaa);
-        bridge.set_x_bound(0, 0x0bbb);
-        bridge.set_packed_bounds(0x1000, 0x2000, 0x3000, 0x4000);
-    }
 
     assert_eq!(bounds.packed_top(), 0x1000);
     assert_eq!(bounds.packed_bottom(), 0x2000);

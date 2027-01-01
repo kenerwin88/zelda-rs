@@ -129,9 +129,6 @@ pub(crate) fn overworld_scroll_delta_mut() -> NativeOverworldScrollDeltaBridgeMu
 pub(crate) fn intro_sword_mut() -> NativeIntroSwordBridgeMut {
             game_state.intro_sword
         }
-        pub(crate) fn room_bounds_mut() -> NativeRoomBoundsBridgeMut {
-            game_state.world.room_bounds
-        }
         pub(super) fn vram_upload_mut() -> NativeVramUploadBufferBridgeMut {
             game_state.display
         }

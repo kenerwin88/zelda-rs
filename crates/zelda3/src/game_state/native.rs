@@ -126,10 +126,10 @@ pub(crate) use system::{
 pub(crate) use world::BirdTravelDestinationState;
 pub(crate) use world::{
     NativeOverworldEntranceBridgeMut, NativeOverworldMap16BridgeMut,
-    NativeOverworldScrollDeltaBridgeMut, NativeRoomBoundsBridgeMut, NativeWorldLocationBridgeMut,
+    NativeOverworldScrollDeltaBridgeMut, NativeWorldLocationBridgeMut,
     NativeWorldScrollBridgeMut, NativeWorldTransientBridgeMut, OverworldConfigTableRead,
     OverworldMap16Decode, OverworldMap16DecodeScratch, OverworldMap16SourcePage,
-    OverworldState, WorldCameraBoundariesState, WorldLocationState, WorldRegionState, WorldState,
+    OverworldState, RoomBoundsState, WorldCameraBoundariesState, WorldLocationState, WorldRegionState, WorldState,
 };
 pub use world::{OverworldMap16LoadState, SmallOverworldMap16ScrollBackupState};
 

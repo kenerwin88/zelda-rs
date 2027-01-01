@@ -1705,6 +1705,28 @@ pub(crate) struct RoomBoundsState {
 }
 
 impl RoomBoundsState {
+    // Four Y words followed by four X words. Overworld packed bounds alias
+    // the Y words. A partial store must preserve the native sibling byte.
+    pub(crate) fn owned_byte(&self, address: usize) -> Option<u8> {
+        let offset = address.wrapping_sub(ROOM_BOUNDS);
+        let axes = [&self.y_bounds, &self.x_bounds];
+        let word = axes.get(offset / 8)?[(offset / 2) % ROOM_BOUND_COUNT];
+        Some(word.to_le_bytes()[offset % 2])
+    }
+
+    pub(crate) fn write_owned_byte(&mut self, address: usize, value: u8) -> bool {
+        let offset = address.wrapping_sub(ROOM_BOUNDS);
+        let mut axes = [&mut self.y_bounds, &mut self.x_bounds];
+        let Some(axis) = axes.get_mut(offset / 8) else {
+            return false;
+        };
+        let word = &mut axis[(offset / 2) % ROOM_BOUND_COUNT];
+        let mut bytes = word.to_le_bytes();
+        bytes[offset % 2] = value;
+        *word = u16::from_le_bytes(bytes);
+        true
+    }
+
     pub(crate) fn load_from_ram(ram: &[u8]) -> Self {
         let mut y_bounds = [0; ROOM_BOUND_COUNT];
         let mut x_bounds = [0; ROOM_BOUND_COUNT];

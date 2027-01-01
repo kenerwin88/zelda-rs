@@ -1098,37 +1098,6 @@ impl<'a> NativeWorldTransientBridgeMut<'a> {
     }
 }
 
-adopting_bridge!(NativeRoomBoundsBridgeMut, state: RoomBoundsState);
-
-impl<'a> NativeRoomBoundsBridgeMut<'a> {
-    forward_synced! {
-        state;
-        fn set_y_bound(index: usize, value: u16);
-        fn set_x_bound(index: usize, value: u16);
-        fn set_packed_bounds(top: u16, bottom: u16, left: u16, right: u16);
-    }
-
-    pub(crate) fn restore_from_cached_safe_return_bounds(
-        &mut self,
-        y_start: u16,
-        y_end: u16,
-        x_start: u16,
-        x_end: u16,
-    ) {
-        self.state
-            .restore_from_cached_safe_return_bounds(y_start, y_end, x_start, x_end);
-        self.sync();
-    }
-
-    forward_synced! {
-        state;
-        fn add_y_bounds_a(value: u16);
-        fn add_y_bounds_b(value: u16);
-        fn add_x_bounds_a(value: u16);
-        fn add_x_bounds_b(value: u16);
-    }
-}
-
 adopting_bridge!(NativeWorldLocationBridgeMut, world_location: WorldLocationState);
 
 impl<'a> NativeWorldLocationBridgeMut<'a> {

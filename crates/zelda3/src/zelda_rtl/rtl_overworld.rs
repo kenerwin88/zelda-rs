@@ -1,7 +1,7 @@
 //! Native world access and overworld operations that also update WRAM.
 
 use super::*;
-use crate::game_state::{OverworldState, WorldCameraBoundariesState, WorldRegionState};
+use crate::game_state::{OverworldState, RoomBoundsState, WorldCameraBoundariesState, WorldRegionState};
 
 impl ZeldaState {
     pub(crate) fn overworld(&self) -> &OverworldState {
@@ -10,6 +10,10 @@ impl ZeldaState {
 
     pub(crate) fn overworld_mut(&mut self) -> &mut OverworldState {
         &mut self.game_state.world.overworld
+    }
+
+    pub(crate) fn room_bounds_mut(&mut self) -> &mut RoomBoundsState {
+        &mut self.game_state.world.room_bounds
     }
 
     pub(crate) fn camera_mut(&mut self) -> &mut WorldCameraBoundariesState {

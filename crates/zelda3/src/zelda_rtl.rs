@@ -19,8 +19,7 @@ use crate::game_state::constants::nmi::{
 };
 use crate::game_state::constants::{
     HDMA_TABLE_DYNAMIC, MESSAGING_BUF_LOAD_GFX,
-    MOVING_WALL_REPLACEMENT_BUFFER, OVERWORLD_SCROLL_X_END, OVERWORLD_SCROLL_X_START,
-    OVERWORLD_SCROLL_Y_END, RESERVED_HDMA_TABLE,
+    MOVING_WALL_REPLACEMENT_BUFFER, RESERVED_HDMA_TABLE,
     VWF_ARR,
 };
 use crate::game_state::constants::{
@@ -86,7 +85,7 @@ use crate::game_state::{
     NativeOverworldMap16BridgeMut, NativeOverworldScrollDeltaBridgeMut,
     NativeOverworldSpriteLoadedBridgeMut, NativePaletteBufferBridgeMut, NativePaletteFilterBridgeMut,
     NativePpuScrollCopyBridgeMut, NativeQuakeBoltBridgeMut, NativeQuakeSpellBridgeMut,
-    NativeRoomBoundsBridgeMut, NativeSaveLoadTransferBridgeMut,
+    NativeSaveLoadTransferBridgeMut,
     NativeSelectFileMenuBridgeMut, NativeSkullWoodsFireBridgeMut,
     NativeSkullWoodsFireSlotBridgeMut, NativeSpecialExitPositionBridgeMut,
     NativeSpotlightHdmaBridgeMut, NativeSpriteDrawWorkPositionBridgeMut,
@@ -407,7 +406,6 @@ const SPRITE_X_VEL: usize = 0x0d50;
 // NES_Ver2: MEMSTT, bird-travel status.
 const BEAMOS_X_HI: usize = 0x1fe00;
 const AGAHNIM_PAL_SETTING: usize = 0x0c019;
-const DEBUG_ROOM_BOUNDS_TOP: usize = 0x600;
 const QUADRANT_FULLSIZE_Y_CACHED: usize = 0x0c19d;
 const LINK_DIRECTION_FACING_CACHED: usize = 0x0c1a6;
 const SELECTED_SAVE_SLOT_X2: usize = 0x1ffe;

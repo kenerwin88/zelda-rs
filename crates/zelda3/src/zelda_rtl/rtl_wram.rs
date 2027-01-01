@@ -204,6 +204,7 @@ impl ZeldaState {
         copy player.pushed_block;
         copy player.swim_acceleration;
         copy sprites.dual_layer_tile_cache;
+        take world.room_bounds;
         copy world.camera_boundaries;
         take world.overworld.config_table;
         copy display.hud_inventory_order;
@@ -319,6 +320,7 @@ impl ZeldaState {
             .owned_byte(address)
             .or_else(|| self.game_state.system_signals.owned_byte(address))
             .or_else(|| self.game_state.inventory.owned_byte(address))
+            .or_else(|| self.game_state.world.room_bounds.owned_byte(address))
             .unwrap_or_else(|| self.ram[address])
     }
 
@@ -351,6 +353,7 @@ impl ZeldaState {
                 .system_signals
                 .write_owned_byte(address, value)
             && !self.game_state.inventory.write_owned_byte(address, value)
+            && !self.game_state.world.room_bounds.write_owned_byte(address, value)
         {
             self.game_state.player.follower_link.import_position_byte(address, value);
             self.ram[address] = value;

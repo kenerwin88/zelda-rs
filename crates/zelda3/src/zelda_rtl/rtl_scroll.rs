@@ -185,10 +185,7 @@ impl ZeldaState {
     }
 
     pub(super) fn simple_hdma_get_ptr(&self, p: u32) -> Option<Vec<u8>> {
-        Self::simple_hdma_get_ptr_from_ram(&self.ram, p)
-    }
-
-    pub(super) fn simple_hdma_get_ptr_from_ram(ram: &[u8], p: u32) -> Option<Vec<u8>> {
+        let ram = &self.ram;
         match p {
             0x0cfa87 => Some(ATTRACT_BG_DMA_SETUP.to_vec()),
             0x0cfa94 => Some(ATTRACT_TILEMAP_DMA_SETUP.to_vec()),
@@ -208,10 +205,10 @@ impl ZeldaState {
             )),
             0x0adee7 => Some(Self::u16_table_bytes(&MAP_MODE_PERSPECTIVE_ZOOMS_FAR, 0)),
             0x0adfc7 => Some(Self::u16_table_bytes(&MAP_MODE_PERSPECTIVE_ZOOMS_FAR, 0xe0)),
-            0x000600 => Some(Self::ram_bytes_from(ram, DEBUG_ROOM_BOUNDS_TOP, 2)),
-            0x000602 => Some(Self::ram_bytes_from(ram, OVERWORLD_SCROLL_Y_END, 2)),
-            0x000604 => Some(Self::ram_bytes_from(ram, OVERWORLD_SCROLL_X_START, 2)),
-            0x000606 => Some(Self::ram_bytes_from(ram, OVERWORLD_SCROLL_X_END, 2)),
+            // The ending HDMA table points at the four packed room bounds.
+            0x000600 | 0x000602 | 0x000604 | 0x000606 => {
+                Some(self.read_wram_image_word(p as usize, 2).to_le_bytes().to_vec())
+            }
             0x0000e2 => Some(Self::ram_bytes_from(
                 ram,
                 PpuScrollCopyState::bg2_h_copy2_offset(),
@@ -222,16 +219,11 @@ impl ZeldaState {
     }
 
     pub(super) fn simple_hdma_init(&self, c: &mut SimpleHdma, dc: &DmaChannel) {
-        Self::simple_hdma_init_from_ram(&self.ram, c, dc);
-    }
-
-    pub(super) fn simple_hdma_init_from_ram(ram: &[u8], c: &mut SimpleHdma, dc: &DmaChannel) {
         if !dc.hdma_active {
             c.table = None;
             return;
         }
-        c.table =
-            Self::simple_hdma_get_ptr_from_ram(ram, dc.a_adr as u32 | ((dc.a_bank as u32) << 16));
+        c.table = self.simple_hdma_get_ptr(dc.a_adr as u32 | ((dc.a_bank as u32) << 16));
         c.table_pos = 0;
         c.indir.clear();
         c.indir_pos = 0;
@@ -248,8 +240,8 @@ impl ZeldaState {
         Some(value)
     }
 
-    pub(super) fn simple_hdma_line_writes(
-        ram: &[u8],
+    fn simple_hdma_line_writes(
+        &self,
         c: &mut SimpleHdma,
     ) -> ([(u32, u8); 4], usize) {
         let mut writes = [(0, 0); 4];
@@ -277,8 +269,7 @@ impl ZeldaState {
                     c.table = None;
                     return (writes, 0);
                 };
-                c.indir = Self::simple_hdma_get_ptr_from_ram(
-                    ram,
+                c.indir = self.simple_hdma_get_ptr(
                     ((c.indir_bank as u32) << 16) | lo as u32 | ((hi as u32) << 8),
                 )
                 .unwrap_or_default();
@@ -309,7 +300,7 @@ impl ZeldaState {
     }
 
     pub(super) fn simple_hdma_do_line(&mut self, c: &mut SimpleHdma) {
-        let (writes, write_count) = Self::simple_hdma_line_writes(&self.ram, c);
+        let (writes, write_count) = self.simple_hdma_line_writes(c);
         for (address, value) in writes.into_iter().take(write_count) {
             self.zelda_ppu_write(address, value);
         }
