@@ -33,7 +33,12 @@ this full gate. The hook's standalone smoke defaults to just 500 frames.
    all 749 segments, 1,473,123 frames and all five golden hashes matching.
    Report failures or missing coverage. Never refresh goldens just to pass.
    Use the script's expected output as the baseline.
-4. If a check fails, record the failing stage and expected versus actual output.
+4. Confirm step 8 passes the adapted boot-to-credits movie, all 155 state
+   samples through input 1,536,722 and final state `41bf9b926555448d`.
+   Run `python3 scripts/verify_credits.py` with a current parity binary to
+   isolate this check. Keep the compressed regression fixture and baseline
+   under `scripts/inputs/credits/`. Leave raw traces and working movies local.
+5. If a check fails, record the failing stage and expected versus actual output.
    Isolate the first changed behavior with the same inputs and a focused test.
    Keep the original failure visible when reporting the fix.
 
@@ -56,7 +61,12 @@ the exact first changed frame and fields using verified records cached in
 and changed streams. Run the gate on a known-good revision to populate the
 cache. Use the printed replay command with a fresh output directory.
 
-`./scripts/verify_fidelity.sh --continuous` is a separate route diagnostic.
+Step 8 uses the stock renderless player with adapted inputs from boot.
+It includes in-game saves and retries. It checks sampled state through the
+verified ending. It does not compare every pixel, sound or optional event
+on this route. See `scripts/inputs/credits/README.md` for coverage gaps.
+
+`./scripts/verify_fidelity.sh --continuous` is a separate original-input diagnostic.
 It loads only the boot seed, checks module and submodule against later seeds
 without restoring them and requires the credits module at the end. The
 recorded route already diverges at the first checkpoint before frame 730
@@ -86,7 +96,7 @@ Paths below are relative to `crates/zelda3/src/` unless qualified.
   restoration before changing synthesis.
 - **Assets** — Check `zelda3-bin/build.rs` for source precedence. Edit tracked
   inputs such as `assets/dialogue/messages.toml` and `assets/chr/`. Keep ROMs,
-  generated packs, saves, route captures and local caches out of commits.
+  generated packs, saves, scratch route captures and local caches out of commits.
 
 ### Review sprite animations
 

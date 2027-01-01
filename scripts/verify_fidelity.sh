@@ -11,6 +11,7 @@
 #   7. Multi-frame Ending Credits & Ganon/Agahnim Boss AI deterministic tests
 #   8. Parallel 1,473,123-frame (749-segment) seeded replay
 #      with every-frame CPU pixels, state, timing, PCM and sampled GPU pixels
+#   9. Continuous boot-to-credits replay using the adapted controller recording
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -28,7 +29,7 @@ if [[ "$QUICK" -eq 0 && (! -f "$FULL_LEDGER_DIR/iterations.jsonl" || ! -d "$FULL
   exit 1
 fi
 
-echo "[1/7] Building parity binary (zelda3-bin)..."
+echo "[1/8] Building parity binary (zelda3-bin)..."
 cargo build --target-dir "$REPO_ROOT/target" --profile parity -p zelda3-bin --quiet
 BIN="$REPO_ROOT/target/parity/zelda3"
 
@@ -50,7 +51,7 @@ assert_exact_output() {
   echo "  PASS [$label]: $actual"
 }
 
-echo "[2/7] Running 8,400-frame opening-to-overworld fidelity check (CPU RGBA + CGRAM audit)..."
+echo "[2/8] Running 8,400-frame opening-to-overworld fidelity check (CPU RGBA + CGRAM audit)..."
 OUT_8400="$(
   ZELDA3_PALETTE_CGRAM_AUDIT=panic \
   ZELDA3_COMPARE_VIDEO_CPU=1 \
@@ -61,7 +62,7 @@ OUT_8400="$(
 EXPECTED_8400="standalone smoke completed frames=8400 main_module=0x0e ram_fnv1a64=d6bb320ed5416aa6 sram_fnv1a64=741ac65529933e5d audio_fnv1a64=d2dfd2c6e2e77e0d ppu_fnv1a64=ace527264580f10b ppu_stream_fnv1a64=68587c45cec3475e rgba_fnv1a64=b42f6a544f38c0e7 rgba_stream_fnv1a64=75df7cce371c6237 rendered_frames=43"
 assert_exact_output "opening-to-overworld 8400f" "$OUT_8400" "$EXPECTED_8400"
 
-echo "[3/7] Running 19,520-frame deep Hyrule Castle fidelity check (CPU RGBA + Mode 7 + combat + stairs + CGRAM audit)..."
+echo "[3/8] Running 19,520-frame deep Hyrule Castle fidelity check (CPU RGBA + Mode 7 + combat + stairs + CGRAM audit)..."
 OUT_19520="$(
   ZELDA3_PALETTE_CGRAM_AUDIT=panic \
   ZELDA3_COMPARE_VIDEO_CPU=1 \
@@ -72,7 +73,7 @@ OUT_19520="$(
 EXPECTED_19520="standalone smoke completed frames=19520 main_module=0x07 ram_fnv1a64=0ba243df0bc85b73 sram_fnv1a64=741ac65529933e5d audio_fnv1a64=cdb497788ec2c7f8 ppu_fnv1a64=467ab337292c6f3b ppu_stream_fnv1a64=fc3a9b1d90bd4c14 rgba_fnv1a64=6adf75426aa36722 rgba_stream_fnv1a64=cd04315650049b7e rendered_frames=99"
 assert_exact_output "hyrule-castle-deep 19520f" "$OUT_19520" "$EXPECTED_19520"
 
-echo "[4/7] Validating production wgpu shader asset rendering across 19,520-frame gameplay route..."
+echo "[4/8] Validating production wgpu shader asset rendering across 19,520-frame gameplay route..."
 OUT_WGPU="$(
   ZELDA3_PALETTE_CGRAM_AUDIT=panic \
   ZELDA3_SMOKE_RENDER_FROM=6800 \
@@ -83,12 +84,12 @@ OUT_WGPU="$(
 EXPECTED_WGPU="standalone smoke completed frames=19520 main_module=0x07 ram_fnv1a64=0ba243df0bc85b73 sram_fnv1a64=741ac65529933e5d audio_fnv1a64=cdb497788ec2c7f8 ppu_fnv1a64=467ab337292c6f3b ppu_stream_fnv1a64=fc3a9b1d90bd4c14 rgba_fnv1a64=6adf75426aa36722 rgba_stream_fnv1a64=e34e9e3763853beb rendered_frames=33"
 assert_exact_output "wgpu-production-19520f" "$OUT_WGPU" "$EXPECTED_WGPU"
 
-echo "[5/7] Running isolated SRAM persistence round-trip smoke check..."
+echo "[5/8] Running isolated SRAM persistence round-trip smoke check..."
 TMP_SAVE_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_SAVE_DIR"' EXIT
 ZELDA3_SAVE_DIR="$TMP_SAVE_DIR" "$BIN" --sram-smoke
 
-echo "[6/7] Running multi-frame Ending Credits & Boss AI deterministic scenario tests..."
+echo "[6/8] Running multi-frame Ending Credits & Boss AI deterministic scenario tests..."
 OUT_CREDITS="$(cargo test -p zelda3-bin --bin zelda3 tests::ending_credits_multi_scene_fidelity_is_deterministic -- --exact --test-threads=1)"
 if [[ "$OUT_CREDITS" != *"1 passed; 0 failed"* ]]; then
   echo "FAIL [ending-credits-fidelity]: test did not execute cleanly:" >&2
@@ -130,12 +131,13 @@ done
 echo "  PASS [timing] ${#TIMING_TESTS[@]} timing tests"
 
 if [[ "$QUICK" -eq 1 ]]; then
-  echo "[7/7] Skipping full 1,473,123-frame ledger sweep (--quick)."
+  echo "[7/8] Skipping full 1,473,123-frame ledger sweep (--quick)."
+  echo "[8/8] Skipping continuous credits replay (--quick)."
   echo "Quick checks passed. Full fidelity remains unverified."
   exit 0
 fi
 
-echo "[7/7] Running parallel seeded replay with CPU pixels on all 1,473,123 frames (749 segments)..."
+echo "[7/8] Running parallel seeded replay with CPU pixels on all 1,473,123 frames (749 segments)..."
 LEDGER_ARGS=(--smoke-full-ledger "$FULL_LEDGER_DIR" --segment-report "$TMP_SAVE_DIR/segments.tsv"
              --frame-report "$TMP_SAVE_DIR/frames" --gpu-report "$TMP_SAVE_DIR/gpu.tsv")
 if [[ -n "${ZELDA3_SPRITE_TRACE_DIR:-}" ]]; then
@@ -151,4 +153,6 @@ diff -u scripts/inputs/gpu-ledger.tsv "$TMP_SAVE_DIR/gpu.tsv"
 python3 scripts/compare_ledger.py scripts/inputs/full-ledger.tsv "$TMP_SAVE_DIR/segments.tsv"
 assert_exact_output "full-game-ledger 1473123f (749 segments)" "$OUT_FULL" "$EXPECTED_FULL"
 
-echo "Seeded fidelity checks passed. Continuous replay is separate (--continuous)."
+echo "[8/8] Running continuous boot-to-credits replay (1,536,722 inputs)..."
+python3 scripts/verify_credits.py "$BIN"
+echo "Seeded fidelity and continuous credits replay passed."
