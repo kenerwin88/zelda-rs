@@ -162,7 +162,7 @@ fn bolt_guard_trigger_chase_theme_pings_sfx_and_music() {
     let k = 1;
     state.sprite_mut(k).set_g(15);
     state.game_state.inventory.save_progress.set_progress_indicator(2);
-    state.set_overworld_area_index(24);
+    state.region_mut().set_overworld_area_index(24);
     state.bolt_guard_trigger_chase_theme(k);
     assert_eq!(state.sprite(k).g, 16);
     assert_eq!(state.game_state.system_signals.music_control(), 12);

@@ -257,7 +257,7 @@ impl ZeldaState {
         if secret == 0xffff {
             let screen =
                 u16::from(self.game_state.world.location.overworld_screen_index()) as usize;
-            self.set_overworld_event_bits(screen, 0x20);
+            self.overworld_mut().event_info.set_event_bits(screen, 0x20);
             self.set_sound_effect_2(27);
             self.game_state.dungeon.doors.set_door_open_counter(80);
         }

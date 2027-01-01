@@ -47,48 +47,8 @@ impl ZeldaState {
         self.world_transient_mut().set_allow_scroll_z(value);
     }
 
-    pub(crate) fn set_mode7_zoom_step_counter(&mut self, value: u8) {
-        self.game_state.world.overworld.map_zoom.set_step_counter(value);
-    }
-
     pub(crate) fn mode7_zoom_timer(&self) -> u8 {
         self.game_state.world.overworld.map_zoom.timer
-    }
-
-    pub(crate) fn set_mode7_zoom_timer(&mut self, value: u8) {
-        self.game_state.world.overworld.map_zoom.set_timer(value);
-    }
-
-    pub(crate) fn overworld_right_bottom_scroll_bound(&self) -> u16 {
-        self.game_state
-            .world
-            .overworld
-            .screen_size
-            .right_bottom_bound_word()
-    }
-
-    pub(crate) fn overworld_vertical_scroll_delta_low(&self) -> u8 {
-        self.game_state
-            .world
-            .overworld
-            .scroll_delta
-            .vertical_delta_low_byte()
-    }
-
-    pub(crate) fn overworld_horizontal_scroll_delta_low(&self) -> u8 {
-        self.game_state
-            .world
-            .overworld
-            .scroll_delta
-            .horizontal_delta_low_byte()
-    }
-
-    pub(crate) fn overworld_vertical_scroll_delta(&self) -> u16 {
-        self.game_state
-            .world
-            .overworld
-            .scroll_delta
-            .vertical_delta_word()
     }
 
     pub(crate) fn set_overworld_vertical_scroll_delta_low(&mut self, value: u8) {

@@ -213,7 +213,7 @@ impl ZeldaState {
             FINISH_CRASH => {
                 if self.sprite(k).delay_aux1.expired() {
                     self.sprite_mut(k).clear();
-                    self.increment_overworld_map_state();
+                    self.overworld_mut().map_ui.increment_map_state();
                 }
             }
             _ => {}
@@ -740,7 +740,7 @@ impl ZeldaState {
                 actor.set_ai_state(REST);
                 actor.set_pose(HoboPose::Awake);
                 let screen = usize::from(self.game_state.world.location.overworld_screen_index());
-                self.set_overworld_event_bits(screen, 0x20);
+                self.overworld_mut().event_info.set_event_bits(screen, 0x20);
                 self.follower_link_state_mut().set_item_receipt_method(0);
                 self.link_receive_item(0x16, 0);
                 self.complete_hobo_bottle_item_receipt(k);
@@ -1108,7 +1108,7 @@ impl ZeldaState {
         self.hud_refresh_icon();
         self.sprite_show_message_unconditional(0x004b);
         self.sprite_sfx_queue_sfx1_with_pan(k, 0x0d);
-        self.clear_flag_overworld_area_changed();
+        self.region_mut().clear_flag_overworld_area_changed();
     }
 
     // -----------------------------------------------------------------------
@@ -1584,7 +1584,7 @@ impl ZeldaState {
                         sprite.set_ai_state(PLAY_START_SOUND);
                         self.game_state.sprites.maze_game_timer.clear_elapsed();
                         self.sprite_mut(k).set_a(0);
-                        self.clear_flag_overworld_area_changed();
+                        self.region_mut().clear_flag_overworld_area_changed();
                     }
                 } else {
                     self.sprite_show_message_on_contact(k, 0x00d0);

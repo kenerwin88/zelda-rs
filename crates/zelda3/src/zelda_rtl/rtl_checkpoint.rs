@@ -39,14 +39,6 @@ impl ZeldaState {
             .set_death_backup_ambient_sound(value);
     }
 
-    pub(crate) fn restore_spexit_area_index(&mut self) {
-        self.game_state.world.region.restore_spexit_area_index();
-    }
-
-    pub(crate) fn restore_exit_area_index(&mut self) {
-        self.game_state.world.region.restore_exit_area_index();
-    }
-
     pub(crate) fn restore_quadrant_fullsize_from_cached(&mut self) {
         self.world_transient_mut()
             .restore_quadrant_fullsize_from_cached();
@@ -60,15 +52,6 @@ impl ZeldaState {
     pub(crate) fn restore_exit_layer_masks(&mut self) {
         let layer_masks = self.game_state.world.transient.exit_layer_masks();
         self.set_layer_masks_word(layer_masks);
-    }
-
-    pub(crate) fn backup_overworld_big_area_low(&mut self) {
-        self.game_state.world.overworld.screen_size.backup_big_area_low();
-    }
-
-    pub(crate) fn restore_previous_screen_transition_direction_bits(&mut self) {
-        self.game_state.world.overworld.transition
-            .restore_previous_direction_bits();
     }
 
     pub(crate) fn resume_intro_triangle_motion(&mut self) {

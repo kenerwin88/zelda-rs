@@ -5,7 +5,7 @@ use super::*;
 impl ZeldaState {
     pub fn parity_probe_overworld_screen(&mut self, screen: u16) -> u16 {
         self.set_indoor_flag(0);
-        self.set_overworld_area_index_word(screen);
+        self.region_mut().set_overworld_area_index_word(screen);
         self.set_overworld_screen_word(screen);
         self.overworld_load_new_screen_properties();
         u16::from(self.game_state.world.location.overworld_screen_index())
@@ -13,7 +13,7 @@ impl ZeldaState {
 
     pub fn parity_probe_overworld_screen_and_build_map(&mut self, screen: u16) -> u16 {
         self.set_indoor_flag(0);
-        self.set_overworld_area_index_word(screen);
+        self.region_mut().set_overworld_area_index_word(screen);
         self.set_overworld_screen_word(screen);
         self.overworld_load_new_screen_properties();
         let sc = self.game_state.world.location.overworld_screen_index();
@@ -183,10 +183,10 @@ impl ZeldaState {
             // lingers through the special-area exit, f241475).
             self.follower_link_state_mut().set_facing(2);
             self.follower_link_state_mut().set_y_velocity(0);
-            self.set_ow_entrance_value(exit.normal_door);
+            self.region_mut().set_ow_entrance_value(exit.normal_door);
             self.game_state.dungeon.object_tracking
                 .set_big_rock_starting_address(exit.fancy_door);
-            self.set_overworld_area_index_word(dest.screen);
+            self.region_mut().set_overworld_area_index_word(dest.screen);
             self.set_overworld_screen_word(dest.screen);
             self.apply_destination_counters(&dest);
         }
@@ -196,22 +196,22 @@ impl ZeldaState {
 
     pub(super) fn overworld_enter_special_area_before_palettes(&mut self) -> (u8, u8, u8) {
         self.memorized_tile_mut().clear_count();
-        self.save_spexit_area_index();
+        self.region_mut().save_spexit_area_index();
         self.save_spexit_tm_copy();
         self.save_special_exit_bg2_live_scroll();
         self.special_exit_position_mut().store_from_player();
-        self.save_spexit_camera_coords();
+        self.camera_mut().save_spexit_camera_coords();
         let overworld_screen = self.game_state.world.location.overworld_screen();
-        self.set_special_exit_screen_index(overworld_screen);
+        self.overworld_mut().exit.set_special_exit_screen(overworld_screen);
         let map16 = self.game_state.world.overworld.map16.active_load;
         self.store_overworld_spexit_map16_src_off(map16.src_off);
         let top = self.game_state.world.room_bounds.packed_top();
         let bottom = self.game_state.world.room_bounds.packed_bottom();
         let left = self.game_state.world.room_bounds.packed_left();
         let right = self.game_state.world.room_bounds.packed_right();
-        self.set_special_exit_room_bounds(top, bottom, left, right);
-        self.copy_spexit_scroll_targets();
-        self.copy_spexit_scroll_counters();
+        self.camera_mut().set_special_exit_room_bounds(top, bottom, left, right);
+        self.camera_mut().copy_spexit_scroll_targets();
+        self.camera_mut().copy_spexit_scroll_counters();
         self.game_state.world.palette_theme
             .save_special_exit_tile_themes();
         self.sprite_system_mut().save_special_exit_graphics_index();
@@ -252,10 +252,10 @@ impl ZeldaState {
             SPECIAL_EXIT_LEFT_BOUNDS[k],
             SPECIAL_EXIT_RIGHT_BOUNDS[k],
         );
-        self.set_up_down_scroll_target(SPECIAL_EXIT_SCROLL_Y_START[k]);
-        self.set_up_down_scroll_target_end(SPECIAL_EXIT_SCROLL_Y_END[k]);
-        self.set_left_right_scroll_target(SPECIAL_EXIT_SCROLL_X_START[k]);
-        self.set_left_right_scroll_target_end(SPECIAL_EXIT_SCROLL_X_END[k]);
+        self.camera_mut().set_up_down_scroll_target(SPECIAL_EXIT_SCROLL_Y_START[k]);
+        self.camera_mut().set_up_down_scroll_target_end(SPECIAL_EXIT_SCROLL_Y_END[k]);
+        self.camera_mut().set_left_right_scroll_target(SPECIAL_EXIT_SCROLL_X_START[k]);
+        self.camera_mut().set_left_right_scroll_target_end(SPECIAL_EXIT_SCROLL_X_END[k]);
 
         self.set_dungeon_room_index(room_bak);
         self.palette_special_ow();
@@ -336,7 +336,7 @@ impl ZeldaState {
                 }
             }
         } else if (si & 0x3f) == 0x1b {
-            let value = if self.edge_transition_direction_bits() != 8 {
+            let value = if self.overworld().transition.edge_direction_bits() != 8 {
                 0x0838
             } else {
                 self.game_state.display.ppu_scroll_copy.bg2_h_copy2()
@@ -370,8 +370,8 @@ impl ZeldaState {
     pub(super) fn module09_load_aux_gfx_prefix(&mut self) {
         // $02:AB88..ABAC: four event-bit read/mask/write triples.
 
-        self.clear_overworld_event_bits(0x3b, 0x20);
-        self.clear_overworld_event_bits(0x7b, 0x20);
+        self.overworld_mut().event_info.clear_event_bits(0x3b, 0x20);
+        self.overworld_mut().event_info.clear_event_bits(0x7b, 0x20);
 
         let saved267 = self.saved_room_flags(267) & !0x0080;
         let saved40 = self.saved_room_flags(40) & !0x0100;
@@ -394,15 +394,15 @@ impl ZeldaState {
     /// master-sword grove scene advanced the submodule twice).
     pub(super) fn prepare_overworld_load_overlays(&mut self) -> bool {
         let overworld_screen = self.game_state.world.location.overworld_screen();
-        self.set_prev_screen_index_word(overworld_screen);
+        self.region_mut().set_prev_screen_index_word(overworld_screen);
         self.store_overworld_prev_map16_load_state(
             self.game_state.world.overworld.map16.active_load,
         );
-        let screen_transition = self.screen_transition();
-        self.set_previous_screen_transition(screen_transition);
-        self.save_previous_screen_transition_direction_bits();
+        let screen_transition = self.overworld().transition.screen_transition();
+        self.overworld_mut().transition.set_previous_screen_transition(screen_transition);
+        self.overworld_mut().transition.save_previous_direction_bits();
 
-        self.clear_overlay_index_word();
+        self.region_mut().clear_overlay_index_word();
         self.clear_bg1_scroll_subpixels();
 
         let si = u16::from(self.game_state.world.location.overworld_screen_index());
@@ -462,14 +462,14 @@ impl ZeldaState {
         }
 
         self.set_overworld_map16_src_off(0x0390);
-        self.set_overlay_index_word(xv);
+        self.region_mut().set_overlay_index_word(xv);
         self.set_overworld_screen_word(xv);
         let src = self.overworld_map16_src_off();
         self.set_overworld_map16_y_unit((src.wrapping_sub(0x400) & 0x0f80) >> 7);
         self.set_overworld_map16_dst_off((src.wrapping_sub(0x10) & 0x003e) >> 1);
-        self.clear_screen_transition();
-        self.clear_edge_transition_direction_bits();
-        self.clear_screen_transition_direction_bits_word();
+        self.overworld_mut().transition.clear_screen_transition();
+        self.overworld_mut().transition.clear_edge_direction_bits();
+        self.overworld_mut().transition.clear_direction_bits_word();
         self.set_color_window_selection(0x82);
         self.set_main_screen_layers(0x16);
         self.display_update().set_sub_screen_layers(1);
@@ -527,8 +527,8 @@ impl ZeldaState {
         self.set_overworld_screen_word(overworld_screen);
         self.store_overworld_map16_load_state(self.game_state.world.overworld.map16.previous_load);
         let screen_transition = self.previous_screen_transition();
-        self.set_screen_transition(screen_transition);
-        self.restore_previous_screen_transition_direction_bits();
+        self.overworld_mut().transition.set_screen_transition(screen_transition);
+        self.overworld_mut().transition.restore_previous_direction_bits();
     }
 
     /// ROM: `Overworld_LoadOverlays2`

@@ -232,8 +232,8 @@ impl ZeldaState {
         let x_end = self.game_state.world.room_bounds.x_bound(2);
         self.world_update()
             .set_cached_room_bounds(y_start, y_end, x_start, x_end);
-        self.cache_scroll_targets();
-        self.cache_camera_scroll();
+        self.camera_mut().cache_scroll_targets();
+        self.camera_mut().cache_camera_scroll();
         self.cache_quadrant_fullsize_state();
         self.follower_link_state_mut().cache_current_quadrants();
         self.follower_link_state_mut().cache_facing();

@@ -8,7 +8,7 @@ use overworld_shared::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
-enum ScrollDirection {
+pub(super) enum ScrollDirection {
     North = 0,
     South = 1,
     West = 2,
@@ -17,6 +17,34 @@ enum ScrollDirection {
 
 impl ScrollDirection {
     const BY_INDEX: [Self; 4] = [Self::North, Self::South, Self::West, Self::East];
+
+    pub(super) fn from_y_velocity(velocity: i8) -> Self {
+        if velocity < 0 {
+            Self::North
+        } else {
+            Self::South
+        }
+    }
+
+    pub(super) fn from_x_velocity(velocity: i8) -> Self {
+        if velocity < 0 {
+            Self::West
+        } else {
+            Self::East
+        }
+    }
+
+    /// BG1 moves at half speed, or quarter speed for selected overlays.
+    pub(super) fn parallax(self, overlay: u8, delta: i16) -> Option<(u16, u16)> {
+        if delta == 0 || matches!(overlay, 0x97 | 0x9d) {
+            return None;
+        }
+        let shift = match (self.horizontal(), overlay) {
+            (true, 0x95 | 0x9e) | (false, 0xb5 | 0xbe) => 2,
+            _ => 1,
+        };
+        Some(((delta as u16) << (16 - shift), (delta >> shift) as u16))
+    }
 
     fn bits(self) -> u8 {
         8 >> self as u8

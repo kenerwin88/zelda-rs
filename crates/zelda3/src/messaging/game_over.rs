@@ -126,7 +126,7 @@ impl ZeldaState {
         self.set_death_backup_ambient_sound(ambient_sound);
         self.set_music_control(0xf1);
         self.set_ambient_sound_effect(5);
-        self.set_overworld_map_state(5);
+        self.overworld_mut().map_ui.set_map_state(5);
         self.follower_link_state_mut().clear_conveyor_belt_state();
         self.tile_detect_position_mut().set_layer_collision_flags(0);
         self.follower_link_state_mut().clear_cape_mode();
@@ -478,7 +478,7 @@ impl ZeldaState {
         self.configure_revival_ancillae();
         self.game_state.inventory.player_resources.set_heart_filler(56);
         self.increment_submodule();
-        self.set_overworld_map_state(0);
+        self.overworld_mut().map_ui.set_map_state(0);
     }
 
     /// ROM: `RevivalFairy_Main_bounce`

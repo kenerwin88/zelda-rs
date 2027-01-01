@@ -189,9 +189,9 @@ fn cache_camera_properties_if_outdoors_snapshots_scroll_state() {
     set_link_test_word(&mut state, LINK_X_COORD, 0x4444);
     state.room_bounds_mut().set_y_bound(0, 0x5555);
     state.room_bounds_mut().set_x_bound(2, 0x6666);
-    state.set_up_down_scroll_target(0x7777);
-    state.set_left_right_scroll_target_end(0x8888);
-    state.set_camera_y_coord_scroll_low(0x9999);
+    state.camera_mut().set_up_down_scroll_target(0x7777);
+    state.camera_mut().set_left_right_scroll_target_end(0x8888);
+    state.camera_mut().set_camera_y_coord_scroll_low(0x9999);
     state.set_quadrant_fullsize_y(2);
     set_link_test_byte(&mut state, LINK_QUADRANT_Y, 2);
     state.follower_link_state_mut().set_facing(8);

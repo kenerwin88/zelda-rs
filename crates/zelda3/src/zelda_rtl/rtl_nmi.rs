@@ -63,7 +63,4 @@ impl ZeldaState {
         self.game_state.world.overworld.weather_vane.music_latch
     }
 
-    pub(crate) fn set_weather_vane_music_latch(&mut self, value: u8) {
-        self.game_state.world.overworld.weather_vane.set_music_latch(value);
-    }
 }

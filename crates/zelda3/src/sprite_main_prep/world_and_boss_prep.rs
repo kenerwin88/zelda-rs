@@ -463,7 +463,7 @@ impl ZeldaState {
             16
         };
         self.sprite_mut(k).set_x_velocity(x_velocity);
-        let y_vel = if sign8(self.overworld_vertical_scroll_delta_low()) {
+        let y_vel = if sign8(self.overworld().scroll_delta.vertical_delta_low_byte()) {
             4
         } else {
             (-4i8) as u8
@@ -945,7 +945,7 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn heart_upgrade_set_obtained_flag(&mut self, k: usize) {
         if self.game_state.world.location.is_outdoors() {
             let screen = self.game_state.world.location.overworld_screen_index() as usize;
-            self.set_overworld_event_bits(screen, 0x40);
+            self.overworld_mut().event_info.set_event_bits(screen, 0x40);
         } else {
             let mask = if self.sprite(k).x_high & 1 != 0 {
                 0x2000

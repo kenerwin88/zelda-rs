@@ -590,7 +590,7 @@ impl ZeldaState {
             GIVE_SWORD => {
                 // give to player
                 if self.sprite(k).delay_main.expired() {
-                    self.set_overworld_event_bits(ow, 0x40);
+                    self.overworld_mut().event_info.set_event_bits(ow, 0x40);
                     self.follower_link_state_mut().set_item_receipt_method(0);
                     self.link_receive_item(1, 0);
                     self.complete_master_sword_item_receipt(k);

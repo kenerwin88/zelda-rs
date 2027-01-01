@@ -116,7 +116,7 @@ impl ZeldaState {
         self.set_mode7_center_x(0x0100);
         self.set_bg1_h_copy(0x0080);
         self.set_bg1_v_copy(0x00c0);
-        self.set_mode7_zoom_timer(0xff);
+        self.overworld_mut().map_zoom.set_timer(0xff);
         self.attract_control_map_zoom();
         self.attract_scene_mut().set_scene_timer(1);
         self.attract_scene_mut().increment_state();

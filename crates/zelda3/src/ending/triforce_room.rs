@@ -72,7 +72,7 @@ impl ZeldaState {
 
     pub(in crate::zelda_rtl) fn credits_operate_scrolling_and_tile_map(&mut self) {
         self.credits_handle_camera_scroll_control();
-        if self.has_screen_transition_direction_bits() {
+        if self.overworld().transition.has_direction_bits() {
             self.overworld_handle_map_scroll();
         }
     }
@@ -147,12 +147,12 @@ impl ZeldaState {
         self.set_bg1_x(hofs1);
         self.set_bg2_y(vofs2);
         self.set_bg2_x(hofs2);
-        match self.overworld_map_state() {
+        match self.overworld().map_ui.map_state() {
             0 => {
                 self.dungeon_handle_layer_effect();
                 self.call_for_duck_indoors();
                 self.game_state.inventory.save_dungeon_keys();
-                self.increment_overworld_map_state();
+                self.overworld_mut().map_ui.increment_map_state();
                 self.follower_link_state_mut().increment_immobilized_flag();
             }
             1 => {
@@ -162,7 +162,7 @@ impl ZeldaState {
                     self.set_indoor_flag(0);
                     self.set_main_module(24);
                     self.set_submodule(0);
-                    self.set_overworld_map_state(2);
+                    self.overworld_mut().map_ui.set_map_state(2);
                 }
             }
             2 => {
@@ -170,14 +170,14 @@ impl ZeldaState {
                 self.decrement_screen_brightness();
                 if self.game_state.display.screen_brightness == 0 {
                     self.enable_force_blank();
-                    self.increment_overworld_map_state();
+                    self.overworld_mut().map_ui.increment_map_state();
                     self.hud_rebuild_indoor();
                     self.follower_link_state_mut().clear_movement_velocity();
                 }
             }
             3 => {
-                self.set_birdtravel_status(8);
-                self.clear_bird_travel_stop_status(1);
+                self.overworld_mut().map_ui.set_birdtravel_status(8);
+                self.overworld_mut().map_ui.clear_bird_travel_stop_status(1);
                 self.flute_menu_load_selected_screen();
                 self.load_ow_music_if_needed();
                 self.set_music_control(9);
@@ -196,7 +196,7 @@ impl ZeldaState {
                     self.follower_link_state_mut().set_facing(2);
                     self.set_saved_module_for_menu(9);
                     self.set_indoor_flag(0);
-                    self.increment_overworld_map_state();
+                    self.overworld_mut().map_ui.increment_map_state();
                     self.set_subsubmodule(128);
                     self.game_state.inventory.save_progress.set_palace_index_x2(255);
                 }
@@ -205,7 +205,7 @@ impl ZeldaState {
             7 => {
                 self.decrement_subsubmodule();
                 if self.game_state.frame.subsubmodule == 0 {
-                    self.increment_overworld_map_state();
+                    self.overworld_mut().map_ui.increment_map_state();
                 }
             }
             8 => self.bird_travel_finish_doit(),
@@ -315,7 +315,7 @@ impl ZeldaState {
                     9 => {
                         self.render_text();
                         if self.game_state.frame.submodule == 0 {
-                            self.set_overworld_map_state(0);
+                            self.overworld_mut().map_ui.set_map_state(0);
                             self.set_main_module(25);
                             self.increment_subsubmodule();
                         }

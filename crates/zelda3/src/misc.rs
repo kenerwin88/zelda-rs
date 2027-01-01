@@ -228,7 +228,7 @@ impl ZeldaState {
         } else {
             (value >> 1) ^ 0xb8
         };
-        self.set_rng_seed(value);
+        self.region_mut().set_rng_seed(value);
         RandomResult::new(value, false)
     }
 
@@ -281,16 +281,16 @@ impl ZeldaState {
 
     fn kill_agahnim_load_music(&mut self) {
         self.clear_core_update_disable_flag();
-        self.increment_overworld_map_state();
+        self.overworld_mut().map_ui.increment_map_state();
         self.increment_submodule();
         self.load_ow_music_if_needed();
     }
 
     fn kill_aghanim_init(&mut self) {
         self.set_music_control(8);
-        self.set_edge_transition_direction_bits(8);
+        self.overworld_mut().transition.set_edge_direction_bits(8);
         self.initialize_mirror_hdma();
-        self.set_overworld_map_state(0);
+        self.overworld_mut().map_ui.set_map_state(0);
         self.palette_filter_initialize_white_filter();
         self.overworld_load_gfx_and_screen_size();
         self.increment_submodule();
@@ -358,7 +358,7 @@ impl ZeldaState {
     fn kill_aghanim_func7(&mut self) {
         self.render_text();
         if self.game_state.frame.submodule == 0 {
-            self.set_overworld_map_state(0);
+            self.overworld_mut().map_ui.set_map_state(0);
             self.set_ambient_sound_effect(5);
             if !self.game_state.inventory.items.has_moon_pearl() {
                 self.game_state.messaging.dialogue_message_index.set_value(0x36);
@@ -387,10 +387,10 @@ impl ZeldaState {
         }
         self.reset_ancilla_and_cutscene();
         self.overworld_set_song_list();
-        self.set_overworld_event_bits(0x1b, 32);
+        self.overworld_mut().event_info.set_event_bits(0x1b, 32);
         self.game_state.inventory.save_progress.set_palace_index_x2(255);
         self.set_submodule(0);
-        self.set_overworld_map_state(0);
+        self.overworld_mut().map_ui.set_map_state(0);
         self.clear_core_update_disable_flag();
         self.set_main_module(9);
         self.set_bg1_y_low(0);
@@ -544,7 +544,7 @@ impl ZeldaState {
 
     pub(super) fn module05_load_file(&mut self) {
         self.enable_force_blank();
-        self.set_overworld_map_state(0);
+        self.overworld_mut().map_ui.set_map_state(0);
         self.dungeon_environment_mut()
             .clear_somaria_block_bg_check_flag();
         self.follower_state_mut().clear_tagalong_shared_state_a();
@@ -644,12 +644,12 @@ impl ZeldaState {
 
     pub(super) fn boss_victory_heal(&mut self) {
         if !self.game_state.inventory.hud_refill_magic_power() {
-            self.increment_overworld_map_state();
+            self.overworld_mut().map_ui.increment_map_state();
         }
         if !self.hud_refill_health() {
-            self.increment_overworld_map_state();
+            self.overworld_mut().map_ui.increment_map_state();
         }
-        if self.overworld_map_state() == 0 {
+        if self.overworld().map_ui.map_state() == 0 {
             self.follower_link_state_mut()
                 .clear_button_mask_b_y_bits(0x40);
             self.dungeon_reset_torch_background_and_player_inner();
@@ -660,7 +660,7 @@ impl ZeldaState {
             self.set_subsubmodule(16);
             self.follower_link_state_mut().increment_immobilized_flag();
         }
-        self.set_overworld_map_state(0);
+        self.overworld_mut().map_ui.set_map_state(0);
         self.hud_refill_logic();
     }
 
@@ -824,7 +824,7 @@ impl ZeldaState {
             if value & 7 == 7 {
                 self.game_state.inventory.save_progress.set_map_icons_indicator(4);
             }
-            self.increment_overworld_map_state();
+            self.overworld_mut().map_ui.increment_map_state();
         } else if item == 0x22 {
             bottle_scan = false;
             self.game_state.inventory.items
@@ -849,7 +849,7 @@ impl ZeldaState {
                 self.follower_link_state_mut().set_picking_throw_state(2);
             }
         } else if item == 0x20 {
-            self.increment_overworld_map_state();
+            self.overworld_mut().map_ui.increment_map_state();
             for i in (0..=4).rev() {
                 if matches!(self.ancilla(i).ancilla_type, 7 | 0x2c) {
                     self.ancilla_mut(i).clear();

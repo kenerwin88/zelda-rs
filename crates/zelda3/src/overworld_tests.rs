@@ -72,15 +72,15 @@ fn overworld_ease_off_finishes_on_the_direction_specific_frame() {
     for (bits, frames) in [(8, 9), (4, 8), (2, 9), (1, 8)] {
         let mut state = ZeldaState::new();
         state.set_submodule(7);
-        state.set_edge_transition_direction_bits(bits);
+        state.overworld_mut().transition.set_edge_direction_bits(bits);
         state.set_subsubmodule(frames - 2);
         state.overworld_ease_off_scroll_transition();
         assert_eq!(state.game_state.frame.submodule, 7);
-        assert_eq!(state.edge_transition_direction_bits(), bits);
+        assert_eq!(state.overworld().transition.edge_direction_bits(), bits);
         state.overworld_ease_off_scroll_transition();
         assert_eq!(state.game_state.frame.submodule, 8);
         assert_eq!(state.game_state.frame.subsubmodule, 0);
-        assert_eq!(state.edge_transition_direction_bits(), 0);
+        assert_eq!(state.overworld().transition.edge_direction_bits(), 0);
     }
 }
 
@@ -95,8 +95,8 @@ fn overworld_transition_moves_link_only_after_the_camera_head_start() {
         for screen in [0, 0x1b, 0x5b] {
             let mut state = ZeldaState::new();
             state.set_overworld_screen(screen);
-            state.set_screen_transition(direction as u8);
-            state.set_transition_counter(first_move - 2);
+            state.overworld_mut().transition.set_screen_transition(direction as u8);
+            state.overworld_mut().transition.set_transition_counter(first_move - 2);
             state.follower_link_state_mut().set_position(0x100, 0x100);
             state.set_bg2_x(0x100);
             state.set_bg2_y(0x100);
@@ -123,10 +123,10 @@ fn overworld_transition_moves_link_only_after_the_camera_head_start() {
 #[test]
 fn overworld_north_transition_corrects_only_bg2_on_arrival() {
     let mut state = ZeldaState::new();
-    state.set_current_area_of_player_word(0x20);
-    state.set_screen_transition(ScrollDirection::North as u8);
-    state.set_transition_counter(26);
-    state.set_up_down_scroll_target(0x100);
+    state.region_mut().set_current_area_of_player_word(0x20);
+    state.overworld_mut().transition.set_screen_transition(ScrollDirection::North as u8);
+    state.overworld_mut().transition.set_transition_counter(26);
+    state.camera_mut().set_up_down_scroll_target(0x100);
     state.set_bg2_y(0x108);
     state.follower_link_state_mut().set_y(0x10f);
 

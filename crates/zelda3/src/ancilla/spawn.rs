@@ -992,8 +992,8 @@ impl ZeldaState {
         self.set_music_control(0xf2);
         self.set_ambient_sound_effect(0x17);
 
-        self.set_weather_vane_music_latch(0);
-        self.set_weather_vane_countdown(0x0280);
+        self.overworld_mut().weather_vane.set_music_latch(0);
+        self.overworld_mut().weather_vane.set_countdown(0x0280);
 
         for i in (0..=11).rev() {
             self.weather_vane_debris_mut(i).initialize(
@@ -1408,7 +1408,7 @@ impl ZeldaState {
                     self.set_sound_effect_2_with_link_pan(0x1b);
                 } else if self.game_state.dungeon.doors.door_open_counter_low() == 0x38 {
                     let screen = self.game_state.world.location.overworld_screen_index() as usize;
-                    self.set_overworld_event_bits(screen, 0x20);
+                    self.overworld_mut().event_info.set_event_bits(screen, 0x20);
                     self.set_sound_effect_2_with_link_pan(0x1b);
                 }
 

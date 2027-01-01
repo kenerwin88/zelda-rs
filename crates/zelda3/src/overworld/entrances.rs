@@ -129,14 +129,14 @@ impl ZeldaState {
             == 0
         {
             if self.game_state.player.follower_link.filtered_joypad_h() & 0x10 != 0 {
-                self.set_overworld_map_state(0);
+                self.overworld_mut().map_ui.set_map_state(0);
                 self.set_submodule(1);
                 self.save_main_module_for_menu();
                 self.set_main_module(14);
                 return;
             }
             if self.did_press_button_for_map() {
-                self.set_overworld_map_state(0);
+                self.overworld_mut().map_ui.set_map_state(0);
                 self.set_submodule(7);
                 self.save_main_module_for_menu();
                 self.set_main_module(14);
@@ -163,7 +163,7 @@ impl ZeldaState {
         }
         let area = ((self.game_state.player.follower_link.y() & 0x1e00) >> 5)
             | ((self.game_state.player.follower_link.x() & 0x1e00) >> 8);
-        self.set_current_area_of_player_word(area);
+        self.region_mut().set_current_area_of_player_word(area);
         self.graphics_load_chr_half_slot();
         self.overworld_operate_camera_scroll();
         if self.game_state.frame.main_module != 11 {
@@ -272,7 +272,7 @@ impl ZeldaState {
                 self.main_show_text_message();
             }
         } else {
-            self.set_which_entrance(entrance);
+            self.region_mut().set_which_entrance(entrance);
             self.follower_link_state_mut().clear_auxiliary_state();
             self.follower_link_state_mut().set_incapacitated_timer(0);
             self.set_main_module(15);
@@ -347,7 +347,7 @@ impl ZeldaState {
                     return;
                 }
                 self.overworld_entrance_advance_and_boom();
-                self.set_overworld_event_bits(0x5e, 0x20);
+                self.overworld_mut().event_info.set_event_bits(0x5e, 0x20);
                 self.entrance_draw_tiles(&[
                     (0x01e6, 0x0e31),
                     (0x02ea, 0x0e30),
@@ -452,7 +452,7 @@ impl ZeldaState {
         self.increment_subsubmodule();
         if self.game_state.frame.subsubmodule == 1 {
             let screen = self.game_state.world.location.overworld_screen_index() as usize;
-            self.set_overworld_event_bits(screen, 0x20);
+            self.overworld_mut().event_info.set_event_bits(screen, 0x20);
         }
         self.entrance_draw_tiles(entries);
         self.set_sound_effect_2(0x16);
@@ -513,7 +513,7 @@ impl ZeldaState {
                 if j == 72 {
                     self.overworld_entrance_advance_and_boom();
                     let screen = self.game_state.world.location.overworld_screen_index() as usize;
-                    self.set_overworld_event_bits(screen, 0x20);
+                    self.overworld_mut().event_info.set_event_bits(screen, 0x20);
                     self.draw_mire_body(0x0e48);
                 }
             }
@@ -555,7 +555,7 @@ impl ZeldaState {
         match self.game_state.frame.subsubmodule {
             0 => {
                 let screen = self.game_state.world.location.overworld_screen_index() as usize;
-                self.set_overworld_event_bits(screen, 0x20);
+                self.overworld_mut().event_info.set_event_bits(screen, 0x20);
                 self.display_update()
                     .dungeon_approach_fixed_color_variable(0);
                 self.turtle_rock_vram_common(0x10);
@@ -647,7 +647,7 @@ impl ZeldaState {
         match self.game_state.frame.subsubmodule {
             0 | 1 => {
                 let screen = self.game_state.world.location.overworld_screen_index() as usize;
-                self.set_overworld_event_bits(screen, 0x20);
+                self.overworld_mut().event_info.set_event_bits(screen, 0x20);
                 self.ganon_tower_entrance_func1();
             }
             2 => {
@@ -783,17 +783,17 @@ impl ZeldaState {
                 cached_bounds.3,
             );
 
-        self.restore_scroll_targets_from_cached();
+        self.camera_mut().restore_scroll_targets_from_cached();
 
         if self.game_state.world.location.is_indoors() {
-            self.restore_camera_y_from_cached_indoor();
-            self.restore_camera_x_from_cached_indoor();
+            self.camera_mut().restore_camera_y_from_cached_indoor();
+            self.camera_mut().restore_camera_x_from_cached_indoor();
         }
         self.restore_quadrant_fullsize_from_cached();
         self.follower_link_state_mut()
             .restore_quadrants_from_cached();
         if self.game_state.world.location.is_outdoors() {
-            self.update_camera_hi_outdoor();
+            self.camera_mut().update_camera_hi_outdoor();
         }
 
         self.follower_link_state_mut().restore_facing_from_cached();
@@ -817,9 +817,9 @@ impl ZeldaState {
         self.follower_initialize();
         self.dungeon_environment_mut()
             .clear_water_puzzle_state_changed();
-        self.set_overworld_map_state(0);
+        self.overworld_mut().map_ui.set_map_state(0);
         self.set_subsubmodule(0);
-        self.clear_screen_transition();
+        self.overworld_mut().transition.clear_screen_transition();
         self.set_submodule(0);
         if self.game_state.inventory.player_resources.current_health() == 0 {
             let main_screen_layers = self.game_state.display.main_screen_layers;
@@ -884,7 +884,7 @@ impl ZeldaState {
             self.game_state.sprite_battle.clear_damaging_enemies_timer();
         }
         self.overworld_operate_camera_scroll();
-        if self.has_screen_transition_direction_bits() {
+        if self.overworld().transition.has_direction_bits() {
             self.overworld_handle_map_scroll();
         }
     }
@@ -930,14 +930,14 @@ impl ZeldaState {
                     == self.game_state.world.region.overworld_area_index()
             {
                 let entrance = fall_hole_entrances[i];
-                self.set_which_entrance(entrance);
+                self.region_mut().set_which_entrance(entrance);
                 self.set_overworld_hole_scan_step(0);
                 return;
             }
         }
 
         self.game_state.inventory.save_progress.set_dark_world_state(0);
-        self.set_which_entrance(130);
+        self.region_mut().set_which_entrance(130);
         self.set_overworld_hole_scan_step(0);
     }
 

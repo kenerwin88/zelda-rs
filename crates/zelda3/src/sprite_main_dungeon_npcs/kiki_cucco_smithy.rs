@@ -653,7 +653,7 @@ impl ZeldaState {
                     let e_idx = self.sprite(k).e as usize;
                     self.sprite_mut(e_idx).set_ai_state(HAMMER_TOGETHER);
                     self.sprite_mut(k).set_ai_state(HAMMER_TOGETHER);
-                    self.clear_flag_overworld_area_changed();
+                    self.region_mut().clear_flag_overworld_area_changed();
                     self.game_state.inventory.items.set_sword_type(255);
                     self.game_state.inventory.save_progress.or_progress_indicator_3(128);
                 }

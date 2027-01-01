@@ -260,7 +260,7 @@ impl ZeldaState {
         let y = self.ancilla(k).y();
         if self.game_state.world.location.is_outdoors() {
             let area = (self.game_state.world.region.current_area_of_player() >> 1) as usize;
-            let bound = self.overworld_right_bottom_scroll_bound();
+            let bound = self.overworld().screen_size.right_bottom_bound_word();
             if self.ancilla(k).direction.raw() & 2 == 0 {
                 let t = y.wrapping_sub(ANCILLA_OVERWORLD_AREA_BASE_Y[area]);
                 if t < 4 {   return true; }

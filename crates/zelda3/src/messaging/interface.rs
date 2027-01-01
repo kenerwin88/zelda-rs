@@ -8,13 +8,13 @@ impl ZeldaState {
         let submodule = self.game_state.frame.submodule;
         let skip_run = if self.game_state.world.location.is_indoors() {
             if submodule == 3 {
-                self.overworld_map_state() != 0 && self.overworld_map_state() != 7
+                !matches!(self.overworld().map_ui.map_state(), 0 | 7)
             } else {
                 self.dungeon_push_block_handler();
                 false
             }
         } else {
-            (submodule == 7 || submodule == 10) && self.overworld_map_state() != 0
+            (submodule == 7 || submodule == 10) && self.overworld().map_ui.map_state() != 0
         };
 
         if !skip_run {

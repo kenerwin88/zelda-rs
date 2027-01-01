@@ -175,7 +175,10 @@ impl ZeldaState {
         }
 
         if module == 9 {
-            if frame.main_module == 14 && frame.submodule == 7 && self.overworld_map_state() >= 4 {
+            if frame.main_module == 14
+                && frame.submodule == 7
+                && self.overworld().map_ui.map_state() >= 4
+            {
                 extra_left = PPU_SIDE_SPACE_LIMIT;
                 extra_right = PPU_SIDE_SPACE_LIMIT;
                 extra_bottom = 16;

@@ -28,7 +28,7 @@ fn simple_sprite_prep_offsets_and_flags_match_c() {
 fn dark_world_enemy_prep_uses_second_property_row() {
     let mut s = fresh_state();
     let k = 3;
-    s.set_dark_world_region_index(1);
+    s.region_mut().set_dark_world_region_index(1);
     s.sprite_prep_keese(k);
     assert_eq!(s.sprite(k).bump_damage, 0x85);
     assert_eq!(s.sprite(k).health, 4);
@@ -139,7 +139,7 @@ fn rupee_pull_and_grate_shift_x_16_bit_left() {
     assert_eq!(s.sprite(k).ignore_projectile, 1);
 
     s.sprite_mut(k).set_x(0x0004);
-    s.set_overworld_event_info(0x58, 0x20);
+    s.overworld_mut().event_info.set_event_info(0x58, 0x20);
     s.sprite_mut(k).set_state(9);
     s.sprite_prep_thieves_town_grate(k);
     assert_eq!(s.sprite(k).x(), 0xfffc);
@@ -152,7 +152,7 @@ fn boss_gated_prep_sets_expected_state_when_unfinished() {
     let k = 10;
     s.sprite_mut(k).set_x_low(0x20);
     s.sprite_mut(k).set_y_low(0x30);
-    s.set_dark_world_region_index(1);
+    s.region_mut().set_dark_world_region_index(1);
     s.sprite_prep_agahnim(k);
     assert_eq!(s.sprite(k).graphics, 0);
     assert_eq!(s.sprite(k).direction.raw(), 3);
@@ -197,7 +197,7 @@ fn barrier_catfish_and_mini_vitreous_prep_match_simple_branches() {
     let mut s = fresh_state();
     let k = 12;
     s.set_overworld_screen(5);
-    s.set_overworld_event_info(5, 0x40);
+    s.overworld_mut().event_info.set_event_info(5, 0x40);
     s.sprite_mut(k).set_x_low(0x10);
     s.sprite_mut(k).set_y_low(0x20);
     s.sprite_prep_agahnims_barrier(k);
@@ -631,7 +631,7 @@ fn potion_shop_prep_spawns_powder_and_cauldrons_with_barrier_flags() {
     s.sprite_mut(k).set_state(9);
     s.sprite_mut(k).set_x(0x0100);
     s.sprite_mut(k).set_y(0x0200);
-    s.set_flag_overworld_area_changed(1);
+    s.region_mut().set_flag_overworld_area_changed(1);
     s.game_state.inventory.items.set_mushroom(1);
     s.game_state.inventory.save_progress.set_dungeon_info_word(0x109, 0x80);
 
@@ -665,7 +665,7 @@ fn potion_shop_prep_spawns_powder_and_cauldrons_with_barrier_flags() {
 
     let mut skipped_powder = fresh_state();
     skipped_powder.sprite_mut(k).set_state(9);
-    skipped_powder.clear_flag_overworld_area_changed();
+    skipped_powder.region_mut().clear_flag_overworld_area_changed();
     skipped_powder.game_state.inventory.items.set_mushroom(1);
     skipped_powder
         .game_state.inventory.save_progress
@@ -722,10 +722,10 @@ fn heart_upgrade_prep_clears_already_obtained_entries() {
     let mut overworld = fresh_state();
     overworld.sprite_mut(k).set_state(9);
     overworld.set_overworld_screen(0x22);
-    overworld.set_overworld_event_info(0x22, 0x40);
+    overworld.overworld_mut().event_info.set_event_info(0x22, 0x40);
     overworld.sprite_prep_heart_container(k);
     assert_eq!(overworld.sprite(k).state, 0);
-    overworld.set_overworld_event_info(0x22, 0x10);
+    overworld.overworld_mut().event_info.set_event_info(0x22, 0x10);
     overworld.heart_upgrade_set_obtained_flag(k);
     assert_eq!(
         overworld
@@ -740,7 +740,7 @@ fn heart_upgrade_prep_clears_already_obtained_entries() {
     let mut lumberjack = fresh_state();
     lumberjack.sprite_mut(k).set_state(9);
     lumberjack.set_overworld_screen(0x3b);
-    lumberjack.set_overworld_event_info(0x3b, 0);
+    lumberjack.overworld_mut().event_info.set_event_info(0x3b, 0);
     lumberjack.sprite_prep_heart_piece(k);
     assert_eq!(lumberjack.sprite(k).state, 0);
 

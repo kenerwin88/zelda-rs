@@ -1159,7 +1159,7 @@ impl ZeldaState {
         {
             let y = self.game_state.player.follower_link.y();
             let x = self.game_state.player.follower_link.x();
-            self.set_bird_travel_destination(15, x, y);
+            self.overworld_mut().bird_travel_destinations.set_destination(15, x, y);
         }
         self.set_submodule(35);
         self.follower_link_state_mut()

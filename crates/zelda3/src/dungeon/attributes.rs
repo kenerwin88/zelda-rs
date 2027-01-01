@@ -22,19 +22,19 @@ impl ZeldaState {
         {
             self.dungeon_update().dungeon_flip_crystal_peg_attribute();
         }
-        self.set_overworld_map_state(0);
+        self.overworld_mut().map_ui.set_map_state(0);
     }
 
     /// ROM: `Dungeon_LoadAttribute_Selectable`
     pub(super) fn dungeon_load_attribute_selectable(&mut self) {
-        match self.overworld_map_state() {
+        match self.overworld().map_ui.map_state() {
             0 => {
                 // Table entry 0 is Dungeon_LoadBasicAttribute $01:B8E3:
                 // $01B8E3-$01B8EA REP #$20, INC $0200, STZ $B2, STZ $B4 (148),
                 // then it falls through into Dungeon_LoadBasicAttr_partial at
                 // $01B8EC (188) and the shared body, all under this frame.
 
-                self.set_overworld_map_state(1);
+                self.overworld_mut().map_ui.set_map_state(1);
                 self.game_state.dungeon.room_load
                     .set_draw_width_indicator_word(0);
                 self.game_state.dungeon.room_load
@@ -51,7 +51,7 @@ impl ZeldaState {
                 // INC $0200, LDA $7EC172, BEQ (102); JSL the flip (62, the
                 // callee charges itself) or BEQ taken (+6); RTS (42).
 
-                self.set_overworld_map_state(5);
+                self.overworld_mut().map_ui.set_map_state(5);
                 if self
                     .game_state
                     .dungeon
@@ -170,7 +170,7 @@ impl ZeldaState {
         {
             // $01B962: INC $0200.
 
-            self.increment_overworld_map_state();
+            self.overworld_mut().map_ui.increment_map_state();
         } else {
             // BNE $01B965 taken.
 
@@ -193,7 +193,7 @@ impl ZeldaState {
         self.dungeon_update()
             .dungeon_load_misc_torch_and_chest_attributes();
         self.dungeon_update().dungeon_load_table2_stair_attributes();
-        self.increment_overworld_map_state();
+        self.overworld_mut().map_ui.increment_map_state();
     }
 
     /// ROM: `Dungeon_LoadDoorAttribute`
@@ -206,7 +206,7 @@ impl ZeldaState {
         self.dungeon_update()
             .dungeon_load_single_door_tile_attribute();
         self.change_door_to_switch();
-        self.increment_overworld_map_state();
+        self.overworld_mut().map_ui.increment_map_state();
     }
 
     /// ROM: `Dungeon_LoadToggleDoorAttr_OtherEntry`

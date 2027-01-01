@@ -1,6 +1,7 @@
 //! Module 1a ending credits overworld/dungeon scenes, sprite casting, and camera scroll control.
 
 use super::*;
+use crate::zelda_rtl::overworld::ScrollDirection;
 
 impl ZeldaState {
     pub(in crate::zelda_rtl) fn module1_a_credits(&mut self) {
@@ -1012,72 +1013,30 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn credits_handle_camera_scroll_control(&mut self) {
-        if self.game_state.player.follower_link.y_velocity() != 0 {
-            let y_vel = self.game_state.player.follower_link.y_velocity_signed();
-            self.add_bg2_v_copy2_signed(y_vel);
-            let which_axis = if y_vel < 0 { 0 } else { 1 };
-            let other_axis = if y_vel < 0 { 1 } else { 0 };
-            let mut value = self
-                .game_state
+        let vy = self.game_state.player.follower_link.y_velocity_signed();
+        if vy != 0 {
+            let direction = ScrollDirection::from_y_velocity(vy);
+            self.add_bg2_v_copy2_signed(vy);
+            self.game_state
                 .world
-                .camera_boundaries
-                .overworld_scroll_counter_for_axis(which_axis)
-                .wrapping_add(y_vel.unsigned_abs() as u16);
-            if (value as i16).wrapping_sub(0x10) >= 0 {
-                value = value.wrapping_sub(0x10);
-                let bits =
-                    self.screen_transition_direction_bits_word() | if y_vel < 0 { 8 } else { 4 };
-                self.set_screen_transition_direction_bits_word(bits);
-            }
-            self.set_overworld_scroll_counter_for_axis(which_axis, value);
-            self.set_overworld_scroll_counter_for_axis(other_axis, 0u16.wrapping_sub(value));
-            let mut r4 = y_vel as i16 as u16;
-            self.set_overworld_vertical_scroll_delta(r4);
-            let oi = self.game_state.world.region.overlay_index();
-            if oi != 0x97 && oi != 0x9d {
-                let subp;
-                if oi == 0xb5 || oi == 0xbe {
-                    subp = (r4 & 3) << 14;
-                    r4 = ((r4 as i16) >> 2) as u16;
-                } else {
-                    subp = (r4 & 1) << 15;
-                    r4 = ((r4 as i16) >> 1) as u16;
-                }
-                self.add_bg1_v_copy2_subpixel(subp, r4);
+                .advance_scroll_counter(direction, vy.unsigned_abs());
+            self.set_overworld_vertical_scroll_delta(vy as u16);
+            let overlay = self.game_state.world.region.overlay_index();
+            if let Some((fraction, pixels)) = direction.parallax(overlay, i16::from(vy)) {
+                self.add_bg1_v_copy2_subpixel(fraction, pixels);
             }
         }
-        if self.game_state.player.follower_link.x_velocity() != 0 {
-            let x_vel = self.game_state.player.follower_link.x_velocity_signed();
-            self.add_bg2_h_copy2_signed(x_vel);
-            let which_axis = if x_vel < 0 { 2 } else { 3 };
-            let other_axis = if x_vel < 0 { 3 } else { 2 };
-            let mut value = self
-                .game_state
+        let vx = self.game_state.player.follower_link.x_velocity_signed();
+        if vx != 0 {
+            let direction = ScrollDirection::from_x_velocity(vx);
+            self.add_bg2_h_copy2_signed(vx);
+            self.game_state
                 .world
-                .camera_boundaries
-                .overworld_scroll_counter_for_axis(which_axis)
-                .wrapping_add(x_vel.unsigned_abs() as u16);
-            if (value as i16).wrapping_sub(0x10) >= 0 {
-                value = value.wrapping_sub(0x10);
-                let bits =
-                    self.screen_transition_direction_bits_word() | if x_vel < 0 { 2 } else { 1 };
-                self.set_screen_transition_direction_bits_word(bits);
-            }
-            self.set_overworld_scroll_counter_for_axis(which_axis, value);
-            self.set_overworld_scroll_counter_for_axis(other_axis, 0u16.wrapping_sub(value));
-            let mut r4 = x_vel as i16 as u16;
-            self.set_overworld_horizontal_scroll_delta(r4);
-            let oi = self.game_state.world.region.overlay_index();
-            if oi != 0x97 && oi != 0x9d && r4 != 0 {
-                let subp;
-                if oi == 0x95 || oi == 0x9e {
-                    subp = (r4 & 3) << 14;
-                    r4 = ((r4 as i16) >> 2) as u16;
-                } else {
-                    subp = (r4 & 1) << 15;
-                    r4 = ((r4 as i16) >> 1) as u16;
-                }
-                self.add_bg1_h_copy2_subpixel(subp, r4);
+                .advance_scroll_counter(direction, vx.unsigned_abs());
+            self.set_overworld_horizontal_scroll_delta(vx as u16);
+            let overlay = self.game_state.world.region.overlay_index();
+            if let Some((fraction, pixels)) = direction.parallax(overlay, i16::from(vx)) {
+                self.add_bg1_h_copy2_subpixel(fraction, pixels);
             }
         }
         if self.game_state.world.region.overlay_index() == 0x9c {
@@ -1087,7 +1046,7 @@ impl ZeldaState {
                 .display
                 .ppu_scroll_copy
                 .bg1_v_copy2()
-                .wrapping_add(self.overworld_vertical_scroll_delta());
+                .wrapping_add(self.overworld().scroll_delta.vertical_delta_word());
             self.set_bg1_y(bg1v);
             self.copy_bg2_h_live_to_bg1_h_live();
         } else if self.game_state.world.region.overlay_index() == 0x97

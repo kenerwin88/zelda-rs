@@ -105,14 +105,6 @@ impl ZeldaState {
         self.game_state.frame.save_submodule_for_menu();
     }
 
-    pub(crate) fn save_spexit_area_index(&mut self) {
-        self.game_state.world.region.save_spexit_area_index();
-    }
-
-    pub(crate) fn save_exit_area_index(&mut self) {
-        self.game_state.world.region.save_exit_area_index();
-    }
-
     pub(crate) fn save_spexit_tm_copy(&mut self) {
         let layer_masks = self.game_state.display.layer_masks_word();
         self.world_transient_mut().save_spexit_tm_copy(layer_masks);
@@ -121,11 +113,6 @@ impl ZeldaState {
     pub(crate) fn save_exit_tm_copy(&mut self) {
         let layer_masks = self.game_state.display.layer_masks_word();
         self.world_transient_mut().save_exit_tm_copy(layer_masks);
-    }
-
-    pub(crate) fn save_previous_screen_transition_direction_bits(&mut self) {
-        self.game_state.world.overworld.transition
-            .save_previous_direction_bits();
     }
 
     pub(crate) fn set_select_file_choice(&mut self, index: usize, value: u8) {

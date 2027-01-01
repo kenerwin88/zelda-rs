@@ -80,7 +80,7 @@ fn outdoor_secret_gate_uses_the_shared_rng_sequence() {
     let mut s = fresh_state();
     s.set_indoor_flag(0);
     s.set_frame_counter(0x3e);
-    s.set_rng_seed(0x88);
+    s.region_mut().set_rng_seed(0x88);
     s.game_state.dungeon_secret.set_pending_kind(1);
 
     let mut expected = s.clone();
@@ -98,7 +98,7 @@ fn outdoor_powder_secret_consumes_two_shared_rng_values() {
     let mut s = fresh_state();
     s.set_indoor_flag(0);
     s.set_frame_counter(0x99);
-    s.set_rng_seed(0xa8);
+    s.region_mut().set_rng_seed(0xa8);
     s.game_state.dungeon_secret.set_pending_kind(4);
 
     let mut expected = s.clone();
@@ -327,7 +327,7 @@ fn dungeon_load_single_overlord_allocates_and_initializes_coords() {
     s.overlord_slot_view_mut(7).set_overlord_type(1);
     s.sprite_workspace_mut().set_room_origin_y_high(0x20);
     s.sprite_workspace_mut().set_room_origin_x_high(0x10);
-    s.set_overworld_area_index_word(0x1234);
+    s.region_mut().set_overworld_area_index_word(0x1234);
 
     s.dungeon_load_single_overlord(&[0x83, 0xe4, 10]);
 
@@ -353,7 +353,7 @@ fn dungeon_load_single_overlord_allocates_and_initializes_coords() {
 #[test]
 fn sprite_initialize_slots_clears_stale_sprite_and_overlord_slots() {
     let mut s = fresh_state();
-    s.set_overworld_area_index(0x34);
+    s.region_mut().set_overworld_area_index(0x34);
     s.follower_link_state_mut().set_picking_throw_state(7);
     s.follower_link_state_mut().set_state_bits(0x80);
 
@@ -395,7 +395,7 @@ fn sprite_initialize_mirror_portal_replaces_existing_portal_and_sets_travel_coor
     s.sprite_mut(4).set_sprite_type(0x6c);
     s.sprite_mut(15).set_state(1);
     s.sprite_mut(15).set_g(0x42);
-    s.set_bird_travel_destination(15, 0x1234, 0x01f8);
+    s.overworld_mut().bird_travel_destinations.set_destination(15, 0x1234, 0x01f8);
 
     s.sprite_initialize_mirror_portal();
 
@@ -411,7 +411,7 @@ fn sprite_initialize_mirror_portal_replaces_existing_portal_and_sets_travel_coor
     let mut full = fresh_state();
     full.sprite_system_mut().fill_live_states(9);
     full.sprite_mut(0).set_state(7);
-    full.set_bird_travel_destination(15, 0xabcd, 0x0201);
+    full.overworld_mut().bird_travel_destinations.set_destination(15, 0xabcd, 0x0201);
     full.sprite_initialize_mirror_portal();
     assert_eq!(full.sprite(0).x(), 0xabcd);
     assert_eq!(full.sprite(0).y(), 0x0209);
@@ -1105,7 +1105,7 @@ fn sprite_hit_timer31_shows_message_only_for_light_world_good_bee_death() {
     dark.sprite_mut(k).set_sprite_type(0x7a);
     dark.sprite_mut(k).set_health(1);
     dark.sprite_mut(k).set_incoming_damage(1);
-    dark.set_dark_world_region_index(1);
+    dark.region_mut().set_dark_world_region_index(1);
     dark.sprite_hit_timer31(k);
     assert_eq!(dark.game_state.messaging.dialogue_message_index.value(), 0);
 }

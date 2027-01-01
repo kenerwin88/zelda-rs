@@ -11,7 +11,7 @@ impl ZeldaState {
             self.sprite_proximity_activation();
         }
         let dark_world = u8::from(self.game_state.inventory.save_progress.dark_world_state() != 0);
-        self.set_dark_world_region_index(dark_world);
+        self.region_mut().set_dark_world_region_index(dark_world);
         if self.game_state.frame.submodule == 0 {
             self.follower_link_state_mut().set_drag_player_x(0);
             self.follower_link_state_mut().set_drag_player_y(0);

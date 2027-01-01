@@ -67,7 +67,7 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn buffer_and_build_map16_stripes_x(&mut self, dst: usize) -> usize {
-        let direction = self.screen_transition_direction_bits();
+        let direction = self.overworld().transition.direction_bits();
         self.buffer_map16_stripe(
             usize::from((direction >> 1) & 1),
             0x80,
@@ -95,7 +95,7 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn buffer_and_build_map16_stripes_y(&mut self, dst: usize) -> usize {
-        let direction = self.screen_transition_direction_bits();
+        let direction = self.overworld().transition.direction_bits();
         self.buffer_map16_stripe(1 + usize::from((direction >> 2) & 1), 2, self.overworld_map16_dst_off());
 
         for half in 0..2 {
@@ -171,7 +171,7 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn overworld_transition_scroll_and_load_map(&mut self) {
-        let bits = self.screen_transition_direction_bits();
+        let bits = self.overworld().transition.direction_bits();
         let Some(direction) = ScrollDirection::from_bits(bits) else {
             self.set_submodule(0);
             panic!("overworld_transition_scroll_and_load_map invalid direction {bits}");
@@ -186,7 +186,7 @@ impl ZeldaState {
 
     pub(in crate::zelda_rtl) fn create_initial_new_screen_map_to_scroll(&mut self) {
         use ScrollDirection::*;
-        let bits = self.screen_transition_direction_bits();
+        let bits = self.overworld().transition.direction_bits();
         let dir = ScrollDirection::from_bits(bits)
             .unwrap_or_else(|| panic!("invalid initial scroll direction {bits}"));
         let small = self.overworld_map_is_small();
@@ -229,7 +229,7 @@ impl ZeldaState {
             self.set_overworld_map16_y_unit(if dir == South { 7 } else { 31 });
         }
         let scan = if horizontal { West } else { North };
-        self.set_screen_transition_direction_bits(scan.bits());
+        self.overworld_mut().transition.set_direction_bits(scan.bits());
         self.set_pending_nmi_subroutine(3);
         self.write_overworld_vram_word(0, if horizontal { 0x8040 } else { 0x0080 });
 
@@ -510,7 +510,7 @@ impl ZeldaState {
                 self.memorized_tiles_update()
                     .overworld_memorize_map16_change(pos.wrapping_add(2), 0x0db5);
             }
-            self.set_ow_entrance_value(0);
+            self.region_mut().set_ow_entrance_value(0);
         }
         self.overworld_handle_overlays_and_bomb_doors();
         let screen_byte = self.game_state.world.location.overworld_screen_index() as usize;

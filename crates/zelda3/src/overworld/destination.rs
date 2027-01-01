@@ -90,19 +90,19 @@ impl ZeldaState {
         self.set_overworld_map16_src_off(src);
         self.set_overworld_map16_y_unit((src.wrapping_sub(0x400) & 0x0f80) >> 7);
         self.set_overworld_map16_dst_off((src.wrapping_sub(0x10) & 0x003e) >> 1);
-        self.set_camera_y_coord_scroll_low(dest.camera.y);
-        self.set_camera_y_coord_scroll_hi(dest.camera.y.wrapping_sub(2));
-        self.set_camera_x_coord_scroll_low(dest.camera.x);
-        self.set_camera_x_coord_scroll_hi(dest.camera.x.wrapping_sub(2));
+        self.camera_mut().set_camera_y_coord_scroll_low(dest.camera.y);
+        self.camera_mut().set_camera_y_coord_scroll_hi(dest.camera.y.wrapping_sub(2));
+        self.camera_mut().set_camera_x_coord_scroll_low(dest.camera.x);
+        self.camera_mut().set_camera_x_coord_scroll_hi(dest.camera.x.wrapping_sub(2));
     }
 
     pub(super) fn apply_destination_counters(&mut self, dest: &Destination) {
         let up = dest.up as u16;
         let left = dest.left as u16;
-        self.set_overworld_scroll_up_counter(up);
-        self.set_overworld_scroll_left_counter(left);
-        self.set_overworld_scroll_down_counter(up.wrapping_neg());
-        self.set_overworld_scroll_right_counter(left.wrapping_neg());
+        self.camera_mut().set_overworld_scroll_up_counter(up);
+        self.camera_mut().set_overworld_scroll_left_counter(left);
+        self.camera_mut().set_overworld_scroll_down_counter(up.wrapping_neg());
+        self.camera_mut().set_overworld_scroll_right_counter(left.wrapping_neg());
     }
 }
 

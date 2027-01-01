@@ -11,32 +11,32 @@ impl ZeldaState {
         if self.game_state.system_signals.game_over_check_flag() != 0 {
             self.clear_game_over_check_flag();
         } else {
-            self.save_exit_area_index();
+            self.region_mut().save_exit_area_index();
             self.save_exit_tm_copy();
             self.save_exit_bg2_live_scroll();
             self.follower_link_state_mut()
                 .store_overworld_exit_position_from_current();
             let overworld_screen = self.game_state.world.location.overworld_screen();
-            self.set_exit_screen_index(overworld_screen);
+            self.overworld_mut().exit.set_exit_screen(overworld_screen);
             self.set_overworld_exit_map16_src_off(
                 self.game_state.world.overworld.map16.active_load.src_off,
             );
-            self.save_exit_camera_coords();
+            self.camera_mut().save_exit_camera_coords();
             let room_bounds_y_start = self.game_state.world.room_bounds.packed_bound(0);
             let room_bounds_y_end = self.game_state.world.room_bounds.packed_bound(1);
             let room_bounds_x_start = self.game_state.world.room_bounds.packed_bound(2);
             let room_bounds_x_end = self.game_state.world.room_bounds.packed_bound(3);
-            self.save_exit_room_bounds(
+            self.camera_mut().save_exit_room_bounds(
                 room_bounds_y_start,
                 room_bounds_y_end,
                 room_bounds_x_start,
                 room_bounds_x_end,
             );
-            self.copy_exit_scroll_targets();
-            self.copy_exit_scroll_counters();
+            self.camera_mut().copy_exit_scroll_targets();
+            self.camera_mut().copy_exit_scroll_counters();
             self.cache_exit_tile_themes();
             self.set_overworld_screen(0);
-            self.clear_overlay_index_word();
+            self.region_mut().clear_overlay_index_word();
         }
         self.set_bg1_y_offset(0);
         self.set_bg1_x_offset(0);
@@ -97,20 +97,20 @@ impl ZeldaState {
         }
 
         let camera_y = self.asset_u16(assets.camera_y, i);
-        self.set_camera_y_coord_scroll_low(camera_y);
-        self.set_camera_y_coord_scroll_hi(camera_y.wrapping_add(2));
+        self.camera_mut().set_camera_y_coord_scroll_low(camera_y);
+        self.camera_mut().set_camera_y_coord_scroll_hi(camera_y.wrapping_add(2));
         let camera_x = self.asset_u16(assets.camera_x, i);
-        self.set_camera_x_coord_scroll_low(camera_x);
-        self.set_camera_x_coord_scroll_hi(camera_x.wrapping_add(2));
+        self.camera_mut().set_camera_x_coord_scroll_low(camera_x);
+        self.camera_mut().set_camera_x_coord_scroll_hi(camera_x.wrapping_add(2));
 
         self.tile_detect_position_mut()
             .set_location_calc_mask(0x01f8);
         let door_settings = self.asset_u16(assets.door_settings, i);
-        self.set_ow_entrance_value(door_settings);
-        self.set_up_down_scroll_target(0);
-        self.set_up_down_scroll_target_end(0x0110);
-        self.set_left_right_scroll_target(0);
-        self.set_left_right_scroll_target_end(0x0100);
+        self.region_mut().set_ow_entrance_value(door_settings);
+        self.camera_mut().set_up_down_scroll_target(0);
+        self.camera_mut().set_up_down_scroll_target_end(0x0110);
+        self.camera_mut().set_left_right_scroll_target(0);
+        self.camera_mut().set_left_right_scroll_target_end(0x0100);
 
         for j in 0..4 {
             let value = (self.asset_u8(assets.relative_coords, i * 8 + j) as u16) << 8;
@@ -369,9 +369,9 @@ impl ZeldaState {
     }
 
     pub(super) fn reset_then_cache_room_entry_properties(&mut self) {
-        self.set_overworld_map_state(0);
+        self.overworld_mut().map_ui.set_map_state(0);
         self.set_subsubmodule(0);
-        self.clear_screen_transition();
+        self.overworld_mut().transition.clear_screen_transition();
         self.set_submodule(0);
         self.dungeon_environment_mut()
             .clear_water_puzzle_state_changed();

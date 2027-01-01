@@ -1094,7 +1094,7 @@ impl ZeldaState {
 
         if ty == 0x40 {
             let screen = self.game_state.world.location.overworld_screen_index() as usize;
-            self.set_overworld_event_bits(screen, 0x40);
+            self.overworld_mut().event_info.set_event_bits(screen, 0x40);
         } else if ty == 0xec {
             if self.sprite(k).c == 2 {
                 self.throwable_scenery_transmute_to_debris(k);

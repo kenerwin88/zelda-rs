@@ -80,7 +80,7 @@ impl ZeldaState {
 
     /// ROM: `Dungeon_LoadAndDrawEntranceRoom`
     pub(in crate::zelda_rtl) fn dungeon_load_and_draw_entrance_room(&mut self, room: u8) {
-        self.set_which_entrance(room);
+        self.region_mut().set_which_entrance(room);
         self.dungeon_load_entrance();
         self.dungeon_torch_mut().clear_lit_torches();
         self.dungeon_torch_mut().clear_dungeon_dark_with_lantern();
@@ -93,12 +93,12 @@ impl ZeldaState {
         let hdma = self.game_state.display.hdma_enable_mask;
         self.clear_hdma_enable_mask();
         self.dungeon_load_room();
-        self.clear_screen_transition();
-        self.set_overworld_map_state(0);
+        self.overworld_mut().transition.clear_screen_transition();
+        self.overworld_mut().map_ui.set_map_state(0);
         self.dungeon_upload_room_quadrants();
         self.set_hdma_enable_mask(hdma);
         self.clear_pending_nmi_subroutine();
-        self.set_overworld_map_state(0);
+        self.overworld_mut().map_ui.set_map_state(0);
         self.set_subsubmodule(0);
     }
 
@@ -565,7 +565,7 @@ impl ZeldaState {
     /// ROM: `Dungeon_UploadRoomQuadrants`
     pub(super) fn dungeon_upload_room_quadrants(&mut self) {
         self.game_state.dungeon.room_load.clear_quadrant_upload_index();
-        self.set_overworld_map_state(0);
+        self.overworld_mut().map_ui.set_map_state(0);
         for _ in 0..4 {
             self.tile_map_prep_not_water_on_tag();
             self.upload_tilemap_now();
@@ -573,7 +573,7 @@ impl ZeldaState {
             self.upload_tilemap_now();
         }
         self.clear_pending_nmi_subroutine();
-        self.set_overworld_map_state(0);
+        self.overworld_mut().map_ui.set_map_state(0);
         self.set_subsubmodule(0);
     }
 
@@ -583,7 +583,8 @@ impl ZeldaState {
         self.copy_dungeon_quadrant_to_upload_buffer(ROOM_BG2_TILEMAP_BASE, quadrant);
         self.game_state.dungeon.room_load
             .advance_quadrant_upload_index_by(4);
-        let table_index = ((self.screen_transition() as usize & 0x0f) + quadrant)
+        let table_index = ((self.overworld().transition.screen_transition() as usize & 0x0f)
+            + quadrant)
             & ROOM_QUADRANT_UPLOAD_TABLE_MASK;
         self.set_nmi_load_target_page(UPLOAD_BG_DSTS[table_index]);
         self.set_pending_nmi_subroutine(1);
@@ -598,7 +599,8 @@ impl ZeldaState {
         dst_bias: u8,
     ) {
         self.copy_dungeon_quadrant_to_upload_buffer(source_base, quadrant_upload);
-        let table_index = ((self.screen_transition() as usize & 0x0f) + quadrant_upload)
+        let table_index = ((self.overworld().transition.screen_transition() as usize & 0x0f)
+            + quadrant_upload)
             & ROOM_QUADRANT_UPLOAD_TABLE_MASK;
         self.set_nmi_load_target_page(UPLOAD_BG_DSTS[table_index] + dst_bias);
         self.set_pending_nmi_subroutine(1);
@@ -610,7 +612,8 @@ impl ZeldaState {
         source_base: usize,
         quadrant_upload: usize,
     ) {
-        let table_index = ((self.screen_transition() as usize & 0x0f) + quadrant_upload)
+        let table_index = ((self.overworld().transition.screen_transition() as usize & 0x0f)
+            + quadrant_upload)
             & ROOM_QUADRANT_UPLOAD_TABLE_MASK;
         for ordinal in 0..1024usize {
             let row = ordinal / 128;

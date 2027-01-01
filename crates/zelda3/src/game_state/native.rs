@@ -129,7 +129,7 @@ pub(crate) use world::{
     NativeOverworldScrollDeltaBridgeMut, NativeRoomBoundsBridgeMut, NativeWorldLocationBridgeMut,
     NativeWorldScrollBridgeMut, NativeWorldTransientBridgeMut, OverworldConfigTableRead,
     OverworldMap16Decode, OverworldMap16DecodeScratch, OverworldMap16SourcePage,
-    WorldLocationState, WorldState,
+    OverworldState, WorldCameraBoundariesState, WorldLocationState, WorldRegionState, WorldState,
 };
 pub use world::{OverworldMap16LoadState, SmallOverworldMap16ScrollBackupState};
 

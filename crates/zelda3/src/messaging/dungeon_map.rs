@@ -6,7 +6,7 @@ impl ZeldaState {
     /// ROM: `Module0E_03_DungeonMap`
     pub(in crate::zelda_rtl) fn module0e_03_dungeon_map(&mut self) {
         self.replay_trace_ram_watch("dungmap-before-submodule");
-        match self.overworld_map_state() {
+        match self.overworld().map_ui.map_state() {
             0 => self.dung_map_backup(),
             1 => self.module0e_03_01_draw_map(),
             2 => self.dung_map_lighten_up_map(),
@@ -415,7 +415,7 @@ impl ZeldaState {
             .wrapping_add_signed(i16::from(floor3) * 0x60)
             .wrapping_add(DUNGEON_MAP_MARKER_Y_BASES[0]);
         self.set_dungeon_map_marker_y_offset(marker_y_offset);
-        self.increment_overworld_map_state();
+        self.overworld_mut().map_ui.increment_map_state();
         self.set_screen_brightness(0);
         self.clear_dungeon_map_init_state();
     }
@@ -429,8 +429,8 @@ impl ZeldaState {
     /// ROM: `DungeonMap_HandleInput`
     pub(in crate::zelda_rtl) fn dungeon_map_handle_input(&mut self) {
         if self.want_exit_dungeon_map() {
-            let overworld_map_state = self.overworld_map_state().wrapping_add(2);
-            self.set_overworld_map_state(overworld_map_state);
+            let overworld_map_state = self.overworld().map_ui.map_state().wrapping_add(2);
+            self.overworld_mut().map_ui.set_map_state(overworld_map_state);
             self.clear_dungeon_map_init_state();
         } else {
             self.dungeon_map_handle_movement_input();
@@ -896,7 +896,7 @@ impl ZeldaState {
         self.set_hud_palette(0);
         self.hud_rebuild();
 
-        self.clear_screen_transition();
+        self.overworld_mut().transition.clear_screen_transition();
         self.game_state.dungeon.room_load.clear_quadrant_upload_index();
         for _ in 0..4 {
             self.water_flood_build_one_quadrant_for_vram();
@@ -928,14 +928,14 @@ impl ZeldaState {
         self.set_music_control(0xf3);
         self.recover_peg_gfx_from_mapping();
         self.increment_cgram_update_flag();
-        self.increment_overworld_map_state();
+        self.overworld_mut().map_ui.increment_map_state();
         self.set_screen_brightness(0);
         self.clear_core_update_disable_flag();
     }
 
     pub(in crate::zelda_rtl) fn toggle_star_tiles_and_advance(&mut self) {
         self.reset_star_tile_graphics();
-        self.increment_overworld_map_state();
+        self.overworld_mut().map_ui.increment_map_state();
     }
 
     /// ROM: `DungMap_4`
@@ -959,8 +959,8 @@ impl ZeldaState {
         self.set_dungeon_map_player_marker_y(marker_y);
         let new_row = self.decrement_bottle_menu_row();
         if new_row == 0 {
-            let overworld_map_state = self.overworld_map_state().wrapping_sub(1);
-            self.set_overworld_map_state(overworld_map_state);
+            let overworld_map_state = self.overworld().map_ui.map_state().wrapping_sub(1);
+            self.overworld_mut().map_ui.set_map_state(overworld_map_state);
         }
     }
 
@@ -968,7 +968,7 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn dung_map_lighten_up_map(&mut self) {
         self.increment_screen_brightness();
         if self.game_state.display.screen_brightness == 0x0f {
-            self.increment_overworld_map_state();
+            self.overworld_mut().map_ui.increment_map_state();
         }
     }
 
@@ -982,7 +982,7 @@ impl ZeldaState {
         let hdmaen = self.game_state.display.hdma_enable_mask;
         self.set_mapbak_hdmaen(hdmaen);
         self.enable_force_blank();
-        self.increment_overworld_map_state();
+        self.overworld_mut().map_ui.increment_map_state();
         self.clear_dungeon_map_init_state();
         self.display_update().set_fixed_color_red(0x20);
         self.display_update().set_fixed_color_green(0x40);
@@ -1037,7 +1037,7 @@ impl ZeldaState {
             return;
         }
         self.enable_force_blank();
-        self.increment_overworld_map_state();
+        self.overworld_mut().map_ui.increment_map_state();
         let cgwsel = self.game_state.display.ppu_scroll_copy.mapbak_cgwsel_word();
         let bg1hofs = self
             .game_state
@@ -1091,7 +1091,7 @@ impl ZeldaState {
         let saved_module = self.game_state.frame.saved_module_for_menu;
         self.set_main_module(saved_module);
         self.set_submodule(0);
-        self.set_overworld_map_state(0);
+        self.overworld_mut().map_ui.set_map_state(0);
         self.set_subsubmodule(0);
         self.set_screen_brightness(0x0f);
         let hdma_enable_mask = self.game_state.display.ppu_scroll_copy.mapbak_hdmaen();
@@ -1110,8 +1110,8 @@ impl ZeldaState {
 
     pub(in crate::zelda_rtl) fn copy_save_to_wram(&mut self) {
         let k = 0x0f;
-        self.clear_bird_travel_destination(k);
-        self.clear_bird_travel_stop_status(k);
+        self.overworld_mut().bird_travel_destinations.clear_destination(k);
+        self.overworld_mut().map_ui.clear_bird_travel_stop_status(k);
 
         let save_offset = self.game_state.save_load_transfer.source_offset_usize();
         if save_offset + 0x500 <= self.sram.len() {
@@ -1137,7 +1137,7 @@ impl ZeldaState {
         self.game_state.inventory.save_progress.request_post_message_refresh();
         self.set_main_module(5);
         self.set_submodule(0);
-        self.set_which_entrance(0);
+        self.region_mut().set_which_entrance(0);
         self.clear_core_update_disable_flag();
         self.set_hud_palette(0);
     }

@@ -170,7 +170,7 @@ impl ZeldaState {
              // Taken BEQ, then pause-button test.
             if self.game_state.player.follower_link.filtered_joypad_h() & 0x10 != 0 {
                  // Clear map state, select pause, publish module, RTS.
-                self.set_overworld_map_state(0);
+                self.overworld_mut().map_ui.set_map_state(0);
                 self.set_submodule(1);
                 self.save_main_module_for_menu();
                 self.set_main_module(14);
@@ -183,7 +183,7 @@ impl ZeldaState {
                      // Low room-byte gate.
                     if self.game_state.world.location.dungeon_room_index() != 0 {
 
-                        self.set_overworld_map_state(0);
+                        self.overworld_mut().map_ui.set_map_state(0);
                         self.set_submodule(3);
                         self.save_main_module_for_menu();
                         self.set_main_module(14);
@@ -329,8 +329,8 @@ impl ZeldaState {
                     .camera_boundaries
                     .camera_y_coord_scroll_low()
                     .wrapping_add(scrollamt as u16);
-                self.set_camera_y_coord_scroll_low(camera_low);
-                self.set_camera_y_coord_scroll_hi(camera_low.wrapping_add(2));
+                self.camera_mut().set_camera_y_coord_scroll_low(camera_low);
+                self.camera_mut().set_camera_y_coord_scroll_hi(camera_low.wrapping_add(2));
                  // DEY : BNE.
             }
         }
@@ -429,8 +429,8 @@ impl ZeldaState {
                     .camera_boundaries
                     .camera_x_coord_scroll_low()
                     .wrapping_add(scrollamt as u16);
-                self.set_camera_x_coord_scroll_low(camera_low);
-                self.set_camera_x_coord_scroll_hi(camera_low.wrapping_add(2));
+                self.camera_mut().set_camera_x_coord_scroll_low(camera_low);
+                self.camera_mut().set_camera_x_coord_scroll_hi(camera_low.wrapping_add(2));
 
             }
         }

@@ -458,8 +458,8 @@ impl ZeldaState {
             .set_window_layer_masks(3, 0, 0, 0x16, 1);
         self.set_color_window_selection(2);
         self.set_color_math_control(0x62);
-        self.set_overworld_event_bits(0x3b, 0x20);
-        self.set_overworld_event_bits(0x7b, 0x20);
+        self.overworld_mut().event_info.set_event_bits(0x3b, 0x20);
+        self.overworld_mut().event_info.set_event_bits(0x7b, 0x20);
         let dung_info = self.saved_room_flags(0x28) | 0x0100;
         self.set_saved_room_flags(0x28, dung_info);
 

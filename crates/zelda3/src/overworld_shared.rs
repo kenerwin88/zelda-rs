@@ -236,7 +236,6 @@ pub(super) const OVERWORLD_AREA_TILEMAP_HEADS: [u8; 64] = [
     27, 27, 29, 30, 30, 24, 24, 34, 27, 27, 37, 30, 30, 40, 41, 42, 43, 44, 45, 46, 47, 48, 48, 50,
     51, 52, 53, 53, 55, 48, 48, 58, 59, 60, 53, 53, 63,
 ];
-pub(super) const OVERWORLD_SCROLL_DIRECTION_BITS: [u16; 4] = [8, 4, 2, 1];
 pub(super) const OVERWORLD_TRANSITION_SCROLL_DELTAS: [i16; 4] = [-8, 8, -8, 8];
 pub(super) const OVERWORLD_TRANSITION_PLAYER_MOVE_FRAMES: [u8; 4] = [27, 27, 30, 30];
 pub(super) const OVERWORLD_TRANSITION_CAMERA_OFFSETS: [i16; 4] = [-0x70, 0x70, -0x70, 0x70];

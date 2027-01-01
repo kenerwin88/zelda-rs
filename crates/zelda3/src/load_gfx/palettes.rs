@@ -42,9 +42,9 @@ impl ZeldaState {
             self.hdma_setup(0x0abddd, 0x0abddd, 0x42, 0x1b, 0x1e, 0);
             self.set_hdma_enable_mask(0xc0);
         } else if self.game_state.frame.submodule != 10 {
-            self.set_mode7_zoom_step_counter(4);
-            self.set_mode7_zoom_timer(12);
-            self.set_overworld_map_flags(1);
+            self.overworld_mut().map_zoom.set_step_counter(4);
+            self.overworld_mut().map_zoom.set_timer(12);
+            self.overworld_mut().map_ui.set_map_flags(1);
             let y = self.game_state.player.special_exit_position.map_zoom_y();
             self.set_bg1_y(y);
             self.set_mode7_center_y(y.wrapping_add(0x100));
@@ -68,9 +68,9 @@ impl ZeldaState {
             self.overworld_map_setup_hdma();
             self.set_hdma_enable_mask(0xc0);
         } else {
-            self.set_mode7_zoom_step_counter(4);
-            self.set_mode7_zoom_timer(33);
-            self.set_overworld_map_flags(0);
+            self.overworld_mut().map_zoom.set_step_counter(4);
+            self.overworld_mut().map_zoom.set_timer(33);
+            self.overworld_mut().map_ui.set_map_flags(0);
             self.hdma_setup(0x0abdcf, 0x0abdcf, 0x42, 0x1b, 0x1e, 10);
             self.set_hdma_enable_mask(0xc0);
         }

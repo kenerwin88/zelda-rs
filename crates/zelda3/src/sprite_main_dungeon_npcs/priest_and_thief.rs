@@ -246,7 +246,7 @@ impl ZeldaState {
                 sprite.set_head_direction(v);
                 if self.game_state.sprites.follower_runtime.indicator() == 1 {
                     self.game_state.inventory.save_progress.or_progress_flags(0x4);
-                    self.set_overworld_event_bits(0x1b, 0x20);
+                    self.overworld_mut().event_info.set_event_bits(0x1b, 0x20);
                     self.sprite_mut(k).set_delay_main(170);
                     j = 1;
                 } else {

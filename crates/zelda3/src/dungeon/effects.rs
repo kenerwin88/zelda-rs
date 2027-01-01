@@ -263,7 +263,7 @@ impl ZeldaState {
     /// ROM: `FloodDam_PrepTiles_init`
     pub(super) fn flood_dam_prep_tiles_init(&mut self) {
         self.game_state.dungeon.room_load.clear_quadrant_upload_index();
-        self.clear_screen_transition();
+        self.overworld_mut().transition.clear_screen_transition();
         self.water_flood_build_one_quadrant_for_vram();
         self.game_state.dungeon.room_load
             .advance_quadrant_upload_index_by(4);
@@ -272,7 +272,7 @@ impl ZeldaState {
 
     /// ROM: `Watergate_Main_State1`
     pub(super) fn watergate_main_state1(&mut self) {
-        self.clear_screen_transition();
+        self.overworld_mut().transition.clear_screen_transition();
         self.water_flood_build_one_quadrant_for_vram();
         self.game_state.dungeon.room_load
             .advance_quadrant_upload_index_by(4);
@@ -570,7 +570,7 @@ impl ZeldaState {
                 self.set_bg1_y_offset(0);
                 self.set_bg1_x_offset(0);
                 self.game_state.dungeon.moving_floor.clear_floor_offsets();
-                self.clear_screen_transition();
+                self.overworld_mut().transition.clear_screen_transition();
                 self.game_state.dungeon.room_load.clear_quadrant_upload_index();
                 self.increment_subsubmodule();
             }
@@ -1044,7 +1044,7 @@ impl ZeldaState {
 
     /// ROM: `Module07_15_0F_FinalizeAndCacheEntry`
     pub(super) fn module07_15_0f_finalize_and_cache_entry(&mut self) {
-        if self.overworld_map_state() == 5 {
+        if self.overworld().map_ui.map_state() == 5 {
             self.set_and_save_visited_quadrant_flags();
             self.set_submodule(0);
             self.reset_then_cache_room_entry_properties();

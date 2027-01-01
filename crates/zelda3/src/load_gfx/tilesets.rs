@@ -724,8 +724,8 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn animate_mirror_warp(&mut self) {
-        let st = self.overworld_map_state() as usize;
-        self.increment_overworld_map_state();
+        let st = self.overworld().map_ui.map_state() as usize;
+        self.overworld_mut().map_ui.increment_map_state();
         let nmi = MIRROR_WARP_LOAD_NEXT_NMI_LOAD.get(st).copied().unwrap_or(0);
         self.set_pending_nmi_subroutine(nmi);
         self.set_core_update_disable_flag(nmi);
@@ -738,7 +738,7 @@ impl ZeldaState {
         match st {
             0 => {
                 if self.game_state.inventory.mirror_warp.increment_load_step_counter() != 32 {
-                    self.set_overworld_map_state(0);
+                    self.overworld_mut().map_ui.set_map_state(0);
                 } else {
                     self.set_target_overworld_warp_to_pyramid();
                 }
@@ -886,7 +886,7 @@ impl ZeldaState {
                 self.handle_followers_after_mirroring();
             }
             14 => {
-                self.set_overworld_map_state(14);
+                self.overworld_mut().map_ui.set_map_state(14);
             }
             _ => {}
         }

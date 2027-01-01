@@ -64,7 +64,7 @@ fn master_sword_main_clears_state_when_event_bit_set() {
     let mut s = fresh_state();
     s.set_main_module(9); // not 26
     s.set_overworld_screen(0x02);
-    s.set_overworld_event_info(0x02, 0x40);
+    s.overworld_mut().event_info.set_event_info(0x02, 0x40);
     s.sprite_mut(4).set_state(9);
     s.master_sword_main(4);
     assert_eq!(s.sprite(4).state, 0);

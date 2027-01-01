@@ -22,7 +22,7 @@ impl ZeldaState {
             };
         self.game_state.dungeon.stair_movement
             .set_staircase_move_counter(staircase_move_counter);
-        self.set_overworld_map_state(0);
+        self.overworld_mut().map_ui.set_map_state(0);
         self.reset_transition_props_and_advance_submodule();
     }
 
@@ -223,7 +223,7 @@ impl ZeldaState {
             == 0
         {
             self.increment_subsubmodule();
-            self.set_overworld_map_state(0);
+            self.overworld_mut().map_ui.set_map_state(0);
         }
     }
 
@@ -679,7 +679,7 @@ impl ZeldaState {
 
     /// ROM: `Module07_07_11_CacheRoomAndSetMusic`
     pub(super) fn module07_07_11_cache_room_and_set_music(&mut self) {
-        if self.overworld_map_state() == 5 {
+        if self.overworld().map_ui.map_state() == 5 {
             self.reset_then_cache_room_entry_properties();
             self.dungeon_play_music_if_defeated();
             self.graphics_load_chr_half_slot();
@@ -958,7 +958,7 @@ impl ZeldaState {
             }
         }
         self.set_subsubmodule(0);
-        self.clear_screen_transition();
+        self.overworld_mut().transition.clear_screen_transition();
         self.set_submodule(0);
         self.set_and_save_visited_quadrant_flags();
     }
@@ -1041,7 +1041,7 @@ impl ZeldaState {
             }
         }
         self.set_subsubmodule(0);
-        self.clear_screen_transition();
+        self.overworld_mut().transition.clear_screen_transition();
         self.set_submodule(0);
         self.set_and_save_visited_quadrant_flags();
     }
@@ -1188,7 +1188,7 @@ impl ZeldaState {
     pub(super) fn module07_11_0a_scroll_camera(&mut self) {
         self.follower_link_state_mut().set_visibility_status(12);
         self.follower_state_mut().set_appearance_none_flag(12);
-        let mut i = self.screen_transition() as usize;
+        let mut i = self.overworld().transition.screen_transition() as usize;
         let y = self
             .game_state
             .display
@@ -1303,7 +1303,7 @@ impl ZeldaState {
 
     /// ROM: `Module07_11_19_SetSongAndFilter`
     pub(super) fn module07_11_19_set_song_and_filter(&mut self) {
-        if self.overworld_map_state() == 5
+        if self.overworld().map_ui.map_state() == 5
             && self
                 .game_state
                 .display

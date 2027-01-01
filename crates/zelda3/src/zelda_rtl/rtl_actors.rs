@@ -42,11 +42,6 @@ impl ZeldaState {
         self.set_sound_effect_2(sound_effect);
     }
 
-    pub(crate) fn set_current_area_of_player_word(&mut self, value: u16) {
-        self.game_state.world.region
-            .set_current_area_of_player_word(value);
-    }
-
     pub(crate) fn set_sprite_dma_head_pointer(&mut self, value: u8) {
         self.display_core_mut().set_sprite_dma_head_pointer(value);
     }

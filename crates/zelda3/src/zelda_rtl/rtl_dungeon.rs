@@ -58,11 +58,11 @@ impl ZeldaState {
     /// The chest reveal walks the overworld map-state word as its cursor; the
     /// word has one owner, the overworld map UI.
     pub(super) fn chest_reveal_cursor_x2(&self) -> u16 {
-        self.overworld_map_state_word()
+        self.overworld().map_ui.map_state_word()
     }
 
     pub(super) fn set_chest_reveal_cursor_x2(&mut self, value: u16) {
-        self.set_overworld_map_state_word(value);
+        self.overworld_mut().map_ui.set_map_state_word(value);
     }
 
     pub(crate) fn dungeon_tile_definition(

@@ -608,12 +608,12 @@ impl ZeldaState {
     }
 
     pub(super) fn ancilla37_weathervane_explosion(&mut self, k: usize) {
-        if self.tick_weather_vane_countdown() != 0 {
+        if self.overworld_mut().weather_vane.tick_countdown() != 0 {
             return;
         }
-        self.set_weather_vane_countdown(1);
+        self.overworld_mut().weather_vane.set_countdown(1);
         if self.weather_vane_music_latch() == 0 {
-            self.set_weather_vane_music_latch(1);
+            self.overworld_mut().weather_vane.set_music_latch(1);
             self.set_music_control(0xf3);
         }
         if self.ancilla_mut(k).tick_g() != 0 {
@@ -632,8 +632,8 @@ impl ZeldaState {
                 self.ancilla_add_cutscene_duck(0x38, 0);
             }
         }
-        self.set_weather_vane_source_slot(k as u8);
-        self.reset_weather_vane_oam_offset();
+        self.overworld_mut().weather_vane.set_source_slot(k as u8);
+        self.overworld_mut().weather_vane.reset_oam_offset();
         for i in (0..=11).rev() {
             if self
                 .game_state
@@ -905,7 +905,7 @@ impl ZeldaState {
             0x3c,
             0,
         );
-        self.advance_weather_vane_oam_offset(4);
+        self.overworld_mut().weather_vane.advance_oam_offset(4);
     }
 
     pub(super) fn ancilla38_cutscene_duck(&mut self, k: usize) {

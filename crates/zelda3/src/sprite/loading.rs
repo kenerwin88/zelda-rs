@@ -255,7 +255,7 @@ impl ZeldaState {
 
     pub(in crate::zelda_rtl) fn sprite_activate_all_proxima(&mut self) -> usize {
         let saved_bg2_h = self.game_state.display.ppu_scroll_copy.bg2_h_copy2();
-        let saved_scroll_delta = self.overworld_horizontal_scroll_delta_low();
+        let saved_scroll_delta = self.overworld().scroll_delta.horizontal_delta_low_byte();
         self.set_overworld_horizontal_scroll_delta_low(0xff);
         let extension: u16 = if self
             .game_state
@@ -317,7 +317,7 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn sprite_activate_when_proximal(&mut self) -> usize {
-        if self.overworld_horizontal_scroll_delta_low() == 0 {
+        if self.overworld().scroll_delta.horizontal_delta_low_byte() == 0 {
             return 0;
         }
         let xt: u16 = if self
@@ -334,7 +334,7 @@ impl ZeldaState {
             .display
             .ppu_scroll_copy
             .bg2_h_copy2()
-            .wrapping_add(if sign8(self.overworld_horizontal_scroll_delta_low()) {
+            .wrapping_add(if sign8(self.overworld().scroll_delta.horizontal_delta_low_byte()) {
                 0u16.wrapping_sub(0x10).wrapping_sub(xt)
             } else {
                 0x110u16.wrapping_add(xt)
@@ -355,7 +355,7 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn sprite_activate_when_proximal_big(&mut self) {
-        if self.overworld_vertical_scroll_delta_low() == 0 {
+        if self.overworld().scroll_delta.vertical_delta_low_byte() == 0 {
             return;
         }
         let xt: u16 = if self
@@ -379,7 +379,7 @@ impl ZeldaState {
             .display
             .ppu_scroll_copy
             .bg2_v_copy2()
-            .wrapping_add(if sign8(self.overworld_vertical_scroll_delta_low()) {
+            .wrapping_add(if sign8(self.overworld().scroll_delta.vertical_delta_low_byte()) {
                 0u16.wrapping_sub(0x10)
             } else {
                 0x110

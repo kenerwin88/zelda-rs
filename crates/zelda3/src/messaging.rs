@@ -46,17 +46,17 @@ mod tests {
     #[test]
     fn flute_menu_allows_navigation_on_the_last_frame_of_confirmation_delay() {
         let mut state = ZeldaState::new();
-        state.set_overworld_map_state(5);
+        state.overworld_mut().map_ui.set_map_state(5);
         state.set_menu_timer(1);
         state.follower_link_state_mut().set_filtered_joypad_h(4);
         state.follower_link_state_mut().set_joypad1l_last(0x80);
         state.flute_menu_handle_selection();
-        assert_eq!(state.overworld_map_state(), 5);
-        assert_eq!(state.birdtravel_status(), 1);
+        assert_eq!(state.overworld().map_ui.map_state(), 5);
+        assert_eq!(state.overworld().map_ui.birdtravel_status(), 1);
 
         state.flute_menu_handle_selection();
-        assert_eq!(state.overworld_map_state(), 6);
-        assert_eq!(state.birdtravel_status(), 1);
+        assert_eq!(state.overworld().map_ui.map_state(), 6);
+        assert_eq!(state.overworld().map_ui.birdtravel_status(), 1);
     }
 
     #[test]

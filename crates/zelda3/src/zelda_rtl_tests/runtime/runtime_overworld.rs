@@ -30,7 +30,7 @@ fn overworld_map16_stripes_follow_rom_long_indexed_wram_reads_past_bg2_page() {
         dst_off: 0x001a,
         y_unit: 0x0008,
     });
-    state.set_screen_transition_direction_bits(1);
+    state.overworld_mut().transition.set_direction_bits(1);
 
     let crossed_page_words = [
         0x0dc4, 0x0c68, 0x0270, 0x0271, 0x0c6c, 0x0272, 0x0273, 0x0c69,
@@ -195,8 +195,8 @@ fn mirror_item_crossing_and_follower_cleanup_match_core_state() {
     mirror.follower_link_state_mut().set_actual_y_velocity(9);
     mirror.link_item_mirror();
     assert_eq!(mirror.wram_image()[LAST_LIGHT_VS_DARK_WORLD], 0x40);
-    assert_eq!(mirror.bird_travel_destination(15).y, 0x1234);
-    assert_eq!(mirror.bird_travel_destination(15).x, 0x5678);
+    assert_eq!(mirror.overworld().bird_travel_destinations.destination(15).y, 0x1234);
+    assert_eq!(mirror.overworld().bird_travel_destinations.destination(15).x, 0x5678);
     assert_eq!(mirror.game_state.frame.submodule, 35);
     assert_eq!(
         link_test_byte(&mirror, LINK_TRIGGERED_BY_WHIRLPOOL_SPRITE),
@@ -347,14 +347,14 @@ fn overworld_stripe_headers_and_quarter_order_match_both_upload_layouts() {
     state.set_overworld_map16_load_state(OverworldMap16LoadState {
         src_off: 0x410, dst_off: 17, y_unit: 18,
     });
-    state.set_screen_transition_direction_bits(2);
+    state.overworld_mut().transition.set_direction_bits(2);
     assert_eq!(state.buffer_and_build_map16_stripes_x(1), 133);
     let words = |state: &ZeldaState, offsets: [usize; 7]| {
         offsets.map(|i| read_le_u16(&state.ram, UVRAM_DATA + 2 * i))
     };
     assert_eq!(words(&state, [1, 34, 67, 2, 35, 3, 36]),
                [0x402, 0x403, 0xc02, 0x8001, 0x4002, 0x2003, 0x1004]);
-    state.set_screen_transition_direction_bits(8);
+    state.overworld_mut().transition.set_direction_bits(8);
     assert_eq!(state.buffer_and_build_map16_stripes_y(1), 131);
     assert_eq!(words(&state, [1, 66, 2, 3, 34, 35, 130]),
                [0x880, 0xc80, 0x8001, 0x4002, 0x2003, 0x1004, 0x1004]);

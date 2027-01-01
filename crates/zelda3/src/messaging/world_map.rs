@@ -5,17 +5,17 @@ use super::*;
 impl ZeldaState {
     /// ROM: `Module0E_0A_FluteMenu`
     pub(in crate::zelda_rtl) fn module0e_0a_flute_menu(&mut self) {
-        match self.overworld_map_state() {
+        match self.overworld().map_ui.map_state() {
             0 => self.world_map_fade_out(),
             1 => {
-                self.set_birdtravel_status(0);
+                self.overworld_mut().map_ui.set_birdtravel_status(0);
                 self.world_map_load_light_world_map();
             }
             2 => self.world_map_load_sprite_gfx(),
             3 => self.world_map_brighten(),
             4 => {
                 self.set_menu_timer(0x10);
-                self.increment_overworld_map_state();
+                self.overworld_mut().map_ui.increment_map_state();
             }
             5 => self.flute_menu_handle_selection(),
             6 => self.world_map_restore_graphics(),
@@ -38,19 +38,19 @@ impl ZeldaState {
                 // Once confirmed, the same byte carries the buttons into the fade.
                 self.set_menu_timer(low);
             }
-            self.increment_overworld_map_state();
+            self.overworld_mut().map_ui.increment_map_state();
             return;
         }
 
         if self.game_state.player.follower_link.filtered_joypad_h() & 10 != 0 {
-            self.decrement_birdtravel_status();
+            self.overworld_mut().map_ui.decrement_birdtravel_status();
             self.set_sound_effect_2(32);
         }
         if self.game_state.player.follower_link.filtered_joypad_h() & 5 != 0 {
-            self.increment_birdtravel_status();
+            self.overworld_mut().map_ui.increment_birdtravel_status();
             self.set_sound_effect_2(32);
         }
-        self.and_birdtravel_status(7);
+        self.overworld_mut().map_ui.and_birdtravel_status(7);
 
         let mut pt = Point16U { x: 0, y: 0 };
         if self.game_state.frame.frame_counter & 0x10 != 0
@@ -64,7 +64,7 @@ impl ZeldaState {
         for i in (0..8).rev() {
             let bird_x = u16::from(BIRD_TRAVEL_X_HIGH[i]) << 8 | u16::from(BIRD_TRAVEL_X_LOW[i]);
             let bird_y = u16::from(BIRD_TRAVEL_Y_HIGH[i]) << 8 | u16::from(BIRD_TRAVEL_Y_LOW[i]);
-            self.set_bird_travel_destination(i, bird_x, bird_y);
+            self.overworld_mut().bird_travel_destinations.set_destination(i, bird_x, bird_y);
             self.special_exit_position_mut()
                 .set_position(bird_x, bird_y);
 
@@ -72,7 +72,7 @@ impl ZeldaState {
                 self.world_map_add_sprite(
                     i,
                     0,
-                    if i == usize::from(self.birdtravel_status()) {
+                    if i == usize::from(self.overworld().map_ui.birdtravel_status()) {
                         0x30 + (self.game_state.frame.frame_counter & 6)
                     } else {
                         0x32
@@ -88,8 +88,8 @@ impl ZeldaState {
 
     /// ROM: `FluteMenu_LoadSelectedScreen`
     pub(in crate::zelda_rtl) fn flute_menu_load_selected_screen(&mut self) {
-        self.clear_overworld_event_bits(0x3b, 0x20);
-        self.clear_overworld_event_bits(0x7b, 0x20);
+        self.overworld_mut().event_info.clear_event_bits(0x3b, 0x20);
+        self.overworld_mut().event_info.clear_event_bits(0x7b, 0x20);
         let dung_267 = self.saved_room_flags(267) & !0x0080;
         let dung_40 = self.saved_room_flags(40) & !0x0100;
         self.set_saved_room_flags(267, dung_267);
@@ -110,7 +110,7 @@ impl ZeldaState {
         self.clear_overworld_aux_or_main_offset();
         self.set_hud_palette(0);
         self.initialize_tilesets();
-        self.increment_overworld_map_state();
+        self.overworld_mut().map_ui.increment_map_state();
         self.game_state.dungeon.room_load.set_draw_width_indicator(0);
         self.overworld_load_overlays2();
         self.decrement_submodule();
@@ -133,9 +133,9 @@ impl ZeldaState {
     /// ROM: `Overworld_LoadOverlayAndMap`
     pub(in crate::zelda_rtl) fn overworld_load_overlay_and_map(&mut self) {
         let bak1 = self.game_state.frame.main_module_word();
-        let bak2 = self.overworld_map_state_word();
+        let bak2 = self.overworld().map_ui.map_state_word();
         self.overworld_load_and_build_screen();
-        self.set_overworld_map_state_word(bak2.wrapping_add(1));
+        self.overworld_mut().map_ui.set_map_state_word(bak2.wrapping_add(1));
         self.set_main_module_word(bak1);
     }
 
@@ -151,7 +151,7 @@ impl ZeldaState {
 
     /// ROM: `BirdTravel_Finish_Doit`
     pub(in crate::zelda_rtl) fn bird_travel_finish_doit(&mut self) {
-        self.set_overworld_map_state(0);
+        self.overworld_mut().map_ui.set_map_state(0);
         self.set_subsubmodule(0);
         let saved_module = self.game_state.frame.saved_module_for_menu;
         self.set_main_module(saved_module);
@@ -164,7 +164,7 @@ impl ZeldaState {
 
     /// ROM: `Messaging_OverworldMap`
     pub(in crate::zelda_rtl) fn messaging_overworld_map(&mut self) {
-        match self.overworld_map_state() {
+        match self.overworld().map_ui.map_state() {
             0 => self.world_map_fade_out(),
             1 => self.world_map_load_light_world_map(),
             2 => self.world_map_load_dark_world_map(),
@@ -187,7 +187,7 @@ impl ZeldaState {
         self.set_mapbak_hdmaen(hdmaen);
         self.enable_force_blank();
         self.display_update().set_mosaic_copy(3);
-        self.increment_overworld_map_state();
+        self.overworld_mut().map_ui.increment_map_state();
         // C backs up MAPBAK_TM:MAPBAK_TS from the RAM word TM_COPY:TS_COPY.
         let tm_ts = read_le_u16(&self.ram, crate::game_state::constants::TM_COPY);
         self.set_mapbak_tm_word(tm_ts);
@@ -232,7 +232,7 @@ impl ZeldaState {
             }
             self.set_pending_nmi_subroutine(21);
         }
-        self.increment_overworld_map_state();
+        self.overworld_mut().map_ui.increment_map_state();
     }
 
     /// ROM: `WorldMap_LoadSpriteGFX`
@@ -240,26 +240,26 @@ impl ZeldaState {
         self.set_chr_halfslot_request(0x10);
         self.graphics_load_chr_half_slot();
         self.clear_chr_halfslot_request();
-        self.increment_overworld_map_state();
+        self.overworld_mut().map_ui.increment_map_state();
     }
 
     /// ROM: `WorldMap_Brighten`
     pub(in crate::zelda_rtl) fn world_map_brighten(&mut self) {
         self.increment_screen_brightness();
         if self.game_state.display.screen_brightness == 15 {
-            self.increment_overworld_map_state();
+            self.overworld_mut().map_ui.increment_map_state();
         }
     }
 
     /// ROM: `WorldMap_PlayerControl`
     pub(in crate::zelda_rtl) fn world_map_player_control(&mut self) {
         if self.overworld_map_flags() & 0x80 != 0 {
-            self.and_overworld_map_flags(!0x80);
+            self.overworld_mut().map_ui.and_map_flags(!0x80);
             self.overworld_map_setup_hdma();
         }
 
         if self.overworld_map_flags() == 0 && self.did_press_button_for_map() {
-            self.increment_overworld_map_state();
+            self.overworld_mut().map_ui.increment_map_state();
             return;
         }
 
@@ -278,8 +278,8 @@ impl ZeldaState {
             self.set_sound_effect_2(36);
             self.game_state.dungeon.room_load.set_draw_width_indicator(8);
             let t = (self.overworld_map_flags() ^ 1) & 1;
-            self.set_overworld_map_flags(t | 0x80);
-            self.set_mode7_zoom_timer(OVERWORLD_MAP_ZOOM_TIMERS[t as usize]);
+            self.overworld_mut().map_ui.set_map_flags(t | 0x80);
+            self.overworld_mut().map_zoom.set_timer(OVERWORLD_MAP_ZOOM_TIMERS[t as usize]);
             if self.mode7_zoom_timer() == 12 {
                 let y = self.game_state.player.special_exit_position.map_zoom_y();
                 self.set_bg1_y(y);
@@ -333,7 +333,7 @@ impl ZeldaState {
             return;
         }
         self.enable_force_blank();
-        self.increment_overworld_map_state();
+        self.overworld_mut().map_ui.increment_map_state();
         let aux = self
             .game_state
             .display
@@ -394,7 +394,7 @@ impl ZeldaState {
         self.initialize_tilesets();
         self.increment_cgram_update_flag();
         self.game_state.dungeon.room_load.set_draw_width_indicator(0);
-        self.set_overworld_map_state(0);
+        self.overworld_mut().map_ui.set_map_state(0);
         self.set_subsubmodule(0);
         let saved_module = self.game_state.frame.saved_module_for_menu;
         self.set_main_module(saved_module);
@@ -434,7 +434,7 @@ impl ZeldaState {
                 .is_empty()
         {
             if self.game_state.frame.frame_counter == 0 {
-                self.increment_bird_travel_stop_status(k);
+                self.overworld_mut().map_ui.increment_bird_travel_stop_status(k);
             }
             let bird = self
                 .game_state

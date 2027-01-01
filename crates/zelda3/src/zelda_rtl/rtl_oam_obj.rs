@@ -16,14 +16,6 @@ impl ZeldaState {
         self.game_state.display.sprite_oam_shadow_buffer(&self.ram)
     }
 
-    pub(crate) fn reset_weather_vane_oam_offset(&mut self) {
-        self.game_state.world.overworld.weather_vane.reset_oam_offset();
-    }
-
-    pub(crate) fn advance_weather_vane_oam_offset(&mut self, value: u8) {
-        self.game_state.world.overworld.weather_vane.advance_oam_offset(value);
-    }
-
     pub(crate) fn cached_sprite_slot(&self, slot: usize) -> CachedSpriteRead {
         self.game_state.sprites.cached_sprites.slot(slot)
     }

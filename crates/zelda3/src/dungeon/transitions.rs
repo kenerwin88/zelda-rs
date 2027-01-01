@@ -5,7 +5,7 @@ use super::*;
 impl ZeldaState {
     /// ROM: `ResetTransitionPropsAndAdvance_ResetInterface`
     pub(in crate::zelda_rtl) fn reset_transition_props_and_advance_reset_interface(&mut self) {
-        self.set_overworld_map_state(0);
+        self.overworld_mut().map_ui.set_map_state(0);
         self.reset_transition_props_and_advance_submodule();
     }
 
@@ -200,10 +200,10 @@ impl ZeldaState {
     /// ROM: `DungeonTransition_AdjustCamera_X`
     pub(super) fn dungeon_transition_adjust_camera_x(&mut self, arg: u8) {
         let index = arg as usize * 2;
-        self.set_left_right_scroll_target(
+        self.camera_mut().set_left_right_scroll_target(
             DUNGEON_TRANSITION_ADJUST_CAMERA_X_UP_DOWN_SCROLL_VALUES[index],
         );
-        self.set_left_right_scroll_target_end(
+        self.camera_mut().set_left_right_scroll_target_end(
             DUNGEON_TRANSITION_ADJUST_CAMERA_X_UP_DOWN_SCROLL_VALUES[index + 1],
         );
     }
@@ -211,17 +211,17 @@ impl ZeldaState {
     /// ROM: `DungeonTransition_AdjustCamera_Y`
     pub(super) fn dungeon_transition_adjust_camera_y(&mut self, arg: u8) {
         let index = arg as usize;
-        self.set_up_down_scroll_target(
+        self.camera_mut().set_up_down_scroll_target(
             DUNGEON_TRANSITION_ADJUST_CAMERA_Y_UP_DOWN_SCROLL_VALUES[index],
         );
-        self.set_up_down_scroll_target_end(
+        self.camera_mut().set_up_down_scroll_target_end(
             DUNGEON_TRANSITION_ADJUST_CAMERA_Y_UP_DOWN_SCROLL_VALUES[index + 1],
         );
     }
 
     /// ROM: `HandleEdgeTransition_AdjustCameraBoundaries`
     pub(super) fn handle_edge_transition_adjust_camera_boundaries(&mut self, arg: u8) {
-        self.set_screen_transition(arg);
+        self.overworld_mut().transition.set_screen_transition(arg);
         if self.game_state.player.follower_link.direction() & 3 != 0 {
             let mut index = if self.game_state.player.follower_link.direction() & 1 != 0 {
                 0
@@ -231,10 +231,10 @@ impl ZeldaState {
             if self.game_state.player.follower_link.quadrant_x() != 0 {
                 index += 1;
             }
-            self.set_camera_x_coord_scroll_low(
+            self.camera_mut().set_camera_x_coord_scroll_low(
                 HANDLE_EDGE_TRANSITION_ADJUST_CAMERA_BOUNDARIES_CAMERA_X_BOUNDS[index],
             );
-            self.set_camera_x_coord_scroll_hi(
+            self.camera_mut().set_camera_x_coord_scroll_hi(
                 HANDLE_EDGE_TRANSITION_ADJUST_CAMERA_BOUNDARIES_CAMERA_X_BOUNDS[index]
                     .wrapping_add(2),
             );
@@ -247,10 +247,10 @@ impl ZeldaState {
             if self.game_state.player.follower_link.quadrant_y() != 0 {
                 index += 1;
             }
-            self.set_camera_y_coord_scroll_low(
+            self.camera_mut().set_camera_y_coord_scroll_low(
                 HANDLE_EDGE_TRANSITION_ADJUST_CAMERA_BOUNDARIES_CAMERA_Y_BOUNDS[index],
             );
-            self.set_camera_y_coord_scroll_hi(
+            self.camera_mut().set_camera_y_coord_scroll_hi(
                 HANDLE_EDGE_TRANSITION_ADJUST_CAMERA_BOUNDARIES_CAMERA_Y_BOUNDS[index]
                     .wrapping_add(2),
             );
@@ -623,7 +623,7 @@ impl ZeldaState {
         self.reset_star_tile_graphics();
         self.load_trans_aux_gfx_sprite();
         self.increment_subsubmodule();
-        self.set_overworld_map_state(0);
+        self.overworld_mut().map_ui.set_map_state(0);
         let dungeon_room_index = self.game_state.world.location.dungeon_room_index();
         self.game_state.dungeon.room_tracking
             .set_room_index2(dungeon_room_index);
@@ -691,7 +691,7 @@ impl ZeldaState {
     /// ROM: `Dungeon_InterRoomTrans_State12`
     pub(super) fn dungeon_inter_room_trans_state12(&mut self) {
         if self.game_state.frame.submodule == 2 {
-            if self.overworld_map_state() != 5 {
+            if self.overworld().map_ui.map_state() != 5 {
                 return;
             }
             self.subtile_transition_calculate_landing();
@@ -749,7 +749,7 @@ impl ZeldaState {
     }
 
     pub(super) fn subtile_transition_calculate_landing(&mut self) {
-        let st = self.screen_transition();
+        let st = self.overworld().transition.screen_transition();
         let mut a = self.calculate_transition_landing();
 
         if a == 2 {
@@ -760,7 +760,7 @@ impl ZeldaState {
             a = 2;
         }
 
-        let index = a as usize + self.screen_transition() as usize * 5;
+        let index = a as usize + self.overworld().transition.screen_transition() as usize * 5;
         let mut v = STAIRCASE_LANDING_COORDINATES[index];
         if v < 0 {
             v = v.wrapping_add(8);
@@ -788,7 +788,7 @@ impl ZeldaState {
         self.follower_link_state_mut()
             .set_force_move_any_direction(0);
         self.game_state.dungeon.room_runtime.clear_landing_class();
-        self.clear_screen_transition();
+        self.overworld_mut().transition.clear_screen_transition();
         self.increment_subsubmodule();
     }
 
@@ -797,15 +797,15 @@ impl ZeldaState {
         // $02:C191..C1E4: complete direction/coordinate update and carry return.
 
         let index = self.game_state.dungeon.room_runtime.landing_class() as usize
-            + self.screen_transition() as usize * 5;
+            + self.overworld().transition.screen_transition() as usize * 5;
         let target = STAIRCASE_LANDING_COORDINATES[index] as u8;
-        let step = if self.screen_transition() & 1 != 0 {
+        let step = if self.overworld().transition.screen_transition() & 1 != 0 {
             (-2i16) as u16
         } else {
             2
         };
 
-        if self.screen_transition() & 2 == 0 {
+        if self.overworld().transition.screen_transition() & 2 == 0 {
             let y = self.game_state.player.follower_link.y().wrapping_add(step);
             self.follower_link_state_mut().set_y(y);
             
@@ -1050,7 +1050,7 @@ impl ZeldaState {
                     .darkening_or_lightening_screen()
                     | self.game_state.display.palette_filter.countdown())
                     == 0
-                    && self.overworld_map_state() == 5
+                    && self.overworld().map_ui.map_state() == 5
                 {
                     self.reset_then_cache_room_entry_properties();
                 }
@@ -1106,8 +1106,8 @@ impl ZeldaState {
 
     /// ROM: `DungeonTransition_ScrollRoom`
     pub(super) fn dungeon_transition_scroll_room(&mut self) {
-        self.increment_transition_counter();
-        let i = self.screen_transition() as usize;
+        self.overworld_mut().transition.increment_transition_counter();
+        let i = self.overworld().transition.screen_transition() as usize;
         self.set_bg1_y_offset(0);
         self.set_bg1_x_offset(0);
         let delta = DUNGEON_TRANSITION_SCROLL_DELTAS[i] as i16 as u16;
@@ -1153,7 +1153,7 @@ impl ZeldaState {
         {
             self.set_and_save_visited_quadrant_flags();
             self.increment_subsubmodule();
-            self.set_transition_counter(0);
+            self.overworld_mut().transition.set_transition_counter(0);
             if self.game_state.frame.submodule == 2 {
                 self.water_flood_build_one_quadrant_for_vram();
             }

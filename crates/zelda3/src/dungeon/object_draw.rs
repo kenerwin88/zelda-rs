@@ -278,7 +278,7 @@ impl ZeldaState {
         self.set_dungeon_room_index(DUNGEON_EXIT_TARGET_ROOMS[j]);
         if self.game_state.world.location.dungeon_room_index() == 0x20 {
             self.game_state.inventory.save_progress.set_progress_indicator(3);
-            self.set_overworld_event_bits(2, 0x20);
+            self.overworld_mut().event_info.set_event_bits(2, 0x20);
             self.game_state.inventory.save_progress.xor_dark_world_state(0x40);
             self.sprite_load_graphics_properties_light_world_only();
             self.ancilla_terminate_select_interactives(0);
@@ -295,7 +295,7 @@ impl ZeldaState {
         } else if self.game_state.world.location.dungeon_room_index() == 0x0d {
             self.set_main_module(24);
             self.set_submodule(0);
-            self.set_overworld_map_state(0);
+            self.overworld_mut().map_ui.set_map_state(0);
             self.set_color_math_control(0x20);
         } else {
             if j >= 3 {

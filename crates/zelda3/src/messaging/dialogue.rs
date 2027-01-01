@@ -885,7 +885,7 @@ impl ZeldaState {
         self.set_pending_nmi_subroutine(7);
         self.set_screen_brightness(0);
         self.increment_core_update_disable_flag();
-        self.increment_overworld_map_state();
+        self.overworld_mut().map_ui.increment_map_state();
     }
 
     pub(in crate::zelda_rtl) fn world_map_fill_tilemap_with_ef(&mut self) {

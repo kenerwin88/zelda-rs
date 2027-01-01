@@ -1162,7 +1162,7 @@ impl ZeldaState {
             } else {
                 self.game_state.player.follower_link.animation_step()
             };
-            self.set_overlay_high(yv.wrapping_mul(4));
+            self.region_mut().set_overlay_high(yv.wrapping_mul(4));
             yv.wrapping_add(8) as usize
         } else {
             // BNE $AF58 taken, $0D:AF58..AF5F.
@@ -1172,7 +1172,7 @@ impl ZeldaState {
                 .player
                 .follower_link
                 .secondary_water_grass_timer();
-            self.set_overlay_high(timer.wrapping_mul(4));
+            self.region_mut().set_overlay_high(timer.wrapping_mul(4));
             5 + timer as usize
         };
         // $0D:AF60..AF9C

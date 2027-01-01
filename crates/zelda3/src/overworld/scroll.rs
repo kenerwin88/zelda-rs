@@ -4,16 +4,16 @@ use super::*;
 
 impl ZeldaState {
     pub(in crate::zelda_rtl) fn overworld_handle_map_scroll(&mut self) {
-        let bits = self.screen_transition_direction_bits();
+        let bits = self.overworld().transition.direction_bits();
         let Some((direction, remaining)) = ScrollDirection::next_scroll(bits) else {
             self.set_submodule(0);
             panic!("overworld_handle_map_scroll invalid direction {bits}");
         };
         let dst = self.scroll_new_map_area(direction);
         if remaining == 0 {
-            self.clear_screen_transition_direction_bits();
+            self.overworld_mut().transition.clear_direction_bits();
         } else {
-            self.and_screen_transition_direction_bits(3);
+            self.overworld_mut().transition.and_direction_bits(3);
         }
         self.write_overworld_vram_word(dst, 0xffff);
         self.write_overworld_vram_word(dst + 1, 0xffff);
@@ -21,8 +21,10 @@ impl ZeldaState {
             self.set_pending_nmi_subroutine(3);
         }
 
-        let screen_transition = self.screen_transition_direction_bits();
-        self.set_screen_transition(screen_transition);
+        let screen_transition = self.overworld().transition.direction_bits();
+        self.overworld_mut()
+            .transition
+            .set_screen_transition(screen_transition);
     }
 
     /// ROM: `Overworld_RunScrollTransition`
@@ -31,16 +33,18 @@ impl ZeldaState {
         self.graphics_incremental_vram_upload();
         let rv = self.overworld_scroll_transition();
         if rv & 0x0f == 0 {
-            let direction_bits = self.edge_transition_direction_bits();
-            self.set_screen_transition_direction_bits(direction_bits);
+            let direction_bits = self.overworld().transition.edge_direction_bits();
+            self.overworld_mut()
+                .transition
+                .set_direction_bits(direction_bits);
             self.overworld_transition_scroll_and_load_map();
-            self.clear_screen_transition_direction_bits();
+            self.overworld_mut().transition.clear_direction_bits();
         }
     }
 
     /// ROM: `Module09_LoadNewSprites`
     pub(in crate::zelda_rtl) fn module09_load_new_sprites(&mut self) {
-        if self.screen_transition() == ScrollDirection::South as u8 {
+        if self.overworld().transition.screen_transition() == ScrollDirection::South as u8 {
             let bg2v = self
                 .game_state
                 .display
@@ -64,31 +68,36 @@ impl ZeldaState {
     /// ROM: `Overworld_StartScrollTransition`
     pub(in crate::zelda_rtl) fn overworld_start_scroll_transition(&mut self) {
         self.increment_submodule();
-        if self.edge_transition_direction_bits() >= 4 {
-            let direction_bits = self.edge_transition_direction_bits();
-            self.set_screen_transition_direction_bits(direction_bits);
+        if self.overworld().transition.edge_direction_bits() >= 4 {
+            let direction_bits = self.overworld().transition.edge_direction_bits();
+            self.overworld_mut()
+                .transition
+                .set_direction_bits(direction_bits);
             self.overworld_transition_scroll_and_load_map();
-            self.clear_screen_transition_direction_bits();
+            self.overworld_mut().transition.clear_direction_bits();
         }
     }
 
     /// ROM: `Overworld_EaseOffScrollTransition`
     pub(in crate::zelda_rtl) fn overworld_ease_off_scroll_transition(&mut self) {
         if self.overworld_map_is_small() {
-            let direction_bits = self.edge_transition_direction_bits();
-            self.set_screen_transition_direction_bits(direction_bits);
+            let direction_bits = self.overworld().transition.edge_direction_bits();
+            self.overworld_mut()
+                .transition
+                .set_direction_bits(direction_bits);
             self.overworld_transition_scroll_and_load_map();
-            self.clear_screen_transition_direction_bits();
+            self.overworld_mut().transition.clear_direction_bits();
         }
         self.increment_subsubmodule();
-        let duration = ScrollDirection::from_bits(self.edge_transition_direction_bits())
-            .map_or(8, ScrollDirection::ease_frames);
+        let duration =
+            ScrollDirection::from_bits(self.overworld().transition.edge_direction_bits())
+                .map_or(8, ScrollDirection::ease_frames);
         if self.game_state.frame.subsubmodule < duration {
             return;
         }
 
         self.set_subsubmodule(0);
-        self.set_edge_transition_direction_bits(0);
+        self.overworld_mut().transition.set_edge_direction_bits(0);
 
         if self.overworld_map_is_small() {
             // RAM-resident backup (C reads orange_blue_barrier_state / word_7EC174 /
@@ -106,13 +115,13 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn overworld_handle_transitions(&mut self) {
-        if self.has_screen_transition_direction_bits() {
+        if self.overworld().transition.has_direction_bits() {
             self.overworld_handle_map_scroll();
         }
 
         let current_area = self.game_state.world.region.current_area_of_player_word();
         let area_half = (self.game_state.world.region.current_area_of_player() >> 1) as usize;
-        let bounds = self.overworld_right_bottom_scroll_bound();
+        let bounds = self.overworld().screen_size.right_bottom_bound_word();
         let player = &self.game_state.player.follower_link;
         // Vertical boundaries take precedence, even if the facing check fails.
         let mut edge = None;
@@ -163,7 +172,7 @@ impl ZeldaState {
         let new_area = OVERWORLD_AREA_TILEMAP_HEADS[pushed]
             | self.game_state.inventory.save_progress.dark_world_state();
         self.set_overworld_screen(new_area);
-        self.set_overworld_area_index(new_area);
+        self.region_mut().set_overworld_area_index(new_area);
         let has_music = if self.game_state.inventory.save_progress.dark_world_state() == 0 {
             true
         } else {
@@ -189,11 +198,15 @@ impl ZeldaState {
         self.overworld_load_gfx_and_screen_size();
 
         self.set_submodule(1);
-        self.set_edge_transition_direction_bits(dir);
-        self.set_screen_transition_direction_bits(dir);
-        self.set_transition_direction_enum(direction as u8);
-        self.set_screen_transition(direction as u8);
-        self.set_ow_entrance_value(0);
+        self.overworld_mut().transition.set_edge_direction_bits(dir);
+        self.overworld_mut().transition.set_direction_bits(dir);
+        self.overworld_mut()
+            .transition
+            .set_direction_enum(direction as u8);
+        self.overworld_mut()
+            .transition
+            .set_screen_transition(direction as u8);
+        self.region_mut().set_ow_entrance_value(0);
         // C clears only the LOW byte here (`dung_savegame_info[BIG_ROCK] = 0`, a u8 write),
         // leaving the high byte intact (e.g. 0x0100 stays 0x0100). Clearing the whole u16
         // would blank a live big-rock starting address and then re-project 0 over RAM.
@@ -204,7 +217,7 @@ impl ZeldaState {
             .big_rock_starting_address();
         self.game_state.dungeon.object_tracking
             .set_big_rock_starting_address(big_rock & 0xff00);
-        self.set_transition_counter(0);
+        self.overworld_mut().transition.set_transition_counter(0);
 
         let mosaic = if old_screen & 0x3f == 0 {
             true
@@ -250,58 +263,14 @@ impl ZeldaState {
             .wrapping_sub(z)
             .wrapping_add(12);
 
-        let link_y_velocity = self.game_state.player.follower_link.y_velocity();
-        if link_y_velocity != 0 {
-            let vy = if (link_y_velocity as i8).is_negative() {
-                -1
-            } else {
-                1
-            };
-            let mut av = if (link_y_velocity as i8).is_negative() {
-                (!link_y_velocity).wrapping_add(1)
-            } else {
-                link_y_velocity
-            };
-            let mut r4 = 0u16;
-            while av != 0 {
-                if (link_y_velocity as i8).is_negative() {
-                    if y <= self
-                        .game_state
-                        .world
-                        .camera_boundaries
-                        .camera_y_coord_scroll_low()
-                    {
-                        r4 = r4.wrapping_add(self.overworld_camera_boundary_check(6, 0, vy, 0) as u16);
-                    }
-                } else if y
-                    >= self
-                        .game_state
-                        .world
-                        .camera_boundaries
-                        .camera_y_coord_scroll_hi()
-                {
-                    r4 = r4.wrapping_add(self.overworld_camera_boundary_check(6, 2, vy, 0) as u16);
-                }
-                av = av.wrapping_sub(1);
-            }
-            self.set_overworld_vertical_scroll_delta(r4);
-            let oi = self.game_state.world.region.overlay_index();
-            if oi != 0x97 && oi != 0x9d && r4 != 0 {
-                let (subp, mut scroll) = if oi == 0xb5 || oi == 0xbe {
-                    ((r4 & 3) << 14, r4 >> 2)
-                } else {
-                    ((r4 & 1) << 15, r4 >> 1)
-                };
-                if scroll
-                    >= if oi == 0xb5 || oi == 0xbe {
-                        0x3000
-                    } else {
-                        0x7000
-                    }
-                {
-                    scroll |= 0xf000;
-                }
-                self.add_bg1_v_live_subpixel(subp, scroll);
+        let vy = self.game_state.player.follower_link.y_velocity_signed();
+        if vy != 0 {
+            let direction = ScrollDirection::from_y_velocity(vy);
+            let delta = self.follow_camera(direction, y, vy.unsigned_abs());
+            self.set_overworld_vertical_scroll_delta(delta as u16);
+            let overlay = self.game_state.world.region.overlay_index();
+            if let Some((fraction, pixels)) = direction.parallax(overlay, delta) {
+                self.add_bg1_v_live_subpixel(fraction, pixels);
                 if self.game_state.world.location.overworld_screen_index() & 0x3f == 0x1b {
                     let bg1 = self.game_state.display.ppu_scroll_copy.bg1_v_copy2();
                     if bg1 <= 0x0600 {
@@ -313,66 +282,22 @@ impl ZeldaState {
             }
         }
 
-        let x = self.game_state.player.follower_link.x().wrapping_add(8);
-        let link_x_velocity = self.game_state.player.follower_link.x_velocity();
-        if link_x_velocity != 0 {
-            let vx = if (link_x_velocity as i8).is_negative() {
-                -1
-            } else {
-                1
-            };
-            let mut ax = if (link_x_velocity as i8).is_negative() {
-                (!link_x_velocity).wrapping_add(1)
-            } else {
-                link_x_velocity
-            };
-            let mut r4 = 0u16;
-            while ax != 0 {
-                if (link_x_velocity as i8).is_negative() {
-                    if x <= self
-                        .game_state
-                        .world
-                        .camera_boundaries
-                        .camera_x_coord_scroll_low()
-                    {
-                        r4 = r4.wrapping_add(self.overworld_camera_boundary_check(0, 4, vx, 4) as u16);
-                    }
-                } else if x
-                    >= self
-                        .game_state
-                        .world
-                        .camera_boundaries
-                        .camera_x_coord_scroll_hi()
-                {
-                    r4 = r4.wrapping_add(self.overworld_camera_boundary_check(0, 6, vx, 4) as u16);
-                }
-                ax = ax.wrapping_sub(1);
-            }
-            self.set_overworld_horizontal_scroll_delta(r4);
-            let oi = self.game_state.world.region.overlay_index();
-            if oi != 0x97 && oi != 0x9d && r4 != 0 {
-                let (subp, mut scroll) = if oi == 0x95 || oi == 0x9e {
-                    ((r4 & 3) << 14, r4 >> 2)
-                } else {
-                    ((r4 & 1) << 15, r4 >> 1)
-                };
-                if scroll
-                    >= if oi == 0x95 || oi == 0x9e {
-                        0x3000
-                    } else {
-                        0x7000
-                    }
-                {
-                    scroll |= 0xf000;
-                }
-                self.add_bg1_h_live_subpixel(subp, scroll);
+        let vx = self.game_state.player.follower_link.x_velocity_signed();
+        if vx != 0 {
+            let x = self.game_state.player.follower_link.x().wrapping_add(8);
+            let direction = ScrollDirection::from_x_velocity(vx);
+            let delta = self.follow_camera(direction, x, vx.unsigned_abs());
+            self.set_overworld_horizontal_scroll_delta(delta as u16);
+            let overlay = self.game_state.world.region.overlay_index();
+            if let Some((fraction, pixels)) = direction.parallax(overlay, delta) {
+                self.add_bg1_h_live_subpixel(fraction, pixels);
             }
         }
 
         if self.game_state.world.location.overworld_screen_index() != 0x47 {
             if self.game_state.world.region.overlay_index() == 0x9c {
                 self.subtract_bg1_v_live_subpixel(0x2000);
-                let scroll_delta = self.overworld_vertical_scroll_delta();
+                let scroll_delta = self.overworld().scroll_delta.vertical_delta_word();
                 let bg1_v = self
                     .game_state
                     .display
@@ -396,43 +321,41 @@ impl ZeldaState {
         }
     }
 
-    pub(in crate::zelda_rtl) fn overworld_camera_boundary_check(
-        &mut self,
-        xa: i32,
-        ya: i32,
-        vd: i32,
-        r8: i32,
-    ) -> i32 {
-        let ya = (ya >> 1) as usize;
-        let r8 = (r8 >> 1) as usize;
-        let vertical_axis = xa != 0;
-        if self
-            .game_state
-            .display
-            .ppu_scroll_copy
-            .bg2_copy2_for_axis(vertical_axis)
-            == self.game_state.world.room_bounds.packed_bound(ya)
-        {
-            self.clear_opposed_scroll_counters(ya);
-            return 0;
-        }
-        self.add_bg2_copy2_for_axis_signed(vertical_axis, vd as i16);
+    fn follow_camera(&mut self, direction: ScrollDirection, position: u16, distance: u8) -> i16 {
+        let horizontal = direction.horizontal();
+        let step = direction.step();
+        let mut delta = 0;
+        // Each pixel moves the camera threshold for the next pixel.
+        for _ in 0..distance {
+            let world = &self.game_state.world;
+            let camera = &world.camera_boundaries;
+            let should_follow = match direction {
+                ScrollDirection::North => position <= camera.camera_y_coord_scroll_low(),
+                ScrollDirection::South => position >= camera.camera_y_coord_scroll_hi(),
+                ScrollDirection::West => position <= camera.camera_x_coord_scroll_low(),
+                ScrollDirection::East => position >= camera.camera_x_coord_scroll_hi(),
+            };
+            if !should_follow {
+                break;
+            }
 
-        let horizontal = r8 != 0;
-        self.add_camera_scroll_for_axis(horizontal, vd as i16);
-
-        let mut value = self
-            .game_state
-            .world
-            .camera_boundaries
-            .overworld_scroll_counter_for_axis(ya)
-            .wrapping_add(1);
-        if (value.wrapping_sub(0x10) as i16) >= 0 {
-            value = value.wrapping_sub(0x10);
-            self.or_screen_transition_direction_bits(OVERWORLD_SCROLL_DIRECTION_BITS[ya] as u8);
+            let scroll = self
+                .game_state
+                .display
+                .ppu_scroll_copy
+                .bg2_copy2_for_axis(!horizontal);
+            if scroll == world.room_bounds.packed_bound(direction as usize) {
+                self.camera_mut()
+                    .clear_opposed_scroll_counters(direction as usize);
+                break;
+            }
+            self.add_bg2_copy2_for_axis_signed(!horizontal, step);
+            self.camera_mut()
+                .add_camera_scroll_for_axis(horizontal, step);
+            self.game_state.world.advance_scroll_counter(direction, 1);
+            delta += step;
         }
-        self.set_opposed_scroll_counter_pair(ya, value);
-        vd
+        delta
     }
 
     fn advance_transition_background(&mut self, horizontal: bool, delta: i16) -> u16 {
@@ -461,8 +384,10 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn overworld_scroll_transition(&mut self) -> i32 {
-        self.increment_transition_counter();
-        let index = usize::from(self.screen_transition());
+        self.overworld_mut()
+            .transition
+            .increment_transition_counter();
+        let index = usize::from(self.overworld().transition.screen_transition());
         let direction = ScrollDirection::BY_INDEX[index];
         let horizontal = direction.horizontal();
         let delta = OVERWORLD_TRANSITION_SCROLL_DELTAS[index];
@@ -495,19 +420,25 @@ impl ZeldaState {
         let camera_hi = aligned
             .wrapping_add_signed(OVERWORLD_TRANSITION_CAMERA_OFFSETS[index])
             .wrapping_add(11);
-        self.set_camera_scroll_from_link_for_axis(horizontal, camera_hi);
-        self.clear_opposed_scroll_counters(if horizontal { 2 } else { 0 });
+        self.camera_mut()
+            .set_camera_scroll_from_link_for_axis(horizontal, camera_hi);
+        self.camera_mut()
+            .clear_opposed_scroll_counters(if horizontal { 2 } else { 0 });
 
         let area = ((self.game_state.world.region.current_area_of_player_word() >> 1) as i16)
             + OVERWORLD_ADJACENT_AREA_DELTAS[index];
         self.overworld_set_camera_boundaries(
-            if self.overworld_is_big_area() { 1 } else { 0 },
+            if self.overworld().screen_size.is_big_area() {
+                1
+            } else {
+                0
+            },
             area as i32,
         );
-        self.set_flag_overworld_area_changed(1);
+        self.region_mut().set_flag_overworld_area_changed(1);
         self.increment_submodule();
         self.set_subsubmodule(0);
-        self.set_transition_counter(0);
+        self.overworld_mut().transition.set_transition_counter(0);
         self.sprite_initialize_slots();
         i32::from(scroll)
     }
@@ -515,7 +446,7 @@ impl ZeldaState {
     /// ROM: `Overworld_FinalizeEntryOntoScreen`
     pub(in crate::zelda_rtl) fn overworld_finalize_entry_onto_screen(&mut self) {
         self.link_handle_moving_animation_full_long_entry();
-        let transition_dir = self.transition_direction_enum();
+        let transition_dir = self.overworld().transition.direction_enum();
         let mut d: i16 = if transition_dir & 1 != 0 { 2 } else { -2 };
         if transition_dir & 2 != 0 {
             let link_x = self
@@ -552,7 +483,7 @@ impl ZeldaState {
             }
         }
         self.overworld_operate_camera_scroll();
-        if self.has_screen_transition_direction_bits() {
+        if self.overworld().transition.has_direction_bits() {
             self.overworld_handle_map_scroll();
         }
     }
@@ -560,7 +491,7 @@ impl ZeldaState {
     /// ROM: `Overworld_Func1F`
     pub(in crate::zelda_rtl) fn overworld_func1f(&mut self) {
         self.link_handle_moving_animation_full_long_entry();
-        let transition_dir = self.transition_direction_enum();
+        let transition_dir = self.overworld().transition.direction_enum();
         let vel: i8 = if transition_dir & 1 != 0 { 1 } else { -1 };
         if transition_dir & 2 != 0 {
             let link_x = self
@@ -581,7 +512,7 @@ impl ZeldaState {
             self.follower_link_state_mut().set_y(link_y);
             self.follower_link_state_mut().set_y_velocity(vel as u8);
         }
-        if self.decrement_overworld_transition_countdown() == 0 {
+        if self.overworld_mut().transition.decrement_countdown() == 0 {
             self.set_main_module(9);
             self.set_subsubmodule(0);
             self.set_submodule(0);
@@ -604,6 +535,104 @@ impl crate::zelda_rtl::PlayerUpdate<'_> {
             self.follower_link_state_mut().set_x(position);
         } else {
             self.follower_link_state_mut().set_y(position);
+        }
+    }
+}
+
+impl crate::game_state::WorldState {
+    /// Gameplay advances one pixel at a time. Credits apply the full velocity
+    /// in one update, still requesting at most one 16-pixel strip per axis.
+    pub(in crate::zelda_rtl) fn advance_scroll_counter(
+        &mut self,
+        direction: ScrollDirection,
+        pixels: u8,
+    ) {
+        let index = direction as usize;
+        let mut count = self
+            .camera_boundaries
+            .overworld_scroll_counter_for_axis(index)
+            .wrapping_add(u16::from(pixels));
+        let remainder = count.wrapping_sub(16);
+        if remainder as i16 >= 0 {
+            count = remainder;
+            self.overworld
+                .transition
+                .or_direction_bits(direction.bits());
+        }
+        self.camera_boundaries
+            .set_opposed_scroll_counter_pair(index, count);
+    }
+}
+
+#[cfg(test)]
+mod camera_tests {
+    use super::*;
+
+    #[test]
+    fn scroll_counter_requests_one_strip_and_preserves_other_flags() {
+        for (direction, bit) in [
+            (ScrollDirection::North, 8),
+            (ScrollDirection::South, 4),
+            (ScrollDirection::West, 2),
+            (ScrollDirection::East, 1),
+        ] {
+            let mut world = crate::game_state::WorldState::default();
+            world.overworld.transition.set_direction_bits_word(0xab10);
+            let index = direction as usize;
+            for (pixels, expected, flags) in [
+                (15, 15, 0xab10),
+                (1, 0, 0xab10 | bit),
+                (1, 1, 0xab10 | bit),
+                (32, 17, 0xab10 | bit),
+            ] {
+                world.advance_scroll_counter(direction, pixels);
+                let camera = &world.camera_boundaries;
+                assert_eq!(camera.overworld_scroll_counter_for_axis(index), expected);
+                assert_eq!(
+                    camera.overworld_scroll_counter_for_axis(index ^ 1),
+                    expected.wrapping_neg()
+                );
+                assert_eq!(world.overworld.transition.direction_bits_word(), flags);
+            }
+        }
+    }
+
+    #[test]
+    fn camera_rechecks_the_follow_threshold_and_room_edge_after_each_pixel() {
+        let mut state = ZeldaState::new();
+        state.set_bg2_x(100);
+        state.camera_mut().set_camera_x_coord_scroll_hi(50);
+        state.room_bounds_mut().set_packed_bounds(0, 0, 0, 102);
+        assert_eq!(state.follow_camera(ScrollDirection::East, 49, 3), 0);
+        assert_eq!(state.follow_camera(ScrollDirection::East, 50, 3), 1);
+        assert_eq!(state.follow_camera(ScrollDirection::East, 60, 3), 1);
+        assert_eq!(state.game_state.display.ppu_scroll_copy.bg2_h_copy2(), 102);
+        let camera = &state.game_state.world.camera_boundaries;
+        assert_eq!(camera.overworld_scroll_counter_for_axis(2), 0);
+        assert_eq!(camera.overworld_scroll_counter_for_axis(3), 0);
+    }
+
+    #[test]
+    fn parallax_preserves_signed_subpixels_across_the_velocity_range() {
+        for velocity in i8::MIN..=i8::MAX {
+            let delta = i16::from(velocity);
+            for (direction, overlay, scale) in [
+                (ScrollDirection::North, 0xb5, 4),
+                (ScrollDirection::South, 0x95, 2),
+                (ScrollDirection::West, 0x9e, 4),
+                (ScrollDirection::East, 0xbe, 2),
+            ] {
+                let result = direction.parallax(overlay, delta);
+                if delta == 0 {
+                    assert_eq!(result, None);
+                } else {
+                    let (fraction, pixels) = result.unwrap();
+                    let fixed = (i32::from(pixels as i16) << 16) + i32::from(fraction);
+                    assert_eq!(fixed, (i32::from(delta) << 16) / scale);
+                }
+                assert_eq!(direction.parallax(0x97, delta), None);
+                assert_eq!(direction.parallax(0x9d, delta), None);
+            }
         }
     }
 }

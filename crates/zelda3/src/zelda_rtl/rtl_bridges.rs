@@ -16,20 +16,6 @@ macro_rules! zelda_ppu_scroll_copy_methods {
     };
 }
 
-macro_rules! zelda_world_camera_boundary_methods {
-    (
-        $(
-            fn $name:ident($($arg:ident: $ty:ty),*) $(-> $ret:ty)?;
-        )*
-    ) => {
-        $(
-            pub(crate) fn $name(&mut self, $($arg: $ty),*) $(-> $ret)? {
-                self.game_state.world.camera_boundaries.$name($($arg),*)
-            }
-        )*
-    };
-}
-
 macro_rules! zelda_bridge_accessors {
     (
         $(
@@ -418,88 +404,12 @@ pub(crate) fn spotlight_hdma_mut() -> NativeSpotlightHdmaBridgeMut {
         self.game_state.frame.increment_modal_pause_flag()
     }
 
-    zelda_world_camera_boundary_methods! {
-        fn set_camera_y_coord_scroll_low(value: u16);
-        fn set_camera_y_coord_scroll_hi(value: u16);
-        fn set_camera_x_coord_scroll_low(value: u16);
-        fn set_camera_x_coord_scroll_hi(value: u16);
-        fn add_camera_scroll_for_axis(horizontal: bool, delta: i16) -> u16;
-        fn set_camera_scroll_from_link_for_axis(horizontal: bool, value: u16);
-        fn set_up_down_scroll_target(value: u16);
-        fn set_up_down_scroll_target_end(value: u16);
-        fn set_left_right_scroll_target(value: u16);
-        fn set_left_right_scroll_target_end(value: u16);
-        fn cache_scroll_targets();
-        fn cache_camera_scroll();
-        fn restore_scroll_targets_from_cached();
-        fn set_overworld_scroll_up_counter(value: u16);
-        fn set_overworld_scroll_down_counter(value: u16);
-        fn set_overworld_scroll_left_counter(value: u16);
-        fn set_overworld_scroll_right_counter(value: u16);
-        fn set_overworld_scroll_counter_for_axis(ya: usize, value: u16);
-        fn clear_opposed_scroll_counters(ya: usize);
-        fn set_opposed_scroll_counter_pair(ya: usize, value: u16);
-        fn set_special_exit_room_bounds(y_start: u16, y_end: u16, x_start: u16, x_end: u16);
-        fn save_exit_room_bounds(y_start: u16, y_end: u16, x_start: u16, x_end: u16);
-        fn copy_spexit_scroll_targets();
-        fn copy_spexit_scroll_counters();
-        fn restore_spexit_scroll_targets();
-        fn restore_spexit_scroll_counters();
-        fn copy_exit_scroll_targets();
-        fn copy_exit_scroll_counters();
-        fn restore_exit_scroll_targets();
-        fn restore_exit_scroll_counters();
-        fn save_spexit_camera_coords();
-        fn save_exit_camera_coords();
-        fn restore_exit_camera_scroll();
-        fn restore_special_exit_camera_scroll();
-        fn restore_camera_y_from_cached_indoor();
-        fn restore_camera_x_from_cached_indoor();
-        fn update_camera_hi_outdoor();
-    }
-
-    pub(crate) fn set_rng_seed(&mut self, value: u8) {
-        self.game_state.world.region.set_rng_seed(value);
-    }
-
-    pub(crate) fn set_dark_world_region_index(&mut self, value: u8) {
-        self.game_state.world.region.set_dark_world_region_index(value);
-    }
-
-    pub(crate) fn set_which_entrance(&mut self, value: u8) {
-        self.game_state.world.region.set_which_entrance(value);
-    }
-
     /// The ending's scene table stores `which_entrance` as a word; the high
     /// byte lands on the overworld hole-scan step, which has its own owner.
     pub(crate) fn set_which_entrance_word(&mut self, value: u16) {
         self.game_state.world.region.set_which_entrance(value as u8);
         self.world_transient_mut()
             .set_overworld_hole_scan_step((value >> 8) as u8);
-    }
-
-    pub(crate) fn clear_overlay_index_word(&mut self) {
-        self.game_state.world.region.clear_overlay_index_word();
-    }
-
-    pub(crate) fn set_overlay_index_word(&mut self, value: u16) {
-        self.game_state.world.region.set_overlay_index_word(value);
-    }
-
-    pub(crate) fn set_overlay_high(&mut self, value: u8) {
-        self.game_state.world.region.set_overlay_high(value);
-    }
-
-    pub(crate) fn set_prev_screen_index_word(&mut self, value: u16) {
-        self.game_state.world.region.set_prev_screen_index_word(value);
-    }
-
-    pub(crate) fn set_ow_entrance_value(&mut self, value: u16) {
-        self.game_state.world.region.set_ow_entrance_value(value);
-    }
-
-    pub(crate) fn ow_entrance_value(&self) -> u16 {
-        self.game_state.world.region.ow_entrance_value()
     }
 
     pub(crate) fn clear_custom_spell_animation(&mut self) {
@@ -545,49 +455,6 @@ pub(crate) fn spotlight_hdma_mut() -> NativeSpotlightHdmaBridgeMut {
             .set_overworld_map16_stripe_word(index, value);
     }
 
-    pub(crate) fn birdtravel_status(&self) -> u8 {
-        self.game_state.world.overworld.map_ui.birdtravel_status()
-    }
-
-    pub(crate) fn birdtravel_status_word(&self) -> u16 {
-        self.game_state
-            .world
-            .overworld
-            .map_ui
-            .birdtravel_status_word()
-    }
-
-    pub(crate) fn set_birdtravel_status(&mut self, value: u8) {
-        self.game_state.world.overworld.map_ui.set_birdtravel_status(value);
-    }
-
-    pub(crate) fn set_birdtravel_status_word(&mut self, value: u16) {
-        self.game_state.world.overworld.map_ui
-            .set_birdtravel_status_word(value);
-    }
-
-    pub(crate) fn and_birdtravel_status(&mut self, value: u8) {
-        self.game_state.world.overworld.map_ui.and_birdtravel_status(value);
-    }
-
-    pub(crate) fn decrement_birdtravel_status(&mut self) {
-        self.game_state.world.overworld.map_ui.decrement_birdtravel_status();
-    }
-
-    pub(crate) fn increment_birdtravel_status(&mut self) {
-        self.game_state.world.overworld.map_ui.increment_birdtravel_status();
-    }
-
-    pub(crate) fn clear_bird_travel_stop_status(&mut self, slot: usize) {
-        self.game_state.world.overworld.map_ui
-            .clear_bird_travel_stop_status(slot);
-    }
-
-    pub(crate) fn increment_bird_travel_stop_status(&mut self, slot: usize) {
-        self.game_state.world.overworld.map_ui
-            .increment_bird_travel_stop_status(slot);
-    }
-
     pub(crate) fn special_entrance_trigger(&self) -> u8 {
         self.game_state
             .world
@@ -630,107 +497,8 @@ pub(crate) fn spotlight_hdma_mut() -> NativeSpotlightHdmaBridgeMut {
         self.game_state.world.overworld.exit.exit_screen
     }
 
-    pub(crate) fn set_exit_screen_index(&mut self, value: u16) {
-        self.game_state.world.overworld.exit.set_exit_screen(value);
-    }
-
     pub(crate) fn special_exit_screen_index(&self) -> u16 {
         self.game_state.world.overworld.exit.special_exit_screen
-    }
-
-    pub(crate) fn set_special_exit_screen_index(&mut self, value: u16) {
-        self.game_state.world.overworld.exit.set_special_exit_screen(value);
-    }
-
-    pub(crate) fn screen_transition_direction_bits(&self) -> u8 {
-        self.game_state.world.overworld.transition.direction_bits()
-    }
-
-    pub(crate) fn screen_transition_direction_bits_word(&self) -> u16 {
-        self.game_state
-            .world
-            .overworld
-            .transition
-            .direction_bits_word()
-    }
-
-    pub(crate) fn has_screen_transition_direction_bits(&self) -> bool {
-        self.game_state
-            .world
-            .overworld
-            .transition
-            .has_direction_bits()
-    }
-
-    pub(crate) fn edge_transition_direction_bits(&self) -> u8 {
-        self.game_state
-            .world
-            .overworld
-            .transition
-            .edge_direction_bits()
-    }
-
-    pub(crate) fn set_edge_transition_direction_bits(&mut self, value: u8) {
-        self.game_state.world.overworld.transition
-            .set_edge_direction_bits(value);
-    }
-
-    pub(crate) fn clear_edge_transition_direction_bits(&mut self) {
-        self.game_state.world.overworld.transition.clear_edge_direction_bits();
-    }
-
-    pub(crate) fn set_screen_transition_direction_bits(&mut self, value: u8) {
-        self.game_state.world.overworld.transition.set_direction_bits(value);
-    }
-
-    pub(crate) fn set_screen_transition_direction_bits_word(&mut self, value: u16) {
-        self.game_state.world.overworld.transition
-            .set_direction_bits_word(value);
-    }
-
-    pub(crate) fn clear_screen_transition_direction_bits(&mut self) {
-        self.game_state.world.overworld.transition.clear_direction_bits();
-    }
-
-    pub(crate) fn clear_screen_transition_direction_bits_word(&mut self) {
-        self.game_state.world.overworld.transition.clear_direction_bits_word();
-    }
-
-    pub(crate) fn and_screen_transition_direction_bits(&mut self, value: u8) {
-        self.game_state.world.overworld.transition.and_direction_bits(value);
-    }
-
-    pub(crate) fn or_screen_transition_direction_bits(&mut self, value: u8) {
-        self.game_state.world.overworld.transition.or_direction_bits(value);
-    }
-
-    pub(crate) fn transition_direction_enum(&self) -> u8 {
-        self.game_state.world.overworld.transition.direction_enum()
-    }
-
-    pub(crate) fn set_transition_direction_enum(&mut self, value: u8) {
-        self.game_state.world.overworld.transition.set_direction_enum(value);
-    }
-
-    pub(crate) fn screen_transition(&self) -> u8 {
-        self.game_state
-            .world
-            .overworld
-            .transition
-            .screen_transition()
-    }
-
-    pub(crate) fn set_screen_transition(&mut self, value: u8) {
-        self.game_state.world.overworld.transition.set_screen_transition(value);
-    }
-
-    pub(crate) fn set_screen_transition_word(&mut self, value: u16) {
-        self.game_state.world.overworld.transition
-            .set_screen_transition_word(value);
-    }
-
-    pub(crate) fn clear_screen_transition(&mut self) {
-        self.game_state.world.overworld.transition.clear_screen_transition();
     }
 
     pub(crate) fn transition_counter(&self) -> u8 {
@@ -741,27 +509,12 @@ pub(crate) fn spotlight_hdma_mut() -> NativeSpotlightHdmaBridgeMut {
             .transition_counter
     }
 
-    pub(crate) fn set_transition_counter(&mut self, value: u8) {
-        self.game_state.world.overworld.transition
-            .set_transition_counter(value);
-    }
-
-    pub(crate) fn increment_transition_counter(&mut self) -> u8 {
-        self.game_state.world.overworld.transition
-            .increment_transition_counter()
-    }
-
     pub(crate) fn previous_screen_transition(&self) -> u8 {
         self.game_state
             .world
             .overworld
             .transition
             .previous_screen_transition
-    }
-
-    pub(crate) fn set_previous_screen_transition(&mut self, value: u8) {
-        self.game_state.world.overworld.transition
-            .set_previous_screen_transition(value);
     }
 
     pub(crate) fn set_screen_brightness(&mut self, value: u8) {
@@ -1218,34 +971,6 @@ pub(crate) fn scratch_word_mut() -> NativeDungeonScratchWordBridgeMut {
             &mut self.ram,
             slot,
         )
-    }
-
-    #[cfg(test)]
-    pub(crate) fn bird_travel_destination(
-        &self,
-        slot: usize,
-    ) -> crate::game_state::BirdTravelDestinationState {
-        self.game_state
-            .world
-            .overworld
-            .bird_travel_destinations
-            .destination(slot)
-    }
-
-    pub(crate) fn set_bird_travel_destination(&mut self, slot: usize, x: u16, y: u16) {
-        self.game_state
-            .world
-            .overworld
-            .bird_travel_destinations
-            .set_destination(slot, x, y);
-    }
-
-    pub(crate) fn clear_bird_travel_destination(&mut self, slot: usize) {
-        self.game_state
-            .world
-            .overworld
-            .bird_travel_destinations
-            .clear_destination(slot);
     }
 
     pub(crate) fn moldorm_history_mut(&mut self, slot: usize) -> NativeMoldormHistoryBridgeMut<'_> {
