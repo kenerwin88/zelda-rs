@@ -807,73 +807,35 @@ impl crate::zelda_rtl::DungeonUpdate<'_> {
 
     /// ROM: `Dungeon_LoadSingleDoorAttribute`
     pub(super) fn dungeon_load_single_door_attribute(&mut self, k: usize) {
-        let t = self.state.doors.door_type_and_slot(k) & 0xfe;
-        if !matches!(
-            t,
-            DOOR_TYPE_REGULAR
-                | DOOR_TYPE_ENTRANCE_DOOR
-                | DOOR_TYPE_EXIT_TO_OW
-                | DOOR_TYPE_ENTRANCE_LARGE
-                | DOOR_TYPE_ENTRANCE_CAVE
-                | DOOR_TYPE_ENTRANCE_LARGE2
-                | DOOR_TYPE_ENTRANCE_CAVE2
-                | DOOR_TYPE_4
-                | DOOR_TYPE_REGULAR2
-                | DOOR_TYPE_WATERFALL_TUNNEL
-        ) {
-            if t == DOOR_TYPE_LG_EXPLOSION {
-                return;
-            }
-            if t >= DOOR_TYPE_REGULAR_DOOR33 {
-                if t != DOOR_TYPE_REGULAR_DOOR33
-                    && t != DOOR_TYPE_WARP_ROOM_DOOR
-                    && self.state.doors.opened_doors_including_adjacent() & upper_bitmask(k) == 0
-                {
-                    let j = self.state.doors.door_tilemap_address(k) >> 1;
-                    let attr = TilePair::closed_door(k);
-                    self.write_attr2(j as usize + xy(1, 1), attr);
-                    self.write_attr2(j as usize + xy(1, 2), attr);
-                    return;
-                }
-            } else {
-                let i = if t == DOOR_TYPE_SHUTTERS_TWO_WAY || t == DOOR_TYPE_SHUTTER {
-                    k
-                } else {
-                    k & 7
-                };
-                if self.state.doors.opened_doors_including_adjacent() & upper_bitmask(i) == 0 {
-                    let j = self.state.doors.door_tilemap_address(k) >> 1;
-                    let attr = TilePair::closed_door(k);
-                    self.write_attr2(j as usize + xy(1, 1), attr);
-                    self.write_attr2(j as usize + xy(1, 2), attr);
-                    return;
-                }
-            }
-        }
+        use super::doors::{Direction, DoorKind};
 
-        if (DOOR_TYPE_STAIR_MASK_LOCKED0..=DOOR_TYPE_STAIR_MASK_LOCKED3).contains(&t) {
+        let doors = &self.state.doors;
+        let t = doors.door_type_and_slot(k) & 0xfe;
+        let kind = DoorKind::decode(t);
+        if kind == DoorKind::ExplodingWall {
+            return;
+        }
+        let address = doors.door_tilemap_address(k);
+        let opened = doors.opened_doors_including_adjacent();
+        if kind.closed_bit(k).is_some_and(|bit| opened & upper_bitmask(bit) == 0) {
+            let j = usize::from(address >> 1);
+            let attr = TilePair::closed_door(k);
+            self.write_attr2(j + xy(1, 1), attr);
+            self.write_attr2(j + xy(1, 2), attr);
+            return;
+        }
+        if kind.is_stair_mask() {
             return;
         }
         let mut attr = DUNGEON_LOAD_SINGLE_DOOR_ATTRIBUTE_TILE_ATTRS_BY_DOOR
             .get(t as usize >> 1)
             .copied()
             .unwrap_or(TilePair::from_cartridge(0x8080));
-        let dir = self.state.doors.door_direction(k) & 3;
-        let address = self.state.doors.door_tilemap_address(k);
-        let beta = matches!(
-            t,
-            DOOR_TYPE_ENTRANCE_LARGE2
-                | DOOR_TYPE_ENTRANCE_CAVE2
-                | DOOR_TYPE_4
-                | DOOR_TYPE_REGULAR2
-                | DOOR_TYPE_WATERFALL_TUNNEL
-                | DOOR_TYPE_REGULAR_DOOR33
-                | DOOR_TYPE_WARP_ROOM_DOOR
-        ) || (t >= DOOR_TYPE_REGULAR_DOOR33
-            && self.state.doors.opened_doors_including_adjacent() & upper_bitmask(k) != 0);
+        let dir = Direction::decode(doors.door_direction(k));
+        let extended = kind.extended_collision(opened & upper_bitmask(k) != 0);
 
-        if !beta {
-            if dir == 0 {
+        if !extended {
+            if dir == Direction::North {
                 if self.state.door_address_is_exit(address) {
                     attr = TilePair::from_cartridge(0x8e8e);
                 }
@@ -882,9 +844,8 @@ impl crate::zelda_rtl::DungeonUpdate<'_> {
                     self.write_attr2(j + xy(1, y), attr);
                 }
                 self.write_attr2(j + xy(1, 7), TilePair::repeated(NativeTile::GROUND));
-            } else if dir == 1 {
-                if t == DOOR_TYPE_ENTRANCE_LARGE
-                    || t == DOOR_TYPE_ENTRANCE_CAVE
+            } else if dir == Direction::South {
+                if matches!(kind, DoorKind::LargeEntrance | DoorKind::Cave)
                     || self.state.door_address_is_exit(address)
                 {
                     attr = TilePair::from_cartridge(0x8e8e);
@@ -893,7 +854,7 @@ impl crate::zelda_rtl::DungeonUpdate<'_> {
                 for y in 1..=5 {
                     self.write_attr2(j + xy(1, y), attr);
                 }
-            } else if dir == 2 {
+            } else if dir == Direction::West {
                 let j = ((address >> 1) & !0x001f) as usize;
                 self.write_attr2(j + xy(0, 1), attr.next_identity());
                 self.write_attr2(j + xy(2, 1), attr.next_identity());
@@ -913,15 +874,13 @@ impl crate::zelda_rtl::DungeonUpdate<'_> {
             return;
         }
 
-        if dir == 0 {
+        if dir == Direction::North {
             let j = ((address >> 1) & !0x07c0) as usize;
             for y in 0..=9 {
                 self.write_attr2(j + xy(1, y), attr);
             }
-        } else if dir == 1 {
-            if t == DOOR_TYPE_ENTRANCE_LARGE2
-                || t == DOOR_TYPE_ENTRANCE_CAVE2
-                || t == DOOR_TYPE_4
+        } else if dir == Direction::South {
+            if matches!(kind, DoorKind::LayeredLargeEntrance | DoorKind::PriorityCave | DoorKind::LayeredCave)
                 || self.state.door_address_is_exit(address & 0x1fff)
             {
                 attr = TilePair::from_cartridge(0x8e8e);
@@ -930,7 +889,7 @@ impl crate::zelda_rtl::DungeonUpdate<'_> {
             for y in 1..=8 {
                 self.write_attr2(j + xy(1, y), attr);
             }
-        } else if dir == 2 {
+        } else if dir == Direction::West {
             let j = ((address >> 1) & !0x001f) as usize;
             for y in 1..=2 {
                 for x in [0, 2, 4, 6] {

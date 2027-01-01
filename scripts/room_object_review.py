@@ -15,7 +15,7 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "target/room-object-review"
 SEEDS = ROOT / "target/logical-ledger/full-v2/seeds"
-FAMILIES = {1: "Sized", 2: "Fixed", 3: "Extended"}
+FAMILIES = {1: "Sized", 2: "Fixed", 3: "Extended", 4: "Door"}
 
 
 def export(path):
@@ -126,7 +126,7 @@ def catalog(path):
     if not snapshots:
         raise SystemExit("No indoor ledger seeds found")
     cards = []
-    rows = ["subtype\tid\tbehavior\tsource\tlayer\tseed\tpreview"]
+    rows = ["subtype\tid\tbehavior\tsource_or_door_word\tlayer\tseed\tpreview"]
     with path.open("rb") as data:
         for line in path.with_suffix(".tsv").read_text().splitlines():
             family, code, name, source = line.split("\t")
@@ -149,11 +149,14 @@ def catalog(path):
                 figures.append(f'<figure><img width="{image.width*3}" src="data:image/png;base64,{src}" alt="{name} {label}"><figcaption>{caption}</figcaption></figure>')
             if not figures:
                 status = "no draw" if name == "Unused" else "empty in sample"
+                if subtype == 4 and code == "06":
+                    status = "unsupported entrance helper"
                 rows.append(f"{line}\t-\t-\t{status}")
                 figures.append(f"<p>{status}</p>")
             note = " · event enabled" if name == "ConditionalBlock8x8" else ""
-            cards.append(f'<article data-family="{family}"><small>{FAMILIES[subtype]} · {family}/0x{code} · source 0x{source}{note}</small><h2>{name}</h2>{"".join(figures)}</article>')
-        if data.read(1) or len(cards) != 408:
+            field = "room word" if subtype == 4 else "source"
+            cards.append(f'<article data-family="{family}"><small>{FAMILIES[subtype]} · {family}/0x{code} · {field} 0x{source}{note}</small><h2>{name}</h2>{"".join(figures)}</article>')
+        if data.read(1) or len(cards) != 408 + 38 * 4 * 2:
             raise ValueError("Incomplete object inventory")
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "objects.tsv").write_text("\n".join(rows) + "\n")
@@ -179,10 +182,12 @@ p{max-width:80ch;line-height:1.5}figcaption{margin-top:8px}
 A pattern match locates the nonzero tile words in a recorded indoor layer.
 Mint grids show the layout of transparent tiles. Sample tilesets are
 illustrative and may show different graphics or colors. Source is the table offset.
+Door samples use position 1 in every direction with the open flags cleared or set.
+Some combinations never occur in rooms or ignore the flag. Code 0x06 is unsupported.
 Layers are cropped independently. Click an image to expand tall previews.</p>
 <nav><input type="search" aria-label="Filter objects" placeholder="Name, ID, source or seed">
 <select aria-label="Encoding"><option value="">All encodings</option><option value="1">Sized</option>
-<option value="2">Fixed</option><option value="3">Extended</option></select><output></output></nav>
+<option value="2">Fixed</option><option value="3">Extended</option><option value="4">Door</option></select><output></output></nav>
 <main><!--cards--></main>
 <script>
 const query=document.querySelector('input'),family=document.querySelector('select');
@@ -193,7 +198,7 @@ function filter(){
     !card.textContent.toLowerCase().includes(query.value.trim().toLowerCase());
   if(!card.hidden)total++;
  }
- document.querySelector('output').textContent=total+' of 408';
+ document.querySelector('output').textContent=total+' of '+document.querySelectorAll('article').length;
 }
 query.oninput=family.onchange=filter;filter();
 document.onclick=e=>{if(e.target.tagName==='IMG')e.target.classList.toggle('large')};

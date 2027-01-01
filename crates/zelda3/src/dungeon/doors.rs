@@ -3,80 +3,56 @@
 use super::*;
 use crate::tile_definition::{DungeonRole, NativeTile, TilePair};
 
+#[path = "doors/definitions.rs"]
+mod definitions;
+pub(super) use definitions::{Direction, DoorKind};
+use Direction::*;
+#[path = "doors/interaction.rs"]
+mod interaction;
+
 impl ZeldaState {
-    /// ROM: `RoomData_DrawObject_Door`
     pub(super) fn room_data_draw_object_door(&mut self, raw: u16) {
-        {
-        }
-        let door_type = (raw >> 8) as u8;
-        let position = ((raw >> 4) & 0x0f) as usize;
-        match raw & 3 {
-            0 => self.room_draw_door_north(door_type, position),
-            1 => self.room_draw_door_south(door_type, position),
-            2 => self.room_draw_door_west(door_type, position),
-            3 => self.room_draw_door_east(door_type, position),
-            _ => unreachable!(),
-        }
-    }
-
-    /// ROM: `RoomDraw_Door_North`
-    pub(super) fn room_draw_door_north(&mut self, door_type: u8, position: usize) {
-        let dsto = DOOR_POSITION_UP[position] / 2;
-        match door_type {
-            DOOR_TYPE_LG_EXPLOSION => self.room_draw_door_exploding_wall(position),
-            DOOR_TYPE_PLAYER_BG_CHANGE => {
-                self.room_draw_mark_layer_toggle_door(dsto.wrapping_sub(0xfe / 2));
+        use DoorKind::*;
+        let kind = DoorKind::decode((raw >> 8) as u8);
+        let side = Direction::decode(raw as u8);
+        let position = usize::from((raw >> 4) & 15);
+        let dsto = side.destination(position);
+        match (kind, side) {
+            (Entrance, _) => panic!("unsupported entrance door {side:?}"),
+            (LayerSwitch | ThroneRoom, _) => {
+                let marker = match side {
+                    North => dsto.wrapping_sub(127),
+                    South => dsto + 257,
+                    West => dsto.wrapping_add(62),
+                    East => dsto + 68,
+                };
+                if kind == LayerSwitch {
+                    self.room_draw_mark_layer_toggle_door(marker)
+                } else {
+                    self.room_draw_mark_dungeon_toggle_door(marker)
+                }
             }
-            DOOR_TYPE_SLASHABLE => self.room_draw_north_curtain_door(dsto),
-            DOOR_TYPE_ENTRANCE_DOOR => self.door_up_entrance_door(dsto),
-            DOOR_TYPE_THRONE_ROOM => {
-                self.room_draw_mark_dungeon_toggle_door(dsto.wrapping_sub(0xfe / 2))
+            (OverworldExit, North | South) => self.room_draw_register_exit_door(dsto),
+            (ExplodingWall, North) => self.room_draw_door_exploding_wall(position),
+            (Slashable, North) => self.room_draw_north_curtain_door(dsto),
+            (_, North) if kind.is_stair_mask() => self.door_up_stair_mask_locked(kind, dsto),
+            (LargeEntrance | LayeredLargeEntrance | Cave | PriorityCave | LayeredCave, South) => {
+                self.draw_south_entrance(kind, dsto)
             }
-            DOOR_TYPE_REGULAR2 => {
-                self.room_draw_make_door_parts_high_priority_y(dsto & (0xf07f / 2));
-                self.room_draw_normal_ranged_doors_north(door_type, dsto, position);
-            }
-            DOOR_TYPE_EXIT_TO_OW => self.room_draw_register_exit_door(dsto),
-            DOOR_TYPE_WATERFALL_TUNNEL => {
-                self.room_draw_normal_ranged_doors_north(door_type, dsto, position);
-                self.door_prioritize_cur_door();
-            }
-            t if (DOOR_TYPE_STAIR_MASK_LOCKED0..=DOOR_TYPE_STAIR_MASK_LOCKED3).contains(&t) => {
-                self.door_up_stair_mask_locked(door_type, dsto);
-            }
-            t if (DOOR_TYPE_REGULAR_DOOR33..).contains(&t) => {
-                self.room_draw_high_range_door_north(door_type, dsto, position);
-            }
-            _ => self.room_draw_normal_ranged_doors_north(door_type, dsto, position),
+            _ => self.draw_passage(kind, side, position, dsto),
         }
     }
 
-    /// ROM: `RoomDraw_Door_South`
-    pub(super) fn room_draw_door_south(&mut self, door_type: u8, position: usize) {
-        let dsto = DOOR_POSITION_DOWN[position] / 2;
-        match door_type {
-            DOOR_TYPE_PLAYER_BG_CHANGE => {
-                self.room_draw_mark_layer_toggle_door(dsto + xy(1, 4) as u16);
-            }
-            DOOR_TYPE_ENTRANCE_DOOR => self.door_down_entrance_door(dsto),
-            DOOR_TYPE_THRONE_ROOM => {
-                self.room_draw_mark_dungeon_toggle_door(dsto + xy(1, 4) as u16);
-            }
-            DOOR_TYPE_EXIT_TO_OW => self.room_draw_register_exit_door(dsto),
-            t if t >= DOOR_TYPE_REGULAR_DOOR33 => {
-                self.room_draw_one_sided_lower_shutters_south(door_type, dsto);
-            }
-            DOOR_TYPE_ENTRANCE_LARGE => {
-                self.game_state
-                    .dungeon
-                    .room_draw_flag_doors_and_get_final_type(1, door_type, dsto);
+    fn draw_south_entrance(&mut self, kind: DoorKind, dsto: u16) {
+        use DoorKind::*;
+        match kind {
+            LargeEntrance => {
+                self.game_state.dungeon.resolve_door(South, kind, dsto);
                 self.room_draw_some_big_decors(10, 0x2656, dsto.wrapping_sub(3 + 4 * 64));
             }
-            DOOR_TYPE_ENTRANCE_LARGE2 => {
+            LayeredLargeEntrance => {
                 let mut dsto = dsto | 0x1000;
-                self.game_state
-                    .dungeon
-                    .room_draw_flag_doors_and_get_final_type(1, door_type, dsto);
+                self.game_state.dungeon.resolve_door(South, kind, dsto);
                 dsto = dsto.wrapping_sub(3 + 4 * 64);
                 self.room_draw_some_big_decors(10, 0x2656, dsto);
                 dsto = dsto.wrapping_sub(0x1000).wrapping_add(7 * 64);
@@ -85,22 +61,18 @@ impl ZeldaState {
                     self.room_write_bg2(dsto + i, tile);
                 }
             }
-            DOOR_TYPE_ENTRANCE_CAVE | DOOR_TYPE_ENTRANCE_CAVE2 => {
-                if door_type == DOOR_TYPE_ENTRANCE_CAVE2 {
-                    self.room_draw_make_door_parts_high_priority_y(dsto + xy(0, 4) as u16);
+            Cave | PriorityCave => {
+                if kind == PriorityCave {
+                    self.prioritize_passage(South, dsto + xy(0, 4) as u16, 7);
                 }
-                self.game_state
-                    .dungeon
-                    .room_draw_flag_doors_and_get_final_type(1, door_type, dsto);
+                self.game_state.dungeon.resolve_door(South, kind, dsto);
                 // RoomDraw_Door_South $01AA48: JMP RoomDraw_4x4 (shared tail).
                 self.room_draw_4x4(0x26f6, dsto);
             }
-            DOOR_TYPE_4 => {
+            LayeredCave => {
                 let high_dsto = dsto | 0x1000;
-                self.room_draw_make_door_parts_high_priority_y(high_dsto + xy(0, 4) as u16);
-                self.game_state
-                    .dungeon
-                    .room_draw_flag_doors_and_get_final_type(1, door_type, high_dsto);
+                self.prioritize_passage(South, high_dsto + xy(0, 4) as u16, 7);
+                self.game_state.dungeon.resolve_door(South, kind, high_dsto);
                 // RoomDraw_Door_South $01AA48: JMP RoomDraw_4x4 (shared tail).
                 self.room_draw_4x4(0x26f6, high_dsto);
                 for i in 0..4 {
@@ -109,116 +81,133 @@ impl ZeldaState {
                     self.room_write_bg2(pos, tile);
                 }
             }
-            _ => self.room_draw_check_if_lower_layer_doors_y(door_type, dsto),
+
+            _ => unreachable!(),
         }
     }
 
-    /// ROM: `RoomDraw_Door_West`
-    pub(super) fn room_draw_door_west(&mut self, door_type: u8, position: usize) {
-        let dsto = DOOR_POSITION_LEFT[position] / 2;
-        match door_type {
-            DOOR_TYPE_PLAYER_BG_CHANGE => {
-                self.room_draw_mark_layer_toggle_door(dsto.wrapping_add(62));
+    fn draw_passage(&mut self, kind: DoorKind, side: Direction, position: usize, dst: u16) {
+        if kind == DoorKind::PriorityPassage {
+            match side {
+                North => self.prioritize_passage(side, dst & (0xf07f / 2), 7),
+                West => self.prioritize_passage(side, dst & !0x1f, 5),
+                _ => {}
             }
-            DOOR_TYPE_ENTRANCE_DOOR => self.door_left_entrance_door(dsto),
-            DOOR_TYPE_THRONE_ROOM => {
-                self.room_draw_mark_dungeon_toggle_door(dsto.wrapping_add(62));
+        }
+        // Interior doors register the reverse face in the upper eight slots first.
+        if position >= 6
+            && matches!(side, North | West)
+            && !(side == North && kind == DoorKind::Warp)
+        {
+            let saved = self.game_state.dungeon.doors.current_door_index();
+            self.game_state
+                .dungeon
+                .doors
+                .set_current_door_index(saved | 0x10);
+            let reverse = side.opposite();
+            self.draw_face(kind, reverse, reverse.destination(position - 6));
+            self.game_state.dungeon.doors.set_current_door_index(saved);
+        }
+        self.draw_face(kind, side, dst);
+    }
+
+    fn draw_face(&mut self, kind: DoorKind, side: Direction, dst: u16) {
+        if kind == DoorKind::PriorityPassage {
+            match side {
+                South => self.prioritize_passage(side, dst + 4 * 64, 7),
+                East => self.prioritize_passage(side, dst + 4, 5),
+                _ => {}
             }
-            DOOR_TYPE_REGULAR2 => {
-                self.room_draw_make_door_parts_high_priority_x(dsto & !0x1f);
-                self.room_draw_normal_ranged_doors_west(door_type, dsto, position);
+        }
+        let resolved = self.game_state.dungeon.resolve_door(side, kind, dst);
+        let lower = kind.is_lower();
+        if let Some(resolved) = resolved {
+            let facing = resolved.facing(side, lower);
+            if facing != resolved {
+                self.game_state
+                    .dungeon
+                    .room_rewrite_last_door_type(facing.code());
             }
-            DOOR_TYPE_WATERFALL_TUNNEL => {
-                self.room_draw_normal_ranged_doors_west(door_type, dsto, position);
-                self.door_prioritize_cur_door();
+            let src = side.sources().get(usize::from(facing.code() / 2)).copied();
+            if lower {
+                self.draw_split_door(side, kind, usize::from(src.unwrap_or(0)), dst);
+            } else if let Some(src) = src {
+                self.draw_door_tiles(side, DrawTarget::Current, src, dst);
             }
-            t if t < DOOR_TYPE_REGULAR_DOOR33 => {
-                self.room_draw_normal_ranged_doors_west(door_type, dsto, position);
-            }
-            _ => self.room_draw_high_range_door_west(door_type, dsto, position),
+        }
+        if kind == DoorKind::Waterfall {
+            self.door_prioritize_cur_door();
         }
     }
 
-    /// ROM: `RoomDraw_Door_East`
-    pub(super) fn room_draw_door_east(&mut self, door_type: u8, position: usize) {
-        let dsto = DOOR_POSITION_RIGHT[position] / 2;
-        match door_type {
-            DOOR_TYPE_PLAYER_BG_CHANGE => {
-                self.room_draw_mark_layer_toggle_door(dsto + xy(4, 1) as u16);
+    fn draw_door_tiles(&mut self, side: Direction, target: DrawTarget, src: u16, dst: u16) {
+        let (offset, width, height) = match side {
+            North => (0, 4, 3),
+            South => (64, 4, 3),
+            West => (0, 3, 4),
+            East => (1, 3, 4),
+        };
+        self.draw_columns(target, usize::from(src), dst + offset, width, height);
+    }
+
+    fn draw_split_door(&mut self, side: Direction, kind: DoorKind, src: usize, dsto: u16) {
+        match side {
+            North => {
+                for x in 0..4 {
+                    let d = dsto + x;
+                    self.room_write_bg2(d, self.tile_word(src, x as usize * 3));
+                    self.room_write_bg1(d + 64, self.tile_word(src, x as usize * 3 + 1));
+                    self.room_write_bg1(d + 128, self.tile_word(src, x as usize * 3 + 2));
+                }
+                if kind != DoorKind::Warp {
+                    self.prioritize_to_edge(North, dsto);
+                }
             }
-            DOOR_TYPE_ENTRANCE_DOOR => self.door_right_entrance_door(dsto),
-            DOOR_TYPE_THRONE_ROOM => {
-                self.room_draw_mark_dungeon_toggle_door(dsto + xy(4, 1) as u16);
+            South => {
+                for x in 0..4 {
+                    let d = dsto + x;
+                    self.room_write_bg1(d + 64, self.tile_word(src, x as usize * 3));
+                    self.room_write_bg1(d + 128, self.tile_word(src, x as usize * 3 + 1));
+                    self.room_write_bg2(d + 192, self.tile_word(src, x as usize * 3 + 2));
+                }
+                self.prioritize_to_edge(South, dsto + xy(0, 4) as u16);
             }
-            t if t < DOOR_TYPE_REGULAR_DOOR33 => {
-                self.room_draw_normal_ranged_doors_east(door_type, dsto)
+            West => {
+                self.draw_columns(DrawTarget::Layer(TileLayer::Bg2), src, dsto, 1, 4);
+                self.draw_columns(DrawTarget::Layer(TileLayer::Bg1), src + 8, dsto + 1, 2, 4);
+                self.prioritize_to_edge(West, dsto);
             }
-            _ => self.room_draw_one_sided_lower_shutters_east(door_type, dsto),
+            East => {
+                self.draw_columns(DrawTarget::Layer(TileLayer::Bg1), src, dsto + 1, 2, 4);
+                self.draw_columns(DrawTarget::Layer(TileLayer::Bg2), src + 16, dsto + 3, 1, 4);
+                self.prioritize_to_edge(East, dsto + xy(4, 0) as u16);
+            }
         }
+        self.door_prioritize_cur_door();
     }
 
     pub(super) fn room_draw_register_exit_door(&mut self, dsto: u16) {
-        self.game_state.dungeon.door_setup
+        self.game_state
+            .dungeon
+            .door_setup
             .append_exit_door_address(dsto * 2);
     }
 
-    /// ROM: `RoomDraw_NormalRangedDoors_North`
-    pub(super) fn room_draw_normal_ranged_doors_north(
-        &mut self,
-        door_type: u8,
-        dsto: u16,
-        position: usize,
-    ) {
-        if position >= 6 {
-            if let Some(&down_dsto_bytes) = DOOR_POSITION_DOWN.get(position - 6) {
-                let saved = self.game_state.dungeon.doors.current_door_index();
-                self.game_state.dungeon.doors
-                    .set_current_door_index(saved | 0x10);
-                self.room_draw_check_if_lower_layer_doors_y(door_type, down_dsto_bytes / 2);
-
-                self.game_state.dungeon.doors.set_current_door_index(saved);
-            }
-        }
-
-        self.room_draw_one_sided_shutters_north(door_type, dsto);
-    }
-
-    /// ROM: `RoomDraw_OneSidedShutters_North`
-    pub(super) fn room_draw_one_sided_shutters_north(&mut self, door_type: u8, dsto: u16) {
-        let mut final_type = self
-            .game_state
-            .dungeon
-            .room_draw_flag_doors_and_get_final_type(0, door_type, dsto);
-
-        if final_type & 0x100 != 0 {
-            return;
-        }
-
-        if final_type as u8 == DOOR_TYPE_36 || final_type as u8 == DOOR_TYPE_38 {
-            final_type = if final_type as u8 == DOOR_TYPE_36 {
-                DOOR_TYPE_SHUTTERS_TWO_WAY
-            } else {
-                DOOR_TYPE_REGULAR
-            } as u16;
-
-            self.game_state
-                .dungeon
-                .room_rewrite_last_door_type(final_type as u8);
-        }
-
-        if let Some(&src) = DOOR_TYPE_SRC_UP.get(final_type as usize >> 1) {
-            self.room_data_draw_object_door_up_4x3(src as usize, dsto);
-        }
-    }
-
     /// ROM: `Door_Up_StairMaskLocked`
-    pub(super) fn door_up_stair_mask_locked(&mut self, door_type: u8, dsto: u16) {
+    pub(super) fn door_up_stair_mask_locked(&mut self, kind: DoorKind, dsto: u16) {
         let door = self.game_state.dungeon.doors.current_door_index() as usize >> 1;
-        self.game_state.dungeon.doors.set_door_direction_word(door, 0);
-        self.game_state.dungeon.doors
+        self.game_state
+            .dungeon
+            .doors
+            .set_door_direction_word(door, 0);
+        self.game_state
+            .dungeon
+            .doors
             .set_door_tilemap_address(door, dsto * 2);
-        self.game_state.dungeon.doors
-            .set_door_type_word(door, ((door as u16) << 8) | door_type as u16);
+        self.game_state
+            .dungeon
+            .doors
+            .set_door_type_word(door, ((door as u16) << 8) | kind.code() as u16);
         if self
             .game_state
             .dungeon
@@ -236,15 +225,17 @@ impl ZeldaState {
             self.game_state.dungeon.doors.set_current_door_index(next);
             return;
         }
-        if door_type < DOOR_TYPE_STAIR_MASK_LOCKED2 {
-            self.room_draw_one_sided_shutters_north(door_type, dsto);
+        if kind.code() < DOOR_TYPE_STAIR_MASK_LOCKED2 {
+            self.draw_face(kind, North, dsto);
             return;
         }
 
         let t = self
             .game_state
             .dungeon
-            .room_draw_flag_doors_and_get_final_type(0, door_type, dsto) as usize;
+            .resolve_door(North, kind, dsto)
+            .expect("stair mask")
+            .code() as usize;
         let src = DOOR_TYPE_SRC_UP.get(t >> 1).copied().unwrap_or(0) as usize;
         self.draw_columns(DrawTarget::Layer(TileLayer::Bg1), src, dsto, 4, 3);
         self.door_prioritize_cur_door();
@@ -258,9 +249,13 @@ impl ZeldaState {
             .unwrap_or(0)
             / 2;
         let door = self.game_state.dungeon.doors.current_door_index() as usize >> 1;
-        self.game_state.dungeon.doors
+        self.game_state
+            .dungeon
+            .doors
             .set_door_tilemap_address(door, 2 * (dsto + 10));
-        self.game_state.dungeon.doors
+        self.game_state
+            .dungeon
+            .doors
             .set_door_type_word(door, ((door as u16) << 8) | DOOR_TYPE_LG_EXPLOSION as u16);
         if self
             .game_state
@@ -270,7 +265,10 @@ impl ZeldaState {
             & upper_bitmask(door & 7)
             == 0
         {
-            self.game_state.dungeon.doors.set_door_direction_word(door, 0);
+            self.game_state
+                .dungeon
+                .doors
+                .set_door_direction_word(door, 0);
             let next = self
                 .game_state
                 .dungeon
@@ -297,9 +295,14 @@ impl ZeldaState {
             .current_door_index()
             .wrapping_add(2);
         self.game_state.dungeon.doors.set_current_door_index(next);
-        self.game_state.dungeon.door_setup
+        self.game_state
+            .dungeon
+            .door_setup
             .add_reset_xy_check_flags(0x0200);
-        self.room_draw_exploding_wall_segment(DOOR_TYPE_SRC_UP[42] as usize, dsto + xy(0, 6) as u16);
+        self.room_draw_exploding_wall_segment(
+            DOOR_TYPE_SRC_UP[42] as usize,
+            dsto + xy(0, 6) as u16,
+        );
     }
 
     /// ROM: `RoomDraw_ExplodingWallSegment`
@@ -308,13 +311,19 @@ impl ZeldaState {
         src += 24;
         dsto = dsto.wrapping_add(2);
         let fill = self.tile_word(src, 0);
-        self.game_state.dungeon.room_load.set_draw_width_indicator_word(18);
+        self.game_state
+            .dungeon
+            .room_load
+            .set_draw_width_indicator_word(18);
         for x in 0..18u16 {
             for y in 0..6u16 {
                 self.room_write_bg2(dsto + x + y * 64, fill);
             }
         }
-        self.game_state.dungeon.room_load.set_draw_width_indicator_word(0);
+        self.game_state
+            .dungeon
+            .room_load
+            .set_draw_width_indicator_word(0);
         self.room_draw_exploding_wall_column(src + 2, dsto + 18);
     }
 
@@ -323,111 +332,6 @@ impl ZeldaState {
         for i in 0..6u16 {
             self.room_write_current(dsto + i * 64, self.tile_word(src, i as usize));
             self.room_write_current(dsto + 1 + i * 64, self.tile_word(src, (i + 6) as usize));
-        }
-    }
-
-    /// ROM: `RoomDraw_CheckIfLowerLayerDoors_Y`
-    pub(super) fn room_draw_check_if_lower_layer_doors_y(&mut self, door_type: u8, dsto: u16) {
-        if door_type == DOOR_TYPE_REGULAR2 {
-            self.room_draw_make_door_parts_high_priority_y(dsto + xy(0, 4) as u16);
-
-            self.door_draw_helper4(door_type, dsto);
-        } else if door_type == DOOR_TYPE_WATERFALL_TUNNEL {
-            self.door_draw_helper4(door_type, dsto);
-
-            self.door_prioritize_cur_door();
-        } else {
-            self.door_draw_helper4(door_type, dsto);
-        }
-    }
-
-    /// ROM: `RoomDraw_NormalRangedDoors_West`
-    pub(super) fn room_draw_normal_ranged_doors_west(
-        &mut self,
-        door_type: u8,
-        dsto: u16,
-        position: usize,
-    ) {
-        if position >= 6 {
-            if let Some(&right_dsto_bytes) = DOOR_POSITION_RIGHT.get(position - 6) {
-                let saved = self.game_state.dungeon.doors.current_door_index();
-                self.game_state.dungeon.doors
-                    .set_current_door_index(saved | 0x10);
-                self.room_draw_normal_ranged_doors_east(door_type, right_dsto_bytes / 2);
-
-                self.game_state.dungeon.doors.set_current_door_index(saved);
-            }
-        }
-
-        let mut t = self
-            .game_state
-            .dungeon
-            .room_draw_flag_doors_and_get_final_type(2, door_type, dsto);
-
-        if t & 0x100 != 0 {
-            return;
-        }
-
-        if t as u8 == DOOR_TYPE_36 || t as u8 == DOOR_TYPE_38 {
-            let new_type = if t as u8 == DOOR_TYPE_36 {
-                DOOR_TYPE_SHUTTERS_TWO_WAY
-            } else {
-                DOOR_TYPE_REGULAR
-            };
-
-            self.game_state
-                .dungeon
-                .room_rewrite_last_door_type(new_type);
-            t = new_type as u16;
-        }
-
-        if let Some(&src) = DOOR_TYPE_SRC_LEFT.get(t as usize >> 1) {
-            self.room_data_draw_object_door_left_3x4(src as usize, dsto);
-        }
-    }
-
-    /// ROM: `RoomDraw_NormalRangedDoors_East`
-    pub(super) fn room_draw_normal_ranged_doors_east(&mut self, door_type: u8, dsto: u16) {
-        if door_type == DOOR_TYPE_REGULAR2 {
-            self.room_draw_make_door_parts_high_priority_x(dsto + xy(4, 0) as u16);
-
-        }
-
-        if door_type == DOOR_TYPE_WATERFALL_TUNNEL {
-            self.room_draw_one_sided_shutters_east(door_type, dsto);
-
-            self.door_prioritize_cur_door();
-        } else {
-            self.room_draw_one_sided_shutters_east(door_type, dsto);
-        }
-    }
-
-    /// ROM: `RoomDraw_OneSidedShutters_East`
-    pub(super) fn room_draw_one_sided_shutters_east(&mut self, door_type: u8, dsto: u16) {
-        let mut t = self
-            .game_state
-            .dungeon
-            .room_draw_flag_doors_and_get_final_type(3, door_type, dsto);
-
-        if t & 0x100 != 0 {
-            return;
-        }
-
-        if t as u8 == DOOR_TYPE_36 || t as u8 == DOOR_TYPE_38 {
-            let new_type = if t as u8 == DOOR_TYPE_36 {
-                DOOR_TYPE_REGULAR
-            } else {
-                DOOR_TYPE_SHUTTERS_TWO_WAY
-            };
-
-            self.game_state
-                .dungeon
-                .room_rewrite_last_door_type(new_type);
-            t = new_type as u16;
-        }
-
-        if let Some(&src) = DOOR_TYPE_SRC_RIGHT.get(t as usize >> 1) {
-            self.room_data_draw_object_door_right_3x4(src as usize, dsto);
         }
     }
 
@@ -442,292 +346,49 @@ impl ZeldaState {
         self.dungeon_room_parser_mut().append_toggle_floor_pos(dsto);
     }
 
-    /// ROM: `RoomData_DrawObject_Door_up_4x3`
-    pub(super) fn room_data_draw_object_door_up_4x3(&mut self, src: usize, dsto: u16) {
-        self.draw_columns(DrawTarget::Current, src, dsto, 4, 3);
-    }
-
-    /// ROM: `RoomData_DrawObject_Door_left_3x4`
-    pub(super) fn room_data_draw_object_door_left_3x4(&mut self, src: usize, dsto: u16) {
-        self.draw_columns(DrawTarget::Current, src, dsto, 3, 4);
-    }
-
-    /// ROM: `RoomData_DrawObject_Door_right_3x4`
-    pub(super) fn room_data_draw_object_door_right_3x4(&mut self, src: usize, dsto: u16) {
-        self.draw_columns(DrawTarget::Current, src, dsto + 1, 3, 4);
-    }
-
-    /// ROM: `Door_PrioritizeCurDoor`
-    pub(super) fn door_prioritize_cur_door(&mut self) {
-        self.game_state
-            .dungeon
-            .door_prioritize_cur_door_at(0x01a8fa);
-    }
-
-    /// ROM: `RoomDraw_NorthCurtainDoor`
-    pub(super) fn room_draw_north_curtain_door(&mut self, dsto: u16) {
-        let rv = self
+    fn room_draw_north_curtain_door(&mut self, dsto: u16) {
+        let src = self
             .game_state
             .dungeon
-            .room_draw_flag_doors_and_get_final_type(0, DOOR_TYPE_SLASHABLE, dsto);
-        if rv & 0x100 != 0 {
-            // $01AC4D-$01AC52: LDX #$078A, JMP RoomDraw_4x4 (no scope).
-            self.room_draw_4x4(0x078a, dsto);
-        } else {
-            let src = DOOR_TYPE_SRC_UP
-                .get(rv as usize >> 1)
-                .copied()
-                .unwrap_or(0x078a) as usize;
-            // $01AC57: JSR RoomDraw_4x4.
-            self.room_draw_4x4(src, dsto);
-        }
-    }
-
-    /// ROM: `RoomDraw_HighRangeDoor_North`
-    pub(super) fn room_draw_high_range_door_north(
-        &mut self,
-        door_type: u8,
-        dsto: u16,
-        position: usize,
-    ) {
-        if position >= 6 && door_type != DOOR_TYPE_WARP_ROOM_DOOR {
-            if let Some(&down_dsto_bytes) = DOOR_POSITION_DOWN.get(position - 6) {
-                let saved = self.game_state.dungeon.doors.current_door_index();
-                self.game_state.dungeon.doors
-                    .set_current_door_index(saved | 0x10);
-                self.room_draw_one_sided_lower_shutters_south(door_type, down_dsto_bytes / 2);
-                self.game_state.dungeon.doors.set_current_door_index(saved);
-            }
-        }
-        let mut t = self
-            .game_state
-            .dungeon
-            .room_draw_flag_doors_and_get_final_type(0, door_type, dsto);
-        if t as u8 == DOOR_TYPE_SHUTTER_TRAP_UR || t as u8 == DOOR_TYPE_SHUTTER_TRAP_DL {
-            let new_type = if t as u8 == DOOR_TYPE_SHUTTER_TRAP_UR {
-                DOOR_TYPE_REGULAR_DOOR33
-            } else {
-                DOOR_TYPE_SHUTTER
-            };
-            self.game_state
-                .dungeon
-                .room_rewrite_last_door_type(new_type);
-            t = new_type as u16;
-        }
-        let src = DOOR_TYPE_SRC_UP.get(t as usize >> 1).copied().unwrap_or(0) as usize;
-        for x in 0..4 {
-            let d = dsto + x;
-            self.room_write_bg2(d, self.tile_word(src, x as usize * 3));
-            self.room_write_bg1(d + 64, self.tile_word(src, x as usize * 3 + 1));
-            self.room_write_bg1(d + 128, self.tile_word(src, x as usize * 3 + 2));
-        }
-        if door_type != DOOR_TYPE_WARP_ROOM_DOOR {
-            self.room_draw_make_door_high_priority_north(dsto);
-        }
-        self.game_state
-            .dungeon
-            .door_prioritize_cur_door_at(0x01adc7);
-    }
-
-    /// ROM: `RoomDraw_OneSidedLowerShutters_South`
-    pub(super) fn room_draw_one_sided_lower_shutters_south(&mut self, door_type: u8, dsto: u16) {
-        let mut t = self
-            .game_state
-            .dungeon
-            .room_draw_flag_doors_and_get_final_type(1, door_type, dsto);
-        if t as u8 == DOOR_TYPE_SHUTTER_TRAP_UR || t as u8 == DOOR_TYPE_SHUTTER_TRAP_DL {
-            let new_type = if t as u8 == DOOR_TYPE_SHUTTER_TRAP_UR {
-                DOOR_TYPE_SHUTTER
-            } else {
-                DOOR_TYPE_REGULAR_DOOR33
-            };
-            self.game_state
-                .dungeon
-                .room_rewrite_last_door_type(new_type);
-            t = new_type as u16;
-        }
-        let src = DOOR_TYPE_SRC_DOWN
-            .get(t as usize >> 1)
+            .resolve_door(North, DoorKind::Slashable, dsto)
+            .and_then(|kind| North.sources().get(usize::from(kind.code() / 2)))
             .copied()
-            .unwrap_or(0) as usize;
-        for x in 0..4 {
-            let d = dsto + x;
-            self.room_write_bg1(d + 64, self.tile_word(src, x as usize * 3));
-            self.room_write_bg1(d + 128, self.tile_word(src, x as usize * 3 + 1));
-            self.room_write_bg2(d + 192, self.tile_word(src, x as usize * 3 + 2));
-        }
-        self.room_draw_make_door_high_priority_south(dsto + xy(0, 4) as u16);
-        self.game_state
-            .dungeon
-            .door_prioritize_cur_door_at(0x01ae33);
+            .unwrap_or(0x078a);
+        self.room_draw_4x4(usize::from(src), dsto);
     }
 
-    /// ROM: `RoomDraw_HighRangeDoor_West`
-    pub(super) fn room_draw_high_range_door_west(
-        &mut self,
-        door_type: u8,
-        dsto: u16,
-        position: usize,
-    ) {
-        if position >= 6 {
-            if let Some(&right_dsto_bytes) = DOOR_POSITION_RIGHT.get(position - 6) {
-                let saved = self.game_state.dungeon.doors.current_door_index();
-                self.game_state.dungeon.doors
-                    .set_current_door_index(saved | 0x10);
-                self.room_draw_one_sided_lower_shutters_east(door_type, right_dsto_bytes / 2);
-                self.game_state.dungeon.doors.set_current_door_index(saved);
-            }
-        }
-        let mut t = self
-            .game_state
-            .dungeon
-            .room_draw_flag_doors_and_get_final_type(2, door_type, dsto);
-        if t as u8 == DOOR_TYPE_SHUTTER_TRAP_UR || t as u8 == DOOR_TYPE_SHUTTER_TRAP_DL {
-            let new_type = if t as u8 == DOOR_TYPE_SHUTTER_TRAP_UR {
-                DOOR_TYPE_SHUTTER
-            } else {
-                DOOR_TYPE_REGULAR_DOOR33
-            };
-            self.game_state
-                .dungeon
-                .room_rewrite_last_door_type(new_type);
-            t = new_type as u16;
-        }
-        let src = DOOR_TYPE_SRC_LEFT
-            .get(t as usize >> 1)
-            .copied()
-            .unwrap_or(0) as usize;
-        self.draw_columns(DrawTarget::Layer(TileLayer::Bg2), src, dsto, 1, 4);
-        self.draw_columns(DrawTarget::Layer(TileLayer::Bg1), src + 8, dsto + 1, 2, 4);
-        self.room_draw_make_door_high_priority_west(dsto);
-        self.game_state
-            .dungeon
-            .door_prioritize_cur_door_at(0x01aee3);
-    }
-
-    /// ROM: `RoomDraw_OneSidedLowerShutters_East`
-    pub(super) fn room_draw_one_sided_lower_shutters_east(&mut self, door_type: u8, dsto: u16) {
-        let mut t = self
-            .game_state
-            .dungeon
-            .room_draw_flag_doors_and_get_final_type(3, door_type, dsto);
-        if t as u8 == DOOR_TYPE_SHUTTER_TRAP_UR || t as u8 == DOOR_TYPE_SHUTTER_TRAP_DL {
-            let new_type = if t as u8 == DOOR_TYPE_SHUTTER_TRAP_UR {
-                DOOR_TYPE_REGULAR_DOOR33
-            } else {
-                DOOR_TYPE_SHUTTER
-            };
-            self.game_state
-                .dungeon
-                .room_rewrite_last_door_type(new_type);
-            t = new_type as u16;
-        }
-        let src = DOOR_TYPE_SRC_RIGHT
-            .get(t as usize >> 1)
-            .copied()
-            .unwrap_or(0) as usize;
-        self.draw_columns(DrawTarget::Layer(TileLayer::Bg1), src, dsto + 1, 2, 4);
-        self.draw_columns(DrawTarget::Layer(TileLayer::Bg2), src + 16, dsto + 3, 1, 4);
-        self.room_draw_make_door_high_priority_east(dsto + xy(4, 0) as u16);
-        self.game_state
-            .dungeon
-            .door_prioritize_cur_door_at(0x01af72);
-    }
-
-    /// ROM: `RoomDraw_MakeDoorHighPriority_North`
-    pub(super) fn room_draw_make_door_high_priority_north(&mut self, dsto_org: u16) {
-        // $01:AF8B..AFC7: complete leaf, M16/X16; no children.
-
-        let mut dsto = dsto_org & (0xf07f >> 1);
-        loop {
-            for x in 0..4 {
-                let tile = self.room_read_bg2(dsto + x) | 0x2000;
-                self.room_write_bg2(dsto + x, tile);
-            }
-            dsto += 64;
-            if dsto == dsto_org {
-                break;
-            }
-
+    fn door_prioritize_cur_door(&mut self) {
+        let doors = &mut self.game_state.dungeon.doors;
+        let index = usize::from(doors.current_door_index().wrapping_sub(2) / 2);
+        if index < 16 {
+            doors.set_door_tilemap_address(index, doors.door_tilemap_address(index) | 0x2000);
         }
     }
 
-    /// ROM: `RoomDraw_MakeDoorHighPriority_South`
-    pub(super) fn room_draw_make_door_high_priority_south(&mut self, mut dsto: u16) {
-        // $01:AFD4..B00C: complete leaf, M16/X16; no children.
-
-        loop {
-            for x in 0..4 {
-                let tile = self.room_read_bg2(dsto + x) | 0x2000;
-                self.room_write_bg2(dsto + x, tile);
+    // Each run is four tiles wide, perpendicular to the door's travel axis.
+    fn prioritize_passage(&mut self, side: Direction, start: u16, length: u16) {
+        let (along, across) = match side {
+            North | South => (64, 1),
+            West | East => (1, 64),
+        };
+        for step in 0..length {
+            for lane in 0..4 {
+                let pos = start + along * step + across * lane;
+                self.room_write_bg2(pos, self.room_read_bg2(pos) | 0x2000);
             }
-            dsto += 64;
-            if dsto & 0x07c0 == 0 {
-                break;
-            }
-
         }
     }
 
-    /// ROM: `RoomDraw_MakeDoorHighPriority_West`
-    pub(super) fn room_draw_make_door_high_priority_west(&mut self, dsto_org: u16) {
-        // $01:B017..B04F: complete leaf, M16/X16; no children.
-
-        let mut dsto = dsto_org & 0xffe0;
-        loop {
-            for y in 0..4 {
-                let pos = dsto + y * 64;
-                let tile = self.room_read_bg2(pos) | 0x2000;
-                self.room_write_bg2(pos, tile);
-            }
-            dsto += 1;
-            if dsto == dsto_org {
-                break;
-            }
-
-        }
-    }
-
-    /// ROM: `RoomDraw_MakeDoorHighPriority_East`
-    pub(super) fn room_draw_make_door_high_priority_east(&mut self, mut dsto: u16) {
-        // $01:B05C..B091: complete leaf, M16/X16; no children.
-
-        loop {
-            for y in 0..4 {
-                let pos = dsto + y * 64;
-                let tile = self.room_read_bg2(pos) | 0x2000;
-                self.room_write_bg2(pos, tile);
-            }
-            dsto += 1;
-            if dsto & 0x1f == 0 {
-                break;
-            }
-
-        }
-    }
-
-    /// ROM: `RoomDraw_MakeDoorPartsHighPriority_Y`
-    pub(super) fn room_draw_make_door_parts_high_priority_y(&mut self, dsto: u16) {
-        for y in 0..7 {
-            for x in 0..4 {
-                let pos = dsto + x + y * 64;
-                let tile = self.room_read_bg2(pos) | 0x2000;
-                self.room_write_bg2(pos, tile);
-            }
-        }
-
-    }
-
-    /// ROM: `RoomDraw_MakeDoorPartsHighPriority_X`
-    pub(super) fn room_draw_make_door_parts_high_priority_x(&mut self, dsto: u16) {
-        for x in 0..5 {
-            for y in 0..4 {
-                let pos = dsto + x + y * 64;
-                let tile = self.room_read_bg2(pos) | 0x2000;
-                self.room_write_bg2(pos, tile);
-            }
-        }
-
+    fn prioritize_to_edge(&mut self, side: Direction, dst: u16) {
+        let row = (dst >> 6) & 31;
+        let column = dst & 31;
+        let (start, length) = match side {
+            North => (dst & !0x07c0, row),
+            South => (dst, 32 - row),
+            West => (dst & !31, column),
+            East => (dst, 32 - column),
+        };
+        self.prioritize_passage(side, start, length);
     }
 
     pub(super) fn room_prioritize_throne_room_door_edge(&mut self) {
@@ -735,69 +396,6 @@ impl ZeldaState {
             let tile = self.room_read_bg2(dsto);
             self.room_write_bg2(dsto, tile | 0x2000);
         }
-    }
-
-    /// ROM: `Door_Up_EntranceDoor`
-    pub(super) fn door_up_entrance_door(&mut self, _dsto: u16) {
-        // C asserts for entrance-door helpers because they pass the wrong
-        // value to RoomDraw_FlagDoorsAndGetFinalType.
-        panic!("Door_Up_EntranceDoor assert");
-    }
-
-    /// ROM: `Door_Down_EntranceDoor`
-    pub(super) fn door_down_entrance_door(&mut self, _dsto: u16) {
-        // C asserts for entrance-door helpers because they pass the wrong
-        // value to RoomDraw_FlagDoorsAndGetFinalType.
-        panic!("Door_Down_EntranceDoor assert");
-    }
-
-    /// ROM: `Door_Left_EntranceDoor`
-    pub(super) fn door_left_entrance_door(&mut self, _dsto: u16) {
-        // C asserts for entrance-door helpers because they pass the wrong
-        // value to RoomDraw_FlagDoorsAndGetFinalType.
-        panic!("Door_Left_EntranceDoor assert");
-    }
-
-    /// ROM: `Door_Right_EntranceDoor`
-    pub(super) fn door_right_entrance_door(&mut self, _dsto: u16) {
-        // C asserts for entrance-door helpers because they pass the wrong
-        // value to RoomDraw_FlagDoorsAndGetFinalType.
-        panic!("Door_Right_EntranceDoor assert");
-    }
-
-    /// ROM: `Door_Draw_Helper4`
-    pub(super) fn door_draw_helper4(&mut self, door_type: u8, dsto: u16) {
-        let mut t = self
-            .game_state
-            .dungeon
-            .room_draw_flag_doors_and_get_final_type(1, door_type, dsto);
-
-        if t & 0x100 != 0 {
-            return;
-        }
-
-        if t == DOOR_TYPE_1E as u16 || t == DOOR_TYPE_36 as u16 || t == DOOR_TYPE_38 as u16 {
-            let new_type = if t == DOOR_TYPE_38 as u16 {
-                DOOR_TYPE_SHUTTERS_TWO_WAY
-            } else {
-                DOOR_TYPE_REGULAR
-            };
-
-            self.game_state
-                .dungeon
-                .room_rewrite_last_door_type(new_type);
-            t = new_type as u16;
-        }
-
-        if let Some(&src) = DOOR_TYPE_SRC_DOWN.get(t as usize >> 1) {
-            for i in 0..4 {
-                let d = dsto + i as u16;
-                self.room_write_current(d + 64, self.tile_word(src as usize, i * 3));
-                self.room_write_current(d + 128, self.tile_word(src as usize, i * 3 + 1));
-                self.room_write_current(d + 192, self.tile_word(src as usize, i * 3 + 2));
-            }
-        }
-
     }
 
     pub(super) fn get_room_door_info(&self, room: usize) -> Option<&[u8]> {
@@ -809,239 +407,68 @@ impl ZeldaState {
         self.dungeon_room_header(room)
     }
 
-    /// ROM: `Object_Draw_DoorLeft_3x4`
-    pub(super) fn object_draw_door_left_3x4(&mut self, src: u16, door: usize) {
-        let dsto = self.game_state.dungeon.doors.door_tilemap_address(door) >> 1;
-        self.draw_columns(DrawTarget::Layer(TileLayer::Bg2), usize::from(src), dsto, 3, 4);
+    fn select_door(&mut self, door: usize) -> Direction {
+        let dungeon = &mut self.game_state.dungeon;
+        dungeon.doors.set_current_door_index_for_slot(door);
+        dungeon.room_load.set_selected_key_door(door);
+        Direction::decode(dungeon.doors.door_direction(door))
     }
 
-    /// ROM: `Object_Draw_DoorRight_3x4`
-    pub(super) fn object_draw_door_right_3x4(&mut self, src: u16, door: usize) {
-        let dsto = self.game_state.dungeon.doors.door_tilemap_address(door) >> 1;
-        self.draw_columns(DrawTarget::Layer(TileLayer::Bg2), usize::from(src), dsto + 1, 3, 4);
+    fn draw_door_frame(&mut self, side: Direction, door: usize, open_bit: usize, step: u8) {
+        let dungeon = &self.game_state.dungeon;
+        let kind = DoorKind::decode(dungeon.doors.door_type_and_slot(door) & 0xfe);
+        let src = if matches!(step, 0 | 4) {
+            let index = dungeon.get_door_graphics_index(door, open_bit);
+            side.sources()[usize::from(index / 2)]
+        } else {
+            let alternate = kind.code() >= 0x42
+                || (side == North && matches!(kind, DoorKind::StairMask2 | DoorKind::StairMask3));
+            let frame =
+                usize::from(step / 2) + 2 * usize::from(alternate) + usize::from(kind.is_shutter());
+            side.animation()[frame]
+        };
+        let dst = dungeon.doors.door_tilemap_address(door) / 2;
+        self.draw_door_tiles(side, DrawTarget::Layer(TileLayer::Bg2), src, dst);
     }
 
-    /// ROM: `GetDoorDrawDataIndex_North_clean_door_index`
-    pub(super) fn get_door_draw_data_index_north_clean_door_index(&mut self, door: usize) {
-        self.get_door_draw_data_index_north(door, door);
-    }
-
-    /// ROM: `DoorDoorStep1_North`
-    pub(super) fn door_door_step1_north(&mut self, door: usize, dma_ptr: usize) -> usize {
-        let mut pos = self.game_state.dungeon.doors.door_tilemap_address(door) as i32;
-        let mut dma_ptr = dma_ptr;
-        if (pos & 0x1fff) >= DOOR_POSITION_UP[6] as i32 {
-            pos -= 0x500;
-            if (self.game_state.dungeon.doors.door_type_and_slot(door) & 0xfe) >= 0x42 {
-                pos -= 0x300;
-            }
-            self.get_door_draw_data_index_south(door ^ 8, door & 7);
-            dma_ptr = self.dungeon_prep_overlay_dma_next_prep(dma_ptr, pos as u16);
+    pub(super) fn draw_door_opening_step1(&mut self, door: usize, mut dma_ptr: usize) -> usize {
+        let side = self.select_door(door);
+        let doors = &self.game_state.dungeon.doors;
+        let pos = doors.door_tilemap_address(door);
+        let step = doors.door_open_counter_low();
+        let lower = (doors.door_type_and_slot(door) & 0xfe) >= 0x42;
+        let vertical = if lower { 0x800 } else { 0x500 };
+        let horizontal = if lower { 28 } else { 16 };
+        let paired = match side {
+            North if pos & 0x1fff >= DOOR_POSITION_UP[6] => Some(pos.wrapping_sub(vertical)),
+            South if pos & 0x1fff < DOOR_POSITION_DOWN[9] => Some(pos.wrapping_add(vertical)),
+            West if pos & 0x7ff >= DOOR_POSITION_LEFT[6] => Some(pos.wrapping_sub(horizontal)),
+            East if pos & 0x7ff < DOOR_POSITION_RIGHT[6] => Some(pos.wrapping_add(horizontal)),
+            _ => None,
+        };
+        if let Some(address) = paired {
+            self.draw_door_frame(side.opposite(), door ^ 8, door & 7, step);
+            dma_ptr = self.dungeon_prep_overlay_dma_next_prep(dma_ptr, address);
             self.dungeon_update()
                 .dungeon_load_single_door_attribute(door ^ 8);
         }
-        self.get_door_draw_data_index_north(door, door & 7);
+        self.draw_door_frame(side, door, door & 7, step);
         dma_ptr
     }
 
-    /// ROM: `GetDoorDrawDataIndex_North`
-    pub(super) fn get_door_draw_data_index_north(&mut self, door: usize, r4_door: usize) {
-        let door_type = self.game_state.dungeon.doors.door_type_and_slot(door) & 0xfe;
-        let mut x = self.game_state.dungeon.doors.door_open_counter_low() as usize;
-        if x == 0 || x == 4 {
-            self.draw_door_to_tile_map_north(door, r4_door);
-            return;
-        }
-        if door_type == DOOR_TYPE_STAIR_MASK_LOCKED2
-            || door_type == DOOR_TYPE_STAIR_MASK_LOCKED3
-            || door_type >= 0x42
-        {
-            x += 4;
-        }
-        if door_type == DOOR_TYPE_SHUTTERS_TWO_WAY || door_type == DOOR_TYPE_SHUTTER {
-            x += 2;
-        }
-        let src = DOOR_ANIMATION_UP_SOURCES[x >> 1];
-        self.object_draw_door_up_4x3(src, door);
+    pub(super) fn draw_shutter_door_steps(&mut self, door: usize) {
+        let side = self.select_door(door);
+        self.draw_door_frame(
+            side,
+            door,
+            door,
+            self.game_state.dungeon.doors.door_open_counter_low(),
+        );
     }
 
-    /// ROM: `DrawDoorToTileMap_North`
-    pub(super) fn draw_door_to_tile_map_north(&mut self, door: usize, r4_door: usize) {
-        let index = self
-            .game_state
-            .dungeon
-            .get_door_graphics_index(door, r4_door) as usize
-            >> 1;
-        let src = DOOR_TYPE_SRC_UP[index];
-        self.object_draw_door_up_4x3(src, door);
-    }
-
-    /// ROM: `Object_Draw_DoorUp_4x3`
-    pub(super) fn object_draw_door_up_4x3(&mut self, src: u16, door: usize) {
-        let dsto = self.game_state.dungeon.doors.door_tilemap_address(door) >> 1;
-        self.draw_columns(DrawTarget::Layer(TileLayer::Bg2), usize::from(src), dsto, 4, 3);
-    }
-
-    /// ROM: `GetDoorDrawDataIndex_South_clean_door_index`
-    pub(super) fn get_door_draw_data_index_south_clean_door_index(&mut self, door: usize) {
-        self.get_door_draw_data_index_south(door, door);
-    }
-
-    /// ROM: `DoorDoorStep1_South`
-    pub(super) fn door_door_step1_south(&mut self, door: usize, dma_ptr: usize) -> usize {
-        let mut pos = self.game_state.dungeon.doors.door_tilemap_address(door) as i32;
-        let mut dma_ptr = dma_ptr;
-        if (pos & 0x1fff) < DOOR_POSITION_DOWN[9] as i32 {
-            pos += 0x500;
-            if (self.game_state.dungeon.doors.door_type_and_slot(door) & 0xfe) >= 0x42 {
-                pos += 0x300;
-            }
-            self.get_door_draw_data_index_north(door ^ 8, door & 7);
-            dma_ptr = self.dungeon_prep_overlay_dma_next_prep(dma_ptr, pos as u16);
-            self.dungeon_update()
-                .dungeon_load_single_door_attribute(door ^ 8);
-        }
-        self.get_door_draw_data_index_south(door, door & 7);
-        dma_ptr
-    }
-
-    /// ROM: `GetDoorDrawDataIndex_South`
-    pub(super) fn get_door_draw_data_index_south(&mut self, door: usize, r4_door: usize) {
-        let door_type = self.game_state.dungeon.doors.door_type_and_slot(door) & 0xfe;
-        let mut x = self.game_state.dungeon.doors.door_open_counter_low() as usize;
-        if x == 0 || x == 4 {
-            self.draw_door_to_tile_map_south(door, r4_door);
-            return;
-        }
-        if door_type >= 0x42 {
-            x += 4;
-        }
-        if door_type == DOOR_TYPE_SHUTTERS_TWO_WAY || door_type == DOOR_TYPE_SHUTTER {
-            x += 2;
-        }
-        let src = DOOR_ANIMATION_DOWN_SOURCES[x >> 1];
-        self.object_draw_door_down_4x3(src, door);
-    }
-
-    /// ROM: `DrawDoorToTileMap_South`
-    pub(super) fn draw_door_to_tile_map_south(&mut self, door: usize, r4_door: usize) {
-        let index = self
-            .game_state
-            .dungeon
-            .get_door_graphics_index(door, r4_door) as usize
-            >> 1;
-        let src = DOOR_TYPE_SRC_DOWN[index];
-        self.object_draw_door_down_4x3(src, door);
-    }
-
-    /// ROM: `Object_Draw_DoorDown_4x3`
-    pub(super) fn object_draw_door_down_4x3(&mut self, src: u16, door: usize) {
-        let dsto = self.game_state.dungeon.doors.door_tilemap_address(door) >> 1;
-        self.draw_columns(DrawTarget::Layer(TileLayer::Bg2), usize::from(src), dsto + 64, 4, 3);
-    }
-
-    /// ROM: `GetDoorDrawDataIndex_West_clean_door_index`
-    pub(super) fn get_door_draw_data_index_west_clean_door_index(&mut self, door: usize) {
-        self.get_door_draw_data_index_west(door, door);
-    }
-
-    /// ROM: `DoorDoorStep1_West`
-    pub(super) fn door_door_step1_west(&mut self, door: usize, dma_ptr: usize) -> usize {
-        let mut pos = self.game_state.dungeon.doors.door_tilemap_address(door) as i32;
-        let mut dma_ptr = dma_ptr;
-        if (pos & 0x7ff) >= DOOR_POSITION_LEFT[6] as i32 {
-            pos -= 16;
-            if (self.game_state.dungeon.doors.door_type_and_slot(door) & 0xfe) >= 0x42 {
-                pos -= 12;
-            }
-            self.get_door_draw_data_index_east(door ^ 8, door & 7);
-            dma_ptr = self.dungeon_prep_overlay_dma_next_prep(dma_ptr, pos as u16);
-            self.dungeon_update()
-                .dungeon_load_single_door_attribute(door ^ 8);
-        }
-        self.get_door_draw_data_index_west(door, door & 7);
-        dma_ptr
-    }
-
-    /// ROM: `GetDoorDrawDataIndex_West`
-    pub(super) fn get_door_draw_data_index_west(&mut self, door: usize, r4_door: usize) {
-        let door_type = self.game_state.dungeon.doors.door_type_and_slot(door) & 0xfe;
-        let mut x = self.game_state.dungeon.doors.door_open_counter_low() as usize;
-        if x == 0 || x == 4 {
-            self.draw_door_to_tile_map_west(door, r4_door);
-            return;
-        }
-        if door_type >= 0x42 {
-            x += 4;
-        }
-        if door_type == DOOR_TYPE_SHUTTERS_TWO_WAY || door_type == DOOR_TYPE_SHUTTER {
-            x += 2;
-        }
-        let src = DOOR_ANIMATION_LEFT_SOURCES[x >> 1];
-        self.object_draw_door_left_3x4(src, door);
-    }
-
-    /// ROM: `DrawDoorToTileMap_West`
-    pub(super) fn draw_door_to_tile_map_west(&mut self, door: usize, r4_door: usize) {
-        let index = self
-            .game_state
-            .dungeon
-            .get_door_graphics_index(door, r4_door) as usize
-            >> 1;
-        let src = DOOR_TYPE_SRC_LEFT[index];
-        self.object_draw_door_left_3x4(src, door);
-    }
-
-    /// ROM: `GetDoorDrawDataIndex_East_clean_door_index`
-    pub(super) fn get_door_draw_data_index_east_clean_door_index(&mut self, door: usize) {
-        self.get_door_draw_data_index_east(door, door);
-    }
-
-    /// ROM: `DoorDoorStep1_East`
-    pub(super) fn door_door_step1_east(&mut self, door: usize, dma_ptr: usize) -> usize {
-        let mut pos = self.game_state.dungeon.doors.door_tilemap_address(door) as i32;
-        let mut dma_ptr = dma_ptr;
-        if (pos & 0x7ff) < DOOR_POSITION_RIGHT[6] as i32 {
-            pos += 16;
-            if (self.game_state.dungeon.doors.door_type_and_slot(door) & 0xfe) >= 0x42 {
-                pos += 12;
-            }
-            self.get_door_draw_data_index_west(door ^ 8, door & 7);
-            dma_ptr = self.dungeon_prep_overlay_dma_next_prep(dma_ptr, pos as u16);
-            self.dungeon_update()
-                .dungeon_load_single_door_attribute(door ^ 8);
-        }
-        self.get_door_draw_data_index_east(door, door & 7);
-        dma_ptr
-    }
-
-    /// ROM: `GetDoorDrawDataIndex_East`
-    pub(super) fn get_door_draw_data_index_east(&mut self, door: usize, r4_door: usize) {
-        let door_type = self.game_state.dungeon.doors.door_type_and_slot(door) & 0xfe;
-        let mut x = self.game_state.dungeon.doors.door_open_counter_low() as usize;
-        if x == 0 || x == 4 {
-            self.draw_door_to_tile_map_east(door, r4_door);
-            return;
-        }
-        if door_type >= 0x42 {
-            x += 4;
-        }
-        if door_type == DOOR_TYPE_SHUTTERS_TWO_WAY || door_type == DOOR_TYPE_SHUTTER {
-            x += 2;
-        }
-        let src = DOOR_ANIMATION_RIGHT_SOURCES[x >> 1];
-        self.object_draw_door_right_3x4(src, door);
-    }
-
-    /// ROM: `DrawDoorToTileMap_East`
-    pub(super) fn draw_door_to_tile_map_east(&mut self, door: usize, r4_door: usize) {
-        let index = self
-            .game_state
-            .dungeon
-            .get_door_graphics_index(door, r4_door) as usize
-            >> 1;
-        let src = DOOR_TYPE_SRC_RIGHT[index];
-        self.object_draw_door_right_3x4(src, door);
+    pub(super) fn draw_eye_watch_door(&mut self, door: usize) {
+        let side = self.select_door(door);
+        self.draw_door_frame(side, door, door, 0);
     }
 
     /// ROM: `ClearExplodingWallFromTileMap_ClearOnePair`
@@ -1143,735 +570,7 @@ impl ZeldaState {
         self.display_update()
             .write_vram_upload_absolute_word(upload, 0xffff);
     }
-
-    /// ROM: `DrawDoorOpening_Step1`
-    pub(super) fn draw_door_opening_step1(&mut self, door: usize, dma_ptr: usize) -> usize {
-        self.game_state.dungeon.doors
-            .set_current_door_index_for_slot(door);
-        self.game_state.dungeon.room_load.set_selected_key_door(door);
-        match self.game_state.dungeon.doors.door_direction(door) & 3 {
-            0 => self.door_door_step1_north(door, dma_ptr),
-            1 => self.door_door_step1_south(door, dma_ptr),
-            2 => self.door_door_step1_west(door, dma_ptr),
-            3 => self.door_door_step1_east(door, dma_ptr),
-            _ => 0,
-        }
-    }
-
-    pub(super) fn draw_shutter_door_steps(&mut self, door: usize) {
-        self.game_state.dungeon.doors
-            .set_current_door_index_for_slot(door);
-        self.game_state.dungeon.room_load.set_selected_key_door(door);
-        match self.game_state.dungeon.doors.door_direction(door) & 3 {
-            0 => self.get_door_draw_data_index_north_clean_door_index(door),
-            1 => self.get_door_draw_data_index_south_clean_door_index(door),
-            2 => self.get_door_draw_data_index_west_clean_door_index(door),
-            3 => self.get_door_draw_data_index_east_clean_door_index(door),
-            _ => {}
-        }
-    }
-
-    pub(super) fn draw_eye_watch_door(&mut self, door: usize) {
-        self.game_state.dungeon.doors
-            .set_current_door_index_for_slot(door);
-        self.game_state.dungeon.room_load.set_selected_key_door(door);
-        match self.game_state.dungeon.doors.door_direction(door) & 3 {
-            0 => self.draw_door_to_tile_map_north(door, door),
-            1 => self.draw_door_to_tile_map_south(door, door),
-            2 => self.draw_door_to_tile_map_west(door, door),
-            3 => self.draw_door_to_tile_map_east(door, door),
-            _ => {}
-        }
-    }
-
-    pub(super) fn operate_shutter_doors(&mut self) {
-        let mut anim_dst = 0usize;
-        let mut y = 2u8;
-
-        let step = self
-            .game_state
-            .dungeon
-            .doors
-            .door_animation_step()
-            .wrapping_add(1);
-        self.game_state.dungeon.doors.set_door_animation_step(step);
-        if step != 4 {
-            y = if self.game_state.dungeon.environment.trapdoors_down_low() != 0 {
-                0
-            } else {
-                4
-            };
-            if step != 8 {
-                if self.game_state.dungeon.doors.door_animation_step_low() != 0x10 {
-                    return;
-                }
-                self.frame_mut().set_submodule(0);
-                self.clear_nmi_copy_packets_request();
-                return;
-            }
-        }
-        self.game_state.dungeon.doors.set_door_open_counter(y as u16);
-
-        let mut cur = 0usize;
-        while cur != 0x18 {
-            self.game_state.dungeon.doors.set_current_door_pos(cur as u16);
-            let j = cur >> 1;
-            let door_type = self.game_state.dungeon.doors.door_type_and_slot(j) & 0xfe;
-            if door_type == DOOR_TYPE_SHUTTER || door_type == DOOR_TYPE_SHUTTERS_TWO_WAY {
-                let mask = upper_bitmask(j);
-                let mut should_draw = true;
-                let mut opened = self
-                    .game_state
-                    .dungeon
-                    .doors
-                    .opened_doors_including_adjacent();
-                if self.game_state.dungeon.environment.trapdoors_down_low() == 0 {
-                    if opened & mask != 0 {
-                        should_draw = false;
-                    } else if step == 8 {
-                        self.signals_mut().set_sound_effect_2(21);
-                        opened ^= mask;
-                        self.game_state.dungeon.doors
-                            .set_opened_doors_including_adjacent(opened);
-                    }
-                } else if opened & mask == 0 {
-                    should_draw = false;
-                } else if step == 8 {
-                    self.signals_mut().set_sound_effect_2(22);
-                    opened ^= mask;
-                    self.game_state.dungeon.doors
-                        .set_opened_doors_including_adjacent(opened);
-                }
-
-                if should_draw {
-                    self.draw_shutter_door_steps(j);
-                    let addr = self.game_state.dungeon.doors.door_tilemap_address(j);
-                    anim_dst = self.dungeon_prep_overlay_dma_next_prep(anim_dst, addr);
-                    if step == 8 {
-                        self.dungeon_load_toggle_door_attr_other_entry(j as i32);
-                    }
-                }
-            }
-            cur += 2;
-        }
-        self.game_state.dungeon.doors.set_current_door_pos(0x16);
-
-        if anim_dst != 0 {
-            self.set_core_update_disable_flag(1);
-            self.request_nmi_copy_packets();
-            if self.game_state.dungeon.doors.door_animation_step_low() != 0x10 {
-                return;
-            }
-        }
-        self.frame_mut().set_submodule(0);
-        self.clear_nmi_copy_packets_request();
-    }
-
-    pub(super) fn open_cracked_door(&mut self) {
-        self.dungeon_opening_locked_door_combined(true);
-    }
-
-    /// ROM: `Dungeon_OpeningLockedDoor_Combined`
-    pub(super) fn dungeon_opening_locked_door_combined(&mut self, skip_anim: bool) {
-        let mut ctr = 2u8;
-        let step;
-        if skip_anim {
-            self.game_state.dungeon.doors.set_door_animation_step(16);
-            step = 16;
-        } else {
-            step = self
-                .game_state
-                .dungeon
-                .doors
-                .door_animation_step()
-                .wrapping_add(1);
-            self.game_state.dungeon.doors.set_door_animation_step(step);
-            if step != 4 && step != 12 {
-                if step == 16 {
-                    self.finish_locked_door_opening();
-                }
-                return;
-            }
-        }
-
-        if step == 12 || skip_anim {
-            let cur = self.game_state.dungeon.doors.current_door_pos() as usize;
-            let mask = upper_bitmask(
-                self.game_state
-                    .dungeon
-                    .bg2_attributes
-                    .bg2_tile(cur)
-                    .object_slot()
-                    & 7,
-            );
-            let opened_adj = self
-                .game_state
-                .dungeon
-                .doors
-                .opened_doors_including_adjacent()
-                | mask;
-            self.game_state.dungeon.doors
-                .set_opened_doors_including_adjacent(opened_adj);
-            self.game_state.dungeon.doors.or_opened_doors(mask);
-            ctr = 4;
-        }
-
-        self.game_state.dungeon.doors.set_door_open_counter_low(ctr);
-        let cur = self.game_state.dungeon.doors.current_door_pos() as usize;
-        let k = self
-            .game_state
-            .dungeon
-            .bg2_attributes
-            .bg2_tile(cur)
-            .object_slot();
-        let dma_ptr = self.draw_door_opening_step1(k, 0);
-        let addr = self.game_state.dungeon.doors.door_tilemap_address(k);
-        self.dungeon_prep_overlay_dma_next_prep(dma_ptr, addr);
-        self.signals_mut().set_sound_effect_2(21);
-        self.request_nmi_copy_packets();
-
-        if step == 16 {
-            self.finish_locked_door_opening();
-        }
-    }
-
-    fn finish_locked_door_opening(&mut self) {
-        let cur = self.game_state.dungeon.doors.current_door_pos() as usize;
-        let door = self.game_state.dungeon.bg2_attributes.bg2_tile(cur);
-        let k = door.object_slot();
-        self.dungeon_load_toggle_door_attr_other_entry(k as i32);
-        if matches!(door.dungeon_role(), DungeonRole::ClosedDoor { .. }) {
-            let door_type = self.game_state.dungeon.doors.door_type_and_slot(k);
-            if (DOOR_TYPE_STAIR_MASK_LOCKED0..=DOOR_TYPE_STAIR_MASK_LOCKED3).contains(&door_type) {
-                self.dungeon_update().draw_completely_open_door();
-            }
-        }
-        self.frame_mut().set_submodule(0);
-    }
-
-    /// `$01:CE70..CE98`: the timer scan is conditional CPU work, before the
-    /// door checks. Its frame gate, each timer branch, and the expiry call
-    /// belong to the native statements that execute them.
-    pub(super) fn dungeon_process_torch_timers(&mut self) {
-        // LDA $1A : AND #3 : BNE.
-
-        if self.game_state.frame.frame_counter & 3 != 0 {
-            return;
-        }
-        // LDA $0112 : BNE.
-
-        if self
-            .game_state
-            .world
-            .transient
-            .flag_custom_spell_anim_active()
-            != 0
-        {
-            return;
-        }
-         // LDX #0.
-        self.dungeon_process_torch_timers_from(0);
-    }
-
-    fn dungeon_process_torch_timers_from(&mut self, start: usize) {
-        for i in start..16 {
-            let timer = self.game_state.dungeon.torch.timer(i);
-             // LDA $04F0,X : BEQ.
-            if timer == 0 {
-            } else {
-                let next = timer.wrapping_sub(1);
-                 // DEC $04F0,X : BNE.
-                self.dungeon_torch_mut().set_timer(i, next);
-                if next != 0 {
-                } else {
-                    // PHX : TXA : ORA #$C0 : STA $0333 : JSL.
-
-                    self.dungeon_torch_mut().set_target(NativeTile::torch(i));
-                    self.dungeon_extinguish_torch();
-                     // PLX after the callee returns.
-                }
-            }
-            // INX : CPX #$10 : BNE (the table never crosses a page).
-
-        }
-    }
-
-    pub(super) fn dungeon_process_torches_and_doors(&mut self) {
-        self.dungeon_process_torch_timers();
-        self.dungeon_process_doors_after_timers();
-    }
-
-    fn dungeon_process_doors_after_timers(&mut self) {
-        if !self.game_state.player.follower_link.is_immobilized() {
-            let dir = self.game_state.player.follower_link.facing_index();
-            let link_y = self.game_state.player.follower_link.y() as i32;
-            let link_x = self.game_state.player.follower_link.x() as i32;
-            let mut pos = (((link_y + DUNGEON_PROCESS_TORCHES_AND_DOORS_LINK_Y_OFFSETS[dir])
-                & 0x01f8)
-                << 3) as usize
-                | (((link_x + DUNGEON_PROCESS_TORCHES_AND_DOORS_LINK_X_OFFSETS[dir]) & 0x01f8) >> 3)
-                    as usize
-                | usize::from(
-                    self.game_state
-                        .player
-                        .follower_link
-                        .lower_level_tilemap_offset(),
-                );
-
-            let closed_door = |state: &Self, pos: usize| match state
-                .game_state
-                .dungeon
-                .bg2_attributes
-                .bg2_tile(pos)
-                .dungeon_role()
-            {
-                DungeonRole::ClosedDoor { slot } => Some(slot),
-                _ => None,
-            };
-            let mut openable = closed_door(self, pos);
-            if openable.is_none() {
-                pos += DUNGEON_PROCESS_TORCHES_AND_DOORS_LINK_POSITION_OFFSETS[dir];
-                openable = closed_door(self, pos);
-                if openable.is_none() {
-                }
-            }
-
-            if let Some(k) = openable {
-                if self.dungeon_process_key_door_at_position(k, pos) {
-                    return;
-                }
-            } else {
-                self.set_big_key_door_message_triggered(0);
-            }
-        }
-
-        self.dungeon_process_eye_and_slash_doors();
-    }
-
-    fn dungeon_process_key_door_at_position(&mut self, k: usize, pos: usize) -> bool {
-        let dir = self.game_state.player.follower_link.facing_index();
-
-        self.game_state.dungeon.room_load.set_selected_key_door(k);
-
-        if (self.game_state.dungeon.doors.door_direction(k) & 3) == dir as u8 {
-            let door_type = self.game_state.dungeon.doors.door_type_and_slot(k) & 0xfe;
-            if door_type == DOOR_TYPE_BREAKABLE_WALL {
-                let running = self.game_state.player.follower_link.is_running();
-
-                // The source compares the full word at $02F1: its high
-                // byte is owned by the follower event flags at $02F2.
-                let dash_word = u16::from(self.game_state.player.follower_link.dash_counter())
-                    | (u16::from(self.game_state.sprites.follower_runtime.event_flags()) << 8);
-                if running && dash_word < 63 {
-                    self.game_state.dungeon.doors.set_current_door_pos(pos as u16);
-
-                    let db = {
-                        self.ancilla_add_door_debris()
-                    };
-
-                    if db >= 0 {
-                        let db = db as usize;
-                        let direction = self.game_state.dungeon.doors.door_direction(k) & 3;
-                        self.door_debris_mut().set_direction(db, direction);
-                        let addr = self.game_state.dungeon.doors.door_tilemap_address(k);
-                        let door_x = self
-                            .game_state
-                            .dungeon
-                            .room_load
-                            .loading_bg_offset_h()
-                            .wrapping_add((addr & 0x007e) << 2);
-                        let door_y = self
-                            .game_state
-                            .dungeon
-                            .room_load
-                            .loading_bg_offset_v()
-                            .wrapping_add((addr & 0x1f80) >> 4);
-                        self.door_debris_mut().set_x_word(db, door_x);
-                        self.door_debris_mut().set_y_word(db, door_y);
-                    }
-
-                    self.signals_mut().set_sound_effect_2(27);
-                    self.frame_mut().set_submodule(9);
-                    {
-                        self.sprite_repel_dash();
-                    }
-
-                    return true;
-                }
-
-            } else if door_type == DOOR_TYPE_1E {
-                self.game_state.dungeon.doors.clear_door_animation_step();
-                self.game_state.dungeon.doors.set_current_door_pos(pos as u16);
-                let palace = (self
-                    .game_state
-                    .inventory
-                    .save_progress
-                    .palace_index_x2_word()
-                    >> 1) as usize;
-                if self
-                    .game_state
-                    .inventory
-                    .player_resources
-                    .has_big_key_mask(upper_bitmask(palace))
-                {
-                    self.dungeon_publish_key_door_open(k, pos);
-                    return true;
-                }
-
-                if self
-                    .game_state
-                    .world
-                    .transient
-                    .big_key_door_message_triggered()
-                    == 0
-                {
-                    self.set_big_key_door_message_triggered(1);
-                    self.game_state.messaging.dialogue_message_index.set_value(0x007a);
-                    self.main_show_text_message();
-
-                }
-
-            } else if self.dungeon_try_small_key_door(k, pos, door_type) {
-                return true;
-            }
-        } else {
-            self.set_big_key_door_message_triggered(0);
-        }
-        false
-    }
-
-    fn dungeon_process_eye_and_slash_doors(&mut self) {
-        let invisible = self.game_state.dungeon.door_setup.invisible_door_marker();
-        if invisible & 0x80 != 0 {
-            self.dungeon_process_slash_doors();
-        } else {
-            self.dungeon_process_eye_door_after_marker(invisible);
-        }
-    }
-
-    fn dungeon_process_eye_door_after_marker(&mut self, invisible: u16) {
-        let eye_door = {
-            if self.game_state.player.follower_link.doorway_state() != 0 {
-                false
-            } else {
-                self.game_state.player.follower_link.x() >> 8 == 0x000c
-            }
-        };
-        if eye_door {
-            let dir = invisible as u8;
-            let j = ((invisible >> 8) >> 1) as usize;
-            let mut opened = self
-                .game_state
-                .dungeon
-                .doors
-                .opened_doors_including_adjacent();
-            if dir == self.game_state.player.follower_link.facing() {
-                opened &= !upper_bitmask(j);
-            } else {
-                if (dir ^ 2) == self.game_state.player.follower_link.facing() {
-                    opened |= upper_bitmask(j);
-                } else {
-                    opened &= !upper_bitmask(j);
-                }
-            }
-
-            if opened
-                != self
-                    .game_state
-                    .dungeon
-                    .doors
-                    .opened_doors_including_adjacent()
-            {
-                self.game_state.dungeon.doors
-                    .set_opened_doors_including_adjacent(opened);
-                {
-                    self.draw_eye_watch_door(j);
-                }
-                let addr = self.game_state.dungeon.doors.door_tilemap_address(j);
-
-                {
-                    self.dungeon_prep_overlay_dma_next_prep(0, addr);
-                }
-
-                {
-                    self.dungeon_load_toggle_door_attr_other_entry(j as i32);
-                }
-
-                self.request_nmi_copy_packets();
-                self.signals_mut().set_sound_effect_2(21);
-                return;
-            }
-        }
-
-        self.dungeon_process_slash_doors();
-    }
-
-    fn dungeon_process_slash_doors(&mut self) {
-        if self.game_state.player.follower_link.button_mask_b_y() & 0x80 == 0 {
-            return;
-        }
-        self.dungeon_process_slash_doors_after_button_mask();
-    }
-
-    fn dungeon_process_slash_doors_after_button_mask(&mut self) {
-        if self.game_state.player.follower_link.button_b_frames() != 4 {
-            return;
-        }
-
-        let link_y =
-            self.game_state.player.follower_link.y().wrapping_add(
-                self.game_state.player.follower_link.oam_y_offset_signed() as i16 as u16,
-            );
-        let link_x =
-            self.game_state.player.follower_link.x().wrapping_add(
-                self.game_state.player.follower_link.oam_x_offset_signed() as i16 as u16,
-            );
-        let mut pos = (((link_y & 0x01f8) << 3) | ((link_x & 0x01f8) >> 3)) as usize;
-        // A sword slash reaches a curtain or a slashable closed door in the
-        // 2x2 cell around the player; the curtain's origin is its upper-left.
-        let slashable = |state: &Self, pos: usize| match state
-            .game_state
-            .dungeon
-            .bg2_attributes
-            .bg2_tile(pos)
-            .dungeon_role()
-        {
-            DungeonRole::Curtain { .. } => {
-                Some(None)
-            }
-            DungeonRole::ClosedDoor { slot } => {
-                Some(Some(slot))
-            }
-            _ => {
-                None
-            }
-        };
-        let is_curtain = |state: &Self, pos: usize| {
-            matches!(
-                state
-                    .game_state
-                    .dungeon
-                    .bg2_attributes
-                    .bg2_tile(pos)
-                    .dungeon_role(),
-                DungeonRole::Curtain { .. }
-            )
-        };
-        let mut y = 0x41u8;
-        let mut hit = slashable(self, pos);
-        if hit.is_none() {
-            pos += 1;
-            y = 0x40;
-            hit = slashable(self, pos);
-            if hit.is_none() {
-                pos += 63;
-                y = 1;
-                hit = slashable(self, pos);
-                if hit.is_none() {
-                    pos += 1;
-                    y = 0;
-                    hit = slashable(self, pos);
-                }
-            }
-        }
-        let Some(hit) = hit else {
-            return;
-        };
-
-        let addr;
-        if hit.is_none() {
-            if y & 0x40 != 0 {
-                pos -= 64;
-                if !is_curtain(self, pos) {
-                    pos += 64;
-                }
-            }
-
-            if y & 1 != 0 {
-                pos -= 1;
-                if !is_curtain(self, pos) {
-                    pos += 1;
-                }
-            }
-
-            let DungeonRole::Curtain { panel } = self
-                .game_state
-                .dungeon
-                .bg2_attributes
-                .bg2_tile(pos)
-                .dungeon_role()
-            else {
-                unreachable!("the curtain origin search only moves within the curtain");
-            };
-            self.dungeon_update()
-                .write_attr2(pos + xy(0, 0), TilePair::repeated(NativeTile::SOLID_WALL));
-            self.dungeon_update()
-                .write_attr2(pos + xy(0, 1), TilePair::repeated(NativeTile::SOLID_WALL));
-            addr = ((pos - xy(1, 1)) * 2) as u16;
-            self.room_draw_object_nx4_bg2(
-                4,
-                DUNGEON_PROCESS_TORCHES_AND_DOORS_SOURCE_TILES1[panel] as usize,
-                addr >> 1,
-            );
-             // Inline four-column draw and BRA.
-        } else {
-            self.game_state.dungeon.doors.set_current_door_pos(pos as u16);
-            let k = hit.unwrap_or_default();
-            if self.game_state.dungeon.doors.door_type_and_slot(k) & 0xfe != DOOR_TYPE_SLASHABLE {
-                return;
-            }
-
-            self.signals_mut().set_sound_effect_2(27);
-            addr = self.game_state.dungeon.doors.door_tilemap_address(k);
-            let opened_adj = self
-                .game_state
-                .dungeon
-                .doors
-                .opened_doors_including_adjacent()
-                | upper_bitmask(k);
-            self.game_state.dungeon.doors
-                .set_opened_doors_including_adjacent(opened_adj);
-            self.game_state.dungeon.doors.mark_door_opened(k);
-            self.game_state.dungeon.doors.set_door_open_counter(0);
-            self.game_state.dungeon.doors.set_current_door_index_for_slot(k);
-            self.game_state.dungeon.room_load.set_selected_key_door(k);
-            self.room_draw_object_nx4_bg2(4, DOOR_TYPE_SRC_UP[0x56 / 2] as usize, addr >> 1);
-
-            {
-                self.dungeon_load_toggle_door_attr_other_entry(k as i32);
-            }
-        }
-
-        {
-            self.dungeon_prep_overlay_dma_next_prep(0, addr);
-        }
-
-        let sound_effect_1 = 30 | {
-            self.game_state
-                .display
-                .calculate_sfx_pan_arbitrary(((addr & 0x007f) * 2) as u8)
-        };
-
-        self.signals_mut().set_sound_effect_1(sound_effect_1);
-        self.request_nmi_copy_packets();
-    }
-    fn dungeon_try_small_key_door(&mut self, door: usize, pos: usize, door_type: u8) -> bool {
-         // The direct $1C branch precedes the $1E big-key gate.
-        if door_type == DOOR_TYPE_SMALL_KEY_DOOR {
-        } else {
-            if door_type < DOOR_TYPE_SMALL_KEY_DOOR {
-                return false;
-            }
-
-            if door_type >= 0x2c {
-                return false;
-            }
-
-            if door_type == 0x2a {
-                return false;
-            }
-        }
-
-        if self.game_state.inventory.player_resources.keys() == 0 {
-            return false;
-        }
-
-        self.game_state.inventory.player_resources.decrement_keys();
-        self.dungeon_publish_key_door_open(door, pos);
-        true
-    }
-
-    fn dungeon_publish_key_door_open(&mut self, door: usize, pos: usize) {
-         // Shared $01:CF6B..CF8D publication and RTL.
-        self.game_state.dungeon.doors.clear_door_animation_step();
-        self.game_state.dungeon.doors.set_current_door_pos(pos as u16);
-        self.frame_mut().set_submodule(4);
-        let pan = DUNGEON_PROCESS_TORCHES_AND_DOORS_OPEN_DOOR_PANNING
-            [(self.game_state.dungeon.doors.door_direction(door) & 3) as usize];
-        self.signals_mut().set_sound_effect_2(20 | pan);
-    }
-
-    pub(super) fn dungeon_clear_away_exploding_wall(&mut self) {
-        self.follower_link_state_mut().set_immobilized_flag(6);
-        self.frame_mut().set_modal_pause_flag(6);
-        if self
-            .game_state
-            .effects
-            .entrance_effects
-            .blast_wall_explosion_slot(0)
-            .phase()
-            != 6
-        {
-            return;
-        }
-
-        self.game_state.dungeon.doors.clear_door_barrier_or_switch_flag();
-        self.tile_detect_position_mut().clear_slope_collision_bits();
-        self.game_state.dungeon.doors.clear_door_animation_step();
-        let blast_door_x2 = self
-            .game_state
-            .dungeon
-            .room_effects
-            .blast_wall_door_index_x2();
-        self.game_state.dungeon.doors
-            .set_current_door_index(blast_door_x2);
-
-        let door = usize::from(blast_door_x2 >> 1);
-        let addr = self
-            .game_state
-            .dungeon
-            .doors
-            .door_tilemap_address(door)
-            .wrapping_sub(2);
-        self.game_state.dungeon.doors
-            .set_door_tilemap_address(door, addr);
-        let dsto = usize::from(addr >> 1);
-
-        self.door_blast_wall_exploding_draw(dsto);
-        self.clear_and_stripe_exploding_wall(dsto as u16);
-
-        self.set_core_update_disable_flag_word(0xffff);
-        let walls2 = self
-            .game_state
-            .dungeon
-            .room_effects
-            .crush_wall_progress()
-            .wrapping_add(2);
-        self.dungeon_room_effects_mut()
-            .set_crush_wall_progress(walls2);
-
-        if walls2 == 21 {
-            let mask = upper_bitmask(door);
-            let opened_adj = self
-                .game_state
-                .dungeon
-                .doors
-                .opened_doors_including_adjacent()
-                | mask;
-            self.game_state.dungeon.doors
-                .set_opened_doors_including_adjacent(opened_adj);
-            self.game_state.dungeon.doors.or_opened_doors(mask);
-
-            if self.game_state.dungeon.doors.door_direction(door) & 2 != 0 {
-                self.dungeon_room_effects_mut().mark_blast_wall_x_open();
-                self.force_horizontal_fullsize_for_blast_wall();
-            } else {
-                self.dungeon_room_effects_mut().mark_blast_wall_y_open();
-                self.force_vertical_fullsize_for_blast_wall();
-            }
-            self.cache_quadrant_fullsize_state();
-            self.dungeon_update().door_load_blast_wall_attr(door);
-            self.dungeon_room_effects_mut().set_crush_wall_progress(0);
-            self.dungeon_room_effects_mut()
-                .clear_blast_wall_door_index();
-            self.dungeon_flag_room_data_quadrants();
-            self.follower_link_state_mut().clear_immobilized();
-            self.frame_mut().clear_modal_pause_flag();
-        }
-        self.set_nmi_copy_packets_request(3);
-    }
 }
-
 impl crate::game_state::DungeonState {
     pub(super) fn room_rewrite_last_door_type(&mut self, door_type: u8) {
         let index = (self.doors.current_door_index().wrapping_sub(2) >> 1) as usize;
@@ -1881,84 +580,44 @@ impl crate::game_state::DungeonState {
         }
     }
 
-    /// ROM: `RoomDraw_FlagDoorsAndGetFinalType`
-    pub(super) fn room_draw_flag_doors_and_get_final_type(
-        &mut self,
-        direction: u16,
-        door_type: u8,
-        dsto: u16,
-    ) -> u16 {
-        let slot = self.doors.current_door_index() as usize >> 1;
+    /// Register the original type before resolving saved open flags. Curtains
+    /// and waterfalls own their graphics and skip the standard tile draw.
+    fn resolve_door(&mut self, side: Direction, kind: DoorKind, dst: u16) -> Option<DoorKind> {
+        let slot = usize::from(self.doors.current_door_index() / 2);
         if slot < 16 {
-            self.doors.set_door_direction_word(slot, direction);
-            self.doors.set_door_tilemap_address(slot, dsto * 2);
+            self.doors.set_door_direction_word(slot, side as u16);
+            self.doors.set_door_tilemap_address(slot, dst * 2);
             self.doors
-                .set_door_type_word(slot, ((slot as u16) << 8) | door_type as u16);
+                .set_door_type_word(slot, ((slot as u16) << 8) | u16::from(kind.code()));
         }
-        let opened = self.doors.opened_doors_including_adjacent();
-        if (slot & 7) >= 4 {
+        let bit = slot & 7;
+        let opened =
+            bit < 4 && self.doors.opened_doors_including_adjacent() & upper_bitmask(bit) != 0;
+        let blocked = kind.is_shutter() && self.environment.trapdoors_down() != 0;
+        let resolved = if opened && !blocked {
+            if !kind.is_shutter()
+                && kind.code() >= DOOR_TYPE_INVISIBLE_DOOR
+                && !matches!(kind, DoorKind::LowerPassage | DoorKind::Warp)
+            {
+                self.doors.mark_door_opened(slot);
+            }
+            kind.opened()
         } else {
-            if opened & upper_bitmask(slot & 7) == 0 {
-            } else {
-                let shutter = if door_type == DOOR_TYPE_SHUTTERS_TWO_WAY {
-                    true
-                } else {
-                    door_type == DOOR_TYPE_SHUTTER
-                };
-                let blocked = shutter && self.environment.trapdoors_down() != 0;
-
-                if !blocked {}
-            }
-        }
-        let mut remapped = door_type;
-        if (slot & 7) < 4
-            && self.doors.opened_doors_including_adjacent() & upper_bitmask(slot & 7) != 0
-        {
-            let is_shutter =
-                door_type == DOOR_TYPE_SHUTTERS_TWO_WAY || door_type == DOOR_TYPE_SHUTTER;
-            if !(is_shutter && self.environment.trapdoors_down() != 0) {
-                remapped = DOOR_TYPE_REMAP
-                    .get(door_type as usize >> 1)
-                    .copied()
-                    .unwrap_or(door_type);
-                if !is_shutter
-                    && door_type >= DOOR_TYPE_INVISIBLE_DOOR
-                    && door_type != DOOR_TYPE_REGULAR_DOOR33
-                    && door_type != DOOR_TYPE_WARP_ROOM_DOOR
-                {
-                    self.doors.mark_door_opened(slot);
-                }
-            }
-        }
+            kind
+        };
         self.doors
             .set_current_door_index((slot as u16).wrapping_mul(2).wrapping_add(2));
-
-        if remapped == DOOR_TYPE_SLASHABLE {
-            return 0x100 | remapped as u16;
+        if matches!(resolved, DoorKind::Slashable | DoorKind::Waterfall) {
+            return None;
         }
-
-        if remapped == DOOR_TYPE_WATERFALL_TUNNEL {
-            return 0x100 | remapped as u16;
+        if kind == DoorKind::Invisible {
+            self.door_setup.set_invisible_door_marker(slot, side as u16);
+            self.doors.set_opened_doors_including_adjacent(
+                self.doors.opened_doors_including_adjacent() | upper_bitmask(slot),
+            );
+            return Some(DoorKind::Regular);
         }
-
-        if door_type != DOOR_TYPE_INVISIBLE_DOOR {
-            return remapped as u16;
-        }
-
-        self.door_setup.set_invisible_door_marker(slot, direction);
-        let opened = self.doors.opened_doors_including_adjacent() | upper_bitmask(slot);
-        self.doors.set_opened_doors_including_adjacent(opened);
-        DOOR_TYPE_REGULAR as u16
-    }
-
-    /// The high-range drawers inline these same five instructions. Their
-    /// source entry remains in the caller's frame rather than calling A8FA.
-    pub(super) fn door_prioritize_cur_door_at(&mut self, _source_entry: u32) {
-        let index = (self.doors.current_door_index().wrapping_sub(2) >> 1) as usize;
-        if index < 16 {
-            let addr = self.doors.door_tilemap_address(index) | 0x2000;
-            self.doors.set_door_tilemap_address(index, addr);
-        }
+        Some(resolved)
     }
 
     pub(super) fn room_plane_offset(&self) -> u16 {

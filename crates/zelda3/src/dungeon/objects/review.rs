@@ -66,12 +66,45 @@ fn export_room_object_previews() {
                 2 => game.draw_fixed_object(id, dst),
                 _ => game.draw_extended_object(id, dst),
             }
-            out.write_all(&[subtype, id]).unwrap();
-            use crate::game_state::constants::{DUNG_BG1, DUNG_BG2};
-            for base in [DUNG_BG2, DUNG_BG1] {
-                out.write_all(&game.ram[base..base + 0x2000]).unwrap();
+            write_layers(&mut out, &game, subtype, id);
+        }
+    }
+
+    use super::super::doors::{Direction, DoorKind};
+    for id in (0..=0x4au8).step_by(2) {
+        let kind = DoorKind::decode(id);
+        for bits in 0..4u8 {
+            let side = Direction::decode(bits);
+            for (state, flags) in [("closed", 0), ("open", u16::MAX)] {
+                let mut game = ZeldaState::new();
+                game.assets = Some(assets.clone());
+                game.dungeon_room_tilemaps_mut()
+                    .copy_bg2_draw_line_offsets();
+                game.game_state
+                    .dungeon
+                    .doors
+                    .set_opened_doors_including_adjacent(flags);
+                let raw = (u16::from(id) << 8) | 0x10 | u16::from(bits);
+                // The loader explicitly rejects the legacy entrance helper.
+                if kind != DoorKind::Entrance {
+                    game.room_data_draw_object_door(raw);
+                }
+                writeln!(
+                    labels,
+                    "4\t{id:02x}\t{kind:?} · {side:?} · {state} flag\t{raw:04x}"
+                )
+                .unwrap();
+                write_layers(&mut out, &game, 4, id);
             }
         }
     }
     out.flush().unwrap();
+}
+
+fn write_layers(out: &mut impl std::io::Write, game: &ZeldaState, subtype: u8, id: u8) {
+    out.write_all(&[subtype, id]).unwrap();
+    use crate::game_state::constants::{DUNG_BG1, DUNG_BG2};
+    for base in [DUNG_BG2, DUNG_BG1] {
+        out.write_all(&game.ram[base..base + 0x2000]).unwrap();
+    }
 }

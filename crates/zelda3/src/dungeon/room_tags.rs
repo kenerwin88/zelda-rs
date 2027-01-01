@@ -4,185 +4,127 @@ use super::*;
 use crate::game_state::ObjectRecord;
 use crate::tile_definition::{DungeonRole, NativeTile, TilePair};
 
-impl ZeldaState {
+#[derive(Clone, Copy)]
+enum TriggerArea {
+    NorthWest,
+    NorthEast,
+    SouthWest,
+    SouthEast,
+    West,
+    East,
+    North,
+    South,
+    Anywhere,
+}
 
-    /// ROM: `Dung_TagRoutine_0x22_0x3B`
-    pub(super) fn dung_tag_routine_0x22_0x3b(&mut self, k: usize, j: u8) {
-        if self.game_state.dungeon.savegame_state.savegame_state_bits() & 0x0100 != 0 {
-            self.game_state.dungeon.header.clear_header_tag(k);
-            self.game_state.dungeon.room_load.set_overlay_to_load(j);
-            self.game_state.dungeon.room_load.set_load_ptr_offset(0);
-            self.frame_mut().set_subsubmodule(0);
-            self.signals_mut().set_sound_effect_2(0x1b);
-            self.frame_mut().set_submodule(3);
+impl TriggerArea {
+    fn contains(self, x: u16, y: u16) -> bool {
+        let east = x & 0x100 != 0;
+        let south = y & 0x100 != 0;
+        match self {
+            Self::NorthWest => !east && !south,
+            Self::NorthEast => east && !south,
+            Self::SouthWest => !east && south,
+            Self::SouthEast => east && south,
+            Self::West => !east,
+            Self::East => east,
+            Self::North => !south,
+            Self::South => south,
+            Self::Anywhere => true,
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+enum TriggerAction {
+    OpenShutters,
+    FollowBlock,
+    RevealChest,
+}
+
+#[derive(Clone, Copy)]
+enum WallDirection {
+    East,
+    West,
+}
+
+impl WallDirection {
+    fn reached(self, offset: u16, index: usize) -> bool {
+        match self {
+            Self::East => offset < EAST_WALL_TARGETS[index],
+            Self::West => offset >= WEST_WALL_TARGETS[index],
         }
     }
 
-    /// ROM: `Dung_TagRoutine_0x1B`
-    pub(super) fn dung_tag_routine_0x1b(&mut self, _k: usize) {}
-
-    /// ROM: `RoomTag_NorthWestTrigger`
-    pub(super) fn room_tag_north_west_trigger(&mut self, k: usize) {
-        if self.game_state.player.follower_link.x() & 0x0100 == 0
-            && self.game_state.player.follower_link.y() & 0x0100 == 0
-        {
-            self.room_tag_quadrant_trigger(k);
-        }
-    }
-
-    /// ROM: `RoomTag_Holes0`
-    pub(super) fn room_tag_holes0(&mut self, _k: usize) {
-        self.dung_tag_routine_func2(1);
-    }
-
-    /// ROM: `Dung_TagRoutine_0x23`
-    pub(super) fn dung_tag_routine_0x23(&mut self, _k: usize) {
-        self.dung_tag_routine_func2(3);
-    }
-
-    /// ROM: `Dung_TagRoutine_0x2A`
-    pub(super) fn dung_tag_routine_0x2a(&mut self, k: usize) {
-        if self.game_state.player.follower_link.x() & 0x0100 != 0
-            && self.game_state.player.follower_link.y() & 0x0100 == 0
-        {
-            self.room_tag_quadrant_trigger(k);
-        }
-    }
-
-    /// ROM: `Dung_TagRoutine_0x2B`
-    pub(super) fn dung_tag_routine_0x2b(&mut self, k: usize) {
-        if self.game_state.player.follower_link.x() & 0x0100 == 0
-            && self.game_state.player.follower_link.y() & 0x0100 != 0
-        {
-            self.room_tag_quadrant_trigger(k);
-        }
-    }
-
-    /// ROM: `Dung_TagRoutine_0x2C`
-    pub(super) fn dung_tag_routine_0x2c(&mut self, k: usize) {
-        if self.game_state.player.follower_link.x() & 0x0100 != 0
-            && self.game_state.player.follower_link.y() & 0x0100 != 0
-        {
-            self.room_tag_quadrant_trigger(k);
-        }
-    }
-
-    /// ROM: `Dung_TagRoutine_0x2D`
-    pub(super) fn dung_tag_routine_0x2d(&mut self, k: usize) {
-        if self.game_state.player.follower_link.x() & 0x0100 == 0 {
-            self.room_tag_quadrant_trigger(k);
-        }
-    }
-
-    /// ROM: `Dung_TagRoutine_0x2E`
-    pub(super) fn dung_tag_routine_0x2e(&mut self, k: usize) {
-        if self.game_state.player.follower_link.x() & 0x0100 != 0 {
-            self.room_tag_quadrant_trigger(k);
-        }
-    }
-
-    /// ROM: `Dung_TagRoutine_0x2F`
-    pub(super) fn dung_tag_routine_0x2f(&mut self, k: usize) {
-        if self.game_state.player.follower_link.y() & 0x0100 == 0 {
-            self.room_tag_quadrant_trigger(k);
-        }
-    }
-
-    /// ROM: `Dung_TagRoutine_0x30`
-    pub(super) fn dung_tag_routine_0x30(&mut self, k: usize) {
-        if self.game_state.player.follower_link.y() & 0x0100 != 0 {
-            self.room_tag_quadrant_trigger(k);
-        }
-    }
-
-    /// ROM: `Dung_TagRoutine_0x34`
-    pub(super) fn dung_tag_routine_0x34(&mut self, _k: usize) {
-        self.dung_tag_routine_func2(6);
-    }
-
-    /// ROM: `Dung_TagRoutine_0x35`
-    pub(super) fn dung_tag_routine_0x35(&mut self, _k: usize) {
-        self.dung_tag_routine_func2(8);
-    }
-
-    /// ROM: `Dung_TagRoutine_0x36`
-    pub(super) fn dung_tag_routine_0x36(&mut self, _k: usize) {
-        self.dung_tag_routine_func2(10);
-    }
-
-    /// ROM: `Dung_TagRoutine_0x37`
-    pub(super) fn dung_tag_routine_0x37(&mut self, _k: usize) {
-        self.dung_tag_routine_func2(12);
-    }
-
-    /// ROM: `Dung_TagRoutine_0x39`
-    pub(super) fn dung_tag_routine_0x39(&mut self, _k: usize) {
-        self.dung_tag_routine_func2(14);
-    }
-
-    /// ROM: `Dung_TagRoutine_0x3A`
-    pub(super) fn dung_tag_routine_0x3a(&mut self, _k: usize) {
-        self.dung_tag_routine_func2(16);
-    }
-
-    /// ROM: `Dung_TagRoutine_Func2`
-    pub(super) fn dung_tag_routine_func2(&mut self, mut av: u8) {
-        self.game_state.dungeon.room_load
-            .set_overlay_to_load_if_empty(av);
-
-        if let Some(star_untoggled) = self.room_tag_check_for_pressed_switch() {
-            av = av.wrapping_add(u8::from(star_untoggled));
-            if av != self.game_state.dungeon.room_load.overlay_to_load() {
-                self.game_state.dungeon.room_load.set_overlay_to_load(av);
-                self.game_state.dungeon.room_load.set_load_ptr_offset(0);
-                self.frame_mut().set_subsubmodule(0);
-                self.signals_mut().set_sound_effect_2(27);
-                self.frame_mut().set_submodule(3);
-                self.dungeon_room_effects_mut().toggle_star_tile_phase();
-                self.dungeon_restore_star_tile_chr();
+    fn upload_address(self, origin: u16, offset: u16) -> u16 {
+        match self {
+            Self::East => origin.wrapping_sub((offset.wrapping_neg() & 0x01f8) >> 3) & 0x141f,
+            Self::West => {
+                let target = origin.wrapping_add((offset & 0x01f8) >> 3);
+                if target & 0x1020 != 0 {
+                    (target & 0x1020) ^ 0x0420
+                } else {
+                    target
+                }
             }
         }
     }
+}
 
-    /// ROM: `RoomTag_ChestHoles0`
-    pub(super) fn room_tag_chest_holes0(&mut self, k: usize) {
-        self.dung_tag_routine_0x22_0x3b(k, 0);
-    }
-
-    /// ROM: `Dung_TagRoutine_0x3B`
-    pub(super) fn dung_tag_routine_0x3b(&mut self, k: usize) {
-        self.dung_tag_routine_0x22_0x3b(k, 0x12);
-    }
-
-    /// ROM: `RoomTag_Holes2`
-    pub(super) fn room_tag_holes2(&mut self, k: usize) {
-        if self.room_tag_check_for_pressed_switch().is_none() {
-            return;
-        }
-
-        self.game_state.dungeon.header.clear_header_tag(k);
-        self.game_state.dungeon.room_load.set_overlay_to_load(5);
+impl ZeldaState {
+    fn start_room_overlay(&mut self, overlay: u8) {
+        self.game_state.dungeon.room_load.set_overlay_to_load(overlay);
         self.game_state.dungeon.room_load.set_load_ptr_offset(0);
         self.frame_mut().set_subsubmodule(0);
         self.signals_mut().set_sound_effect_2(0x1b);
         self.frame_mut().set_submodule(3);
     }
 
-    /// ROM: `RoomTag_QuadrantTrigger`
-    pub(super) fn room_tag_quadrant_trigger(&mut self, k: usize) {
-        let tag = self.game_state.dungeon.header.header_tag(k);
-        if tag >= 0x0b {
-            if tag >= 0x29 {
+    fn chest_overlay(&mut self, slot: usize, overlay: u8) {
+        if self.game_state.dungeon.savegame_state.savegame_state_bits() & 0x0100 != 0 {
+            self.game_state.dungeon.header.clear_header_tag(slot);
+            self.start_room_overlay(overlay);
+        }
+    }
+
+    fn star_switch_overlay(&mut self, base: u8) {
+        self.game_state.dungeon.room_load.set_overlay_to_load_if_empty(base);
+        let Some(untoggled) = self.room_tag_check_for_pressed_switch() else { return };
+        let overlay = base.wrapping_add(u8::from(untoggled));
+        if overlay != self.game_state.dungeon.room_load.overlay_to_load() {
+            self.start_room_overlay(overlay);
+            self.dungeon_room_effects_mut().toggle_star_tile_phase();
+            self.dungeon_restore_star_tile_chr();
+        }
+    }
+
+    fn room_tag_holes2(&mut self, slot: usize) {
+        if self.room_tag_check_for_pressed_switch().is_some() {
+            self.game_state.dungeon.header.clear_header_tag(slot);
+            self.start_room_overlay(5);
+        }
+    }
+
+    fn run_area_trigger(&mut self, slot: usize, area: TriggerArea, action: TriggerAction) {
+        let player = &self.game_state.player.follower_link;
+        if !area.contains(player.x(), player.y()) {
+            return;
+        }
+        match action {
+            TriggerAction::OpenShutters => {
                 if self.sprite_check_if_screen_is_clear() {
-                    self.room_tag_operate_chest_reveal(k);
+                    self.dung_tag_routine_trapdoors_up();
                 }
-            } else {
-                let down = self
-                    .game_state
-                    .dungeon
-                    .environment
-                    .movable_block_was_not_pushed_flag();
-                if down != self.game_state.dungeon.environment.trapdoors_down_low() {
+            }
+            TriggerAction::RevealChest => {
+                if self.sprite_check_if_screen_is_clear() {
+                    self.room_tag_operate_chest_reveal(slot);
+                }
+            }
+            TriggerAction::FollowBlock => {
+                let environment = &self.game_state.dungeon.environment;
+                let down = environment.movable_block_was_not_pushed_flag();
+                if down != environment.trapdoors_down_low() {
                     self.dungeon_environment_mut().set_trapdoors_down_low(down);
                     self.signals_mut().set_sound_effect_2(37);
                     self.frame_mut().set_submodule(5);
@@ -190,19 +132,6 @@ impl ZeldaState {
                     self.game_state.dungeon.doors.clear_door_animation_step();
                 }
             }
-        } else if self.sprite_check_if_screen_is_clear() {
-            self.dung_tag_routine_trapdoors_up();
-        }
-    }
-
-    /// ROM: `RoomTag_RoomTrigger`
-    pub(super) fn room_tag_room_trigger(&mut self, k: usize) {
-        if self.game_state.dungeon.header.header_tag(k) == 10 {
-            if self.sprite_check_if_room_is_clear() {
-                self.dung_tag_routine_trapdoors_up();
-            }
-        } else if self.sprite_check_if_room_is_clear() {
-            self.room_tag_operate_chest_reveal(k);
         }
     }
 
@@ -1080,51 +1009,38 @@ impl ZeldaState {
         self.sprite_dungeon_draw_single_push_block(i * 2);
     }
 
-    /// ROM: `RoomTag_MovingWall_East`
-    pub(super) fn room_tag_moving_wall_east(&mut self, k: usize) {
-        if self.game_state.dungeon.moving_floor.floor_move_flags() == 0 {
-            self.room_tag_moving_wall_torches_check(k);
-            self.game_state.dungeon.moving_floor.set_floor_x_velocity(0);
+    fn move_room_wall(&mut self, slot: usize, direction: WallDirection) {
+        let velocity = if self.game_state.dungeon.moving_floor.floor_move_flags() == 0 {
+            self.room_tag_moving_wall_torches_check(slot);
+            0
         } else {
             self.frame_mut().set_modal_pause_flag(1);
-            self.room_tag_moving_wall_shake_it_up(k);
-            let vel = self.moving_wall_move_slightly();
-            self.game_state.dungeon.moving_floor.set_floor_x_velocity(vel);
-        }
-
-        let floor_x_velocity = self.game_state.dungeon.moving_floor.floor_x_velocity();
-        let offs = self
-            .game_state.dungeon.moving_floor
-            .sub_floor_x_offset(floor_x_velocity);
-        let bg1 = self
-            .game_state
-            .display
-            .ppu_scroll_copy
-            .bg2_h_copy2()
-            .wrapping_add(offs);
+            self.room_tag_moving_wall_shake_it_up(slot);
+            self.moving_wall_move_slightly()
+        };
+        let floor = &mut self.game_state.dungeon.moving_floor;
+        floor.set_floor_x_velocity(velocity);
+        let offset = match direction {
+            WallDirection::East => floor.sub_floor_x_offset(velocity),
+            WallDirection::West => floor.add_floor_x_offset(velocity),
+        };
+        let bg1 = self.game_state.display.ppu_scroll_copy.bg2_h_copy2().wrapping_add(offset);
         self.ppu_scroll_mut().set_bg1_h_copy2(bg1);
-
-        if self.game_state.dungeon.moving_floor.floor_x_velocity() != 0 {
-            let target0 = ROOM_TAG_MOVING_WALL_EAST_MOVING_WALL_EAST_TARGET_OFFSETS
-                [self.game_state.dungeon.room_effects.moving_wall_dot_index()];
-            if offs < target0 {
-                let target1 = ROOM_TAG_MOVING_WALL_EAST_MOVING_WALL_EAST_TARGET_OFFSETS
-                    [(self.room_tag_advance_gigantic_wall(k) >> 1) as usize & 7];
-                if offs < target1 {
-                    self.finish_moving_wall_tag(k);
-                }
-            }
-            self.set_pending_nmi_subroutine(5);
-            let neg = (0u16.wrapping_sub(offs) & 0x01f8) >> 3;
-            let target = self
-                .game_state
-                .dungeon
-                .room_effects
-                .moving_wall_write_point()
-                .wrapping_sub(neg)
-                & 0x141f;
-            self.set_nmi_load_target_address(target);
+        if velocity == 0 {
+            return;
         }
+
+        // Advancing also changes collision and layers. Only advance after the first threshold.
+        let current = self.game_state.dungeon.room_effects.moving_wall_dot_index();
+        if direction.reached(offset, current) {
+            let next = usize::from(self.room_tag_advance_gigantic_wall(slot) >> 1) & 7;
+            if direction.reached(offset, next) {
+                self.finish_moving_wall_tag(slot);
+            }
+        }
+        self.set_pending_nmi_subroutine(5);
+        let origin = self.game_state.dungeon.room_effects.moving_wall_write_point();
+        self.set_nmi_load_target_address(direction.upload_address(origin, offset));
     }
 
     /// ROM: `RoomTag_MovingWallShakeItUp`
@@ -1138,54 +1054,6 @@ impl ZeldaState {
         self.scroll_mut().set_bg1_y_offset((-x) as u16);
         if self.game_state.dungeon.header.header_tag(k) == 0 {
             self.scroll_mut().set_bg1_offsets(0, 0);
-        }
-    }
-
-    /// ROM: `RoomTag_MovingWall_West`
-    pub(super) fn room_tag_moving_wall_west(&mut self, k: usize) {
-        if self.game_state.dungeon.moving_floor.floor_move_flags() == 0 {
-            self.room_tag_moving_wall_torches_check(k);
-            self.game_state.dungeon.moving_floor.set_floor_x_velocity(0);
-        } else {
-            self.frame_mut().set_modal_pause_flag(1);
-            self.room_tag_moving_wall_shake_it_up(k);
-            let vel = self.moving_wall_move_slightly();
-            self.game_state.dungeon.moving_floor.set_floor_x_velocity(vel);
-        }
-
-        let floor_x_velocity = self.game_state.dungeon.moving_floor.floor_x_velocity();
-        let offs = self
-            .game_state.dungeon.moving_floor
-            .add_floor_x_offset(floor_x_velocity);
-        let bg1 = self
-            .game_state
-            .display
-            .ppu_scroll_copy
-            .bg2_h_copy2()
-            .wrapping_add(offs);
-        self.ppu_scroll_mut().set_bg1_h_copy2(bg1);
-
-        if self.game_state.dungeon.moving_floor.floor_x_velocity() != 0 {
-            let target0 = ROOM_TAG_MOVING_WALL_WEST_MOVING_WALL_WEST_TARGET_OFFSETS
-                [self.game_state.dungeon.room_effects.moving_wall_dot_index()];
-            if offs >= target0 {
-                let target1 = ROOM_TAG_MOVING_WALL_WEST_MOVING_WALL_WEST_TARGET_OFFSETS
-                    [(self.room_tag_advance_gigantic_wall(k) >> 1) as usize & 7];
-                if offs >= target1 {
-                    self.finish_moving_wall_tag(k);
-                }
-            }
-            self.set_pending_nmi_subroutine(5);
-            let mut target = self
-                .game_state
-                .dungeon
-                .room_effects
-                .moving_wall_write_point()
-                .wrapping_add((offs & 0x01f8) >> 3);
-            if target & 0x1020 != 0 {
-                target = (target & 0x1020) ^ 0x0420;
-            }
-            self.set_nmi_load_target_address(target);
         }
     }
 
@@ -1270,22 +1138,11 @@ impl ZeldaState {
 
     pub(in crate::zelda_rtl) fn dungeon_handle_room_tags(&mut self) {
 
-         // LDA $04C7 : BNE.
-        if self.game_state.dungeon.room_runtime.should_run_room_tags() {
-             // SEP #$30 : JSR DetectStaircase.
-            self.dungeon_detect_staircase();
-
-            self.dungeon_handle_room_tags_after_staircase();
+        if !self.game_state.dungeon.room_runtime.should_run_room_tags() {
+            self.game_state.dungeon.room_runtime.clear_room_tag_skip();
             return;
-        } else {
-             // Taken BNE skips both tag calls.
         }
-         // STZ $04C7 : RTL.
-        self.game_state.dungeon.room_runtime.clear_room_tag_skip();
-    }
-
-    fn dungeon_handle_room_tags_after_staircase(&mut self) {
-
+        self.dungeon_detect_staircase();
         if self
             .game_state
             .enhanced_features
@@ -1295,34 +1152,43 @@ impl ZeldaState {
             return;
         }
 
-        // C writes the tag-routine index via `ram[R14] = k` as a BYTE (0x0e only); the
-        // high byte 0x0f (R15) is left intact. Use the low-byte setter so we don't clobber
-        // R15's stale leftover (collision_bits stays a u16 everywhere else).
-         // STZ $0E : LDA $AE : ASL : TAX : JSR (table,X).
-        self.tile_detect_position_mut()
-            .set_collision_bits_low_byte(0);
-        self.dungeon_run_tag_routine(0);
-         // LDA #1 : STA $0E : LDA $AF : ASL : TAX : JSR.
-        self.tile_detect_position_mut()
-            .set_collision_bits_low_byte(1);
-        self.dungeon_run_tag_routine(1);
-
+        // Preserve the high byte of collision_bits. The first tag may change the second.
+        for slot in 0..2 {
+            self.tile_detect_position_mut().set_collision_bits_low_byte(slot);
+            self.dungeon_run_tag_routine(usize::from(slot));
+        }
         self.game_state.dungeon.room_runtime.clear_room_tag_skip();
     }
 
     fn dungeon_run_tag_routine(&mut self, k: usize) {
-        match self.game_state.dungeon.header.header_tag(k) {
-            0x00 => self.dung_tag_routine_0x00(k),
-            0x01 | 0x0b | 0x29 => self.room_tag_north_west_trigger(k),
-            0x02 | 0x0c | 0x2a => self.dung_tag_routine_0x2a(k),
-            0x03 | 0x0d | 0x2b => self.dung_tag_routine_0x2b(k),
-            0x04 | 0x0e | 0x2c => self.dung_tag_routine_0x2c(k),
-            0x05 | 0x0f | 0x2d => self.dung_tag_routine_0x2d(k),
-            0x06 | 0x10 | 0x2e => self.dung_tag_routine_0x2e(k),
-            0x07 | 0x11 | 0x2f => self.dung_tag_routine_0x2f(k),
-            0x08 | 0x12 | 0x30 => self.dung_tag_routine_0x30(k),
-            0x09 | 0x13 | 0x31 => self.room_tag_quadrant_trigger(k),
-            0x0a | 0x32 => self.room_tag_room_trigger(k),
+        use TriggerAction::*;
+        use TriggerArea::*;
+        const AREAS: [TriggerArea; 9] = [
+            NorthWest,
+    NorthEast,
+    SouthWest,
+    SouthEast,
+    West,
+    East,
+    North,
+    South,
+    Anywhere,
+        ];
+        let tag = self.game_state.dungeon.header.header_tag(k);
+        match tag {
+            0x00 | 0x1b => {}
+            0x01..=0x09 => self.run_area_trigger(k, AREAS[usize::from(tag - 0x01)], OpenShutters),
+            0x0b..=0x13 => self.run_area_trigger(k, AREAS[usize::from(tag - 0x0b)], FollowBlock),
+            0x29..=0x31 => self.run_area_trigger(k, AREAS[usize::from(tag - 0x29)], RevealChest),
+            0x0a | 0x32 => {
+                if self.sprite_check_if_room_is_clear() {
+                    if tag == 0x0a {
+                        self.dung_tag_routine_trapdoors_up();
+                    } else {
+                        self.room_tag_operate_chest_reveal(k);
+                    }
+                }
+            }
             0x14 => self.room_tag_room_trigger_block_door(k),
             0x15 => self.room_tag_prize_trigger_door_door(k),
             0x16 => self.room_tag_switch_trigger_hold_door(k),
@@ -1330,28 +1196,27 @@ impl ZeldaState {
             0x18 => self.room_tag_water_off(k),
             0x19 => self.room_tag_water_on(k),
             0x1a => self.room_tag_water_gate(k),
-            0x1b => self.dung_tag_routine_0x1b(k),
-            0x1c => self.room_tag_moving_wall_east(k),
-            0x1d => self.room_tag_moving_wall_west(k),
+            0x1c => self.move_room_wall(k, WallDirection::East),
+            0x1d => self.move_room_wall(k, WallDirection::West),
             0x1e | 0x1f => self.room_tag_moving_wall_torches_check(k),
             0x20 => self.room_tag_switch_exploding_wall(k),
-            0x21 => self.room_tag_holes0(k),
-            0x22 => self.room_tag_chest_holes0(k),
-            0x23 => self.dung_tag_routine_0x23(k),
+            0x21 => self.star_switch_overlay(1),
+            0x22 => self.chest_overlay(k, 0),
+            0x23 => self.star_switch_overlay(3),
             0x24 => self.room_tag_holes2(k),
             0x25 => self.room_tag_get_heart_for_prize(k),
             0x26 => self.room_tag_kill_room_block(k),
             0x27 => self.room_tag_trigger_chest(k),
             0x28 => self.room_tag_pull_switch_exploding_wall(k),
             0x33 => self.room_tag_torch_puzzle_door(k),
-            0x34 => self.dung_tag_routine_0x34(k),
-            0x35 => self.dung_tag_routine_0x35(k),
-            0x36 => self.dung_tag_routine_0x36(k),
-            0x37 => self.dung_tag_routine_0x37(k),
+            0x34 => self.star_switch_overlay(6),
+            0x35 => self.star_switch_overlay(8),
+            0x36 => self.star_switch_overlay(10),
+            0x37 => self.star_switch_overlay(12),
             0x38 => self.room_tag_agahnim(k),
-            0x39 => self.dung_tag_routine_0x39(k),
-            0x3a => self.dung_tag_routine_0x3a(k),
-            0x3b => self.dung_tag_routine_0x3b(k),
+            0x39 => self.star_switch_overlay(14),
+            0x3a => self.star_switch_overlay(16),
+            0x3b => self.chest_overlay(k, 0x12),
             0x3c => self.room_tag_push_block_for_chest(k),
             0x3d => self.room_tag_ganon_door(k),
             0x3e => self.room_tag_torch_puzzle_chest(k),
@@ -1377,5 +1242,42 @@ impl crate::game_state::PlayerState {
             | ((self.follower_link.y().wrapping_add(14) & 0x01f8) << 3)
             | self.follower_link.lower_level_tilemap_offset();
         i32::from(pos)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn room_trigger_boundaries_repeat_every_two_screens() {
+        use TriggerArea::*;
+        for (area, mask) in [
+            (NorthWest, 1), (NorthEast, 2), (SouthWest, 4), (SouthEast, 8),
+            (West, 5), (East, 10), (North, 3), (South, 12), (Anywhere, 15),
+        ] {
+            for base in [0, 0x200, 0xfe00] {
+                for quadrant in 0..4 {
+                    let x = base + 255 + (quadrant & 1);
+                    let y = base + 255 + (quadrant >> 1);
+                    assert_eq!(area.contains(x, y), mask & (1 << quadrant) != 0);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn moving_wall_thresholds_and_upload_wrap_are_directional() {
+        use WallDirection::*;
+        for i in 0..8 {
+            let east = EAST_WALL_TARGETS[i];
+            let west = WEST_WALL_TARGETS[i];
+            assert!(East.reached(east - 1, i));
+            assert!(!East.reached(east, i));
+            assert!(!West.reached(west - 1, i));
+            assert!(West.reached(west, i));
+        }
+        assert_eq!(East.upload_address(0, 0xfff8), 0x141f);
+        assert_eq!(West.upload_address(31, 8), 0x0400);
     }
 }

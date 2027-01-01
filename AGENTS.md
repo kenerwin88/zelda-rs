@@ -123,6 +123,12 @@ catalog uses isolated draws, representative size fields and cropped layers.
 A tile pattern match suggests a suitable tileset. Sample tilesets may be
 unrelated to the intended room. Confirm identity in gameplay before renaming.
 
+Door definitions live in `dungeon/doors/definitions.rs`. The catalog draws each
+even code through 0x4a at position 1 in four directions with open flags clear
+and set. These are isolated probes. Some combinations never appear in rooms.
+The legacy entrance code 0x06 asserts in the loader and has no preview.
+Check paired slots, shutter orientation and layer priority when changing doors.
+
 ### Review sprite animations
 
 Use `sprite_frames!` for multi-part sprite tables. Each `PoseName => [parts]`

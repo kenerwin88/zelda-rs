@@ -17,12 +17,6 @@ impl ZeldaState {
         self.game_state.inventory.save_dungeon_keys();
     }
 
-    /// ROM: `Dung_TagRoutine_0x00`
-    pub(super) fn dung_tag_routine_0x00(&mut self, _k: usize) {
-
-         // RTS, including the empty tag's return.
-    }
-
     pub(in crate::zelda_rtl) fn run_dungeon_submodule(&mut self) {
         match self.game_state.frame.submodule {
             0 => self.module07_00_player_control(),

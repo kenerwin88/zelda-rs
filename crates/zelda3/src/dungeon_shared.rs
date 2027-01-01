@@ -334,7 +334,7 @@ pub(super) const DUNGEON_LOAD_SINGLE_DOOR_ATTRIBUTE_TILE_ATTRS_BY_DOOR:
 
 pub(super) const DUNGEON_DETECT_STAIRCASE_BUGGY_LOOKUP: [i8; 8] = [7, 24, 8, 8, 0, 0, -1, 17];
 
-pub(super) const ROOM_TAG_MOVING_WALL_EAST_MOVING_WALL_EAST_TARGET_OFFSETS: [u16; 8] = [
+pub(super) const EAST_WALL_TARGETS: [u16; 8] = [
     (-63i16) as u16,
     (-127i16) as u16,
     (-191i16) as u16,
@@ -345,7 +345,7 @@ pub(super) const ROOM_TAG_MOVING_WALL_EAST_MOVING_WALL_EAST_TARGET_OFFSETS: [u16
     (-263i16) as u16,
 ];
 
-pub(super) const ROOM_TAG_MOVING_WALL_WEST_MOVING_WALL_WEST_TARGET_OFFSETS: [u16; 8] =
+pub(super) const WEST_WALL_TARGETS: [u16; 8] =
     [0x42, 0x82, 0xc2, 0x102, 0x4a, 0x8a, 0xca, 0x10a];
 
 pub(super) const MODULE07_1_A_ROOM_DRAW_OPEN_TRIFORCE_DOOR_BOUNCE_OPEN_GANON_DOOR_TILE_SOURCES:
