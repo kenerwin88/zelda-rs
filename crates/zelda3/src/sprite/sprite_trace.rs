@@ -55,14 +55,14 @@ pub(super) fn record(
 ) {
     DRAWS.with_borrow_mut(|draws| {
         let Some(draws) = draws else { return };
-        let sprite = game.sprite_slot_view(slot);
+        let sprite = game.sprite(slot);
         let start = game
             .game_state
             .oam
             .current_pointer_usize()
             .wrapping_sub(OAM_BUF)
             / 4;
-        let actor = sprite.sprite_type();
+        let actor = sprite.sprite_type;
         let track = draws
             .iter()
             .filter(|draw| draw.table == table && draw.slot == slot && draw.actor == actor)
@@ -74,9 +74,9 @@ pub(super) fn record(
             frame,
             slot,
             actor,
-            graphics: sprite.graphics(),
-            direction: sprite.direction(),
-            state: sprite.ai_state(),
+            graphics: sprite.graphics,
+            direction: sprite.direction.raw(),
+            state: sprite.ai_state,
             start,
             parts,
             x,

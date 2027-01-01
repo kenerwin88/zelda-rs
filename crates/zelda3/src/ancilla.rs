@@ -152,29 +152,29 @@ impl ZeldaState {
     pub(super) fn ancilla_execute_slots_below(&mut self, from: usize) {
         for i in (0..from).rev() {
             self.sprite_system_mut().set_cur_object_index(i as u8);
-            let ty = self.ancilla_slot_view(i).ancilla_type();
+            let ty = self.ancilla(i).ancilla_type;
 
             if ty != 0 {
-                let ancilla = self.ancilla_slot_view(i);
+                let ancilla = self.ancilla(i);
                 self.replay_trace_ram_watch(&format!(
                     "ancilla-before-execute-one ancilla={i} type=0x{:02x} timer=0x{:02x} item=0x{:02x} work3=0x{:02x} floor=0x{:02x} num={}",
                     ty,
-                    ancilla.timer(),
-                    ancilla.item_to_link(),
+                    ancilla.timer.remaining(),
+                    ancilla.item_to_link,
                     ancilla.work_byte_3(),
-                    ancilla.floor(),
-                    ancilla.num_sprites(),
+                    ancilla.floor,
+                    ancilla.num_sprites,
                 ));
                 self.ancilla_execute_one(ty, i);
-                let ancilla = self.ancilla_slot_view(i);
+                let ancilla = self.ancilla(i);
                 self.replay_trace_ram_watch(&format!(
                     "ancilla-after-execute-one ancilla={i} type=0x{:02x} timer=0x{:02x} item=0x{:02x} work3=0x{:02x} floor=0x{:02x} num={}",
-                    self.ancilla_slot_view(i).ancilla_type(),
-                    ancilla.timer(),
-                    ancilla.item_to_link(),
+                    self.ancilla(i).ancilla_type,
+                    ancilla.timer.remaining(),
+                    ancilla.item_to_link,
                     ancilla.work_byte_3(),
-                    ancilla.floor(),
-                    ancilla.num_sprites(),
+                    ancilla.floor,
+                    ancilla.num_sprites,
                 ));
             }
         }
@@ -183,13 +183,13 @@ impl ZeldaState {
 
     fn ancilla_execute_one(&mut self, ty: u8, k: usize) {
         if k < 6 {
-            let num_sprites = self.ancilla_slot_view(k).num_sprites();
+            let num_sprites = self.ancilla(k).num_sprites;
             let idx = self.ancilla_allocate_oam_from_region_a_or_d_or_f(k, num_sprites);
-            self.ancilla_slot_view_mut(k).set_oam_index(idx as u8);
+            self.ancilla_mut(k).set_oam_index(idx as u8);
         }
 
-        if self.game_state.frame.submodule == 0 && self.ancilla_slot_view(k).timer() != 0 {
-            self.ancilla_slot_view_mut(k).tick_timer();
+        if self.game_state.frame.submodule == 0 && self.ancilla(k).timer.is_active() {
+            self.ancilla_mut(k).tick_timer();
         }
 
         self.ancilla_execute_body(ty,k);

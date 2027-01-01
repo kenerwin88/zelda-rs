@@ -12,28 +12,28 @@ fn hinox_set_direction_writes_velocity_tables() {
     // Seed RNG-related state so get_random_number is deterministic.
     s.sprite_mut(3).set_ai_state(0);
     s.hinox_set_direction(3, 0);
-    let sprite = s.sprite_slot_view(3);
-    assert_eq!(sprite.direction(), 0);
-    assert_eq!(sprite.x_velocity(), 8);
-    assert_eq!(sprite.y_velocity(), 0);
-    assert_eq!(sprite.ai_state(), 1);
+    let sprite = s.sprite(3);
+    assert_eq!(sprite.direction.raw(), 0);
+    assert_eq!(sprite.x_velocity, 8);
+    assert_eq!(sprite.y_velocity, 0);
+    assert_eq!(sprite.ai_state, 1);
 
     s.hinox_set_direction(3, 1);
-    let sprite = s.sprite_slot_view(3);
-    assert_eq!(sprite.direction(), 1);
-    assert_eq!(sprite.x_velocity(), (-8i8) as u8);
-    assert_eq!(sprite.y_velocity(), 0);
-    assert_eq!(sprite.ai_state(), 2);
+    let sprite = s.sprite(3);
+    assert_eq!(sprite.direction.raw(), 1);
+    assert_eq!(sprite.x_velocity, (-8i8) as u8);
+    assert_eq!(sprite.y_velocity, 0);
+    assert_eq!(sprite.ai_state, 2);
 
     s.hinox_set_direction(3, 2);
-    let sprite = s.sprite_slot_view(3);
-    assert_eq!(sprite.x_velocity(), 0);
-    assert_eq!(sprite.y_velocity(), 8);
+    let sprite = s.sprite(3);
+    assert_eq!(sprite.x_velocity, 0);
+    assert_eq!(sprite.y_velocity, 8);
 
     s.hinox_set_direction(3, 3);
-    let sprite = s.sprite_slot_view(3);
-    assert_eq!(sprite.x_velocity(), 0);
-    assert_eq!(sprite.y_velocity(), (-8i8) as u8);
+    let sprite = s.sprite(3);
+    assert_eq!(sprite.x_velocity, 0);
+    assert_eq!(sprite.y_velocity, (-8i8) as u8);
 }
 
 #[test]
@@ -45,10 +45,10 @@ fn hinox_face_link_doubles_velocity_after_set_direction() {
     s.follower_link_state_mut().set_y(0);
     s.hinox_face_link(5);
     // After hinox_set_direction with dir=0, x_vel=8, then shifted left by 1 -> 16.
-    let sprite = s.sprite_slot_view(5);
-    assert_eq!(sprite.x_velocity(), 16);
-    assert_eq!(sprite.y_velocity(), 0);
-    assert_eq!(sprite.direction(), 0);
+    let sprite = s.sprite(5);
+    assert_eq!(sprite.x_velocity, 16);
+    assert_eq!(sprite.y_velocity, 0);
+    assert_eq!(sprite.direction.raw(), 0);
 }
 
 #[test]
@@ -103,12 +103,12 @@ fn shop_item_make_shields_deflect_writes_expected_flags() {
         sprite.set_flags4(0);
     }
     s.shop_item_make_shields_deflect(4);
-    let sprite = s.sprite_slot_view(4);
-    assert_eq!(sprite.ignore_projectile(), 0);
-    assert_eq!(sprite.flags(), 8);
-    assert_eq!(sprite.deflection_bits(), 4);
+    let sprite = s.sprite(4);
+    assert_eq!(sprite.ignore_projectile, 0);
+    assert_eq!(sprite.flags, 8);
+    assert_eq!(sprite.deflection_bits, 4);
     // Final flags4 value is 0xa (overwrites the bracketing 0x1c).
-    assert_eq!(sprite.flags4(), 0xa);
+    assert_eq!(sprite.flags4, 0xa);
 }
 
 #[test]

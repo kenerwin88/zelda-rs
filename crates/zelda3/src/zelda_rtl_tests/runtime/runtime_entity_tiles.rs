@@ -259,7 +259,7 @@ fn ancilla_probe_publishes_indoors_only_and_outdoor_slopes_read_the_stale_scratc
         .set_bg2_attr(offset, 0x01);
     assert!(state.ancilla_check_tile_collision_class2(0));
     assert_eq!(state.game_state.sprites.workspace.tile(), tile(0x01));
-    assert_eq!(state.ancilla_slot_view(0).tile_attribute(), 0x01);
+    assert_eq!(state.ancilla(0).tile_attribute(), 0x01);
 
     // Outdoors: the slot records the probed tile but the scratch stays
     // untouched, and a slope class consults that stale scratch profile.
@@ -272,7 +272,7 @@ fn ancilla_probe_publishes_indoors_only_and_outdoor_slopes_read_the_stale_scratc
         state.sprite_workspace_mut().set_tile(stale);
         state.ancilla_set_xy(0, 4 << 3, 0x30);
         assert_eq!(state.ancilla_check_tile_collision_class2(0), expected);
-        assert_eq!(state.ancilla_slot_view(0).tile_attribute(), 0x19);
+        assert_eq!(state.ancilla(0).tile_attribute(), 0x19);
         assert_eq!(state.game_state.sprites.workspace.tile(), stale);
     }
     let mut state = outdoor_state(0x00, 0x01);
@@ -305,7 +305,7 @@ fn sprite_tile_property_uses_the_entity_families() {
             expected,
             "{attribute:#04x}"
         );
-        assert_eq!(state.sprite_slot_view(0).e(), 0);
+        assert_eq!(state.sprite(0).e, 0);
         assert_eq!(state.game_state.sprites.workspace.tile(), tile(attribute));
     }
     // Only outdoors does a ledge mark the deflecting sprite's ledge state.
@@ -316,7 +316,7 @@ fn sprite_tile_property_uses_the_entity_families() {
     state.sprite_workspace_mut().set_current_sprite_y(0x80);
     state.sprite_mut(0).set_deflection_bits(8);
     assert!(!state.sprite_check_tile_property(0, 0x68));
-    assert_eq!(state.sprite_slot_view(0).e(), 4);
+    assert_eq!(state.sprite(0).e, 4);
     assert_eq!(state.game_state.sprites.workspace.tile(), tile(0x28));
 
     // Ordinary sprites: the blocking table, then the pit and spike specials.

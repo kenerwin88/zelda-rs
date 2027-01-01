@@ -864,8 +864,8 @@ impl ZeldaState {
         } else if item == 0x20 {
             self.increment_overworld_map_state();
             for i in (0..=4).rev() {
-                if matches!(self.ancilla_slot_view(i).ancilla_type(), 7 | 0x2c) {
-                    self.ancilla_slot_view_mut(i).clear();
+                if matches!(self.ancilla(i).ancilla_type, 7 | 0x2c) {
+                    self.ancilla_mut(i).clear();
                     self.follower_link_state_mut().clear_state_bits();
                     self.follower_link_state_mut().clear_picking_throw_state();
                 }
@@ -935,18 +935,18 @@ impl ZeldaState {
         }
 
         {
-            let mut receipt = self.ancilla_slot_view_mut(k);
+            let mut receipt = self.ancilla_mut(k);
             receipt.set_item_to_link(item);
             receipt.set_work_byte_1(0);
         }
         if item == 1 && self.game_state.player.follower_link.item_receipt_method() != 2 {
-            self.ancilla_slot_view_mut(k).set_timer(160);
+            self.ancilla_mut(k).set_timer(160);
             self.set_submodule(43);
             self.set_countdown(0);
             self.ancilla_add_ms_cutscene(0x35, 4);
-            self.ancilla_slot_view_mut(k).set_work_byte_3(2);
+            self.ancilla_mut(k).set_work_byte_3(2);
         } else {
-            self.ancilla_slot_view_mut(k).set_work_byte_3(9);
+            self.ancilla_mut(k).set_work_byte_3(9);
         }
 
         let aux_timer = if matches!(item, 0x20 | 0x37 | 0x38 | 0x39) {
@@ -961,7 +961,7 @@ impl ZeldaState {
 
         let item_receipt_method = self.game_state.player.follower_link.item_receipt_method();
         {
-            let mut receipt = self.ancilla_slot_view_mut(k);
+            let mut receipt = self.ancilla_mut(k);
             receipt.set_work_byte_4(5);
             receipt.set_step(item_receipt_method);
             receipt.set_aux_timer(aux_timer);
@@ -976,7 +976,7 @@ impl ZeldaState {
                 .wrapping_add(receive_item_tab3_misc(item) as u16);
             (x, y)
         } else {
-            if self.ancilla_slot_view(k).step() == 0 && item == 1 {
+            if self.ancilla(k).step == 0 && item == 1 {
                 let sfx = self.link_calculate_sfx_pan() | 0x2c;
                 self.set_sound_effect_1(sfx);
             } else if matches!(item, 0x20 | 0x37 | 0x38 | 0x39) {
@@ -1079,7 +1079,7 @@ impl ZeldaState {
             .system_signals
             .ambient_sound_effect_is_clear()
         {
-            let x = self.sprite_slot_view(k).x();
+            let x = self.sprite(k).x();
             let sfx = a | Self::calculate_sfx_pan_with_scroll(
                 x,
                 self.game_state.display.ppu_scroll_copy.bg2_h_copy2(),
@@ -1181,7 +1181,7 @@ impl ZeldaState {
     }
 
     pub(super) fn sprite_calculate_sfx_pan(&self, k: usize) -> u8 {
-        let x = self.sprite_slot_view(k).x();
+        let x = self.sprite(k).x();
         Self::calculate_sfx_pan_with_scroll(
             x,
             self.game_state.display.ppu_scroll_copy.bg2_h_copy2(),

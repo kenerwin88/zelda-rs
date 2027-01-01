@@ -16,7 +16,7 @@ fn make_link_idle(state: &mut ZeldaState) {
     state.follower_link_state_mut().clear_item_hold_pose();
     state.follower_link_state_mut().clear_state_bits();
     for slot in 0..5 {
-        state.ancilla_slot_view_mut(slot).clear();
+        state.ancilla_mut(slot).clear();
     }
     state.follower_link_state_mut().set_x(0x1000);
     state.follower_link_state_mut().set_y(0x1000);
@@ -35,9 +35,9 @@ fn bee_handle_z_sets_z_and_palette_when_head_dir() {
         sprite.set_oam_flags(0xff);
     }
     state.bee_handle_z(k);
-    let sprite = state.sprite_slot_view(k);
-    assert_eq!(sprite.z(), 16);
-    assert_eq!(sprite.oam_flags(), 0xf1 | 6);
+    let sprite = state.sprite(k);
+    assert_eq!(sprite.z, 16);
+    assert_eq!(sprite.oam_flags.bits(), 0xf1 | 6);
 }
 
 #[test]
@@ -51,9 +51,9 @@ fn bee_handle_z_skips_palette_when_head_dir_zero() {
         sprite.set_oam_flags(0xaa);
     }
     state.bee_handle_z(k);
-    let sprite = state.sprite_slot_view(k);
-    assert_eq!(sprite.z(), 16);
-    assert_eq!(sprite.oam_flags(), 0xaa);
+    let sprite = state.sprite(k);
+    assert_eq!(sprite.z, 16);
+    assert_eq!(sprite.oam_flags.bits(), 0xaa);
 }
 
 #[test]
@@ -63,13 +63,13 @@ fn initialize_spawned_bee_sets_active_state_and_delay() {
 
     state.initialize_spawned_bee(k);
 
-    let sprite = state.sprite_slot_view(k);
-    assert_eq!(sprite.ai_state(), 1);
-    assert_eq!(sprite.delay_main(), 255);
-    assert_eq!(sprite.a(), 255);
-    assert_eq!(sprite.delay_aux4(), 96);
-    assert!(BEE_SPAWN_INITIAL_VELOCITIES.contains(&(sprite.x_velocity() as i8)));
-    assert!(BEE_SPAWN_INITIAL_VELOCITIES.contains(&(sprite.y_velocity() as i8)));
+    let sprite = state.sprite(k);
+    assert_eq!(sprite.ai_state, 1);
+    assert_eq!(sprite.delay_main.remaining(), 255);
+    assert_eq!(sprite.a, 255);
+    assert_eq!(sprite.delay_aux4.remaining(), 96);
+    assert!(BEE_SPAWN_INITIAL_VELOCITIES.contains(&(sprite.x_velocity as i8)));
+    assert!(BEE_SPAWN_INITIAL_VELOCITIES.contains(&(sprite.y_velocity as i8)));
 }
 
 #[test]
@@ -83,9 +83,9 @@ fn sprite_79_bee_routes_dormant_hive_state() {
     }
     state.sprite_79_bee(k);
 
-    assert_eq!(state.sprite_slot_view(k).state(), 0);
-    assert_eq!(state.sprite_slot_view(15).sprite_type(), 0x79);
-    assert_eq!(state.sprite_slot_view(15).ai_state(), 1);
+    assert_eq!(state.sprite(k).state, 0);
+    assert_eq!(state.sprite(15).sprite_type, 0x79);
+    assert_eq!(state.sprite(15).ai_state, 1);
 }
 
 #[test]
@@ -106,11 +106,11 @@ fn bee_main_updates_motion_and_retarget_timer() {
 
     state.bee_main(k);
 
-    let sprite = state.sprite_slot_view(k);
-    assert_eq!(sprite.z(), 16);
-    assert_eq!(sprite.graphics(), 0);
-    assert_eq!(sprite.delay_main(), 68);
-    assert_eq!(sprite.oam_flags() & 0x40, 0x40);
+    let sprite = state.sprite(k);
+    assert_eq!(sprite.z, 16);
+    assert_eq!(sprite.graphics, 0);
+    assert_eq!(sprite.delay_main.remaining(), 68);
+    assert_eq!(sprite.oam_flags.bits() & 0x40, 0x40);
 }
 
 #[test]
@@ -128,9 +128,9 @@ fn player_bee_state_one_caps_after_enough_hits() {
 
     state.sprite_b2_player_bee(k);
 
-    let sprite = state.sprite_slot_view(k);
-    assert_eq!(sprite.ignore_projectile(), 1);
-    assert_eq!(sprite.deflection_bits(), 64);
+    let sprite = state.sprite(k);
+    assert_eq!(sprite.ignore_projectile, 1);
+    assert_eq!(sprite.deflection_bits, 64);
 }
 
 #[test]
@@ -138,10 +138,10 @@ fn bottle_merchant_detect_fish_sets_negative_sprite_index() {
     let mut state = fresh_state();
     let vendor = 2;
     let fish = 9;
-    state.sprite_set_x(vendor, 0x40);
-    state.sprite_set_y(vendor, 0x50);
-    state.sprite_set_x(fish, 0x40);
-    state.sprite_set_y(fish, 0x50);
+    state.sprite_mut(vendor).set_x(0x40);
+    state.sprite_mut(vendor).set_y(0x50);
+    state.sprite_mut(fish).set_x(0x40);
+    state.sprite_mut(fish).set_y(0x50);
     {
         let mut sprite = state.sprite_mut(fish);
         sprite.set_state(9);
@@ -150,24 +150,24 @@ fn bottle_merchant_detect_fish_sets_negative_sprite_index() {
 
     state.bottle_merchant_detect_fish(vendor);
 
-    assert_eq!(state.sprite_slot_view(vendor).e(), 0x80 | fish as u8);
+    assert_eq!(state.sprite(vendor).e, 0x80 | fish as u8);
 }
 
 #[test]
 fn bottle_merchant_buy_bee_spawns_five_rewards() {
     let mut state = fresh_state();
     let k = 1;
-    state.sprite_set_x(k, 0x30);
-    state.sprite_set_y(k, 0x60);
+    state.sprite_mut(k).set_x(0x30);
+    state.sprite_mut(k).set_y(0x60);
 
     state.bottle_merchant_buy_bee(k);
 
     for j in 11..=15 {
-        let sprite = state.sprite_slot_view(j);
-        assert_eq!(sprite.sprite_type(), 0xdb);
-        assert_eq!(sprite.stunned(), 0xff);
-        assert_eq!(sprite.z_velocity(), 32);
-        assert_eq!(sprite.delay_aux4(), 32);
+        let sprite = state.sprite(j);
+        assert_eq!(sprite.sprite_type, 0xdb);
+        assert_eq!(sprite.stunned, 0xff);
+        assert_eq!(sprite.z_velocity, 32);
+        assert_eq!(sprite.delay_aux4.remaining(), 32);
     }
     assert_eq!(state.game_state.scratch_counter.value(), 0xff);
 }
@@ -176,17 +176,17 @@ fn bottle_merchant_buy_bee_spawns_five_rewards() {
 fn bottle_merchant_buy_fish_spawns_reward_types() {
     let mut state = fresh_state();
     let k = 1;
-    state.sprite_set_x(k, 0x30);
-    state.sprite_set_y(k, 0x60);
+    state.sprite_mut(k).set_x(0x30);
+    state.sprite_mut(k).set_y(0x60);
 
     state.bottle_merchant_buy_fish(k);
 
-    assert_eq!(state.sprite_slot_view(15).sprite_type(), 0xd9);
-    assert_eq!(state.sprite_slot_view(14).sprite_type(), 0xe2);
-    assert_eq!(state.sprite_slot_view(13).sprite_type(), 0xde);
-    assert_eq!(state.sprite_slot_view(12).sprite_type(), 0xe0);
-    assert_eq!(state.sprite_slot_view(11).sprite_type(), 0xdb);
-    assert_eq!(state.sprite_slot_view(11).delay_aux4(), 32);
+    assert_eq!(state.sprite(15).sprite_type, 0xd9);
+    assert_eq!(state.sprite(14).sprite_type, 0xe2);
+    assert_eq!(state.sprite(13).sprite_type, 0xde);
+    assert_eq!(state.sprite(12).sprite_type, 0xe0);
+    assert_eq!(state.sprite(11).sprite_type, 0xdb);
+    assert_eq!(state.sprite(11).delay_aux4.remaining(), 32);
     assert_eq!(state.game_state.scratch_counter.value(), 0xff);
 }
 
@@ -205,7 +205,7 @@ fn sprite_bottle_vendor_base_detects_trade_offer() {
 
     state.sprite_bottle_vendor(k);
 
-    assert_eq!(state.sprite_slot_view(k).ai_state(), 3);
+    assert_eq!(state.sprite(k).ai_state, 3);
 }
 
 #[test]
@@ -224,7 +224,7 @@ fn sprite_bottle_vendor_selling_accepts_when_affordable() {
 
     state.sprite_bottle_vendor(k);
 
-    assert_eq!(state.sprite_slot_view(k).ai_state(), 2);
+    assert_eq!(state.sprite(k).ai_state, 2);
     assert_eq!(
         state.game_state.messaging.dialogue_message_index.value(),
         0xd2
@@ -246,7 +246,7 @@ fn sprite_bottle_vendor_giving_marks_bottle_bought_and_charges_rupees() {
 
     state.sprite_bottle_vendor(k);
 
-    assert_eq!(state.sprite_slot_view(k).ai_state(), 0);
+    assert_eq!(state.sprite(k).ai_state, 0);
     assert_eq!(state.read_wram_byte(SRAM_PROGRESS_INDICATOR_3_NPCS) & 2, 2);
     assert_eq!(
         state.game_state.inventory.player_resources.rupees_goal(),
@@ -271,10 +271,10 @@ fn sprite_bottle_vendor_reward_clears_fish_and_spawns_rewards() {
 
     state.sprite_bottle_vendor(k);
 
-    assert_eq!(state.sprite_slot_view(fish).state(), 0);
-    assert_eq!(state.sprite_slot_view(k).e(), 0);
-    assert_eq!(state.sprite_slot_view(k).ai_state(), 0);
-    assert_eq!(state.sprite_slot_view(15).sprite_type(), 0xd9);
+    assert_eq!(state.sprite(fish).state, 0);
+    assert_eq!(state.sprite(k).e, 0);
+    assert_eq!(state.sprite(k).ai_state, 0);
+    assert_eq!(state.sprite(15).sprite_type, 0xd9);
 }
 
 #[test]
@@ -316,7 +316,7 @@ fn bee_put_in_bottle_stores_bottle_and_clears_state() {
 
     state.bee_put_in_bottle(k);
     assert_eq!(state.game_state.inventory.items.bottle(1), 7);
-    assert_eq!(state.sprite_slot_view(k).state(), 0);
+    assert_eq!(state.sprite(k).state, 0);
 }
 
 #[test]
@@ -338,9 +338,9 @@ fn bee_put_in_bottle_arms_delay_when_no_bottle() {
     state.bee_put_in_bottle(k);
     // delay and ai_state are written unconditionally after the bottle
     // check fails.
-    let sprite = state.sprite_slot_view(k);
-    assert_eq!(sprite.delay_aux4(), 64);
-    assert_eq!(sprite.ai_state(), 1);
+    let sprite = state.sprite(k);
+    assert_eq!(sprite.delay_aux4.remaining(), 64);
+    assert_eq!(sprite.ai_state, 1);
     // Sprite_ShowMessageUnconditional(0xca) wrote dialogue index and
     // bumped main_module_index to 14.
     assert_eq!(
@@ -378,9 +378,9 @@ fn player_bee_hone_in_on_target_bumps_sprite_b_and_recoil() {
     }
 
     state.player_bee_hone_in_on_target(j, k);
-    let target = state.sprite_slot_view(j);
-    assert_eq!(target.f(), 15);
-    assert_eq!(target.x_recoil(), 6);
-    assert_eq!(target.y_recoil(), 4);
-    assert_eq!(state.sprite_slot_view(k).b(), 8);
+    let target = state.sprite(j);
+    assert_eq!(target.f, 15);
+    assert_eq!(target.x_recoil, 6);
+    assert_eq!(target.y_recoil, 4);
+    assert_eq!(state.sprite(k).b, 8);
 }

@@ -33,11 +33,11 @@ impl ZeldaState {
         self.set_subsubmodule(0x00);
 
         for slot in 0..16 {
-            self.sprite_mut(slot).set_state(0);
+            self.sprite_mut(slot).clear();
             self.sprite_mut(slot).set_sprite_type(0);
         }
         for slot in 0..crate::game_state::ANCILLA_SLOT_COUNT {
-            self.ancilla_slot_view_mut(slot).set_ancilla_type(0);
+            self.ancilla_mut(slot).clear();
         }
         for slot in 0..8 {
             self.overlord_slot_view_mut(slot).set_overlord_type(0);

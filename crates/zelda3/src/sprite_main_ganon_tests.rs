@@ -38,24 +38,24 @@ fn enable_invincibility_only_triggers_on_hit_timer_26() {
     // Hit timer must be exactly 26 in its low 7 bits.
     s.sprite_mut(k).set_hit_timer(26);
     s.ganon_enable_invincibility(k);
-    assert_eq!(s.sprite_slot_view(k).hit_timer(), 0);
-    assert_eq!(s.sprite_slot_view(k).ai_state(), 19);
-    assert_eq!(s.sprite_slot_view(k).delay_main(), 127);
-    assert_eq!(s.sprite_slot_view(k).sprite_type(), 215);
+    assert_eq!(s.sprite(k).hit_timer.remaining(), 0);
+    assert_eq!(s.sprite(k).ai_state, 19);
+    assert_eq!(s.sprite(k).delay_main.remaining(), 127);
+    assert_eq!(s.sprite(k).sprite_type, 215);
 
     let mut s2 = fresh_state();
     s2.sprite_mut(k).set_hit_timer(27);
     s2.ganon_enable_invincibility(k);
     // Nothing should change.
-    assert_eq!(s2.sprite_slot_view(k).hit_timer(), 27);
-    assert_eq!(s2.sprite_slot_view(k).ai_state(), 0);
-    assert_eq!(s2.sprite_slot_view(k).sprite_type(), 0);
+    assert_eq!(s2.sprite(k).hit_timer.remaining(), 27);
+    assert_eq!(s2.sprite(k).ai_state, 0);
+    assert_eq!(s2.sprite(k).sprite_type, 0);
 
     let mut s3 = fresh_state();
     // Top bit set + low 7 bits == 26 -> still triggers.
     s3.sprite_mut(k).set_hit_timer(26 | 0x80);
     s3.ganon_enable_invincibility(k);
-    assert_eq!(s3.sprite_slot_view(k).hit_timer(), 0);
+    assert_eq!(s3.sprite(k).hit_timer.remaining(), 0);
 }
 
 #[test]
@@ -66,9 +66,9 @@ fn phase1_animate_trident_spin_indexes_into_func2_tables() {
     s.sprite_mut(k).set_delay_main(0);
     s.sprite_mut(k).set_direction(0);
     s.ganon_phase1_animate_trident_spin(k);
-    assert_eq!(s.sprite_slot_view(k).g(), GANON_SPIN_G_STATES[0]); // 8
+    assert_eq!(s.sprite(k).g, GANON_SPIN_G_STATES[0]); // 8
     assert_eq!(
-        s.sprite_slot_view(k).graphics(),
+        s.sprite(k).graphics,
         GANON_TRIDENT_SPIN_GRAPHICS[0]
     ); // 0
 
@@ -76,9 +76,9 @@ fn phase1_animate_trident_spin_indexes_into_func2_tables() {
     s.sprite_mut(k).set_delay_main(28);
     s.sprite_mut(k).set_direction(1);
     s.ganon_phase1_animate_trident_spin(k);
-    assert_eq!(s.sprite_slot_view(k).g(), GANON_SPIN_G_STATES[15]); // 1
+    assert_eq!(s.sprite(k).g, GANON_SPIN_G_STATES[15]); // 1
     assert_eq!(
-        s.sprite_slot_view(k).graphics(),
+        s.sprite(k).graphics,
         GANON_TRIDENT_SPIN_GRAPHICS[15]
     );
     // 9
@@ -90,13 +90,13 @@ fn handle_animation_idle_writes_g_and_gfx_per_direction() {
     let k = 3;
     s.sprite_mut(k).set_direction(0);
     s.ganon_handle_animation_idle(k);
-    assert_eq!(s.sprite_slot_view(k).g(), 9);
-    assert_eq!(s.sprite_slot_view(k).graphics(), 2);
+    assert_eq!(s.sprite(k).g, 9);
+    assert_eq!(s.sprite(k).graphics, 2);
 
     s.sprite_mut(k).set_direction(1);
     s.ganon_handle_animation_idle(k);
-    assert_eq!(s.sprite_slot_view(k).g(), 10);
-    assert_eq!(s.sprite_slot_view(k).graphics(), 10);
+    assert_eq!(s.sprite(k).g, 10);
+    assert_eq!(s.sprite(k).graphics, 10);
 }
 
 #[test]
@@ -106,15 +106,15 @@ fn shake_head_indexes_table_by_delay_main_shift3() {
     // delay_main 24 -> idx 3 -> GANON_SHAKE_HEAD_DIRECTIONS[3] = 1.
     s.sprite_mut(k).set_delay_main(24);
     s.ganon_shake_head(k);
-    assert_eq!(s.sprite_slot_view(k).head_direction(), 1);
+    assert_eq!(s.sprite(k).head_direction, 1);
     // delay_main 0 -> idx 0 -> 0.
     s.sprite_mut(k).set_delay_main(0);
     s.ganon_shake_head(k);
-    assert_eq!(s.sprite_slot_view(k).head_direction(), 0);
+    assert_eq!(s.sprite(k).head_direction, 0);
     // delay_main 32 -> idx 4 -> 2.
     s.sprite_mut(k).set_delay_main(32);
     s.ganon_shake_head(k);
-    assert_eq!(s.sprite_slot_view(k).head_direction(), 2);
+    assert_eq!(s.sprite(k).head_direction, 2);
 }
 
 #[test]
@@ -130,7 +130,7 @@ fn select_warp_location_zeroes_velocities_and_sets_targets() {
     s.sprite_mut(k).set_x_velocity(5);
     s.sprite_mut(k).set_y_velocity(7);
     s.ganon_select_warp_location(k, 12);
-    let j = s.sprite_slot_view(k).subtype();
+    let j = s.sprite(k).subtype;
     assert!((4..=7).contains(&j));
     assert_eq!(
         s.ram[SWAMOLA_TARGET_X_LO_GANON],
@@ -140,10 +140,10 @@ fn select_warp_location_zeroes_velocities_and_sets_targets() {
         s.ram[SWAMOLA_TARGET_Y_LO_GANON],
         GANON_WARP_TARGET_Y_LOW[j as usize]
     );
-    assert_eq!(s.sprite_slot_view(k).ai_state(), 12);
-    assert_eq!(s.sprite_slot_view(k).x_velocity(), 0);
-    assert_eq!(s.sprite_slot_view(k).y_velocity(), 0);
-    assert_eq!(s.sprite_slot_view(k).delay_main(), 48);
+    assert_eq!(s.sprite(k).ai_state, 12);
+    assert_eq!(s.sprite(k).x_velocity, 0);
+    assert_eq!(s.sprite(k).y_velocity, 0);
+    assert_eq!(s.sprite(k).delay_main.remaining(), 48);
 }
 
 #[test]
@@ -157,7 +157,7 @@ fn spawn_falling_tiles_increments_anim_clock_until_four() {
     s.follower_link_state_mut().set_x(0x0234);
     s.follower_link_state_mut().set_y(0x0588);
     s.ganon_spawn_falling_tiles_overlord(k);
-    assert_eq!(s.sprite_slot_view(k).anim_clock(), 1);
+    assert_eq!(s.sprite(k).anim_clock, 1);
     assert_eq!(
         s.overlord_slot_view(7).overlord_type(),
         GANON_FALLING_TILE_OVERLORD_TYPES[0]
@@ -174,7 +174,7 @@ fn spawn_falling_tiles_increments_anim_clock_until_four() {
     let bak = s.overlord_slot_view(7).overlord_type();
     s.ganon_spawn_falling_tiles_overlord(k);
     assert_eq!(s.overlord_slot_view(7).overlord_type(), bak);
-    assert_eq!(s.sprite_slot_view(k).anim_clock(), 4);
+    assert_eq!(s.sprite(k).anim_clock, 4);
 }
 
 #[test]
@@ -184,8 +184,8 @@ fn handle_fire_bat_circle_writes_eight_overlords_and_seeds_counter() {
     s.overlord_slot_view_mut(0).set_adjacent_x_low_word(0x10);
     s.overlord_slot_view_mut(2).set_x_low(0); // scale = 0 -> GanonSin returns 0.
                                               // Sprite 0 at (0x80, 0x80) for predictable add.
-    s.sprite_set_x(0, 0x80);
-    s.sprite_set_y(0, 0x80);
+    s.sprite_mut(0).set_x(0x80);
+    s.sprite_mut(0).set_y(0x80);
     // sprite_ai_state for indices 1..=8: leave them at 0 so the velocity
     // assignments fire for every i.
     for i in 1..=8 {
@@ -215,20 +215,20 @@ fn spawn_spiral_bat_initializes_dynamic_slot_fields() {
     // Canonical Sprite_SpawnDynamicallyEx walks j_in (8) down to 0; the
     // highest free slot in [0..=8] wins. Ensure slot 8 is free so it
     // gets picked (matching the C entry-point behavior).
-    s.sprite_mut(8).set_state(0);
+    s.sprite_mut(8).clear();
     s.sprite_workspace_mut().set_current_sprite_x(0x40);
     s.sprite_workspace_mut().set_current_sprite_y(0x60);
     s.ganon_spawn_spiral_bat(k);
     let j = 8;
-    assert_eq!(s.sprite_slot_view(j).state(), 9);
-    assert_eq!(s.sprite_slot_view(j).sprite_type(), 0xc9);
-    assert_eq!(s.sprite_slot_view(j).anim_clock(), 4);
-    assert_eq!(s.sprite_slot_view(j).oam_flags(), 3);
-    assert_eq!(s.sprite_slot_view(j).flags3(), 0x40);
-    assert_eq!(s.sprite_slot_view(j).flags2(), 1);
-    assert_eq!(s.sprite_slot_view(j).deflection_bits(), 0x80);
-    assert_eq!(s.sprite_slot_view(j).y_high(), 128);
-    assert_eq!(s.sprite_slot_view(j).delay_main(), 48);
-    assert_eq!(s.sprite_slot_view(j).bump_damage(), 7);
-    assert_eq!(s.sprite_slot_view(j).ignore_projectile(), 7);
+    assert_eq!(s.sprite(j).state, 9);
+    assert_eq!(s.sprite(j).sprite_type, 0xc9);
+    assert_eq!(s.sprite(j).anim_clock, 4);
+    assert_eq!(s.sprite(j).oam_flags.bits(), 3);
+    assert_eq!(s.sprite(j).flags3, 0x40);
+    assert_eq!(s.sprite(j).flags2, 1);
+    assert_eq!(s.sprite(j).deflection_bits, 0x80);
+    assert_eq!(s.sprite(j).y_high, 128);
+    assert_eq!(s.sprite(j).delay_main.remaining(), 48);
+    assert_eq!(s.sprite(j).bump_damage, 7);
+    assert_eq!(s.sprite(j).ignore_projectile, 7);
 }

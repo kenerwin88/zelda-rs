@@ -6,46 +6,46 @@ use crate::types::{abs16, abs8, sign16, sign8};
 
 impl ZeldaState {
     pub(super) fn ancilla06_wall_hit(&mut self, k: usize) {
-        if sign8(self.ancilla_slot_view_mut(k).tick_work_byte_3()) {
+        if sign8(self.ancilla_mut(k).tick_work_byte_3()) {
             // C: uint8 t = ancilla_item_to_link[k] + 1; if (t == 5) { free; return; }
             // The early return means item_to_link is NOT written when t==5. Peek first.
-            let t = self.ancilla_slot_view(k).item_to_link().wrapping_add(1);
+            let t = self.ancilla(k).item_to_link.wrapping_add(1);
             if t == 5 {
-                self.ancilla_slot_view_mut(k).clear();
+                self.ancilla_mut(k).clear();
                 return;
             }
-            self.ancilla_slot_view_mut(k).advance_item_to_link();
-            self.ancilla_slot_view_mut(k).set_work_byte_3(1);
+            self.ancilla_mut(k).advance_item_to_link();
+            self.ancilla_mut(k).set_work_byte_3(1);
         }
         self.wall_hit_draw(k);
     }
 
     pub(super) fn ancilla_sword_wall_hit(&mut self, k: usize) {
         self.sprite_system_mut().set_alert_flag(3);
-        if sign8(self.ancilla_slot_view_mut(k).tick_aux_timer()) {
-            let t = self.ancilla_slot_view(k).item_to_link().wrapping_add(1);
+        if sign8(self.ancilla_mut(k).tick_aux_timer()) {
+            let t = self.ancilla(k).item_to_link.wrapping_add(1);
             if t == 8 {
-                self.ancilla_slot_view_mut(k).clear();
+                self.ancilla_mut(k).clear();
                 return;
             }
-            self.ancilla_slot_view_mut(k).advance_item_to_link();
-            self.ancilla_slot_view_mut(k).set_aux_timer(1);
+            self.ancilla_mut(k).advance_item_to_link();
+            self.ancilla_mut(k).set_aux_timer(1);
         }
         self.wall_hit_draw(k);
     }
 
     pub(super) fn ancilla1_d_screen_shake(&mut self, k: usize) {
         if self.game_state.frame.submodule == 0 {
-            let item_to_link = self.ancilla_slot_view(k).item_to_link().wrapping_sub(1);
-            self.ancilla_slot_view_mut(k).set_item_to_link(item_to_link);
+            let item_to_link = self.ancilla(k).item_to_link.wrapping_sub(1);
+            self.ancilla_mut(k).set_item_to_link(item_to_link);
             if sign8(item_to_link) {
                 self.set_bg1_x_offset(0);
                 self.set_bg1_y_offset(0);
-                self.ancilla_slot_view_mut(k).clear();
+                self.ancilla_mut(k).clear();
                 return;
             }
             let offs = self.dash_tremor_twiddle_offset(k);
-            let j = self.ancilla_slot_view(k).direction();
+            let j = self.ancilla(k).direction.raw();
             if j == 0 {
                 self.set_bg1_x_offset(offs as u16);
                 self.follower_link_state_mut()
@@ -62,28 +62,28 @@ impl ZeldaState {
     pub(super) fn ancilla1_e_dash_dust(&mut self, k: usize) {
         // $08:BC92..BCC3: control and prep call, inside $08:833C.
 
-        if self.ancilla_slot_view(k).step() != 0 {
+        if self.ancilla(k).step != 0 {
             self.dash_dust_motive(k);
 
             return;
         }
 
-        if self.ancilla_slot_view(k).timer() == 0 {
-            self.ancilla_slot_view_mut(k).set_timer(3);
-            let item_to_link = self.ancilla_slot_view_mut(k).advance_item_to_link();
+        if self.ancilla(k).timer.expired() {
+            self.ancilla_mut(k).set_timer(3);
+            let item_to_link = self.ancilla_mut(k).advance_item_to_link();
             if item_to_link == 5 {
                 return;
             }
 
             if item_to_link == 6 {
-                self.ancilla_slot_view_mut(k).clear();
+                self.ancilla_mut(k).clear();
 
                 return;
             }
 
         }
 
-        if self.ancilla_slot_view(k).item_to_link() == 5 {
+        if self.ancilla(k).item_to_link == 5 {
             return;
         }
 
@@ -96,7 +96,7 @@ impl ZeldaState {
             [self.game_state.player.follower_link.facing_index()] as i16;
 
         let mut t = 3
-            * (self.ancilla_slot_view(k).item_to_link() as usize
+            * (self.ancilla(k).item_to_link as usize
                 + if self
                     .game_state
                     .player
@@ -134,11 +134,11 @@ impl ZeldaState {
         // $09:ADF4..AE3D: complete dust caller, excluding allocation,
         // coordinate preparation and the separate SetOamXY child.
 
-        if self.ancilla_slot_view(k).timer() == 0 {
-            self.ancilla_slot_view_mut(k).set_timer(3);
-            let item_to_link = self.ancilla_slot_view_mut(k).advance_item_to_link();
+        if self.ancilla(k).timer.expired() {
+            self.ancilla_mut(k).set_timer(3);
+            let item_to_link = self.ancilla_mut(k).advance_item_to_link();
             if item_to_link == 3 {
-                self.ancilla_slot_view_mut(k).clear();
+                self.ancilla_mut(k).clear();
                 return;
             }
 
@@ -147,9 +147,9 @@ impl ZeldaState {
         if self.game_state.player.follower_link.facing() == 2 {
             self.oam_allocate_from_region_b(4);
         }
-        let frame = self.ancilla_slot_view(k).item_to_link() as usize;
+        let frame = self.ancilla(k).item_to_link as usize;
         if frame >= DASH_DUST_MOTIVE_MOTIVE_DASH_DUST_DRAW_CHAR.len() {
-            self.ancilla_slot_view_mut(k).clear();
+            self.ancilla_mut(k).clear();
             return;
         }
 
@@ -168,7 +168,7 @@ impl ZeldaState {
 
     fn wall_hit_draw(&mut self, k: usize) {
         let (info_x, info_y) = self.ancilla_prep_oam_coord(k);
-        let mut t = self.ancilla_slot_view(k).item_to_link() as usize * 4;
+        let mut t = self.ancilla(k).item_to_link as usize * 4;
 
         let mut oam = self.game_state.oam.current_pointer_usize();
         for _ in (0..=3).rev() {
@@ -190,10 +190,10 @@ impl ZeldaState {
 
     pub(super) fn ancilla08_door_debris(&mut self, k: usize) {
         self.door_debris_draw(k);
-        let work_byte_26 = self.ancilla_slot_view(k).work_byte_26().wrapping_sub(1);
-        self.ancilla_slot_view_mut(k).set_work_byte_26(work_byte_26);
+        let work_byte_26 = self.ancilla(k).work_byte_26().wrapping_sub(1);
+        self.ancilla_mut(k).set_work_byte_26(work_byte_26);
         if sign8(work_byte_26) {
-            let mut debris = self.ancilla_slot_view_mut(k);
+            let mut debris = self.ancilla_mut(k);
             debris.set_work_byte_26(7);
             let frame = debris.advance_work_byte_25();
             if frame == 4 {
@@ -211,7 +211,7 @@ impl ZeldaState {
         let x = self
             .door_debris_x_word(k)
             .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_h_copy2());
-        let j = self.ancilla_slot_view(k).work_byte_25() as usize
+        let j = self.ancilla(k).work_byte_25() as usize
             + self.door_debris_direction(k) as usize * 4;
 
         for i in 0..2 {
@@ -271,22 +271,22 @@ impl ZeldaState {
     pub(super) fn ancilla21_snore(&mut self, k: usize) {
         // $08:C094 is an Ancilla_ExecuteOne jump target, not a new call.
 
-        let aux_timer = self.ancilla_slot_view_mut(k).tick_aux_timer();
+        let aux_timer = self.ancilla_mut(k).tick_aux_timer();
         if sign8(aux_timer) {
-            let item_to_link = self.ancilla_slot_view(k).item_to_link();
+            let item_to_link = self.ancilla(k).item_to_link;
 
-            let mut snore = self.ancilla_slot_view_mut(k);
+            let mut snore = self.ancilla_mut(k);
             if item_to_link != 2 {
                 snore.advance_item_to_link();
             }
             snore.set_aux_timer(7);
         }
 
-        let step = self.ancilla_slot_view(k).step();
-        let x_velocity = self.ancilla_slot_view_mut(k).add_x_velocity(step);
+        let step = self.ancilla(k).step;
+        let x_velocity = self.ancilla_mut(k).add_x_velocity(step);
 
         if abs8(x_velocity) >= 8 {
-            self.ancilla_slot_view_mut(k)
+            self.ancilla_mut(k)
                 .set_step((-(step as i8)) as u8);
         }
 
@@ -294,13 +294,13 @@ impl ZeldaState {
         self.ancilla_move_y(k);
         self.ancilla_move_x(k);
 
-        if self.ancilla_y(k) <= self.game_state.player.follower_link.y().wrapping_sub(24) {
-            self.ancilla_slot_view_mut(k).clear();
+        if self.ancilla(k).y() <= self.game_state.player.follower_link.y().wrapping_sub(24) {
+            self.ancilla_mut(k).clear();
         }
 
          // DMA selector, both draw calls, stores, RTS.
         let dma_staging_index =
-            ANCILLA21_SNORE_BEDSPREAD_DMA[self.ancilla_slot_view(k).item_to_link() as usize];
+            ANCILLA21_SNORE_BEDSPREAD_DMA[self.ancilla(k).item_to_link as usize];
         self.follower_link_state_mut()
             .set_link_dma_staging_index(dma_staging_index);
         let (x, y) = self.ancilla_prep_oam_coord(k);
@@ -313,18 +313,18 @@ impl ZeldaState {
     }
 
     pub(super) fn ancilla23_link_poof(&mut self, k: usize) {
-        let aux_timer = self.ancilla_slot_view_mut(k).tick_aux_timer();
+        let aux_timer = self.ancilla_mut(k).tick_aux_timer();
         if sign8(aux_timer) {
             let item_to_link = {
-                let mut poof = self.ancilla_slot_view_mut(k);
+                let mut poof = self.ancilla_mut(k);
                 poof.set_aux_timer(7);
                 poof.advance_item_to_link()
             };
             if item_to_link == 3 {
-                self.ancilla_slot_view_mut(k).clear();
+                self.ancilla_mut(k).clear();
                 self.follower_link_state_mut().clear_transforming();
                 self.follower_link_state_mut().clear_direction_lock();
-                if self.ancilla_slot_view(k).step() == 0 {
+                if self.ancilla(k).step == 0 {
                     self.follower_link_state_mut().clear_animation_step();
                     self.follower_link_state_mut().set_visibility_status(0);
                     let bunny =
@@ -370,10 +370,10 @@ impl ZeldaState {
 
     pub(super) fn ancilla34_skull_woods_fire(&mut self, k: usize) {
         if self.skull_woods_fire_has_started_entrance_opening()
-            && self.ancilla_slot_view(k).item_to_link() != 4
-            && sign8(self.ancilla_slot_view_mut(k).tick_aux_timer())
+            && self.ancilla(k).item_to_link != 4
+            && sign8(self.ancilla_mut(k).tick_aux_timer())
         {
-            let mut fire = self.ancilla_slot_view_mut(k);
+            let mut fire = self.ancilla_mut(k);
             fire.set_aux_timer(5);
             fire.advance_item_to_link();
         }
@@ -484,12 +484,12 @@ impl ZeldaState {
         {
             i -= 1;
             if i < 0 {
-                self.ancilla_slot_view_mut(k).clear();
+                self.ancilla_mut(k).clear();
                 return;
             }
         }
 
-        let item_to_link = self.ancilla_slot_view(k).item_to_link();
+        let item_to_link = self.ancilla(k).item_to_link;
         if !self.skull_woods_fire_has_started_entrance_opening() || item_to_link == 4 {
             return;
         }
@@ -521,7 +521,7 @@ impl ZeldaState {
 
     fn morph_poof_draw(&mut self, k: usize) {
         if self.game_state.oam.has_sprite_sorting()
-            && self.ancilla_slot_view(k).floor() != 0
+            && self.ancilla(k).floor != 0
             && (self.game_state.minigame.flag_boomerang_in_place() == 0
                 || self.game_state.frame.frame_counter & 1 == 0)
         {
@@ -531,7 +531,7 @@ impl ZeldaState {
         }
         let (x, y) = self.ancilla_prep_oam_coord(k);
         let mut oam = self.game_state.oam.current_pointer_usize();
-        let j = self.ancilla_slot_view(k).item_to_link() as usize;
+        let j = self.ancilla(k).item_to_link as usize;
         let ext = MORPH_POOF_DRAW_MORPH_POOF_EXT[j];
         let chr = MORPH_POOF_DRAW_MORPH_POOF_CHAR[j];
         for i in 0..4 {
@@ -554,15 +554,15 @@ impl ZeldaState {
     }
 
     pub(super) fn ancilla40_dwarf_poof(&mut self, k: usize) {
-        let aux_timer = self.ancilla_slot_view_mut(k).tick_aux_timer();
+        let aux_timer = self.ancilla_mut(k).tick_aux_timer();
         if sign8(aux_timer) {
             let item_to_link = {
-                let mut poof = self.ancilla_slot_view_mut(k);
+                let mut poof = self.ancilla_mut(k);
                 poof.set_aux_timer(7);
                 poof.advance_item_to_link()
             };
             if item_to_link == 3 {
-                self.ancilla_slot_view_mut(k).clear();
+                self.ancilla_mut(k).clear();
                 self.follower_state_mut().set_appearance_none_flag(0);
                 return;
             }
@@ -571,14 +571,14 @@ impl ZeldaState {
     }
 
     pub(super) fn ancilla3_f_bush_poof(&mut self, k: usize) {
-        if self.ancilla_slot_view(k).timer() == 0 {
+        if self.ancilla(k).timer.expired() {
             let item_to_link = {
-                let mut poof = self.ancilla_slot_view_mut(k);
+                let mut poof = self.ancilla_mut(k);
                 poof.set_timer(7);
                 poof.advance_item_to_link()
             };
             if item_to_link == 4 {
-                self.ancilla_slot_view_mut(k).clear();
+                self.ancilla_mut(k).clear();
                 return;
             }
         }
@@ -586,7 +586,7 @@ impl ZeldaState {
         let (x, y) = self.ancilla_prep_oam_coord(k);
         let mut oam = self.game_state.oam.current_pointer_usize();
 
-        let mut j = self.ancilla_slot_view(k).item_to_link() as usize * 4;
+        let mut j = self.ancilla(k).item_to_link as usize * 4;
         for _ in 0..4 {
             self.ancilla_set_oam_marked(
                 oam,
@@ -612,18 +612,18 @@ impl ZeldaState {
             self.set_weather_vane_music_latch(1);
             self.set_music_control(0xf3);
         }
-        if self.ancilla_slot_view_mut(k).tick_g() != 0 {
+        if self.ancilla_mut(k).tick_g() != 0 {
             return;
         }
-        self.ancilla_slot_view_mut(k).set_g(1);
-        if self.ancilla_slot_view(k).work_byte_3() == 0 {
-            self.ancilla_slot_view_mut(k).advance_work_byte_3();
+        self.ancilla_mut(k).set_g(1);
+        if self.ancilla(k).work_byte_3() == 0 {
+            self.ancilla_mut(k).advance_work_byte_3();
             self.ancilla_sfx2_near(0x0c);
         }
-        if self.ancilla_slot_view(k).step() == 0 {
-            let aux_timer = self.ancilla_slot_view_mut(k).tick_aux_timer();
+        if self.ancilla(k).step == 0 {
+            let aux_timer = self.ancilla_mut(k).tick_aux_timer();
             if sign8(aux_timer) {
-                self.ancilla_slot_view_mut(k).set_step(1);
+                self.ancilla_mut(k).set_step(1);
                 self.overworld_alter_weathervane();
                 self.ancilla_add_cutscene_duck(0x38, 0);
             }
@@ -651,7 +651,7 @@ impl ZeldaState {
                 .snapshot();
             debris.z_velocity = z_velocity;
             {
-                let mut ancilla = self.ancilla_slot_view_mut(k);
+                let mut ancilla = self.ancilla_mut(k);
                 ancilla.set_item_to_link(draw_state);
                 ancilla.set_y(debris.y);
                 ancilla.set_x(debris.x);
@@ -665,14 +665,14 @@ impl ZeldaState {
             self.ancilla_move_x(k);
             self.ancilla_move_z(k);
 
-            let landed_z = self.ancilla_slot_view(k).z();
+            let landed_z = self.ancilla(k).z;
             self.ancilla_draw_weathervane_explosion_wood_debris(k);
             self.weather_vane_debris_mut(i)
                 .mark_finished_if_landed(landed_z);
-            let ancilla = self.ancilla_slot_view(k);
+            let ancilla = self.ancilla(k);
             let debris_y = ancilla.y();
             let debris_x = ancilla.x();
-            let debris_z = ancilla.z();
+            let debris_z = ancilla.z;
             self.weather_vane_debris_mut(i)
                 .save_position(debris_x, debris_y, debris_z);
         }
@@ -687,12 +687,12 @@ impl ZeldaState {
                 return;
             }
         }
-        self.ancilla_slot_view_mut(k).clear();
+        self.ancilla_mut(k).clear();
     }
 
     pub(super) fn ancilla27_duck(&mut self, k: usize) {
         if self.game_state.frame.submodule == 0 {
-            if self.ancilla_slot_view(k).timer() != 0 {
+            if self.ancilla(k).timer.is_active() {
                 let xt: u16 = if self.game_state.enhanced_features.has(1) {
                     0x40
                 } else {
@@ -711,33 +711,33 @@ impl ZeldaState {
                 return;
             }
 
-            self.ancilla_slot_view_mut(k).subtract_g(1);
-            if sign8(self.ancilla_slot_view(k).g()) {
-                self.ancilla_slot_view_mut(k).set_g(0x28);
+            self.ancilla_mut(k).subtract_g(1);
+            if sign8(self.ancilla(k).g()) {
+                self.ancilla_mut(k).set_g(0x28);
                 self.ancilla_sfx3_pan(k, 0x1e);
             }
 
-            if self.ancilla_slot_view(k).l() != 0 || self.ancilla_slot_view(k).step() != 0 {
-                if self.ancilla_slot_view(k).l() == 0 && self.ancilla_slot_view(k).step() != 0 {
+            if self.ancilla(k).l() != 0 || self.ancilla(k).step != 0 {
+                if self.ancilla(k).l() == 0 && self.ancilla(k).step != 0 {
                     self.increment_modal_pause_flag();
                 }
-                self.ancilla_slot_view_mut(k).tick_z_velocity();
+                self.ancilla_mut(k).tick_z_velocity();
                 self.ancilla_move_z(k);
             }
             self.ancilla_move_x(k);
 
-            if self.ancilla_slot_view(k).l() != 0 {
-                let x = self.ancilla_get_x(k);
-                if self.ancilla_slot_view(k).step() != 0 {
+            if self.ancilla(k).l() != 0 {
+                let x = self.ancilla(k).x();
+                if self.ancilla(k).step != 0 {
                     self.increment_modal_pause_flag();
                 }
                 if !sign16(x) && x >= self.game_state.player.follower_link.x() {
-                    if self.ancilla_slot_view(k).step() != 0 {
-                        self.ancilla_slot_view_mut(k).set_step(0);
+                    if self.ancilla(k).step != 0 {
+                        self.ancilla_mut(k).set_step(0);
                         self.follower_link_state_mut().set_visibility_status(0);
                         self.follower_state_mut().set_appearance_none_flag(0);
                         self.follower_link_state_mut().clear_item_hold_pose();
-                        self.ancilla_slot_view_mut(k).set_y_velocity(0);
+                        self.ancilla_mut(k).set_y_velocity(0);
                         self.follower_link_state_mut().clear_immobilized();
                         self.follower_link_state_mut()
                             .clear_sprite_damage_disable_timer();
@@ -786,9 +786,9 @@ impl ZeldaState {
                         return;
                     }
                     for i in (0..5).rev() {
-                        let a = self.ancilla_slot_view(i).ancilla_type();
+                        let a = self.ancilla(i).ancilla_type;
                         if a == 0x2a || a == 0x1f || a == 0x30 || a == 0x31 || a == 0x41 {
-                            self.ancilla_slot_view_mut(i).set_ancilla_type(0);
+                            self.ancilla_mut(i).clear();
                         }
                     }
                     if self.game_state.sprites.follower_runtime.indicator() == 9 {
@@ -815,7 +815,7 @@ impl ZeldaState {
                     .set_sprite_damage_disable_timer(1);
                 self.follower_state_mut().set_appearance_none_flag(1);
                 let value = 2;
-                self.ancilla_slot_view_mut(k).set_step(value);
+                self.ancilla_mut(k).set_step(value);
                 self.increment_modal_pause_flag();
                 self.follower_link_state_mut().clear_given_damage();
                 if self.game_state.world.location.is_indoors() {
@@ -829,16 +829,16 @@ impl ZeldaState {
     }
 
     fn draw_duck_default(&mut self, k: usize) {
-        self.ancilla_slot_view_mut(k).tick_work_byte_3();
-        if sign8(self.ancilla_slot_view(k).work_byte_3()) {
+        self.ancilla_mut(k).tick_work_byte_3();
+        if sign8(self.ancilla(k).work_byte_3()) {
             let value = 3;
-            self.ancilla_slot_view_mut(k).set_work_byte_3(value);
-            self.ancilla_slot_view_mut(k).add_k(1);
-            if self.ancilla_slot_view(k).k() == 3 {
-                self.ancilla_slot_view_mut(k).set_k(0);
+            self.ancilla_mut(k).set_work_byte_3(value);
+            self.ancilla_mut(k).add_k(1);
+            if self.ancilla(k).k() == 3 {
+                self.ancilla_mut(k).set_k(0);
             }
         }
-        self.draw_duck(k, self.ancilla_slot_view(k).k());
+        self.draw_duck(k, self.ancilla(k).k());
     }
 
     fn draw_duck(&mut self, k: usize, j: u8) {
@@ -847,12 +847,12 @@ impl ZeldaState {
         let (x, y) = self.ancilla_prep_oam_coord(k);
 
         let mut oam = self.game_state.oam.current_pointer_usize();
-        let z = if self.ancilla_slot_view(k).z() != 0 {
-            self.ancilla_slot_view(k).z() as i8 as i16 as u16
+        let z = if self.ancilla(k).z != 0 {
+            self.ancilla(k).z as i8 as i16 as u16
         } else {
             0
         };
-        let n = self.ancilla_slot_view(k).step() as usize + 1;
+        let n = self.ancilla(k).step as usize + 1;
         for i in 0..n {
             self.ancilla_set_oam(
                 oam,
@@ -868,13 +868,13 @@ impl ZeldaState {
 
         self.ancilla_draw_shadow(oam, 1, x, y.wrapping_add(28), 0x30);
         oam += 8;
-        if self.ancilla_slot_view(k).step() != 0 {
+        if self.ancilla(k).step != 0 {
             self.ancilla_draw_shadow(oam, 1, x.wrapping_sub(7), y.wrapping_add(28), 0x30);
         }
 
         if !sign16(x) && x >= 0x0130 {
-            self.ancilla_slot_view_mut(k).set_ancilla_type(0);
-            if self.ancilla_slot_view(k).l() == 0 && self.ancilla_slot_view(k).step() != 0 {
+            self.ancilla_mut(k).clear();
+            if self.ancilla(k).l() == 0 && self.ancilla(k).step != 0 {
                 let main_module = self.game_state.frame.main_module;
                 self.set_submodule(10);
                 self.set_saved_module_for_menu(main_module);
@@ -885,8 +885,8 @@ impl ZeldaState {
 
     fn ancilla_draw_weathervane_explosion_wood_debris(&mut self, k: usize) {
         let (x, y) = self.ancilla_prep_oam_coord(k);
-        let y = y.wrapping_sub(self.ancilla_slot_view(k).z() as i8 as i16 as u16);
-        let i = self.ancilla_slot_view(k).item_to_link();
+        let y = y.wrapping_sub(self.ancilla(k).z as i8 as i16 as u16);
+        let i = self.ancilla(k).item_to_link;
         if sign8(i) {
             return;
         }
@@ -908,31 +908,31 @@ impl ZeldaState {
             self.ancilla_sfx3_pan(k, 0x1e);
         }
 
-        if sign8(self.ancilla_slot_view_mut(k).tick_work_byte_3()) {
-            let mut duck = self.ancilla_slot_view_mut(k);
+        if sign8(self.ancilla_mut(k).tick_work_byte_3()) {
+            let mut duck = self.ancilla_mut(k);
             duck.set_work_byte_3(3);
             duck.toggle_k_bit0();
         }
 
-        if self.ancilla_slot_view_mut(k).tick_aux_timer() == 0 {
-            self.ancilla_slot_view_mut(k).set_aux_timer(1);
-            if self.ancilla_slot_view(k).l() == 0 {
-                let item_to_link = self.ancilla_slot_view_mut(k).retreat_item_to_link();
+        if self.ancilla_mut(k).tick_aux_timer() == 0 {
+            self.ancilla_mut(k).set_aux_timer(1);
+            if self.ancilla(k).l() == 0 {
+                let item_to_link = self.ancilla_mut(k).retreat_item_to_link();
                 if !sign8(item_to_link) {
-                    let z_delta = if self.ancilla_slot_view(k).step() != 0 {
+                    let z_delta = if self.ancilla(k).step != 0 {
                         1
                     } else {
                         (-1i8) as u8
                     };
-                    self.ancilla_slot_view_mut(k).add_z_velocity(z_delta);
-                    if abs8(self.ancilla_slot_view(k).z_velocity()) >= 12 {
-                        let step = self.ancilla_slot_view(k).step() ^ 1;
-                        self.ancilla_slot_view_mut(k).set_step(step);
+                    self.ancilla_mut(k).add_z_velocity(z_delta);
+                    if abs8(self.ancilla(k).z_velocity) >= 12 {
+                        let step = self.ancilla(k).step ^ 1;
+                        self.ancilla_mut(k).set_step(step);
                     }
                     self.ancilla38_cutscene_duck_after_stuff(k);
                     return;
                 }
-                let mut duck = self.ancilla_slot_view_mut(k);
+                let mut duck = self.ancilla_mut(k);
                 duck.set_item_to_link(0);
                 duck.set_step(0);
                 duck.set_x_velocity(ANCILLA38_CUTSCENE_DUCK_TRAVEL_BIRD_INTRO_X_SPEED_LIMITS[0]);
@@ -940,42 +940,42 @@ impl ZeldaState {
                 duck.advance_l();
                 duck.set_step(3);
             }
-            let x_delta = if self.ancilla_slot_view(k).step() & 1 == 0 {
+            let x_delta = if self.ancilla(k).step & 1 == 0 {
                 1
             } else {
                 (-1i8) as u8
             };
-            let x_velocity = self.ancilla_slot_view_mut(k).add_x_velocity(x_delta);
+            let x_velocity = self.ancilla_mut(k).add_x_velocity(x_delta);
             let absx = abs8(x_velocity);
             if absx == 0 {
-                let l = self.ancilla_slot_view_mut(k).advance_l();
+                let l = self.ancilla_mut(k).advance_l();
                 if l == 7 {
-                    self.ancilla_slot_view_mut(k).set_s_player(1);
+                    self.ancilla_mut(k).set_s_player(1);
                 }
             }
             if absx
                 >= ANCILLA38_CUTSCENE_DUCK_TRAVEL_BIRD_INTRO_X_SPEED_LIMITS
-                    [self.ancilla_slot_view(k).s_player() as usize]
+                    [self.ancilla(k).s_player() as usize]
             {
-                let step = self.ancilla_slot_view(k).step() ^ 3;
-                self.ancilla_slot_view_mut(k).set_step(step);
+                let step = self.ancilla(k).step ^ 3;
+                self.ancilla_mut(k).set_step(step);
             }
-            let direction = if sign8(self.ancilla_slot_view(k).x_velocity()) {
+            let direction = if sign8(self.ancilla(k).x_velocity) {
                 2
             } else {
                 3
             };
-            self.ancilla_slot_view_mut(k).set_direction(direction);
+            self.ancilla_mut(k).set_direction(direction);
             let t = ANCILLA38_CUTSCENE_DUCK_TRAVEL_BIRD_INTRO_X_SPEED_LIMITS
-                [self.ancilla_slot_view(k).s_player() as usize]
+                [self.ancilla(k).s_player() as usize]
                 .wrapping_sub(absx)
                 >> 1;
-            let z_velocity = if self.ancilla_slot_view(k).step() & 2 != 0 {
+            let z_velocity = if self.ancilla(k).step & 2 != 0 {
                 0u8.wrapping_sub(t)
             } else {
                 t
             };
-            self.ancilla_slot_view_mut(k).set_z_velocity(z_velocity);
+            self.ancilla_mut(k).set_z_velocity(z_velocity);
         }
         self.ancilla38_cutscene_duck_after_stuff(k);
     }
@@ -983,51 +983,51 @@ impl ZeldaState {
     fn ancilla38_cutscene_duck_after_stuff(&mut self, k: usize) {
         self.ancilla_move_x(k);
         self.ancilla_move_z(k);
-        let value = TRAVEL_BIRD_DMA_TILE_OFFSETS[self.ancilla_slot_view(k).k() as usize + 1];
+        let value = TRAVEL_BIRD_DMA_TILE_OFFSETS[self.ancilla(k).k() as usize + 1];
         self.set_travel_bird_tile_offset(value);
         let (x, y) = self.ancilla_prep_oam_coord(k);
         let oam = self.game_state.oam.current_pointer_usize();
         self.ancilla_set_oam(
             oam,
             x.wrapping_add(TRAVEL_BIRD_DRAW_X_OFFSETS[0] as i16 as u16),
-            y.wrapping_add(self.ancilla_slot_view(k).z() as i8 as i16 as u16)
+            y.wrapping_add(self.ancilla(k).z as i8 as i16 as u16)
                 .wrapping_add(TRAVEL_BIRD_DRAW_Y_OFFSETS[0] as i16 as u16),
             TRAVEL_BIRD_DRAW_CHARS[0],
             TRAVEL_BIRD_DRAW_FLAGS[0]
                 | 0x30
                 | ANCILLA38_CUTSCENE_DUCK_AFTER_STUFF_TRAVEL_BIRD_INTRO_FLAGS_BY_DIRECTION
-                    [(self.ancilla_slot_view(k).direction() & 1) as usize],
+                    [(self.ancilla(k).direction.raw() & 1) as usize],
             2,
         );
         self.ancilla_draw_shadow(oam + 4, 1, x, y.wrapping_add(48), 0x30);
         if !sign16(x) && x >= 248 {
-            self.ancilla_slot_view_mut(k).clear();
+            self.ancilla_mut(k).clear();
             self.set_submodule(0);
             self.game_state.inventory.items.set_flute(3);
         }
     }
 
     pub(super) fn ancilla16_hit_stars(&mut self, k: usize) {
-        self.ancilla_slot_view_mut(k).tick_work_byte_3();
-        if !sign8(self.ancilla_slot_view(k).work_byte_3()) {
+        self.ancilla_mut(k).tick_work_byte_3();
+        if !sign8(self.ancilla(k).work_byte_3()) {
             return;
         }
 
         let value = 0;
 
-        self.ancilla_slot_view_mut(k).set_work_byte_3(value);
+        self.ancilla_mut(k).set_work_byte_3(value);
         if self.game_state.frame.submodule == 0 {
-            self.ancilla_slot_view_mut(k).tick_aux_timer();
-            if sign8(self.ancilla_slot_view(k).aux_timer()) {
-                self.ancilla_slot_view_mut(k).set_aux_timer(0);
-                self.ancilla_slot_view_mut(k).set_item_to_link(1);
+            self.ancilla_mut(k).tick_aux_timer();
+            if sign8(self.ancilla(k).aux_timer().remaining()) {
+                self.ancilla_mut(k).set_aux_timer(0);
+                self.ancilla_mut(k).set_item_to_link(1);
             }
-            if self.ancilla_slot_view(k).item_to_link() != 0 {
-                self.ancilla_slot_view_mut(k).subtract_y_velocity(4);
-                let value = self.ancilla_slot_view(k).y_velocity();
-                self.ancilla_slot_view_mut(k).set_x_velocity(value);
-                if self.ancilla_slot_view(k).y_velocity() < 232 {
-                    self.ancilla_slot_view_mut(k).set_ancilla_type(0);
+            if self.ancilla(k).item_to_link != 0 {
+                self.ancilla_mut(k).subtract_y_velocity(4);
+                let value = self.ancilla(k).y_velocity;
+                self.ancilla_mut(k).set_x_velocity(value);
+                if self.ancilla(k).y_velocity < 232 {
+                    self.ancilla_mut(k).clear();
                     return;
                 }
                 self.ancilla_move_y(k);
@@ -1035,16 +1035,16 @@ impl ZeldaState {
             }
         }
         let (x, y) = self.ancilla_prep_oam_coord(k);
-        let ax = self.ancilla_get_x(k);
-        let tt = u16::from(self.ancilla_slot_view(k).a())
-            | (u16::from(self.ancilla_slot_view(k).b()) << 8);
+        let ax = self.ancilla(k).x();
+        let tt = u16::from(self.ancilla(k).a())
+            | (u16::from(self.ancilla(k).b()) << 8);
         let r8 = tt
             .wrapping_mul(2)
             .wrapping_sub(ax)
             .wrapping_sub(8)
             .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_h_copy2());
 
-        if self.ancilla_slot_view(k).step() == 2 {
+        if self.ancilla(k).step == 2 {
             self.ancilla_allocate_oam_from_region_b_or_e(8);
         }
 
@@ -1057,7 +1057,7 @@ impl ZeldaState {
                 x,
                 y,
                 ANCILLA16_HIT_STARS_ANCILLA_HIT_STARS_CHAR
-                    [self.ancilla_slot_view(k).item_to_link() as usize],
+                    [self.ancilla(k).item_to_link as usize],
                 self.game_state.oam.priority_high() | 4 | flags,
                 0,
             );
@@ -1070,16 +1070,16 @@ impl ZeldaState {
     pub(super) fn ancilla17_shovel_dirt(&mut self, k: usize) {
         let (mut x, mut y) = self.ancilla_prep_oam_coord(k);
         let mut oam = self.game_state.oam.current_pointer_usize();
-        if self.ancilla_slot_view(k).timer() == 0 {
+        if self.ancilla(k).timer.expired() {
             let value = 8;
-            self.ancilla_slot_view_mut(k).set_timer(value);
-            self.ancilla_slot_view_mut(k).add_item_to_link(1);
-            if self.ancilla_slot_view(k).item_to_link() == 2 {
-                self.ancilla_slot_view_mut(k).set_ancilla_type(0);
+            self.ancilla_mut(k).set_timer(value);
+            self.ancilla_mut(k).add_item_to_link(1);
+            if self.ancilla(k).item_to_link == 2 {
+                self.ancilla_mut(k).clear();
                 return;
             }
         }
-        let b = self.ancilla_slot_view(k).item_to_link() as usize;
+        let b = self.ancilla(k).item_to_link as usize;
         let j = b + if self.game_state.player.follower_link.facing() == 4 {
             0
         } else {
@@ -1108,7 +1108,7 @@ impl ZeldaState {
                 1
             },
         ) {
-            self.ancilla_slot_view_mut(k).set_ancilla_type(0);
+            self.ancilla_mut(k).clear();
             return;
         }
 
@@ -1121,8 +1121,8 @@ impl ZeldaState {
         self.follower_link_state_mut()
             .subtract_animation_step_if_at_least(6, 6);
 
-        if self.ancilla_slot_view(k).timer() == 0 {
-            let mut splash = self.ancilla_slot_view_mut(k);
+        if self.ancilla(k).timer.expired() {
+            let mut splash = self.ancilla_mut(k);
             splash.set_timer(2);
             let item_to_link = splash.advance_item_to_link();
             splash.set_item_to_link(item_to_link & 3);
@@ -1131,18 +1131,20 @@ impl ZeldaState {
         if self.game_state.world.location.is_indoors()
             && self.game_state.player.follower_link.y_low() < 0x38
         {
-            self.ancilla_set_y(k, 0x0d38);
+            self.ancilla_mut(k).set_y(0x0d38);
         } else {
-            self.ancilla_set_y(k, self.game_state.player.follower_link.y());
+            let next_y = self.game_state.player.follower_link.y();
+            self.ancilla_mut(k).set_y(next_y);
         }
-        self.ancilla_set_x(k, self.game_state.player.follower_link.x());
+        let next_x = self.game_state.player.follower_link.x();
+        self.ancilla_mut(k).set_x(next_x);
 
         let (x, mut y) = self.ancilla_prep_adjusted_oam_coord(k);
         let mut oam = self.game_state.oam.current_pointer_usize();
         let z = self.game_state.player.follower_link.z() as u8;
         y = y.wrapping_sub(if sign8(z) { 0 } else { z } as u16);
 
-        let mut j = self.ancilla_slot_view(k).item_to_link() as usize * 2;
+        let mut j = self.ancilla(k).item_to_link as usize * 2;
         for _ in 0..2 {
             if ANCILLA41_WATERFALL_SPLASH_WATERFALL_SPLASH_CHAR[j] != 0xff {
                 self.ancilla_set_oam_marked(
@@ -1161,8 +1163,8 @@ impl ZeldaState {
 
     pub(super) fn ancilla3_d_item_splash(&mut self, k: usize) {
         self.ancilla_allocate_oam_from_region_a_or_d_or_f(k, 8);
-        if self.game_state.frame.submodule == 0 && self.ancilla_slot_view(k).timer() == 0 {
-            let mut splash = self.ancilla_slot_view_mut(k);
+        if self.game_state.frame.submodule == 0 && self.ancilla(k).timer.expired() {
+            let mut splash = self.ancilla_mut(k);
             splash.set_timer(6);
             if splash.advance_item_to_link() == 5 {
                 splash.clear();
@@ -1174,21 +1176,21 @@ impl ZeldaState {
 
     pub(super) fn ancilla15_jump_splash(&mut self, k: usize) {
         if self.game_state.frame.submodule == 0 {
-            let aux_timer = self.ancilla_slot_view_mut(k).tick_aux_timer();
+            let aux_timer = self.ancilla_mut(k).tick_aux_timer();
             if sign8(aux_timer) {
-                let mut splash = self.ancilla_slot_view_mut(k);
+                let mut splash = self.ancilla_mut(k);
                 splash.set_aux_timer(0);
                 splash.set_item_to_link(1);
             }
-            if self.ancilla_slot_view(k).item_to_link() != 0 {
-                let y_velocity = self.ancilla_slot_view(k).y_velocity().wrapping_sub(4);
+            if self.ancilla(k).item_to_link != 0 {
+                let y_velocity = self.ancilla(k).y_velocity.wrapping_sub(4);
                 {
-                    let mut splash = self.ancilla_slot_view_mut(k);
+                    let mut splash = self.ancilla_mut(k);
                     splash.set_y_velocity(y_velocity);
                     splash.set_x_velocity(y_velocity);
                 }
                 if y_velocity < 232 {
-                    self.ancilla_slot_view_mut(k).clear();
+                    self.ancilla_mut(k).clear();
                     if (self.game_state.player.follower_link.is_bunny_mirror()
                         || self.game_state.player.follower_link.handler_state() == 4)
                         && self.game_state.player.follower_link.is_in_deep_water()
@@ -1204,7 +1206,7 @@ impl ZeldaState {
 
         let (mut x, y) = self.ancilla_prep_oam_coord(k);
         let mut oam = self.game_state.oam.current_pointer_usize();
-        let ax = self.ancilla_get_x(k);
+        let ax = self.ancilla(k).x();
         let x8 = self
             .game_state
             .player
@@ -1216,7 +1218,7 @@ impl ZeldaState {
         let x6 = ax
             .wrapping_add(12)
             .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_h_copy2());
-        let j = self.ancilla_slot_view(k).item_to_link() as usize;
+        let j = self.ancilla(k).item_to_link as usize;
         let mut flags = 0;
         for _ in 0..2 {
             self.ancilla_set_oam(
@@ -1235,13 +1237,13 @@ impl ZeldaState {
     }
 
     pub(super) fn ancilla_transmute_to_splash(&mut self, k: usize) {
-        self.ancilla_slot_view_mut(k).set_ancilla_type(0x3d);
-        self.ancilla_slot_view_mut(k).set_item_to_link(0);
-        self.ancilla_slot_view_mut(k).set_timer(6);
+        self.ancilla_mut(k).set_ancilla_type(0x3d);
+        self.ancilla_mut(k).set_item_to_link(0);
+        self.ancilla_mut(k).set_timer(6);
         self.ancilla_set_xy(
             k,
-            self.ancilla_get_x(k).wrapping_sub(8),
-            self.ancilla_get_y(k).wrapping_add(12),
+            self.ancilla(k).x().wrapping_sub(8),
+            self.ancilla(k).y().wrapping_add(12),
         );
         self.ancilla_sfx2_pan(k, 0x28);
         self.ancilla3_d_item_splash(k);
@@ -1250,7 +1252,7 @@ impl ZeldaState {
     pub(super) fn object_splash_draw(&mut self, k: usize) {
         let (x, y) = self.ancilla_prep_oam_coord(k);
         let mut oam = self.game_state.oam.current_pointer_usize();
-        let mut j = self.ancilla_slot_view(k).item_to_link() as usize * 2;
+        let mut j = self.ancilla(k).item_to_link as usize * 2;
         for _ in 0..2 {
             if OBJECT_SPLASH_DRAW_OBJECT_SPLASH_DRAW_CHAR[j] != 0xff {
                 self.ancilla_set_oam_marked(
@@ -1271,21 +1273,21 @@ impl ZeldaState {
         let mut oam = self.game_state.oam.current_pointer_usize();
         let mut draw_ring = true;
 
-        if self.ancilla_slot_view(k).step() == 0 {
-            let yy = self.ancilla_slot_view(k).y_velocity().wrapping_sub(1);
+        if self.ancilla(k).step == 0 {
+            let yy = self.ancilla(k).y_velocity.wrapping_sub(1);
             let value = if yy < 0xf0 { 0xf0 } else { yy };
-            self.ancilla_slot_view_mut(k).set_y_velocity(value);
+            self.ancilla_mut(k).set_y_velocity(value);
             self.ancilla_move_y(k);
-            let x = self.ancilla_get_x(k);
-            let y = self.ancilla_get_y(k);
+            let x = self.ancilla(k).x();
+            let y = self.ancilla(k).y();
             let bg2vofs = self.game_state.display.ppu_scroll_copy.bg2_v_copy();
             if y.wrapping_sub(bg2vofs) < 0x38 {
                 self.tower_seal_scratch_mut().set_center(
                     x.wrapping_add(8),
                     0x38u16.wrapping_add(8).wrapping_add(bg2vofs),
                 );
-                self.ancilla_set_y(k, 0x38u16.wrapping_add(bg2vofs));
-                self.ancilla_slot_view_mut(k).add_step(1);
+                self.ancilla_mut(k).set_y(0x38u16.wrapping_add(bg2vofs));
+                self.ancilla_mut(k).add_step(1);
                 self.set_ambient_sound_effect(5);
                 self.set_music_control(0xf1);
                 self.game_state.messaging.dialogue_message_index.set_value(0x013b);
@@ -1297,60 +1299,60 @@ impl ZeldaState {
         }
 
         if draw_ring {
-            if self.ancilla_slot_view(k).step() == 1 && self.game_state.frame.submodule == 0 {
-                self.ancilla_slot_view_mut(k).set_x_velocity(16);
-                let bak0 = self.ancilla_slot_view(k).x_low();
-                let bak1 = self.ancilla_slot_view(k).x_high();
+            if self.ancilla(k).step == 1 && self.game_state.frame.submodule == 0 {
+                self.ancilla_mut(k).set_x_velocity(16);
+                let bak0 = self.ancilla(k).x_low;
+                let bak1 = self.ancilla(k).x_high;
                 let value = self.game_state.effects.tower_seal.ring_radius();
-                self.ancilla_slot_view_mut(k).set_x_low(value);
-                self.ancilla_slot_view_mut(k).set_x_high(0);
+                self.ancilla_mut(k).set_x_low(value);
+                self.ancilla_mut(k).set_x_high(0);
                 self.ancilla_move_x(k);
-                let radius = self.ancilla_slot_view(k).x_low();
+                let radius = self.ancilla(k).x_low;
                 self.tower_seal_scratch_mut().set_ring_radius(radius);
-                self.ancilla_slot_view_mut(k).set_x_low(bak0);
-                self.ancilla_slot_view_mut(k).set_x_high(bak1);
+                self.ancilla_mut(k).set_x_low(bak0);
+                self.ancilla_mut(k).set_x_high(bak1);
                 if self.game_state.effects.tower_seal.ring_radius() >= 48 {
                     self.tower_seal_scratch_mut().set_ring_radius(48);
-                    self.ancilla_slot_view_mut(k).add_step(1);
+                    self.ancilla_mut(k).add_step(1);
                 }
             }
 
             if self.game_state.frame.submodule == 0
-                && self.ancilla_slot_view(k).step() != 0
-                && self.ancilla_slot_view(k).step() != 1
+                && self.ancilla(k).step != 0
+                && self.ancilla(k).step != 1
             {
-                if self.ancilla_slot_view(k).step() == 2 {
+                if self.ancilla(k).step == 2 {
                     if self.tower_seal_scratch_mut().tick_wait_countdown() == 0 {
                         self.set_special_entrance_trigger(5);
                         self.set_subsubmodule(0);
                         self.scratch_word_mut().clear_module_transition_counter();
-                        self.ancilla_slot_view_mut(k).add_step(1);
+                        self.ancilla_mut(k).add_step(1);
                     }
                 } else {
-                    self.ancilla_slot_view_mut(k).set_x_velocity(48);
-                    let bak0 = self.ancilla_slot_view(k).x_low();
-                    let bak1 = self.ancilla_slot_view(k).x_high();
+                    self.ancilla_mut(k).set_x_velocity(48);
+                    let bak0 = self.ancilla(k).x_low;
+                    let bak1 = self.ancilla(k).x_high;
                     let value = self.game_state.effects.tower_seal.ring_radius();
-                    self.ancilla_slot_view_mut(k).set_x_low(value);
-                    self.ancilla_slot_view_mut(k).set_x_high(0);
+                    self.ancilla_mut(k).set_x_low(value);
+                    self.ancilla_mut(k).set_x_high(0);
                     self.ancilla_move_x(k);
-                    let radius = self.ancilla_slot_view(k).x_low();
+                    let radius = self.ancilla(k).x_low;
                     self.tower_seal_scratch_mut().set_ring_radius(radius);
-                    self.ancilla_slot_view_mut(k).set_x_low(bak0);
+                    self.ancilla_mut(k).set_x_low(bak0);
                     let value = bak1;
-                    self.ancilla_slot_view_mut(k).set_x_high(value);
+                    self.ancilla_mut(k).set_x_high(value);
                     if self.game_state.effects.tower_seal.ring_radius() >= 240 {
                         self.set_sp6r_indoors(EnvironmentPalette::VioletAndSilver as u8);
                         self.select_overworld_aux_palette_offset();
                         self.palette_load_sprite_environment_dungeon();
                         self.increment_cgram_update_flag();
-                        self.ancilla_slot_view_mut(k).set_ancilla_type(0);
+                        self.ancilla_mut(k).clear();
                         return;
                     }
                 }
             }
 
-            let astep = self.ancilla_slot_view(k).step();
+            let astep = self.ancilla(k).step;
             if astep != 0 {
                 oam = self.gt_cutscene_sparkle_a_lot(oam);
             }
@@ -1394,7 +1396,7 @@ impl ZeldaState {
 
         self.ancilla_draw_gt_cutscene_crystal(oam, x, y);
 
-        if self.ancilla_slot_view(k).step() == 0 {
+        if self.ancilla(k).step == 0 {
             self.ancilla_add_occasional_sparkle(k);
         } else if self.game_state.frame.submodule == 0 {
             self.gt_cutscene_activate_sparkle();
@@ -1485,7 +1487,7 @@ impl ZeldaState {
         let mut k = self.game_state.minigame.flag_boomerang_in_place() as i32;
         loop {
             let j = k as usize * 2;
-            let x = self.ancilla_get_x(k as usize);
+            let x = self.ancilla(k as usize).x();
             self.ancilla_set_oam(
                 oam,
                 x,
@@ -1511,9 +1513,9 @@ impl ZeldaState {
     }
 
     fn dash_tremor_twiddle_offset(&mut self, k: usize) -> i32 {
-        let j = self.ancilla_slot_view(k).direction();
-        let y = 0u16.wrapping_sub(self.ancilla_get_y(k));
-        self.ancilla_set_y(k, y);
+        let j = self.ancilla(k).direction.raw();
+        let y = 0u16.wrapping_sub(self.ancilla(k).y());
+        self.ancilla_mut(k).set_y(y);
         if self.game_state.world.location.is_indoors() {
             return y as i32;
         }

@@ -14,7 +14,7 @@ impl ZeldaState {
         // coordinate wrappers; their children keep separate scopes.
 
         let cur_y = self.game_state.sprites.workspace.current_sprite_y();
-        let z = self.sprite_slot_view(k).z() as u16;
+        let z = self.sprite(k).z as u16;
         self.sprite_workspace_mut()
             .set_current_sprite_y(cur_y.wrapping_add(z));
         let cur = self.game_state.oam.current_pointer();
@@ -48,7 +48,7 @@ impl ZeldaState {
     }
 
     pub(super) fn sprite_active_main_dispatch(&mut self, k: usize) {
-        match self.sprite_slot_view(k).sprite_type() {
+        match self.sprite(k).sprite_type {
             0x00 => self.sprite_00_raven_bounce(k),
             0x01 => self.sprite_01_vulture_bounce(k),
             0x02 => self.sprite_02_stalfos_head(k),
@@ -326,23 +326,23 @@ impl ZeldaState {
         if self.sprite_return_if_inactive(k) {
             return;
         }
-        if self.sprite_slot_view(k).delay_main() != 0 {
+        if self.sprite(k).delay_main.is_active() {
             return;
         }
         self.sprite_mut(k).set_delay_main(5);
-        let a = self.sprite_slot_view(k).a() as usize;
+        let a = self.sprite(k).a as usize;
         if !sign8(DUST_CLOUD_GRAPHICS[a]) {
             let mut sprite = self.sprite_mut(k);
             sprite.set_graphics(DUST_CLOUD_GRAPHICS[a]);
             sprite.add_a(1);
         } else {
-            self.sprite_mut(k).set_state(0);
+            self.sprite_mut(k).clear();
         }
     }
 
     // -----------------------------------------------------------------------
     pub(in crate::zelda_rtl) fn sprite_draw_large_shadow2(&mut self, k: usize) {
-        let z = self.sprite_slot_view(k).z() >> 3;
+        let z = self.sprite(k).z >> 3;
 
         let z = z.min(4);
 
@@ -356,19 +356,19 @@ impl ZeldaState {
 
     // -----------------------------------------------------------------------
     pub(super) fn seeker_energy_ball_draw(&mut self, k: usize) {
-        let frame = ((self.sprite_slot_view(k).subtype2() >> 2) & 1) as usize;
+        let frame = ((self.sprite(k).subtype2 >> 2) & 1) as usize;
         self.sprite_draw_multiple(k, ENERGY_BALL_DRAW_FRAMES[frame]);
     }
 
     // -----------------------------------------------------------------------
     pub(in crate::zelda_rtl) fn wizzbeam_draw(&mut self, k: usize) {
-        let frame = self.sprite_slot_view(k).direction() as usize;
+        let frame = self.sprite(k).direction.index();
         self.sprite_draw_multiple(k, WIZZBEAM_DRAW_FRAMES[frame]);
     }
 
     // -----------------------------------------------------------------------
     pub(in crate::zelda_rtl) fn trident_draw(&mut self, k: usize) {
-        let g = self.sprite_slot_view(k).g();
+        let g = self.sprite(k).g;
         if g == 0 {
             return;
         }
@@ -377,7 +377,7 @@ impl ZeldaState {
         } else if g >= 9 {
             4
         } else {
-            usize::from(self.sprite_slot_view(k).direction())
+            self.sprite(k).direction.index()
         };
         let cur_x = self
             .game_state
@@ -393,7 +393,7 @@ impl ZeldaState {
             .wrapping_add_signed(i16::from(TRIDENT_DRAW_Y_OFFSETS[j]));
         self.sprite_workspace_mut().set_current_sprite_x(cur_x);
         self.sprite_workspace_mut().set_current_sprite_y(cur_y);
-        let bak = self.sprite_slot_view(k).object_priority();
+        let bak = self.sprite(k).object_priority;
         self.sprite_mut(k).and_object_priority(!0x0f);
         let frame = usize::from(g.wrapping_sub(1));
         self.sprite_draw_multiple(k, TRIDENT_DRAW_FRAMES[frame]);

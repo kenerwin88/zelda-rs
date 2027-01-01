@@ -459,7 +459,7 @@ fn rod_hammer_and_bow_item_handlers_advance_c_timers() {
     assert!(rod.game_state.player.follower_link.item_in_hand_has(1));
     assert_eq!(link_test_byte(&rod, LINK_DEBUG_VALUE_2), 1);
     assert_eq!(link_test_byte(&rod, LINK_DELAY_TIMER_SPIN_ATTACK), 2);
-    assert_eq!(rod.ancilla_slot_view(4).ancilla_type(), 2);
+    assert_eq!(rod.ancilla(4).ancilla_type, 2);
 
     let mut hammer = ZeldaState::new();
     hammer.follower_link_state_mut().set_filtered_joypad_h(0x40);
@@ -484,7 +484,7 @@ fn rod_hammer_and_bow_item_handlers_advance_c_timers() {
         0
     );
     assert_eq!(bow.game_state.player.follower_link.button_b_frames(), 9);
-    assert_eq!(bow.ancilla_slot_view(4).ancilla_type(), 9);
+    assert_eq!(bow.ancilla(4).ancilla_type, 9);
 }
 
 #[test]
@@ -504,7 +504,7 @@ fn cane_of_somaria_start_consumes_magic_and_enters_item_pose() {
     assert!(state.game_state.player.follower_link.position_mode_has(8));
     assert_eq!(link_test_byte(&state, LINK_DEBUG_VALUE_2), 1);
     assert_eq!(link_test_byte(&state, LINK_DELAY_TIMER_SPIN_ATTACK), 2);
-    assert_eq!(state.ancilla_slot_view(4).ancilla_type(), 0x2c);
+    assert_eq!(state.ancilla(4).ancilla_type, 0x2c);
 }
 
 #[test]
@@ -618,8 +618,8 @@ fn happiness_pond_payment_precedes_graphics_and_is_not_replayed() {
         let mut atomic = state.clone();
         atomic.sprite_72_fairy_pond(5);
         assert!(state.sprite_happiness_pond_before_rupee_graphics(5));
-        assert_eq!(state.sprite_slot_view(5).delay_main(), 80);
-        assert_eq!(state.sprite_slot_view(5).ai_state(), 3);
+        assert_eq!(state.sprite(5).delay_main.remaining(), 80);
+        assert_eq!(state.sprite(5).ai_state, 3);
         assert_eq!(
             state.game_state.inventory.player_resources.rupees_goal(),
             300 - u16::from(contribution)

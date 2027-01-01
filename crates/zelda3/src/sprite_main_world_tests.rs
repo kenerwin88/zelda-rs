@@ -20,7 +20,7 @@ fn somaria_platform_handle_drag_x_writes_drag_when_dirs_oppose() {
     write_le_u16(&mut s.ram, DRAG_PLAYER_X, 0);
     s.somaria_platform_handle_drag_x(3);
     assert_eq!(read_le_u16(&s.ram, DRAG_PLAYER_X), 4);
-    assert_eq!(s.sprite_slot_view(3).x_low(), 4);
+    assert_eq!(s.sprite(3).x_low, 4);
 }
 
 #[test]
@@ -33,7 +33,7 @@ fn somaria_platform_handle_drag_returns_when_aligned() {
     write_le_u16(&mut s.ram, DRAG_PLAYER_X, 0);
     s.somaria_platform_handle_drag_x(1);
     assert_eq!(read_le_u16(&s.ram, DRAG_PLAYER_X), 0);
-    assert_eq!(s.sprite_slot_view(1).x_low(), 0);
+    assert_eq!(s.sprite(1).x_low, 0);
 }
 
 #[test]
@@ -42,7 +42,7 @@ fn somaria_platform_handle_junctions_b2_xors_d_with_3() {
     s.sprite_mut(5).set_e(0xb2);
     s.sprite_mut(5).set_direction(1);
     s.somaria_platform_handle_junctions(5);
-    assert_eq!(s.sprite_slot_view(5).direction(), 1 ^ 3);
+    assert_eq!(s.sprite(5).direction.raw(), 1 ^ 3);
 }
 
 #[test]
@@ -54,8 +54,8 @@ fn somaria_platform_handle_junctions_b6_clears_ai_state_when_correct_key_pressed
     // kSomariaPlatform_TransitDir[0] = 4; press that bit.
     s.follower_link_state_mut().set_joypad1h_last(4);
     s.somaria_platform_handle_junctions(0);
-    assert_eq!(s.sprite_slot_view(0).ai_state(), 0);
-    assert_eq!(s.sprite_slot_view(0).direction(), 1);
+    assert_eq!(s.sprite(0).ai_state, 0);
+    assert_eq!(s.sprite(0).direction.raw(), 1);
     assert_eq!(s.game_state.player.follower_link.on_somaria_platform(), 1);
 }
 
@@ -67,7 +67,7 @@ fn master_sword_main_clears_state_when_event_bit_set() {
     s.set_overworld_event_info(0x02, 0x40);
     s.sprite_mut(4).set_state(9);
     s.master_sword_main(4);
-    assert_eq!(s.sprite_slot_view(4).state(), 0);
+    assert_eq!(s.sprite(4).state, 0);
 }
 
 #[test]
@@ -78,18 +78,18 @@ fn master_sword_spawn_pendant_prop_sets_velocities_from_ain() {
     // Canonical Sprite_SpawnDynamically walks j_in=15 down; the highest
     // free slot in 0..=15 wins.
     for j in 0..=15 {
-        s.sprite_mut(j).set_state(0);
+        s.sprite_mut(j).clear();
     }
     s.master_sword_spawn_pendant_prop(0, 9);
     // ain=9 → (9>>1)&3 = 4 & 3 = 0 → xv = -4, yv = -2.
     // The spawn lands in slot 15 (highest free under canonical helper).
-    assert_eq!(s.sprite_slot_view(15).graphics(), 4);
-    assert_eq!(s.sprite_slot_view(15).subtype2(), 3);
-    assert_eq!(s.sprite_slot_view(15).flags2(), 64);
-    assert_eq!(s.sprite_slot_view(15).delay_main(), 228);
-    assert_eq!(s.sprite_slot_view(15).oam_flags(), 9);
-    assert_eq!(s.sprite_slot_view(15).x_velocity() as i8, -4);
-    assert_eq!(s.sprite_slot_view(15).y_velocity() as i8, -2);
+    assert_eq!(s.sprite(15).graphics, 4);
+    assert_eq!(s.sprite(15).subtype2, 3);
+    assert_eq!(s.sprite(15).flags2, 64);
+    assert_eq!(s.sprite(15).delay_main.remaining(), 228);
+    assert_eq!(s.sprite(15).oam_flags.bits(), 9);
+    assert_eq!(s.sprite(15).x_velocity as i8, -4);
+    assert_eq!(s.sprite(15).y_velocity as i8, -2);
 }
 
 #[test]
@@ -101,10 +101,10 @@ fn master_sword_prop_state_2_doubles_velocity_when_delay_zero() {
     s.sprite_mut(6).set_y_velocity(5);
     s.sprite_mut(6).set_e(7);
     s.sprite_master_sword_prop(6);
-    assert_eq!(s.sprite_slot_view(6).x_velocity(), 6);
-    assert_eq!(s.sprite_slot_view(6).y_velocity(), 10);
-    assert_eq!(s.sprite_slot_view(6).delay_main(), 6);
-    assert_eq!(s.sprite_slot_view(6).e(), 8);
+    assert_eq!(s.sprite(6).x_velocity, 6);
+    assert_eq!(s.sprite(6).y_velocity, 10);
+    assert_eq!(s.sprite(6).delay_main.remaining(), 6);
+    assert_eq!(s.sprite(6).e, 8);
 }
 
 #[test]
@@ -140,15 +140,15 @@ fn flute_kid_spawn_quaver_initializes_z_vel_and_delay() {
     s.sprite_mut(0).set_y_low(0x80);
     s.sprite_mut(0).set_y_high(0x00); // = 0x080
     for j in 0..=15 {
-        s.sprite_mut(j).set_state(0);
+        s.sprite_mut(j).clear();
     }
     s.flute_kid_spawn_quaver(0);
     // Canonical helper picks slot 15 (highest free in 0..=15).
-    assert_eq!(s.sprite_slot_view(15).head_direction(), 1);
-    assert_eq!(s.sprite_slot_view(15).z_velocity(), 8);
-    assert_eq!(s.sprite_slot_view(15).delay_main(), 96);
-    assert_eq!(s.sprite_slot_view(15).ignore_projectile(), 96);
-    assert_eq!(s.sprite_slot_view(15).sprite_type(), 0x2e);
+    assert_eq!(s.sprite(15).head_direction, 1);
+    assert_eq!(s.sprite(15).z_velocity, 8);
+    assert_eq!(s.sprite(15).delay_main.remaining(), 96);
+    assert_eq!(s.sprite(15).ignore_projectile, 96);
+    assert_eq!(s.sprite(15).sprite_type, 0x2e);
 }
 
 #[test]
@@ -162,7 +162,7 @@ fn sprite_flute_kid_quaver_zeros_state_when_delay_zero() {
     s.sprite_flute_kid_quaver(4);
     // Sprite_ReturnIfInactive is false (state != 0 and other guards), so
     // the body executes. Delay==0 → state cleared.
-    assert_eq!(s.sprite_slot_view(4).state(), 0);
+    assert_eq!(s.sprite(4).state, 0);
 }
 
 #[test]
@@ -177,7 +177,7 @@ fn sprite_flute_kid_stumpy_starts_music_when_flute_equipped_and_y_pressed() {
 
     s.sprite_flute_kid_stumpy(k);
 
-    assert_eq!(s.sprite_slot_view(k).ai_state(), 4);
+    assert_eq!(s.sprite(k).ai_state, 4);
     assert_eq!(s.game_state.system_signals.music_control(), 0xf2);
     assert_eq!(s.game_state.system_signals.sound_effect_1(), 0);
     assert_eq!(s.game_state.system_signals.ambient_sound_effect(), 23);
@@ -197,21 +197,21 @@ fn flute_transformation_preserves_each_graphics_byte_and_delay() {
     for (index, (pose, delay)) in graphics.into_iter().zip(delays).enumerate() {
         s.sprite_mut(k).set_delay_main(1);
         s.sprite_flute_kid_stumpy(k);
-        assert_eq!(s.sprite_slot_view(k).a() as usize, index);
+        assert_eq!(s.sprite(k).a as usize, index);
 
         s.sprite_mut(k).set_delay_main(0);
         s.sprite_flute_kid_stumpy(k);
-        let sprite = s.sprite_slot_view(k);
-        assert_eq!((sprite.graphics(), sprite.delay_main()), (pose, delay));
-        assert_eq!(sprite.ai_state(), 4);
+        let sprite = s.sprite(k);
+        assert_eq!((sprite.graphics, sprite.delay_main.remaining()), (pose, delay));
+        assert_eq!(sprite.ai_state, 4);
     }
     s.sprite_mut(k).set_delay_main(0);
     s.sprite_flute_kid_stumpy(k);
-    assert_eq!(s.sprite_slot_view(k).ai_state(), 5);
+    assert_eq!(s.sprite(k).ai_state, 5);
     assert_eq!(s.game_state.system_signals.music_control(), 0xf3);
     assert_eq!(s.game_state.player.follower_link.immobilized_flag(), 0);
     s.sprite_flute_kid_stumpy(k);
-    assert_eq!(s.sprite_slot_view(k).graphics(), 3);
+    assert_eq!(s.sprite(k).graphics, 3);
 }
 
 #[test]
@@ -238,7 +238,7 @@ fn somaria_platform_handle_junctions_bc_no_input_sets_ai_state_1() {
     s.follower_link_state_mut().set_joypad1h_last(0);
     s.somaria_platform_handle_junctions(2);
     // KEYS6[0] = 0xc; t = 0; ai_state stays 1, player_on flag set.
-    assert_eq!(s.sprite_slot_view(2).ai_state(), 1);
+    assert_eq!(s.sprite(2).ai_state, 1);
     assert_eq!(s.game_state.player.follower_link.on_somaria_platform(), 1);
 }
 
@@ -269,8 +269,8 @@ fn faerie_handle_movement_animates_moves_and_clamps_low_z() {
     let mut s = fresh_state();
     let k = 3;
     s.set_frame_counter(8);
-    s.sprite_set_x(k, 0x0100);
-    s.sprite_set_y(k, 0x0200);
+    s.sprite_mut(k).set_x(0x0100);
+    s.sprite_mut(k).set_y(0x0200);
     s.sprite_mut(k).set_x_velocity(16);
     s.sprite_mut(k).set_y_velocity(0);
     s.sprite_mut(k).set_z(7);
@@ -279,12 +279,12 @@ fn faerie_handle_movement_animates_moves_and_clamps_low_z() {
 
     s.faerie_handle_movement(k);
 
-    assert_eq!(s.sprite_slot_view(k).graphics(), 1);
-    assert_eq!(s.sprite_slot_view(k).oam_flags() & 0x40, 0x40);
-    assert_eq!(s.sprite_get_x(k), 0x0101);
-    assert_eq!(s.sprite_get_y(k), 0x0200);
-    assert_eq!(s.sprite_slot_view(k).z(), 8);
-    assert_eq!(s.sprite_slot_view(k).z_velocity(), 5);
+    assert_eq!(s.sprite(k).graphics, 1);
+    assert_eq!(s.sprite(k).oam_flags.bits() & 0x40, 0x40);
+    assert_eq!(s.sprite(k).x(), 0x0101);
+    assert_eq!(s.sprite(k).y(), 0x0200);
+    assert_eq!(s.sprite(k).z, 8);
+    assert_eq!(s.sprite(k).z_velocity, 5);
 }
 
 #[test]
@@ -292,8 +292,8 @@ fn faerie_handle_movement_averages_velocities_on_16_frame_tick() {
     let mut s = fresh_state();
     let k = 4;
     s.set_frame_counter(16);
-    s.sprite_set_x(k, 0x0120);
-    s.sprite_set_y(k, 0x0230);
+    s.sprite_mut(k).set_x(0x0120);
+    s.sprite_mut(k).set_y(0x0230);
     s.sprite_mut(k).set_x_velocity(10);
     s.sprite_mut(k).set_y_velocity((-10i8) as u8);
     s.sprite_mut(k).set_direction(20);
@@ -303,12 +303,12 @@ fn faerie_handle_movement_averages_velocities_on_16_frame_tick() {
 
     s.faerie_handle_movement(k);
 
-    assert_eq!(s.sprite_slot_view(k).graphics(), 0);
-    assert_eq!(s.sprite_slot_view(k).x_velocity(), 15);
-    assert_eq!(s.sprite_slot_view(k).y_velocity(), (-15i8) as u8);
-    assert_eq!(s.sprite_get_x(k), 0x0120);
-    assert_eq!(s.sprite_get_y(k), 0x022f);
-    assert_eq!(s.sprite_slot_view(k).z(), 12);
+    assert_eq!(s.sprite(k).graphics, 0);
+    assert_eq!(s.sprite(k).x_velocity, 15);
+    assert_eq!(s.sprite(k).y_velocity, (-15i8) as u8);
+    assert_eq!(s.sprite(k).x(), 0x0120);
+    assert_eq!(s.sprite(k).y(), 0x022f);
+    assert_eq!(s.sprite(k).z, 12);
 }
 
 #[test]
@@ -343,8 +343,8 @@ fn somaria_junction_turns_preserve_input_priority_fallback_and_wait_state() {
                     0xbc if keys == 0 => 1,
                     _ => 0,
                 };
-                let platform = s.sprite_slot_view(0);
-                assert_eq!((platform.direction(), platform.ai_state()), (expected, state),
+                let platform = s.sprite(0);
+                assert_eq!((platform.direction.raw(), platform.ai_state), (expected, state),
                     "tile {tile:x}, incoming {incoming}, buttons {buttons:x}");
             }
         }

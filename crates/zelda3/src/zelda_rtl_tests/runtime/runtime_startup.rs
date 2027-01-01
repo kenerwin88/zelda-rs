@@ -342,24 +342,24 @@ fn fire_debirando_nested_property_reset_resumes_from_the_exact_source_call() {
     split.sprite_mut(slot).set_sprite_type(0x63);
     split.sprite_prep_reset_properties_prefix(slot, 1);
     {
-        let sprite = split.sprite_slot_view(slot);
+        let sprite = split.sprite(slot);
         assert_eq!(
-            sprite.state(),
+            sprite.state,
             9,
             "the outer property load already returned"
         );
         assert_eq!(
-            sprite.sprite_type(),
+            sprite.sprite_type,
             0x63,
             "the conversion precedes the nested reset"
         );
         assert_eq!(
-            sprite.head_direction(),
+            sprite.head_direction,
             0,
             "the outer reset already cleared this field"
         );
         assert_eq!(
-            sprite.ai_state(),
+            sprite.ai_state,
             0,
             "the outer reset already cleared this field"
         );

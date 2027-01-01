@@ -8,11 +8,11 @@ impl ZeldaState {
             return false;
         }
         (0..16).rev().any(|k| {
-            let sprite = self.sprite_slot_view(k);
-            sprite.sprite_type() == SPRITE_TYPE_UNCLE_AND_PRIEST
-                && sprite.e() == 0
-                && sprite.subtype2() != 0
-                && sprite.ai_state() == 1
+            let sprite = self.sprite(k);
+            sprite.sprite_type == SPRITE_TYPE_UNCLE_AND_PRIEST
+                && sprite.e == 0
+                && sprite.subtype2 != 0
+                && sprite.ai_state == 1
                 && !self.sprite_return_if_inactive(k)
         })
     }
@@ -35,7 +35,7 @@ impl ZeldaState {
         self.sprite_workspace_mut().set_current_sprite_x(x);
         self.sprite_workspace_mut().set_current_sprite_y(y);
 
-        if self.sprite_slot_view(k).ai_state() >= 3 {
+        if self.sprite(k).ai_state >= 3 {
             self.crystal_maiden_draw(k);
         } else {
             // BCC $CE26 taken.
@@ -51,8 +51,8 @@ impl ZeldaState {
                 self.game_state.frame.main_module,
                 self.game_state.frame.submodule,
                 self.game_state.ending.attract_scene.intro_did_run_step(),
-                self.sprite_slot_view(k).e(),
-                self.sprite_slot_view(k).ai_state(),
+                self.sprite(k).e,
+                self.sprite(k).ai_state,
             );
         }
         if self.game_state.ending.attract_scene.intro_did_run_step() == 0 {
@@ -87,7 +87,7 @@ impl ZeldaState {
         // owns 52 cycles. Every handler below ends in the RTS that leaves
         // this routine.
 
-        match self.sprite_slot_view(k).ai_state() {
+        match self.sprite(k).ai_state {
             HIDE_BACKGROUND => {
                 // $1E:CE63 CrystalMaiden_DisableSubscreen.
 
@@ -114,7 +114,7 @@ impl ZeldaState {
                     self.poly_runtime_mut().subtract_config1(3);
                     if self.game_state.poly.runtime.config1() >= 64 {
                         self.ancilla_add_sword_charge_sparkle_from_ancilla(
-                            self.sprite_slot_view(k).a() as usize,
+                            self.sprite(k).a as usize,
                         );
                     } else {
                         // BCC $CE92 taken, RTS.
@@ -184,7 +184,7 @@ impl ZeldaState {
 
                 self.set_sub_screen_layers(0);
                 self.prepare_dungeon_exit_from_boss_fight();
-                self.sprite_mut(k).set_state(0);
+                self.sprite_mut(k).clear();
             }
             _ => {}
         }
@@ -193,7 +193,7 @@ impl ZeldaState {
     pub(super) fn crystal_maiden_palette_filter_step(&mut self, k: usize) {
         // $1E:CE96..CE9B
 
-        if self.sprite_slot_view(k).e() & 1 == 0 {
+        if self.sprite(k).e & 1 == 0 {
             self.palette_filter_sp5f();
             if self.game_state.display.palette_filter.countdown() == 0 {
                 self.sprite_mut(k).increment_ai_state();
@@ -233,7 +233,7 @@ impl ZeldaState {
         }
         // LDA subtype2, JSL JumpTableLocal; its PLY frame owns52 cycles.
 
-        match self.sprite_slot_view(k).subtype2() {
+        match self.sprite(k).subtype2 {
             0 => self.zelda_in_cell(k),
             1 => self.zelda_entering_sanctuary(k),
             2 => self.zelda_at_sanctuary(k),
@@ -250,14 +250,14 @@ impl ZeldaState {
 
         let dir = self.sprite_direction_to_face_link(k) ^ 3;
         self.sprite_mut(k).set_head_direction(dir);
-        match self.sprite_slot_view(k).ai_state() {
+        match self.sprite(k).ai_state {
             WAIT_FOR_LINK => {
                 if !self.sprite_check_damage_to_link_same_layer(k) {
                     return;
                 }
                 self.sprite_mut(k).increment_ai_state();
                 self.follower_link_state_mut().increment_immobilized_flag();
-                let j = self.sprite_slot_view(k).head_direction() as usize;
+                let j = self.sprite(k).head_direction as usize;
                 self.sprite_mut(k).set_velocity_xy(
                     ZELDA_XVEL[j] as u8,
                     ZELDA_YVEL[j] as u8,
@@ -265,7 +265,7 @@ impl ZeldaState {
                 self.sprite_mut(k).set_delay_main(16);
             }
             LEAVE_CELL => {
-                if self.sprite_slot_view(k).delay_main() == 0 {
+                if self.sprite(k).delay_main.expired() {
                     self.sprite_mut(k).increment_ai_state();
                     self.sprite_show_message_unconditional(0x1c);
                     self.sprite_mut(k).stop_moving();
@@ -293,7 +293,7 @@ impl ZeldaState {
                 self.follower_state_mut().set_indicator(1);
                 self.dungeon_flag_room_data_quadrants();
                 self.sprite_become_follower(k);
-                self.sprite_mut(k).set_state(0);
+                self.sprite_mut(k).clear();
                 self.set_music_control(16);
             }
             _ => {}
@@ -305,10 +305,10 @@ impl ZeldaState {
         const SPEAK: u8 = 1;
         const FOLLOW_UP: u8 = 2;
 
-        match self.sprite_slot_view(k).ai_state() {
+        match self.sprite(k).ai_state {
             WALK_IN => {
-                if self.sprite_slot_view(k).delay_main() == 0 {
-                    let j = self.sprite_slot_view(k).a() as usize;
+                if self.sprite(k).delay_main.expired() {
+                    let j = self.sprite(k).a as usize;
                     if j >= 4 {
                         let mut sprite = self.sprite_mut(k);
                         sprite.increment_ai_state();
@@ -390,7 +390,7 @@ impl ZeldaState {
                 // Sprite_UncleAndSage $05:DB8E (JSR target): LDA $E90,x (32),
                 // JSL JumpTableLocal (62 + 414) into the three-entry table at
 
-                match self.sprite_slot_view(k).e() {
+                match self.sprite(k).e {
                     0 => self.sprite_uncle(k),
                     1 => self.sprite_priest(k),
                     2 => self.sprite_sanctuary_mantle(k),
@@ -409,7 +409,7 @@ impl ZeldaState {
             return;
         }
 
-        if self.sprite_slot_view(k).subtype2() == 0 {
+        if self.sprite(k).subtype2 == 0 {
             self.uncle_at_house(k);
         } else {
             self.uncle_in_passage(k);
@@ -426,7 +426,7 @@ impl ZeldaState {
         // ROM $05:DE3E
         self.sprite_mut(k).move_xy();
 
-        match self.sprite_slot_view(k).ai_state() {
+        match self.sprite(k).ai_state {
             OPENING_DIALOGUE => {
                 // Uncle_TriggerTelepathy $05:DE52-DE71 (380; the JSL
                 // Sprite_ShowMessageUnconditional callee charges itself).
@@ -469,7 +469,7 @@ impl ZeldaState {
                 let graphics = (self.game_state.frame.frame_counter >> 3) & 1;
                 // Uncle_Embark $05:DEB4 LDA $DF0,x : BNE (48; taken +6 into
                 self.sprite_mut(k).set_graphics(graphics);
-                if self.sprite_slot_view(k).delay_main() == 0 {
+                if self.sprite(k).delay_main.expired() {
                     // ROM Uncle_AtHouse ($85dec7..$85deed, Snes9x trace-verified):
                     // every delay expiry runs the step-write block — including
                     // the FINAL one, which reads one entry past the two-entry
@@ -481,11 +481,11 @@ impl ZeldaState {
                     // the slot (x 0x78->0x71). Reproducing the whole sequence
                     // keeps the retired slot's WRAM residue byte-identical with
                     // the oracle; room 0x0104 re-reads it at ~frame 14661.
-                    let j = usize::from(self.sprite_slot_view(k).a());
+                    let j = usize::from(self.sprite(k).a);
 
                     self.sprite_mut(k).increment_a();
                     if j == 0 {
-                        let y_low = self.sprite_slot_view(k).y_low().wrapping_sub(2);
+                        let y_low = self.sprite(k).y_low.wrapping_sub(2);
                         self.sprite_mut(k).set_y_low(y_low);
                     }
                     self.sprite_mut(k)
@@ -515,7 +515,7 @@ impl ZeldaState {
                 self.follower_state_mut().set_indicator(5);
                 self.start_shared_message_timer(0x0df3);
                 self.game_state.inventory.save_progress.or_progress_flags(0x10);
-                self.sprite_mut(k).set_state(0);
+                self.sprite_mut(k).clear();
                 self.follower_link_state_mut().clear_immobilized();
             }
             _ => {}
@@ -526,7 +526,7 @@ impl ZeldaState {
         const TALK: u8 = 0;
         const GIVE_EQUIPMENT: u8 = 1;
 
-        match self.sprite_slot_view(k).ai_state() {
+        match self.sprite(k).ai_state {
             TALK => {
                 if self.sprite_check_damage_to_link_same_layer(k) {
                     self.link_cancel_dash();
@@ -557,8 +557,8 @@ impl ZeldaState {
 
     pub(in crate::zelda_rtl) fn uncle_draw(&mut self, k: usize) {
         self.oam_allocate_from_region_b(0x18);
-        let direction = self.sprite_slot_view(k).direction();
-        let graphics = self.sprite_slot_view(k).graphics();
+        let direction = self.sprite(k).direction.raw();
+        let graphics = self.sprite(k).graphics;
 
         let Some(plan) = uncle_draw_plan(direction, graphics) else {
             return;
@@ -597,7 +597,7 @@ impl ZeldaState {
         }
 
         let mut collision = false;
-        if self.sprite_slot_view(k).c() != 0 {
+        if self.sprite(k).c != 0 {
             self.sprite_mut(k).set_a(0x40);
             collision = true;
         // ROM $05:DBA6
@@ -607,7 +607,7 @@ impl ZeldaState {
             self.sprite_repel_dash();
             self.sprite_mut(k).set_delay_aux1(7);
             collision = true;
-        } else if self.sprite_slot_view(k).delay_aux1() != 0 {
+        } else if self.sprite(k).delay_aux1.is_active() {
             // BCC taken (+6) into SageMantle_NoPlayerCollision $05:DBD3 LDA
             // $E00,x : BNE (48, taken +6) back into the shared $05:DBBB
             // block (212) and JumpTableLocal (414).
@@ -624,25 +624,25 @@ impl ZeldaState {
         }
 
         if collision {
-            if self.sprite_slot_view(k).c() == 0 {
+            if self.sprite(k).c == 0 {
                 self.sprite_mut(k).set_subtype2(0);
                 self.follower_link_state_mut().set_defense_flags(0x81);
                 self.follower_link_state_mut().set_speed_setting(8);
             }
-            match self.sprite_slot_view(k).ai_state() {
+            match self.sprite(k).ai_state {
                 CHECK_PUSH => {
                     // Sprite_SanctuaryMantle_AttemptCutscene $05:DC00-DC20
                     // (440, the JSR Sprite_DirectionToFacePlayer__ included;
                     // ends CPY #$03 : BEQ, taken +6 for direction 3, else
 
-                    let x = self.sprite_get_x(k);
-                    self.sprite_set_x(k, x.wrapping_add(19));
+                    let x = self.sprite(k).x();
+                    self.sprite_mut(k).set_x(x.wrapping_add(19));
                     let dir = self.sprite_direction_to_face_link(k);
-                    self.sprite_set_x(k, x);
+                    self.sprite_mut(k).set_x(x);
 
                     if dir == 1 || dir == 3 {
                         self.sprite_mut(k).increment_a();
-                        if self.sprite_slot_view(k).a() >= 64 {
+                        if self.sprite(k).a >= 64 {
                             self.sprite_mut(k).increment_ai_state();
                             self.follower_link_state_mut().immobilize();
                         }
@@ -667,7 +667,7 @@ impl ZeldaState {
                     // (+6) into $05:DC64-DC69 (96).
 
                     self.sprite_mut(k).move_xy();
-                    if self.sprite_slot_view(k).delay_main() == 0 {
+                    if self.sprite(k).delay_main.expired() {
                         self.follower_link_state_mut().clear_immobilized();
                         let mut sprite = self.sprite_mut(k);
                         sprite.set_x_velocity(0);
@@ -679,7 +679,7 @@ impl ZeldaState {
                 _ => {}
             }
         } else {
-            match self.sprite_slot_view(k).subtype2() {
+            match self.sprite(k).subtype2 {
                 0 => {
                     self.sprite_mut(k).set_a(0);
                     self.follower_link_state_mut().clear_defense_flags();

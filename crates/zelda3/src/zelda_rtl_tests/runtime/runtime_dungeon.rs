@@ -394,8 +394,8 @@ fn trinexx_breath_tile_collision_checkpoint_resumes_to_the_atomic_breath() {
             atomic.sprite_cd(12);
         }
         assert!(state.trinexx_breath_until_tile_collision(12));
-        assert_eq!(state.sprite_slot_view(12).subtype2(), 0x33);
-        assert_eq!(state.sprite_slot_view(12).state(), 9);
+        assert_eq!(state.sprite(12).subtype2, 0x33);
+        assert_eq!(state.sprite(12).state, 9);
         state.trinexx_breath_after_tile_collision(12);
         assert_eq!(*state.wram_image(), *atomic.wram_image(), "breath type {sprite_type:#x}");
         assert_eq!(state.game_state.sprites, atomic.game_state.sprites);
@@ -448,7 +448,7 @@ fn c_dungeon_cache_trans_sprites_resumes_after_slot15_state_clear() {
         state.read_wram_byte(CachedSpriteCacheField::StateClear.alt_address() + 14),
         0xa5,
     );
-    assert_eq!(state.sprite_slot_view(15).state(), 9);
+    assert_eq!(state.sprite(15).state, 9);
 
     state.dungeon_resume_reset_sprites_after_cpu_progress(progress);
     atomic.dungeon_reset_sprites();
@@ -466,7 +466,7 @@ fn dungeon_sprite_loader_resumes_each_field_boundary_with_native_record_values()
     put_test_asset(&mut data, &mut ranges, 59, vec![0, 0]);
     let mut initial = ZeldaState::new();
     initial.assets = Some(AssetPack::from_data_ranges(data, ranges));
-    initial.sprite_set_x(1, 0x7777);
+    initial.sprite_mut(1).set_x(0x7777);
     initial.game_state.scratch_counter.set(0xa5);
     initial.sprite_workspace_mut().set_shared_scratch_a(0x55);
     let mut atomic = initial.clone();
@@ -480,8 +480,8 @@ fn dungeon_sprite_loader_resumes_each_field_boundary_with_native_record_values()
         state.dungeon_reset_sprites_through_cpu_progress(progress);
         if field == Field::YHigh {
             assert_eq!(state.game_state.scratch_counter.value(), 0x99);
-            assert_eq!(state.sprite_get_y(1), 0x0190);
-            assert_eq!(state.sprite_get_x(1), 0x7777);
+            assert_eq!(state.sprite(1).y(), 0x0190);
+            assert_eq!(state.sprite(1).x(), 0x7777);
             // Only the preceding record has published X scratch.
             assert_eq!(state.read_wram_byte(crate::game_state::constants::TEMP_COUNTER + 1), 0x21);
         }

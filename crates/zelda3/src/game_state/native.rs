@@ -109,11 +109,11 @@ pub(crate) use save_progress::{SaveProgressState, DUNGEON_ROOM_COUNT};
 pub use sprites::CachedSpriteCacheField;
 pub(crate) use sprites::{
     ArmosKnightHomePositionMut, BossHomePositionRead, CachedSpriteRead, GarnishSlotMut,
-    GarnishSlotView, NativeAncillaSlotBridgeMut, NativeAncillaSlotView,
+    GarnishSlotView, AncillaMut, AncillaRef,
     NativeCachedSpriteBridgeMut, NativeEtherOrbitBridgeMut, NativeFailedSpinSparkleSpawnBridgeMut,
     NativeFollowerRuntimeBridgeMut, NativeOverworldSpriteLoadedBridgeMut,
     NativeSpriteDrawWorkPositionBridgeMut, NativeSpriteHitboxWorkOffsetBridgeMut,
-    NativeSpriteSlotBridgeMut, NativeSpriteSlotView, NativeSpriteSystemBridgeMut,
+    SpriteMut, SpriteRef, NativeSpriteSystemBridgeMut,
     NativeSpriteWorkspaceBridgeMut, NativeTagalongSlotBridgeMut, OverlordSlotMut,
     OverlordSlotView, SpriteState, TagalongSlotRead, ANCILLA_SLOT_COUNT,
     OVERWORLD_SPRITE_FLAG_COUNT,

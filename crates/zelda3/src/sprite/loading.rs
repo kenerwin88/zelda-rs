@@ -29,8 +29,8 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn sprite_initialize_slots(&mut self) {
         let area = self.game_state.world.region.overworld_area_low();
         for k in (0..=15usize).rev() {
-            let st = self.sprite_slot_view(k).state();
-            let ty = self.sprite_slot_view(k).sprite_type();
+            let st = self.sprite(k).state;
+            let ty = self.sprite(k).sprite_type;
             if st == 0 {
                 continue;
             }
@@ -38,10 +38,10 @@ impl ZeldaState {
                 if ty != 0xec && ty != 0xd2 {
                     self.follower_link_state_mut().clear_picking_throw_state();
                     self.follower_link_state_mut().clear_state_bits();
-                    self.sprite_mut(k).set_state(0);
+                    self.sprite_mut(k).clear();
                 }
-            } else if ty != 0x6c && self.sprite_slot_view(k).room() != area {
-                self.sprite_mut(k).set_state(0);
+            } else if ty != 0x6c && self.sprite(k).room != area {
+                self.sprite_mut(k).clear();
             }
         }
         for k in (0..=7usize).rev() {
@@ -55,17 +55,16 @@ impl ZeldaState {
 
     pub(in crate::zelda_rtl) fn sprite_initialize_mirror_portal(&mut self) {
         self.sprite_remove_mirror_portals();
-        let mut info = SpriteSpawnInfo::default();
-        let j = self.sprite_spawn_dynamically(0xff, 0x6c, &mut info).max(0) as usize;
+        let j = self.allocate_sprite(0x6c, 15, None).unwrap_or(0);
         self.sprite_finish_mirror_portal(j);
     }
 
     fn sprite_remove_mirror_portals(&mut self) {
         for k in (0..=15usize).rev() {
-            if self.sprite_slot_view(k).state() != 0
-                && self.sprite_slot_view(k).sprite_type() == 0x6c
+            if self.sprite(k).state != 0
+                && self.sprite(k).sprite_type == 0x6c
             {
-                self.sprite_mut(k).set_state(0);
+                self.sprite_mut(k).clear();
             }
         }
     }
@@ -79,8 +78,7 @@ impl ZeldaState {
             .destination(15);
         let x = bird.x;
         let y = bird.y.wrapping_add(8);
-        self.sprite_set_x(ju, x);
-        self.sprite_set_y(ju, y);
+        self.sprite_mut(ju).set_xy(x, y);
         let mut slot = self.sprite_mut(ju);
         slot.set_floor(0);
         slot.set_ignore_projectile(1);
@@ -122,16 +120,16 @@ impl ZeldaState {
             match ordinal {
                 0..=15 => {
                     let k = usize::from(15 - ordinal);
-                    if self.sprite_slot_view(k).state() != 0
+                    if self.sprite(k).state != 0
                         && (self.game_state.world.location.is_indoors()
-                            || self.sprite_slot_view(k).sprite_type() != 0x6c)
+                            || self.sprite(k).sprite_type != 0x6c)
                     {
-                        self.sprite_mut(k).set_state(0);
+                        self.sprite_mut(k).clear();
                     }
                 }
                 16..=25 => {
                     let k = usize::from(9 - (ordinal - 16));
-                    self.ancilla_slot_view_mut(k).clear();
+                    self.ancilla_mut(k).clear();
                 }
                 26 => self.follower_link_state_mut().clear_ancilla_pickup_flag(),
                 27 => self.sprite_system_mut().set_limit_instance(0),
@@ -1013,7 +1011,7 @@ impl ZeldaState {
         let mut bak = [0u8; 24];
         self.cached_sprite_slot_mut(k).load_cached_into_live(&mut bak);
         self.sprite_execute_single(k);
-        if self.sprite_slot_view(k).pause() != 0 {
+        if self.sprite(k).pause != 0 {
             self.cached_sprite_slot_mut(k).clear_state();
         }
         self.cached_sprite_slot_mut(k)
@@ -1074,8 +1072,8 @@ impl ZeldaState {
     }
 
     fn dungeon_cache_last_field(&self, k: usize) -> CachedSpriteCacheField {
-        let slot = self.sprite_slot_view(k);
-        if slot.pause() != 0 || matches!(slot.state(), 4 | 10) {
+        let slot = self.sprite(k);
+        if slot.pause != 0 || matches!(slot.state, 4 | 10) {
             CachedSpriteCacheField::YHigh
         } else {
             CachedSpriteCacheField::IgnoreProjectile

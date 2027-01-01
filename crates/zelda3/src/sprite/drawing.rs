@@ -18,8 +18,8 @@ impl ZeldaState {
 
         let mut oam = self.game_state.oam.current_pointer_usize();
         let mut extp = self.game_state.oam.current_extended_pointer_usize();
-        let spr_x = self.sprite_get_x(k);
-        let spr_y = self.sprite_get_y(k);
+        let spr_x = self.sprite(k).x();
+        let spr_y = self.sprite(k).y();
         let scrollx =
             spr_x.wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_h_copy2()) as u8;
         let scrolly =
@@ -127,24 +127,24 @@ impl ZeldaState {
         };
         let x_out_of_bounds = x.wrapping_add(0x40 + xt) >= 0x170 + xt * 2;
         let _y_out_of_bounds = y.wrapping_add(0x40) >= 0x170;
-        let _flags4_keeps_offscreen = self.sprite_slot_view(k).flags4() & 0x20 != 0;
+        let _flags4_keeps_offscreen = self.sprite(k).flags4 & 0x20 != 0;
         let height_operand = if x_out_of_bounds {
             // BCS skips $E436..E43B. The later 16-bit SBC $04 consumes
             // the word left by the preceding caller, not this sprite's Z.
             self.sprite_workspace_mut().oam_prep_scratch_word()
         } else {
-            let height = self.sprite_slot_view(k).z();
+            let height = self.sprite(k).z;
             self.sprite_workspace_mut().set_oam_prep_height(height);
             u16::from(height)
         };
         self.sprite_workspace_mut().set_oam_prep_coords(x, y.wrapping_sub(height_operand));
 
         let out = x.wrapping_add(0x40 + xt) >= 0x170 + xt * 2
-            || (y.wrapping_add(0x40) >= 0x170 && self.sprite_slot_view(k).flags4() & 0x20 == 0);
+            || (y.wrapping_add(0x40) >= 0x170 && self.sprite(k).flags4 & 0x20 == 0);
         if out {
-            let pause = self.sprite_slot_view(k).pause().wrapping_add(1);
+            let pause = self.sprite(k).pause.wrapping_add(1);
             self.sprite_mut(k).set_pause(pause);
-            if (self.sprite_slot_view(k).deflection_bits() & 0x80) == 0 {
+            if (self.sprite(k).deflection_bits & 0x80) == 0 {
                 return (true, true);
             }
         }
@@ -158,8 +158,8 @@ impl ZeldaState {
             x: ret_x,
             y: ret_y,
             r4: 0,
-            flags: self.sprite_slot_view(k).oam_flags()
-                ^ self.sprite_slot_view(k).object_priority(),
+            flags: self.sprite(k).oam_flags.bits()
+                ^ self.sprite(k).object_priority,
         };
         self.sprite_workspace_mut().set_oam_prep_flags(ret.flags);
         self.draw_scratch_position_mut()
@@ -169,8 +169,8 @@ impl ZeldaState {
 
     /// Two successive poses per facing direction, in the original table order.
     pub(in crate::zelda_rtl) fn two_frame_direction_index(&self, k: usize) -> usize {
-        let sprite = self.sprite_slot_view(k);
-        usize::from(sprite.direction()) * 2 + usize::from(sprite.graphics())
+        let sprite = self.sprite(k);
+        sprite.direction.index() * 2 + usize::from(sprite.graphics)
     }
 
     pub(in crate::zelda_rtl) fn draw_animation_frame(
@@ -178,7 +178,7 @@ impl ZeldaState {
         k: usize,
         frames: &[SpriteFrame],
     ) -> PrepOamCoordsRet {
-        let frame = usize::from(self.sprite_slot_view(k).graphics());
+        let frame = usize::from(self.sprite(k).graphics);
         self.sprite_draw_multiple(k, frames[frame])
     }
 
@@ -187,7 +187,7 @@ impl ZeldaState {
         k: usize,
         frames: &[SpriteFrame],
     ) -> PrepOamCoordsRet {
-        let frame = usize::from(self.sprite_slot_view(k).graphics());
+        let frame = usize::from(self.sprite(k).graphics);
         self.sprite_draw_multiple_player_deferred(k, frames[frame])
     }
 
@@ -305,12 +305,12 @@ impl ZeldaState {
     ) {
         let (info_x, info_y, info_flags) = info;
         self.sprite_workspace_mut().clear_draw_priority_override();
-        let mut a = self.sprite_slot_view(k).state();
+        let mut a = self.sprite(k).state;
         if a == 10 {
-            a = self.sprite_slot_view(k).draw_work_byte_4();
+            a = self.sprite(k).draw_work_byte_4;
         }
         if a == 11 {
-            let priority = self.sprite_slot_view(k).draw_work_byte_5();
+            let priority = self.sprite(k).draw_work_byte_5;
             self.sprite_workspace_mut()
                 .set_draw_priority_override_low(priority);
         }
@@ -340,11 +340,11 @@ impl ZeldaState {
 
     fn sprite_single_draw_char(&self, k: usize) -> u8 {
         let base = SINGLE_LARGE_SPRITE_CHAR_BASE_BY_TYPE
-            .get(usize::from(self.sprite_slot_view(k).sprite_type()))
+            .get(usize::from(self.sprite(k).sprite_type))
             .copied()
             .unwrap_or(0);
         SINGLE_LARGE_SPRITE_CHAR_BY_BASE_AND_GFX
-            .get(usize::from(base) + usize::from(self.sprite_slot_view(k).graphics()))
+            .get(usize::from(base) + usize::from(self.sprite(k).graphics))
             .copied()
             .unwrap_or(0)
     }
@@ -368,12 +368,12 @@ impl ZeldaState {
         self.oam_state_mut()
             .set_extended_byte_at(ext, 2 | u8::from((info.x >> 8) >= 1));
         if info.y.wrapping_add(16) < 256 {
-            let slot = self.sprite_slot_view(k);
+            let slot = self.sprite(k);
             let base = SINGLE_LARGE_SPRITE_CHAR_BASE_BY_TYPE
-                .get(usize::from(slot.sprite_type()))
+                .get(usize::from(slot.sprite_type))
                 .copied()
                 .unwrap_or(0);
-            let index = usize::from(base.wrapping_add(slot.graphics()));
+            let index = usize::from(base.wrapping_add(slot.graphics));
             let chr = SINGLE_LARGE_SPRITE_CHAR_BY_BASE_AND_GFX
                 .get(index)
                 .copied()
@@ -388,7 +388,7 @@ impl ZeldaState {
             oam_state.set_entry_char(oam, chr);
             oam_state.set_entry_flags(oam, info.flags);
         }
-        if self.sprite_slot_view(k).flags3() & 0x10 != 0 {
+        if self.sprite(k).flags3 & 0x10 != 0 {
             self.sprite_draw_shadow_custom(k, info, 10);
         }
     }
@@ -399,15 +399,15 @@ impl ZeldaState {
         info: &mut PrepOamCoordsRet,
         a: u8,
     ) {
-        let world_y = self.sprite_get_y(k).wrapping_add(u16::from(a));
+        let world_y = self.sprite(k).y().wrapping_add(u16::from(a));
         info.y = world_y;
         {
             let mut workspace = self.sprite_workspace_mut();
             workspace.set_oam_prep_scratch_byte(2, world_y as u8);
             workspace.set_oam_prep_scratch_byte(3, (world_y >> 8) as u8);
         }
-        let slot = self.sprite_slot_view(k);
-        if slot.pause() != 0 || (slot.state() == 10 && slot.draw_work_byte_3() == 3) {
+        let slot = self.sprite(k);
+        if slot.pause != 0 || (slot.state == 10 && slot.draw_work_byte_3 == 3) {
             return;
         }
         let screen_y = world_y.wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_v_copy2());
@@ -420,9 +420,9 @@ impl ZeldaState {
         if screen_y.wrapping_add(16) >= 256 {
             return;
         }
-        let slot = self.sprite_slot_view(k);
-        let slot_offset = usize::from(slot.flags2() & 31);
-        let large = (slot.flags3() & 32) == 0;
+        let slot = self.sprite(k);
+        let slot_offset = usize::from(slot.flags2 & 31);
+        let large = (slot.flags3 & 32) == 0;
         let oam_base = self.game_state.oam.current_pointer_usize() + slot_offset * 4;
         let ext_addr = self.game_state.oam.current_extended_pointer_usize() + slot_offset;
         let (y_byte, chr) = if large {
@@ -452,7 +452,7 @@ impl ZeldaState {
             oam_state.set_entry_char(oam, chr);
             oam_state.set_entry_flags(oam, flags);
         }
-        if self.sprite_slot_view(k).flags3() & 0x10 != 0 {
+        if self.sprite(k).flags3 & 0x10 != 0 {
             let mut info = PrepOamCoordsRet { x, y, r4: 0, flags };
             self.sprite_draw_shadow_custom(k, &mut info, 2);
         }
@@ -473,7 +473,7 @@ impl ZeldaState {
             flags,
             0,
         );
-        if self.sprite_slot_view(k).flags3() & 0x10 != 0 {
+        if self.sprite(k).flags3 & 0x10 != 0 {
             let mut info = PrepOamCoordsRet { x, y, r4: 0, flags };
             self.sprite_draw_shadow_custom(k, &mut info, 10);
         }
@@ -481,7 +481,7 @@ impl ZeldaState {
 
     pub(in crate::zelda_rtl) fn sprite_fall_draw(&mut self, k: usize, info: &mut PrepOamCoordsRet) {
         let oam = self.game_state.oam.current_pointer_usize();
-        let idx = usize::from(self.sprite_slot_view(k).delay_main() >> 2);
+        let idx = usize::from(self.sprite(k).delay_main.remaining() >> 2);
         self.oam_state_mut().write_entry(
             oam,
             info.x.wrapping_add(4) as u8,
@@ -520,8 +520,8 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn sprite_draw_falling_helma_beetle(&mut self, k: usize) {
-        let mut base = usize::from(self.sprite_slot_view(k).graphics()).min(5);
-        if self.sprite_slot_view(k).sprite_type() == 0x13 {
+        let mut base = usize::from(self.sprite(k).graphics).min(5);
+        if self.sprite(k).sprite_type == 0x13 {
             base += 6;
         }
         self.sprite_draw_multiple(
@@ -536,7 +536,7 @@ impl ZeldaState {
         let Some((x, y, flags)) = self.sprite_prep_oam_coord_or_double_ret(k) else {
             return;
         };
-        let q = usize::from(self.sprite_slot_view(k).graphics());
+        let q = usize::from(self.sprite(k).graphics);
         let mut oam = self.game_state.oam.current_pointer_usize();
 
         let n = if q < 12 && (q & 3) == 0 { 3 } else { 0 };
@@ -637,7 +637,7 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn oam_allocate_defer_to_player(&mut self, k: usize) {
-        if self.sprite_slot_view(k).floor()
+        if self.sprite(k).floor
             != self.game_state.player.follower_link.lower_level_state()
         {
             return;
@@ -657,7 +657,7 @@ impl ZeldaState {
             return;
         }
 
-        let nslots = ((self.sprite_slot_view(k).flags2() & 0x1f) + 1) << 2;
+        let nslots = ((self.sprite(k).flags2 & 0x1f) + 1) << 2;
         if below.a != 0 {
             self.oam_allocate_from_region_c(nslots);
         } else {

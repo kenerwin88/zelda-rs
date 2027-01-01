@@ -776,7 +776,7 @@ fn native_door_debris_bridge_writes_through_the_ancilla_bank_with_rom_aliasing()
     assert_eq!(ram[0x3bf], 0);
     // Hardware aliasing: door_debris_x[1] high byte is aux_timer slot 8 in the
     // ten-slot model, door_debris_y[3] overlaps ancilla_arr26[0..1].
-    assert_eq!(ancilla.slot(8).aux_timer(), 0x1e);
+    assert_eq!(ancilla.slot(8).aux_timer().remaining(), 0x1e);
     assert_eq!(ancilla.slot(0).work_byte_26(), ram[ANCILLA_WORK_BYTE_26]);
     assert_eq!(ram[ANCILLA_AUX_TIMER + 8], 0x1e);
     // Out-of-range slots are ignored and the bank stays coherent with RAM.

@@ -639,18 +639,17 @@ impl ZeldaState {
             let j = self.game_state.sprites.follower_runtime.tail_write_index() as usize;
             let x = self.tagalong_x(j);
             let y = self.tagalong_y(j);
-            self.ancilla_slot_view_mut(k).set_x(x);
-            self.ancilla_slot_view_mut(k).set_y(y);
+            self.ancilla_mut(k).set_xy(x, y);
 
             let pt = self.ancilla_project_speed_towards_player(k, 24);
-            let mut ancilla = self.ancilla_slot_view_mut(k);
+            let mut ancilla = self.ancilla_mut(k);
             ancilla.set_x_velocity(pt.x);
             ancilla.set_y_velocity(pt.y);
             self.ancilla_move_y(k);
             self.ancilla_move_x(k);
 
-            let x = self.ancilla_get_x(k);
-            let y = self.ancilla_get_y(k);
+            let x = self.ancilla(k).x();
+            let y = self.ancilla(k).y();
             let link = self.game_state.player.follower_link;
             if abs16(x.wrapping_sub(link.x())) < 2 && abs16(y.wrapping_sub(link.y())) < 2 {
                 return;
@@ -713,9 +712,9 @@ impl ZeldaState {
     /// before `SEP #$30`), so the follower starts from `$0D00,X`/`$0D10,X`:
     /// sprite slot 0's velocity and subpixel bytes.
     pub(super) fn sprite_become_follower_after_graphics_load(&mut self) {
-        let slot = self.sprite_slot_view(0);
-        let y = u16::from_le_bytes([slot.y_velocity(), slot.y_subpixel()]);
-        let x = u16::from_le_bytes([slot.x_velocity(), slot.x_subpixel()]);
+        let slot = self.sprite(0);
+        let y = u16::from_le_bytes([slot.y_velocity, slot.y_subpixel]);
+        let x = u16::from_le_bytes([slot.x_velocity, slot.x_subpixel]);
         self.sprite_become_follower_from_position(x, y);
     }
 
@@ -1680,7 +1679,7 @@ impl ZeldaState {
     }
 
     pub(super) fn kiki_spawn_handler_monke(&mut self, k: usize) -> Option<usize> {
-        let j = self.tagalong_sprite_spawn_dynamically(k, 0xb6)?;
+        let j = self.tagalong_sprite_spawn_dynamically(0xb6)?;
         let layer = self.tagalong_slot(k).direction();
         let mut monke = self.sprite_mut(j);
         monke.set_head_direction(layer);
@@ -1736,7 +1735,7 @@ impl ZeldaState {
     /// ROM: `AncillaAdd_SuperBombExplosion`
     fn ancilla_add_super_bomb_explosion(&mut self, a: u8, y: u8) -> Option<usize> {
         let k = self.ancilla_add_simple(a, y)?;
-        let mut explosion = self.ancilla_slot_view_mut(k);
+        let mut explosion = self.ancilla_mut(k);
         explosion.set_r(0);
         explosion.set_step(0);
         explosion.set_work_byte_25(0);
@@ -1752,12 +1751,12 @@ impl ZeldaState {
 
     /// ROM: `Tagalong_Sprite_GetX`
     fn tagalong_sprite_get_x(&self, k: usize) -> u16 {
-        self.sprite_slot_view(k).x()
+        self.sprite(k).x()
     }
 
     /// ROM: `Tagalong_Sprite_GetY`
     fn tagalong_sprite_get_y(&self, k: usize) -> u16 {
-        self.sprite_slot_view(k).y()
+        self.sprite(k).y()
     }
 
     /// ROM: `Tagalong_Sprite_SetX`
@@ -1775,10 +1774,10 @@ impl ZeldaState {
     }
 
     /// ROM: `Tagalong_Sprite_SpawnDynamically`
-    fn tagalong_sprite_spawn_dynamically(&mut self, k: usize, sprite: u8) -> Option<usize> {
+    fn tagalong_sprite_spawn_dynamically(&mut self, sprite: u8) -> Option<usize> {
         let j = (0..16)
             .rev()
-            .find(|&j| self.sprite_slot_view(j).state() == 0)?;
+            .find(|&j| self.sprite(j).state == 0)?;
         {
             let mut spawned = self.sprite_mut(j);
             spawned.set_state(9);
@@ -1790,12 +1789,9 @@ impl ZeldaState {
         } else {
             self.sprite_mut(j).set_n(0xff);
         }
-        let source = self.sprite_slot_view(k);
-        let floor = source.floor();
-        let direction = source.direction();
+        // Followers use a 20-entry history, not a parent sprite index.
+        // Both callers supply the follower's direction and floor directly.
         let mut spawned = self.sprite_mut(j);
-        spawned.set_floor(floor);
-        spawned.set_direction(direction);
         spawned.set_die_action(0);
         spawned.set_subtype(0);
         Some(j)
@@ -1803,7 +1799,7 @@ impl ZeldaState {
 
     /// ROM: `OldMan_RevertToSprite`
     fn old_man_revert_to_sprite_with_unconditional_cleanup(&mut self, k: usize) {
-        if let Some(j) = self.tagalong_sprite_spawn_dynamically(k, 0xad) {
+        if let Some(j) = self.tagalong_sprite_spawn_dynamically(0xad) {
             let layer = self.tagalong_slot(k).direction();
             let mut old_man = self.sprite_mut(j);
             old_man.set_direction(layer);

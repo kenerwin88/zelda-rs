@@ -346,8 +346,8 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn ancilla_terminate_waterfall_splashes(&mut self) {
         if self.game_state.world.location.overworld_screen_index() == 0x0f {
             for i in (0..=4).rev() {
-                if self.ancilla_slot_view(i).ancilla_type() == 0x41 {
-                    self.ancilla_slot_view_mut(i).clear();
+                if self.ancilla(i).ancilla_type == 0x41 {
+                    self.ancilla_mut(i).clear();
                 }
             }
         }

@@ -302,8 +302,8 @@ impl ZeldaState {
         }
 
         for i in (0..=4).rev() {
-            if self.ancilla_slot_view(i).ancilla_type() == 0x1e {
-                self.ancilla_slot_view_mut(i).set_ancilla_type(0);
+            if self.ancilla(i).ancilla_type == 0x1e {
+                self.ancilla_mut(i).clear();
             }
 
         }

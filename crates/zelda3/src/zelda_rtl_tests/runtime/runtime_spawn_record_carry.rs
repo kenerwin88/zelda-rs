@@ -19,9 +19,9 @@ fn spawned_foliage_inherits_the_parent_height() {
     state.bush_guard_spawn_foliage(parent);
 
     let child = (0..16)
-        .find(|&j| j != parent && state.sprite_slot_view(j).state() != 0)
+        .find(|&j| j != parent && state.sprite(j).state != 0)
         .expect("the foliage spawned");
-    assert_eq!(state.sprite_slot_view(child).x(), 0x0345);
-    assert_eq!(state.sprite_slot_view(child).y(), 0x0678);
-    assert_eq!(state.sprite_slot_view(child).z(), 5);
+    assert_eq!(state.sprite(child).x(), 0x0345);
+    assert_eq!(state.sprite(child).y(), 0x0678);
+    assert_eq!(state.sprite(child).z, 5);
 }

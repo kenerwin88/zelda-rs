@@ -150,7 +150,7 @@ impl ZeldaState {
         let k = k as usize;
         let bak0 = self.game_state.world.location.dungeon_room_index();
         let bak1 = self.game_state.player.follower_link.lower_level_state();
-        if self.ancilla_slot_view(k).work_byte_1() != 0 {
+        if self.ancilla(k).work_byte_1() != 0 {
             if self
                 .game_state
                 .dungeon
@@ -165,9 +165,9 @@ impl ZeldaState {
                 .set_lower_level_state(bak1 ^ 1);
         }
 
-        let x = self.ancilla_x(k);
-        let y = self.ancilla_y(k);
-        let dir = self.ancilla_slot_view(k).direction() as i32;
+        let x = self.ancilla(k).x();
+        let y = self.ancilla(k).y();
+        let dir = self.ancilla(k).direction.raw() as i32;
         self.tile_detect_position_mut().clear_pit_tile();
         self.tile_detect_reset_state();
 

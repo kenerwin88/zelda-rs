@@ -260,7 +260,7 @@ pub(super) const ADD_DASHING_DUST_EX_ADD_DASHING_DUST_X: [i8; 4] = [4, 4, 6, 0];
 
 pub(super) const ADD_DASHING_DUST_EX_ADD_DASHING_DUST_Y: [i8; 4] = [20, 4, 16, 16];
 
-pub(super) const ANCILLA_ADD_BLAST_WALL_FIREBALL_BLAST_WALL_FIREBALL_VELOCITY: [SignedOffset; 16] = [
+pub(super) const BLAST_WALL_FIREBALL_VELOCITY: [SignedOffset; 16] = [
     SignedOffset { y: -64, x: 0 },
     SignedOffset { y: -22, x: 42 },
     SignedOffset { y: -38, x: 38 },

@@ -277,7 +277,7 @@ impl ZeldaState {
             {
                 let dmg = self.game_state.player.follower_link.given_damage();
                 self.follower_link_state_mut().clear_given_damage();
-                if self.ancilla_slot_view(0).ancilla_type() == 5
+                if self.ancilla(0).ancilla_type == 5
                     && self.game_state.player.follower_link.action_handler_timer() == 0
                     && self
                         .game_state
@@ -286,7 +286,7 @@ impl ZeldaState {
                         .spin_attack_delay_timer()
                         != 0
                 {
-                    self.ancilla_slot_view_mut(0).set_ancilla_type(0);
+                    self.ancilla_mut(0).clear();
                     self.game_state.minigame.clear_flag_boomerang_in_place();
                 }
                 if self.game_state.player.follower_link.blink_countdown() == 0 {
@@ -448,12 +448,12 @@ impl ZeldaState {
                 .set_state_bits(preserved_lift_bit);
 
             for i in 0..5 {
-                if self.ancilla_slot_view(i).ancilla_type() == 0x30 {  }
+                if self.ancilla(i).ancilla_type == 0x30 {  }
                 else {
-                    if self.ancilla_slot_view(i).ancilla_type() != 0x31 {  }
+                    if self.ancilla(i).ancilla_type != 0x31 {  }
                 }
-                if matches!(self.ancilla_slot_view(i).ancilla_type(), 0x30 | 0x31) {
-                    self.ancilla_slot_view_mut(i).set_ancilla_type(0);
+                if matches!(self.ancilla(i).ancilla_type, 0x30 | 0x31) {
+                    self.ancilla_mut(i).clear();
                 }
 
             }
@@ -649,7 +649,7 @@ impl ZeldaState {
 
     fn finish_grave_scan_below(&mut self, slot: usize) {
         for i in (0..slot).rev() {
-            if self.ancilla_slot_view(i).ancilla_type() == 0x24 {
+            if self.ancilla(i).ancilla_type == 0x24 {
                 self.gravestone_move(i);
             }
         }
@@ -657,7 +657,7 @@ impl ZeldaState {
 
     fn finish_somaria_scan(&mut self) {
         for i in (0..5).rev() {
-            if self.ancilla_slot_view(i).ancilla_type() == 0x2c {
+            if self.ancilla(i).ancilla_type == 0x2c {
                 self.somaria_block_handle_player_interaction(i);
                 return;
             }

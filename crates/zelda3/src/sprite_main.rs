@@ -14,8 +14,8 @@ impl ZeldaState {
         let Some(poc) = self.guard_animation_through_weapon(k) else {
             return;
         };
-        let direction = self.sprite_slot_view(k).direction() as usize;
-        if self.sprite_slot_view(k).flags3() & 0x10 != 0 {
+        let direction = self.sprite(k).direction.index();
+        if self.sprite(k).flags3 & 0x10 != 0 {
             self.sprite_draw_shadow_custom_attract(
                 k,
                 (poc.x, poc.y, poc.flags),
@@ -28,8 +28,8 @@ impl ZeldaState {
         let (x, y, flags) = self.sprite_prep_oam_coord_or_double_ret(k)?;
         let poc = PrepOamCoordsRet { x, y, r4: 0, flags };
         self.guard_animate_head(k, 0, &poc);
-        let sprite = self.sprite_slot_view(k);
-        let direction = sprite.direction() as usize;
+        let sprite = self.sprite(k);
+        let direction = sprite.direction.index();
         self.guard_animate_body(k, SOLDIER_DRAW2_OAM_IDX[direction] >> 2, &poc);
         self.guard_animate_weapon(k, &poc);
         Some(poc)
@@ -44,9 +44,9 @@ impl ZeldaState {
     }
 
     fn guard_animate_head_from(&mut self, k: usize, oam_offs: u8, poc: &PrepOamCoordsRet) {
-        let sprite = self.sprite_slot_view(k);
-        let dir = sprite.head_direction() as usize;
-        let graphics = sprite.graphics() as usize;
+        let sprite = self.sprite(k);
+        let dir = sprite.head_direction as usize;
+        let graphics = sprite.graphics as usize;
         self.set_sprite_main_guard_oam(
             oam_offs as usize,
             poc.x,
@@ -81,9 +81,9 @@ impl ZeldaState {
         poc: &PrepOamCoordsRet,
         i: usize,
     ) -> bool {
-        let sprite = self.sprite_slot_view(k);
-        let g = sprite.graphics() as usize * 4;
-        let sprite_type = sprite.sprite_type();
+        let sprite = self.sprite(k);
+        let g = sprite.graphics as usize * 4;
+        let sprite_type = sprite.sprite_type;
         let oam_base = (self.game_state.oam.current_pointer_usize() - OAM_BUF) / 4;
         let j = i + g;
         if sprite_type >= 0x46
@@ -118,10 +118,10 @@ impl ZeldaState {
     }
 
     fn guard_animate_weapon_entry(&mut self, k: usize, poc: &PrepOamCoordsRet, i: usize) {
-        let sprite = self.sprite_slot_view(k);
-        let oam_idx = SOLDIER_DRAW3_OAM_IDX[sprite.direction() as usize] >> 2;
-        let g = sprite.graphics() as usize * 2;
-        let sprite_type = sprite.sprite_type();
+        let sprite = self.sprite(k);
+        let oam_idx = SOLDIER_DRAW3_OAM_IDX[sprite.direction.index()] >> 2;
+        let g = sprite.graphics as usize * 2;
+        let sprite_type = sprite.sprite_type;
         let j = i + g;
         self.hitbox_scratch_offset_mut()
             .set_offsets(SOLDIER_DRAW3_YD[j] as u8, SOLDIER_DRAW3_XD[j] as u8);

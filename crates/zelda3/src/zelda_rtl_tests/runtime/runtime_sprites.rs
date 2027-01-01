@@ -7,13 +7,13 @@ use super::*;
 fn ancilla_slot_accessors_keep_native_state_and_ram_synced() {
     let mut state = ZeldaState::new();
 
-    state.ancilla_slot_view_mut(3).set_x_velocity(0x80);
-    state.ancilla_slot_view_mut(3).set_x_low(0x44);
-    state.ancilla_slot_view_mut(0).increment_ancilla_type();
+    state.ancilla_mut(3).set_x_velocity(0x80);
+    state.ancilla_mut(3).set_x_low(0x44);
+    state.ancilla_mut(0).increment_ancilla_type();
 
-    assert_eq!(state.ancilla_slot_view(3).x_velocity(), 0x80);
-    assert_eq!(state.ancilla_slot_view(3).x_low(), 0x44);
-    assert_eq!(state.ancilla_slot_view(0).ancilla_type(), 1);
+    assert_eq!(state.ancilla(3).x_velocity, 0x80);
+    assert_eq!(state.ancilla(3).x_low, 0x44);
+    assert_eq!(state.ancilla(0).ancilla_type, 1);
     assert_eq!(state.read_wram_byte(ANCILLA_X_VELOCITY + 3), 0x80);
     assert_eq!(state.read_wram_byte(ANCILLA_X_LO + 3), 0x44);
     assert_eq!(state.read_wram_byte(ANCILLA_TYPE), 1);
@@ -127,13 +127,13 @@ fn cancel_dash_clears_running_state_and_dash_ancilla() {
     state.follower_link_state_mut().set_speed_setting(16);
     set_link_test_byte(&mut state, LINK_CANT_CHANGE_DIRECTION, 1);
     state.game_state.player.swim_acceleration.set_mode(0, 0x1234);
-    state.ancilla_slot_view_mut(0).set_ancilla_type(0x1e);
-    state.ancilla_slot_view_mut(4).set_ancilla_type(0x1e);
+    state.ancilla_mut(0).set_ancilla_type(0x1e);
+    state.ancilla_mut(4).set_ancilla_type(0x1e);
 
     state.link_cancel_dash();
 
-    assert_eq!(state.ancilla_slot_view(0).ancilla_type(), 0);
-    assert_eq!(state.ancilla_slot_view(4).ancilla_type(), 0);
+    assert_eq!(state.ancilla(0).ancilla_type, 0);
+    assert_eq!(state.ancilla(4).ancilla_type, 0);
     assert_eq!(link_test_byte(&state, LINK_COUNTDOWN_FOR_DASH), 0);
     assert_eq!(state.game_state.player.follower_link.speed_setting(), 0);
     assert_eq!(state.game_state.player.follower_link.running_state(), 0);
@@ -159,7 +159,7 @@ fn sprite_reset_all_semantic_split_resumes_without_replaying_disable() {
 
     state.sprite_disable_all();
     assert!(
-        (0..16).all(|slot| state.sprite_slot_view(slot).state() == 0),
+        (0..16).all(|slot| state.sprite(slot).state == 0),
         "the semantic checkpoint must include every completed C disable",
     );
     assert_eq!(
@@ -200,7 +200,7 @@ fn super_bomb_purchase_pays_once_before_suspended_follower_graphics() {
         200
     );
     assert_eq!(state.game_state.sprites.follower_runtime.indicator(), 13);
-    assert_eq!(state.sprite_slot_view(14).state(), 9);
+    assert_eq!(state.sprite(14).state, 9);
     state.load_follower_graphics();
     state.sprite_bomb_shop_super_bomb_after_follower_graphics(14);
     assert_eq!(
@@ -253,15 +253,15 @@ fn sprite_initialize_reset_prefix_commits_only_source_completed_stores() {
 
     split.sprite_prep_reset_properties_prefix(slot, 20);
     {
-        let sprite = split.sprite_slot_view(slot);
-        assert_eq!(sprite.x_velocity(), 0);
-        assert_eq!(sprite.y_velocity(), 0);
-        assert_eq!(sprite.y_subpixel(), 0);
-        assert_eq!(sprite.ai_state(), 0);
-        assert_eq!(sprite.wall_collision(), 0);
-        assert_eq!(sprite.z(), 0x55, "store 21 remains pending");
-        assert_eq!(sprite.health(), 0x66, "store 22 remains pending");
-        assert_eq!(sprite.state(), 8, "the property loader has not returned");
+        let sprite = split.sprite(slot);
+        assert_eq!(sprite.x_velocity, 0);
+        assert_eq!(sprite.y_velocity, 0);
+        assert_eq!(sprite.y_subpixel, 0);
+        assert_eq!(sprite.ai_state, 0);
+        assert_eq!(sprite.wall_collision, 0);
+        assert_eq!(sprite.z, 0x55, "store 21 remains pending");
+        assert_eq!(sprite.health, 0x66, "store 22 remains pending");
+        assert_eq!(sprite.state, 8, "the property loader has not returned");
     }
 
     split.sprite_prep_reset_properties_from(slot, 20);
@@ -269,23 +269,23 @@ fn sprite_initialize_reset_prefix_commits_only_source_completed_stores() {
     split.sprite_module_initialize_after_properties(slot);
     atomic.sprite_module_initialize(slot);
 
-    let split_sprite = split.sprite_slot_view(slot);
-    let atomic_sprite = atomic.sprite_slot_view(slot);
-    assert_eq!(split_sprite.state(), atomic_sprite.state());
-    assert_eq!(split_sprite.x_velocity(), atomic_sprite.x_velocity());
-    assert_eq!(split_sprite.y_velocity(), atomic_sprite.y_velocity());
-    assert_eq!(split_sprite.y_subpixel(), atomic_sprite.y_subpixel());
-    assert_eq!(split_sprite.ai_state(), atomic_sprite.ai_state());
+    let split_sprite = split.sprite(slot);
+    let atomic_sprite = atomic.sprite(slot);
+    assert_eq!(split_sprite.state, atomic_sprite.state);
+    assert_eq!(split_sprite.x_velocity, atomic_sprite.x_velocity);
+    assert_eq!(split_sprite.y_velocity, atomic_sprite.y_velocity);
+    assert_eq!(split_sprite.y_subpixel, atomic_sprite.y_subpixel);
+    assert_eq!(split_sprite.ai_state, atomic_sprite.ai_state);
     assert_eq!(
-        split_sprite.wall_collision(),
-        atomic_sprite.wall_collision()
+        split_sprite.wall_collision,
+        atomic_sprite.wall_collision
     );
-    assert_eq!(split_sprite.z(), atomic_sprite.z());
-    assert_eq!(split_sprite.health(), atomic_sprite.health());
-    assert_eq!(split_sprite.flags2(), atomic_sprite.flags2());
-    assert_eq!(split_sprite.flags3(), atomic_sprite.flags3());
-    assert_eq!(split_sprite.flags4(), atomic_sprite.flags4());
-    assert_eq!(split_sprite.flags5(), atomic_sprite.flags5());
+    assert_eq!(split_sprite.z, atomic_sprite.z);
+    assert_eq!(split_sprite.health, atomic_sprite.health);
+    assert_eq!(split_sprite.flags2, atomic_sprite.flags2);
+    assert_eq!(split_sprite.flags3, atomic_sprite.flags3);
+    assert_eq!(split_sprite.flags4, atomic_sprite.flags4);
+    assert_eq!(split_sprite.flags5, atomic_sprite.flags5);
 }
 
 #[test]
@@ -296,11 +296,11 @@ fn ancilla_allocation_rotation_follows_the_rom_past_the_five_slots() {
     // it finds a sparkle/arrow slot (types $3c/$13/$0a). Route frame 150466.
     let mut state = ZeldaState::new();
     for slot in 0..5usize {
-        state.ancilla_slot_view_mut(slot).set_ancilla_type(0x20); // full, not reusable
+        state.ancilla_mut(slot).set_ancilla_type(0x20); // full, not reusable
     }
     state.set_ancilla_alloc_rotate(9);
     state.ram[ANCILLA_TYPE + 8] = 0; // garbage RAM past the arrays: no match
-    state.ancilla_slot_view_mut(3).set_ancilla_type(0x3c);
+    state.ancilla_mut(3).set_ancilla_type(0x3c);
 
     let slot = state.ancilla_add_simple(0x05, 4);
 
@@ -312,7 +312,7 @@ fn ancilla_allocation_rotation_follows_the_rom_past_the_five_slots() {
     assert_eq!(state.ancilla_alloc_rotate(), 3);
     assert_eq!(state.read_wram_byte(ANCILLA_ALLOC_ROTATE), 3);
     assert_eq!(
-        state.ancilla_slot_view(2).work_byte_25(),
+        state.ancilla(2).work_byte_25(),
         3,
         "the rotation byte is arr25[2] on the hardware"
     );
@@ -321,9 +321,9 @@ fn ancilla_allocation_rotation_follows_the_rom_past_the_five_slots() {
     // reusable slot below the start, exactly as before the relocation.
     let mut ordinary = ZeldaState::new();
     for slot in 0..5usize {
-        ordinary.ancilla_slot_view_mut(slot).set_ancilla_type(0x20);
+        ordinary.ancilla_mut(slot).set_ancilla_type(0x20);
     }
-    ordinary.ancilla_slot_view_mut(1).set_ancilla_type(0x13);
+    ordinary.ancilla_mut(1).set_ancilla_type(0x13);
     ordinary.set_ancilla_alloc_rotate(4);
     assert_eq!(ordinary.ancilla_add_simple(0x05, 4), Some(1));
     assert_eq!(ordinary.ancilla_alloc_rotate(), 1);

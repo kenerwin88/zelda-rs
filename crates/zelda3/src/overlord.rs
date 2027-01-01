@@ -69,8 +69,7 @@ impl ZeldaState {
                 .ppu_scroll_copy
                 .bg2_v_copy2()
                 .wrapping_sub(0x30);
-            self.sprite_set_x(j, x);
-            self.sprite_set_y(j, y);
+            self.sprite_mut(j).set_xy(x, y);
             let mut sprite = self.sprite_mut(j);
             sprite.set_floor(0);
             sprite.set_direction(0);
@@ -138,7 +137,7 @@ impl ZeldaState {
         }
         match self.overlord_slot_view(k).gen1() {
             0 => {
-                if self.sprite_slot_view(0).a() != 0 {
+                if self.sprite(0).a != 0 {
                     self.overlord_slot_view_mut(k).set_x_low(120);
                     self.overlord_slot_view_mut(k).set_floor(255);
                     self.overlord_slot_view_mut(2).set_x_low(64);
@@ -231,22 +230,18 @@ impl ZeldaState {
             let Some((j, _info)) = self.try_spawn_sprite_with_info_up_to_slot(k, 0xa7, 12) else {
                 return;
             };
-            self.sprite_set_x(
-                j,
-                self.game_state
+            let next_x = self.game_state
                     .player
                     .follower_link
                     .x()
-                    .wrapping_add(INVISIBLE_STALFOS_TRAP_X_OFFSETS[i] as i16 as u16),
-            );
-            self.sprite_set_y(
-                j,
-                self.game_state
+                    .wrapping_add(INVISIBLE_STALFOS_TRAP_X_OFFSETS[i] as i16 as u16);
+            self.sprite_mut(j).set_x(next_x);
+            let next_y = self.game_state
                     .player
                     .follower_link
                     .y()
-                    .wrapping_add(INVISIBLE_STALFOS_TRAP_Y_OFFSETS[i] as i16 as u16),
-            );
+                    .wrapping_add(INVISIBLE_STALFOS_TRAP_Y_OFFSETS[i] as i16 as u16);
+            self.sprite_mut(j).set_y(next_y);
             let floor = self.overlord_slot_view(k).floor();
             let mut sprite = self.sprite_mut(j);
             sprite.set_delay_main(INVISIBLE_STALFOS_TRAP_DELAYS[i]);
@@ -293,12 +288,10 @@ impl ZeldaState {
         }
         if let Some((j, info)) = self.try_spawn_sprite_with_info_up_to_slot(k, 0x9c, 12) {
             let random_x = ZORO_SPAWNER_X_OFFSETS[(self.get_random_number() & 7) as usize];
-            self.sprite_set_x(
-                j,
-                info.r5_overlord_x
+            let next_x = info.r5_overlord_x
                     .wrapping_add(random_x as i16 as u16)
-                    .wrapping_add(8),
-            );
+                    .wrapping_add(8);
+            self.sprite_mut(j).set_x(next_x);
             let floor = self.overlord_slot_view(k).floor();
             let subtype2 = self.get_random_number();
             let y = (info.r7_overlord_y & 0xff00) | info.r7_overlord_y.wrapping_add(8) & 0x00ff;
@@ -328,22 +321,18 @@ impl ZeldaState {
         self.overlord_slot_view_mut(k).set_gen2(127);
         for i in (0..=3).rev() {
             if let Some((j, _info)) = self.try_spawn_sprite_with_info_up_to_slot(k, 0x9b, 12) {
-                self.sprite_set_x(
-                    j,
-                    self.game_state
+                let next_x = self.game_state
                         .player
                         .follower_link
                         .x()
-                        .wrapping_add(WIZZROBE_SPAWNER_X_OFFSETS[i] as i16 as u16),
-                );
-                self.sprite_set_y(
-                    j,
-                    self.game_state
+                        .wrapping_add(WIZZROBE_SPAWNER_X_OFFSETS[i] as i16 as u16);
+                self.sprite_mut(j).set_x(next_x);
+                let next_y = self.game_state
                         .player
                         .follower_link
                         .y()
-                        .wrapping_add(WIZZROBE_SPAWNER_Y_OFFSETS[i] as i16 as u16),
-                );
+                        .wrapping_add(WIZZROBE_SPAWNER_Y_OFFSETS[i] as i16 as u16);
+                self.sprite_mut(j).set_y(next_y);
                 let floor = self.overlord_slot_view(k).floor();
                 let mut sprite = self.sprite_mut(j);
                 sprite.set_delay_main(WIZZROBE_SPAWNER_DELAYS[i]);
@@ -419,8 +408,8 @@ impl ZeldaState {
         self.overlord_slot_view_mut(k).set_gen2(value);
         let mut n = 0;
         for i in 0..16 {
-            let sprite = self.sprite_slot_view(i);
-            if sprite.state() != 0 && sprite.sprite_type() == 0x10 {
+            let sprite = self.sprite(i);
+            if sprite.state != 0 && sprite.sprite_type == 0x10 {
                 n += 1;
             }
         }
@@ -428,8 +417,7 @@ impl ZeldaState {
             return;
         }
         if let Some((j, info)) = self.try_spawn_sprite_with_info_up_to_slot(k, 0x94, 12) {
-            self.sprite_set_x(j, info.r5_overlord_x);
-            self.sprite_set_y(j, info.r7_overlord_y);
+            self.sprite_mut(j).set_xy(info.r5_overlord_x, info.r7_overlord_y);
             let floor = self.overlord_slot_view(k).floor();
             let direction = self.game_state.scratch_counter.value();
             let a = PIROGUSU_SPAWNER_DIRECTIONS[direction as usize];
@@ -523,8 +511,10 @@ impl ZeldaState {
         let Some((j, _info)) = self.try_spawn_sprite_with_info_up_to_slot(k, 0x90, 12) else {
             return;
         };
-        self.sprite_set_x(j, self.game_state.player.follower_link.x());
-        self.sprite_set_y(j, self.game_state.player.follower_link.y());
+        let next_x = self.game_state.player.follower_link.x();
+        self.sprite_mut(j).set_x(next_x);
+        let next_y = self.game_state.player.follower_link.y();
+        self.sprite_mut(j).set_y(next_y);
         self.sprite_mut(j).set_z(208);
         self.sprite_sfx_queue_sfx2_with_pan(j, 0x20);
         let floor = self.game_state.player.follower_link.lower_level_state();
@@ -540,8 +530,8 @@ impl ZeldaState {
         self.overlord_slot_view_mut(k).set_gen2(0xa0);
         let mut n = 0;
         for i in 0..16 {
-            let sprite = self.sprite_slot_view(i);
-            if sprite.state() != 0 && sprite.sprite_type() == 0x8f {
+            let sprite = self.sprite(i);
+            if sprite.state != 0 && sprite.sprite_type == 0x8f {
                 n += 1;
             }
         }
@@ -550,22 +540,18 @@ impl ZeldaState {
         }
         if let Some((j, _info)) = self.try_spawn_sprite_with_info_up_to_slot(k, 0x8f, 12) {
             let i = self.game_state.player.follower_link.facing_index();
-            self.sprite_set_x(
-                j,
-                self.game_state
+            let next_x = self.game_state
                     .player
                     .follower_link
                     .x()
-                    .wrapping_add(BLOB_SPAWNER_ZOL_X_OFFSETS[i] as i16 as u16),
-            );
-            self.sprite_set_y(
-                j,
-                self.game_state
+                    .wrapping_add(BLOB_SPAWNER_ZOL_X_OFFSETS[i] as i16 as u16);
+            self.sprite_mut(j).set_x(next_x);
+            let next_y = self.game_state
                     .player
                     .follower_link
                     .y()
-                    .wrapping_add(BLOB_SPAWNER_ZOL_Y_OFFSETS[i] as i16 as u16),
-            );
+                    .wrapping_add(BLOB_SPAWNER_ZOL_Y_OFFSETS[i] as i16 as u16);
+            self.sprite_mut(j).set_y(next_y);
             let floor = self.game_state.player.follower_link.lower_level_state();
             let head_direction = self.get_random_number() & 31 | 16;
             let mut sprite = self.sprite_mut(j);
@@ -579,7 +565,7 @@ impl ZeldaState {
     }
 
     pub(super) fn overlord07_moving_floor(&mut self, k: usize) {
-        if self.sprite_slot_view(0).state() == 4 {
+        if self.sprite(0).state == 4 {
             self.overlord_slot_view_mut(k).set_overlord_type(0);
             self.game_state.dungeon.moving_floor.set_floor_move_flags(1);
             return;
@@ -644,8 +630,7 @@ impl ZeldaState {
             let Some((j, info)) = self.try_spawn_sprite_with_info_up_to_slot(k, 0x85, 12) else {
                 return;
             };
-            self.sprite_set_x(j, info.r5_overlord_x);
-            self.sprite_set_y(j, info.r7_overlord_y);
+            self.sprite_mut(j).set_xy(info.r5_overlord_x, info.r7_overlord_y);
             let floor = self.overlord_slot_view(k).floor();
             let mut sprite = self.sprite_mut(j);
             sprite.set_z(224);
@@ -678,8 +663,7 @@ impl ZeldaState {
         let Some((j, info)) = self.try_spawn_sprite_with_info(k, 0x6e) else {
             return;
         };
-        self.sprite_set_x(j, info.r5_overlord_x);
-        self.sprite_set_y(j, info.r7_overlord_y);
+        self.sprite_mut(j).set_xy(info.r5_overlord_x, info.r7_overlord_y);
         let floor = self.overlord_slot_view(k).floor();
         {
             let mut sprite = self.sprite_mut(j);
@@ -761,8 +745,7 @@ impl ZeldaState {
         let Some((j, info)) = self.try_spawn_sprite_with_info(k, 0x50) else {
             return;
         };
-        self.sprite_set_x(j, info.r5_overlord_x.wrapping_add(xd as i16 as u16));
-        self.sprite_set_y(j, info.r7_overlord_y.wrapping_sub(1));
+        self.sprite_mut(j).set_xy(info.r5_overlord_x.wrapping_add(xd as i16 as u16), info.r7_overlord_y.wrapping_sub(1));
         let counter = self.game_state.scratch_counter.value() as usize;
         let floor = self.overlord_slot_view(k).floor();
         let mut sprite = self.sprite_mut(j);
@@ -860,9 +843,9 @@ impl ZeldaState {
     pub(super) fn armos_coordinator_check_knights(&self) -> bool {
          // $1D:EDB8.
         for j in (0..=5).rev() {
-            let sprite = self.sprite_slot_view(j);
+            let sprite = self.sprite(j);
 
-            if sprite.state() != 0 && sprite.ai_state() == 0 {
+            if sprite.state != 0 && sprite.ai_state == 0 {
                 return false;
             }
 

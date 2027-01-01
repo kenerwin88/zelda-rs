@@ -311,8 +311,8 @@ impl ZeldaState {
         self.cache_camera_properties_if_outdoors();
         if self.game_state.player.follower_link.has_auxiliary_state() {
             for i in (0..5).rev() {
-                if matches!(self.ancilla_slot_view(i).ancilla_type(), 0x2a | 0x2b) {
-                    self.ancilla_slot_view_mut(i).set_ancilla_type(0);
+                if matches!(self.ancilla(i).ancilla_type, 0x2a | 0x2b) {
+                    self.ancilla_mut(i).clear();
                 }
             }
             self.follower_link_state_mut().clear_z_high();
@@ -1340,7 +1340,7 @@ impl ZeldaState {
             && sword >= 2
             && !(0..5)
                 .rev()
-                .any(|i| self.ancilla_slot_view(i).ancilla_type() == 0x31)
+                .any(|i| self.ancilla(i).ancilla_type == 0x31)
         {
             self.add_sword_beam(0);
         }
@@ -1506,7 +1506,7 @@ impl ZeldaState {
 
                     for slot in (0..5).rev() {
 
-                        let kind = self.ancilla_slot_view(slot).ancilla_type();
+                        let kind = self.ancilla(slot).ancilla_type;
                         if kind == 0x30 {  break; }
 
                         if kind == 0x31 {  break; }
@@ -1515,7 +1515,7 @@ impl ZeldaState {
                     }
                     if (0..5)
                         .rev()
-                        .any(|i| matches!(self.ancilla_slot_view(i).ancilla_type(), 0x30 | 0x31))
+                        .any(|i| matches!(self.ancilla(i).ancilla_type, 0x30 | 0x31))
                     {
 
                         return;

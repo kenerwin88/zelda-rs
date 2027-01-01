@@ -1,6 +1,6 @@
 //! Ancilla slot storage, WRAM aliases, and write-through access.
 
-use super::sprites::{slot_byte_accessors, SlotBankBytes};
+use super::sprites::{slot_fields, ActorDirection, FrameTimer, SlotWriter};
 use crate::game_state::constants::{
     ANCILLA_A, ANCILLA_AUX_TIMER, ANCILLA_B, ANCILLA_DIRECTION, ANCILLA_FLOOR, ANCILLA_FLOOR2,
     ANCILLA_G, ANCILLA_H, ANCILLA_ITEM_TO_LINK, ANCILLA_K, ANCILLA_L, ANCILLA_NUMSPR,
@@ -69,16 +69,50 @@ const ANCILLA_FIELD_BASES: &[usize] = &[
     ANCILLA_NUMSPR,
 ];
 
-#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub(crate) struct AncillaSlotsState {
-    work: Vec<u8>,
-}
-
-impl Default for AncillaSlotsState {
-    fn default() -> Self {
-        Self {
-            work: vec![0; ANCILLA_WORK_LEN],
-        }
+slot_fields! {
+    AncillaSlotsState, AncillaFields, AncillaRef, AncillaMut;
+    ancilla_type => set_ancilla_type: ANCILLA_TYPE,
+    x_low => set_x_low: ANCILLA_X_LO,
+    x_high => set_x_high: ANCILLA_X_HI,
+    y_low => set_y_low: ANCILLA_Y_LO,
+    y_high => set_y_high: ANCILLA_Y_HI,
+    x_velocity => set_x_velocity: ANCILLA_X_VELOCITY,
+    y_velocity => set_y_velocity: ANCILLA_Y_VELOCITY,
+    z_velocity => set_z_velocity: ANCILLA_Z_VELOCITY,
+    x_subpixel => set_x_subpixel: ANCILLA_X_SUBPIXEL,
+    y_subpixel => set_y_subpixel: ANCILLA_Y_SUBPIXEL,
+    z => set_z: ANCILLA_Z,
+    z_subpixel => set_z_subpixel: ANCILLA_Z_SUBPIXEL_PLAYER,
+    item_to_link => set_item_to_link: ANCILLA_ITEM_TO_LINK,
+    timer as FrameTimer => set_timer: ANCILLA_TIMER,
+    floor => set_floor: ANCILLA_FLOOR,
+    object_priority => set_object_priority: ANCILLA_OBJPRIO,
+    u => set_u: ANCILLA_U,
+    num_sprites => set_num_sprites: ANCILLA_NUMSPR,
+    direction as ActorDirection => set_direction: ANCILLA_DIRECTION,
+    step => set_step: ANCILLA_STEP,
+    work_byte_4 => set_work_byte_4: ANCILLA_WORK_BYTE_4,
+    oam_index => set_oam_index: ANCILLA_OAM_IDX,
+    @shared {
+        floor2 => set_floor2: ANCILLA_FLOOR2,
+        tile_attribute => set_tile_attribute: ANCILLA_TILE_ATTRIBUTE,
+        aux_timer as FrameTimer => set_aux_timer: ANCILLA_AUX_TIMER,
+        work_byte_3 => set_work_byte_3: ANCILLA_WORK_BYTE_3,
+        work_byte_1 => set_work_byte_1: ANCILLA_WORK_BYTE_1,
+        s_player => set_s_player: ANCILLA_S_PLAYER,
+        t_player => set_t_player: ANCILLA_T_PLAYER,
+        a => set_a: ANCILLA_A,
+        b => set_b: ANCILLA_B,
+        l => set_l: ANCILLA_L,
+        h => set_h: ANCILLA_H,
+        k => set_k: ANCILLA_K,
+        g => set_g: ANCILLA_G,
+        r => set_r: ANCILLA_R,
+        work_byte_22 => set_work_byte_22: ANCILLA_WORK_BYTE_22,
+        work_byte_23 => set_work_byte_23: ANCILLA_WORK_BYTE_23,
+        work_byte_24 => set_work_byte_24: ANCILLA_WORK_BYTE_24,
+        work_byte_25 => set_work_byte_25: ANCILLA_WORK_BYTE_25,
+        work_byte_26 => set_work_byte_26: ANCILLA_WORK_BYTE_26,
     }
 }
 
@@ -102,214 +136,115 @@ fn is_ancilla_r_overflow(offset: usize) -> bool {
     (ANCILLA_R + ANCILLA_R_REAL_SLOT_COUNT..ANCILLA_R + ANCILLA_SLOT_COUNT).contains(&offset)
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(from = "AncillaSlotImage", into = "AncillaSlotImage")]
+pub(crate) struct AncillaSlotsState {
+    slots: [AncillaFields; ANCILLA_SLOT_COUNT],
+    shared: [u8; ANCILLA_R + ANCILLA_SLOT_COUNT - ANCILLA_K],
+}
+
+impl Default for AncillaSlotsState {
+    fn default() -> Self {
+        Self {
+            slots: std::array::from_fn(|_| AncillaFields::default()),
+            shared: [0; ANCILLA_R + ANCILLA_SLOT_COUNT - ANCILLA_K],
+        }
+    }
+}
+
+// Preserve the existing serialized byte window, including the gaps between fields.
+#[derive(serde::Serialize, serde::Deserialize)]
+struct AncillaSlotImage {
+    work: Vec<u8>,
+}
+
+impl From<AncillaSlotImage> for AncillaSlotsState {
+    fn from(image: AncillaSlotImage) -> Self {
+        Self::read(|offset| {
+            image
+                .work
+                .get(offset - ANCILLA_WORK_BASE)
+                .copied()
+                .unwrap_or(0)
+        })
+    }
+}
+
+impl From<AncillaSlotsState> for AncillaSlotImage {
+    fn from(state: AncillaSlotsState) -> Self {
+        let mut work = vec![0; ANCILLA_WORK_LEN];
+        for (base, slot) in AncillaSlotsState::fields() {
+            work[base + slot - ANCILLA_WORK_BASE] = state.byte(slot, base);
+        }
+        Self { work }
+    }
+}
+
+fn owned(offset: usize) -> bool {
+    offset != ANCILLA_G_SLOT9_HOOKSHOT_EFFECT && !is_ancilla_r_overflow(offset)
+}
+
 impl AncillaSlotsState {
-    pub(crate) fn load_from_ram(ram: &[u8]) -> Self {
+    fn fields() -> impl Iterator<Item = (usize, usize)> {
+        ANCILLA_FIELD_BASES
+            .iter()
+            .map(|&base| (base, ANCILLA_SLOT_COUNT))
+            .flat_map(|(base, width)| (0..width).map(move |slot| (base, slot)))
+    }
+
+    fn read(byte: impl Fn(usize) -> u8) -> Self {
         let mut state = Self::default();
-        for offset in Self::field_offsets() {
-            if offset == ANCILLA_G_SLOT9_HOOKSHOT_EFFECT || is_ancilla_r_overflow(offset) {
-                continue;
+        for (base, slot) in Self::fields() {
+            if owned(base + slot) {
+                state.set_byte(slot, base, byte(base + slot));
             }
-            let index = Self::work_index(offset);
-            state.work[index] = ram.get(offset).copied().unwrap_or(0);
         }
         state
     }
 
+    pub(crate) fn load_from_ram(ram: &[u8]) -> Self {
+        Self::read(|offset| ram.get(offset).copied().unwrap_or(0))
+    }
+
     pub(crate) fn write_to_ram<R: RamTarget + ?Sized>(&self, ram: &mut R) {
-        for offset in Self::field_offsets() {
-            if offset == ANCILLA_G_SLOT9_HOOKSHOT_EFFECT || is_ancilla_r_overflow(offset) {
-                continue;
+        for (base, slot) in Self::fields() {
+            if owned(base + slot) {
+                ram.write_byte(base + slot, self.byte(slot, base));
             }
-            ram.write_byte(offset, self.byte_at(offset));
         }
     }
 
-    pub(crate) fn slot(&self, slot: usize) -> NativeAncillaSlotView<'_> {
-        NativeAncillaSlotView { state: self, slot }
-    }
-
-    pub(crate) fn slot_mut<'a>(
-        &'a mut self,
-        ram: &'a mut [u8],
-        slot: usize,
-    ) -> NativeAncillaSlotBridgeMut<'a> {
-        NativeAncillaSlotBridgeMut {
-            state: self,
-            ram,
-            slot,
-        }
-    }
-
-    fn work_index(offset: usize) -> usize {
-        offset - ANCILLA_WORK_BASE
-    }
-
-    fn field_offsets() -> impl Iterator<Item = usize> {
-        ANCILLA_FIELD_BASES
-            .iter()
-            .copied()
-            .flat_map(|base| (0..ANCILLA_SLOT_COUNT).map(move |slot| base + slot))
-    }
-
-    fn byte_at(&self, offset: usize) -> u8 {
-        self.work
-            .get(Self::work_index(offset))
-            .copied()
-            .unwrap_or(0)
-    }
-
-    fn set_byte_at(&mut self, offset: usize, value: u8) {
-        let index = Self::work_index(offset);
-        if self.work.len() < ANCILLA_WORK_LEN {
-            self.work.resize(ANCILLA_WORK_LEN, 0);
-        }
-        self.work[index] = value;
-    }
-
-    fn byte(&self, slot: usize, offset: usize) -> u8 {
-        self.byte_at(offset + slot)
-    }
-
-    fn set_byte(&mut self, slot: usize, offset: usize, value: u8) {
-        self.set_byte_at(offset + slot, value);
-    }
-
-    /// Read one bank byte that several hardware arrays share (`door_debris_*`,
-    /// `ancilla_alloc_rotate`, etc.).
     pub(crate) fn shared_byte(&self, offset: usize) -> u8 {
-        debug_assert!((ANCILLA_WORK_BASE..ANCILLA_WORK_END).contains(&offset));
-        self.byte_at(offset)
+        self.shared[offset - ANCILLA_K]
     }
 
-    /// Read one little-endian word from the shared ancilla bank.
-    pub(crate) fn shared_word(&self, offset: usize) -> u16 {
-        debug_assert!((ANCILLA_WORK_BASE..ANCILLA_WORK_END - 1).contains(&offset));
-        self.word_at(offset)
-    }
-
-    /// Write one bank byte that several hardware arrays share (currently
-    /// `ancilla_alloc_rotate` at $03C4 == arr26[4] == arr25[2]). The caller
-    /// writes the same byte through to RAM; the overlap is exact by
-    /// construction because every alias is the same bank cell.
     pub(crate) fn set_shared_byte(&mut self, offset: usize, value: u8) {
-        debug_assert!((ANCILLA_WORK_BASE..ANCILLA_WORK_END).contains(&offset));
-        self.set_byte_at(offset, value);
+        self.shared[offset - ANCILLA_K] = value;
     }
 
-    fn word_at(&self, offset: usize) -> u16 {
-        u16::from(self.byte_at(offset)) | (u16::from(self.byte_at(offset + 1)) << 8)
-    }
-
-    fn set_word_at(&mut self, offset: usize, value: u16) {
-        self.set_byte_at(offset, value as u8);
-        self.set_byte_at(offset + 1, (value >> 8) as u8);
-    }
-
-    fn packed_position(&self, slot: usize, low_offset: usize, high_offset: usize) -> u16 {
-        u16::from(self.byte(slot, low_offset)) | (u16::from(self.byte(slot, high_offset)) << 8)
-    }
-
-    fn set_position(&mut self, slot: usize, low_offset: usize, high_offset: usize, value: u16) {
-        self.set_byte(slot, low_offset, value as u8);
-        self.set_byte(slot, high_offset, (value >> 8) as u8);
-    }
-
-    fn add_byte(&mut self, slot: usize, offset: usize, value: u8) -> u8 {
-        let next = self.byte(slot, offset).wrapping_add(value);
-        self.set_byte(slot, offset, next);
-        next
-    }
-
-    fn subtract_byte(&mut self, slot: usize, offset: usize, value: u8) -> u8 {
-        let next = self.byte(slot, offset).wrapping_sub(value);
-        self.set_byte(slot, offset, next);
-        next
-    }
-
-    fn xor_byte(&mut self, slot: usize, offset: usize, value: u8) -> u8 {
-        let next = self.byte(slot, offset) ^ value;
-        self.set_byte(slot, offset, next);
-        next
-    }
-
-    fn or_byte(&mut self, slot: usize, offset: usize, value: u8) {
-        let next = self.byte(slot, offset) | value;
-        self.set_byte(slot, offset, next);
-    }
-
-    fn and_byte(&mut self, slot: usize, offset: usize, value: u8) {
-        let next = self.byte(slot, offset) & value;
-        self.set_byte(slot, offset, next);
-    }
-
-    fn negate_byte(&mut self, slot: usize, offset: usize) {
-        let next = self.byte(slot, offset).wrapping_neg();
-        self.set_byte(slot, offset, next);
+    pub(crate) fn shared_word(&self, offset: usize) -> u16 {
+        u16::from_le_bytes([self.shared_byte(offset), self.shared_byte(offset + 1)])
     }
 }
 
-pub(crate) struct NativeAncillaSlotView<'a> {
-    state: &'a AncillaSlotsState,
-    slot: usize,
+impl SlotWriter for AncillaMut<'_> {
+    fn byte(&self, base: usize) -> u8 {
+        self.state.byte(self.slot, base)
+    }
+
+    fn set_byte(&mut self, base: usize, value: u8) {
+        let offset = base + self.slot;
+
+        self.state.set_byte(self.slot, base, value);
+        if owned(offset) {
+            self.ram[offset] = value;
+        }
+    }
 }
 
-slot_byte_accessors! {
-    NativeAncillaSlotView, NativeAncillaSlotBridgeMut;
-    ancilla_type => set_ancilla_type: ANCILLA_TYPE,
-    x_low => set_x_low: ANCILLA_X_LO,
-    x_high => set_x_high: ANCILLA_X_HI,
-    y_low => set_y_low: ANCILLA_Y_LO,
-    y_high => set_y_high: ANCILLA_Y_HI,
-    x_velocity => set_x_velocity: ANCILLA_X_VELOCITY,
-    y_velocity => set_y_velocity: ANCILLA_Y_VELOCITY,
-    z_velocity => set_z_velocity: ANCILLA_Z_VELOCITY,
-    x_subpixel => set_x_subpixel: ANCILLA_X_SUBPIXEL,
-    y_subpixel => set_y_subpixel: ANCILLA_Y_SUBPIXEL,
-    z => set_z: ANCILLA_Z,
-    z_subpixel => set_z_subpixel: ANCILLA_Z_SUBPIXEL_PLAYER,
-    item_to_link => set_item_to_link: ANCILLA_ITEM_TO_LINK,
-    timer => set_timer: ANCILLA_TIMER,
-    floor => set_floor: ANCILLA_FLOOR,
-    floor2 => set_floor2: ANCILLA_FLOOR2,
-    object_priority => set_object_priority: ANCILLA_OBJPRIO,
-    u => set_u: ANCILLA_U,
-    num_sprites => set_num_sprites: ANCILLA_NUMSPR,
-    direction => set_direction: ANCILLA_DIRECTION,
-    tile_attribute => set_tile_attribute: ANCILLA_TILE_ATTRIBUTE,
-    step => set_step: ANCILLA_STEP,
-    aux_timer => set_aux_timer: ANCILLA_AUX_TIMER,
-    work_byte_3 => set_work_byte_3: ANCILLA_WORK_BYTE_3,
-    work_byte_1 => set_work_byte_1: ANCILLA_WORK_BYTE_1,
-    s_player => set_s_player: ANCILLA_S_PLAYER,
-    t_player => set_t_player: ANCILLA_T_PLAYER,
-    a => set_a: ANCILLA_A,
-    b => set_b: ANCILLA_B,
-    l => set_l: ANCILLA_L,
-    h => set_h: ANCILLA_H,
-    k => set_k: ANCILLA_K,
-    g => set_g: ANCILLA_G,
-    r => set_r: ANCILLA_R,
-    work_byte_22 => set_work_byte_22: ANCILLA_WORK_BYTE_22,
-    work_byte_23 => set_work_byte_23: ANCILLA_WORK_BYTE_23,
-    work_byte_24 => set_work_byte_24: ANCILLA_WORK_BYTE_24,
-    work_byte_4 => set_work_byte_4: ANCILLA_WORK_BYTE_4,
-    work_byte_25 => set_work_byte_25: ANCILLA_WORK_BYTE_25,
-    work_byte_26 => set_work_byte_26: ANCILLA_WORK_BYTE_26,
-}
-
-impl<'a> NativeAncillaSlotView<'a> {
+impl AncillaRef<'_> {
     pub(crate) fn is_active(&self) -> bool {
-        self.ancilla_type() != 0
-    }
-
-    pub(crate) fn x(&self) -> u16 {
-        self.state
-            .packed_position(self.slot, ANCILLA_X_LO, ANCILLA_X_HI)
-    }
-
-    pub(crate) fn y(&self) -> u16 {
-        self.state
-            .packed_position(self.slot, ANCILLA_Y_LO, ANCILLA_Y_HI)
+        self.ancilla_type != 0
     }
 
     pub(crate) fn ab_word(&self) -> u16 {
@@ -317,57 +252,11 @@ impl<'a> NativeAncillaSlotView<'a> {
     }
 
     pub(crate) fn a_word(&self) -> u16 {
-        self.state.word_at(ANCILLA_A + self.slot)
+        self.bank.shared_word(ANCILLA_A + self.slot)
     }
 }
 
-pub(crate) struct NativeAncillaSlotBridgeMut<'a> {
-    state: &'a mut AncillaSlotsState,
-    ram: &'a mut [u8],
-    slot: usize,
-}
-
-impl<'a> NativeAncillaSlotBridgeMut<'a> {
-    fn sync(&mut self) {
-        for base in ANCILLA_FIELD_BASES.iter().copied() {
-            let offset = base + self.slot;
-            // ANCILLA_G slot 9 (0x39d) overlaps GAME_OVER_LETTER_CURSOR / the hookshot effect
-            // index, owned by messaging — projecting our stale g[9] re-stamps it (f358784).
-            if offset == ANCILLA_G_SLOT9_HOOKSHOT_EFFECT || is_ancilla_r_overflow(offset) {
-                continue;
-            }
-            self.ram[offset] = self.state.byte_at(offset);
-        }
-        self.debug_assert_matches_ram();
-    }
-
-    fn debug_assert_matches_ram(&self) {
-        for base in ANCILLA_FIELD_BASES.iter().copied() {
-            let offset = base + self.slot;
-            if offset == ANCILLA_G_SLOT9_HOOKSHOT_EFFECT || is_ancilla_r_overflow(offset) {
-                continue;
-            }
-            debug_assert_eq!(self.state.byte_at(offset), self.ram[offset]);
-        }
-    }
-
-    fn set_byte(&mut self, offset: usize, value: u8) {
-        self.state.set_byte(self.slot, offset, value);
-        self.sync();
-    }
-
-    fn add_byte(&mut self, offset: usize, value: u8) -> u8 {
-        let next = self.state.add_byte(self.slot, offset, value);
-        self.sync();
-        next
-    }
-
-    fn subtract_byte(&mut self, offset: usize, value: u8) -> u8 {
-        let next = self.state.subtract_byte(self.slot, offset, value);
-        self.sync();
-        next
-    }
-
+impl AncillaMut<'_> {
     pub(crate) fn increment_ancilla_type(&mut self) -> u8 {
         self.add_byte(ANCILLA_TYPE, 1)
     }
@@ -377,23 +266,19 @@ impl<'a> NativeAncillaSlotBridgeMut<'a> {
     }
 
     pub(crate) fn set_x(&mut self, value: u16) {
-        self.state
-            .set_position(self.slot, ANCILLA_X_LO, ANCILLA_X_HI, value);
-        self.sync();
+        self.set_position(ANCILLA_X_LO, ANCILLA_X_HI, value);
     }
 
     pub(crate) fn set_y(&mut self, value: u16) {
-        self.state
-            .set_position(self.slot, ANCILLA_Y_LO, ANCILLA_Y_HI, value);
-        self.sync();
+        self.set_position(ANCILLA_Y_LO, ANCILLA_Y_HI, value);
     }
 
     pub(crate) fn x_velocity(&self) -> u8 {
-        self.state.byte(self.slot, ANCILLA_X_VELOCITY)
+        self.byte(ANCILLA_X_VELOCITY)
     }
 
     pub(crate) fn y_velocity(&self) -> u8 {
-        self.state.byte(self.slot, ANCILLA_Y_VELOCITY)
+        self.byte(ANCILLA_Y_VELOCITY)
     }
 
     pub(crate) fn add_x_velocity(&mut self, value: u8) -> u8 {
@@ -409,13 +294,17 @@ impl<'a> NativeAncillaSlotBridgeMut<'a> {
     }
 
     pub(crate) fn negate_x_velocity(&mut self) {
-        self.state.negate_byte(self.slot, ANCILLA_X_VELOCITY);
-        self.sync();
+        self.set_byte(
+            ANCILLA_X_VELOCITY,
+            self.byte(ANCILLA_X_VELOCITY).wrapping_neg(),
+        );
     }
 
     pub(crate) fn negate_y_velocity(&mut self) {
-        self.state.negate_byte(self.slot, ANCILLA_Y_VELOCITY);
-        self.sync();
+        self.set_byte(
+            ANCILLA_Y_VELOCITY,
+            self.byte(ANCILLA_Y_VELOCITY).wrapping_neg(),
+        );
     }
 
     pub(crate) fn add_z_velocity(&mut self, value: u8) {
@@ -427,35 +316,25 @@ impl<'a> NativeAncillaSlotBridgeMut<'a> {
     }
 
     pub(crate) fn move_x(&mut self) {
-        self.state.move_axis24(
-            self.slot,
+        self.move_axis24(
             ANCILLA_X_SUBPIXEL,
             ANCILLA_X_LO,
             ANCILLA_X_HI,
             ANCILLA_X_VELOCITY,
         );
-        self.sync();
     }
 
     pub(crate) fn move_y(&mut self) {
-        self.state.move_axis24(
-            self.slot,
+        self.move_axis24(
             ANCILLA_Y_SUBPIXEL,
             ANCILLA_Y_LO,
             ANCILLA_Y_HI,
             ANCILLA_Y_VELOCITY,
         );
-        self.sync();
     }
 
     pub(crate) fn move_z(&mut self) {
-        self.state.move_axis16(
-            self.slot,
-            ANCILLA_Z_SUBPIXEL_PLAYER,
-            ANCILLA_Z,
-            ANCILLA_Z_VELOCITY,
-        );
-        self.sync();
+        self.move_axis16(ANCILLA_Z_SUBPIXEL_PLAYER, ANCILLA_Z, ANCILLA_Z_VELOCITY);
     }
 
     pub(crate) fn advance_item_to_link(&mut self) -> u8 {
@@ -471,32 +350,23 @@ impl<'a> NativeAncillaSlotBridgeMut<'a> {
     }
 
     pub(crate) fn toggle_item_to_link_bit0(&mut self) -> u8 {
-        let next = self.state.xor_byte(self.slot, ANCILLA_ITEM_TO_LINK, 1);
-        self.sync();
-        next
+        self.xor_byte(ANCILLA_ITEM_TO_LINK, 1)
     }
 
     pub(crate) fn tick_timer(&mut self) -> u8 {
         self.subtract_byte(ANCILLA_TIMER, 1)
     }
 
-    pub(crate) fn set_oam_index(&mut self, value: u8) {
-        self.set_byte(ANCILLA_OAM_IDX, value);
-    }
-
     pub(crate) fn xor_object_priority(&mut self, value: u8) {
-        self.state.xor_byte(self.slot, ANCILLA_OBJPRIO, value);
-        self.sync();
+        self.xor_byte(ANCILLA_OBJPRIO, value);
     }
 
     pub(crate) fn or_direction(&mut self, value: u8) {
-        self.state.or_byte(self.slot, ANCILLA_DIRECTION, value);
-        self.sync();
+        self.or_byte(ANCILLA_DIRECTION, value);
     }
 
     pub(crate) fn and_direction(&mut self, value: u8) {
-        self.state.and_byte(self.slot, ANCILLA_DIRECTION, value);
-        self.sync();
+        self.and_byte(ANCILLA_DIRECTION, value);
     }
 
     pub(crate) fn advance_step(&mut self) -> u8 {
@@ -532,13 +402,9 @@ impl<'a> NativeAncillaSlotBridgeMut<'a> {
     }
 
     pub(crate) fn set_a_word(&mut self, value: u16) {
-        self.state.set_word_at(ANCILLA_A + self.slot, value);
-        self.sync();
-        self.ram[ANCILLA_A + self.slot + 1] = self.state.byte_at(ANCILLA_A + self.slot + 1);
-        debug_assert_eq!(
-            self.state.byte_at(ANCILLA_A + self.slot + 1),
-            self.ram[ANCILLA_A + self.slot + 1]
-        );
+        let [lo, hi] = value.to_le_bytes();
+        self.set_a(lo);
+        self.set_byte(ANCILLA_A + 1, hi);
     }
 
     pub(crate) fn advance_l(&mut self) -> u8 {
@@ -554,9 +420,7 @@ impl<'a> NativeAncillaSlotBridgeMut<'a> {
     }
 
     pub(crate) fn toggle_k_bit0(&mut self) -> u8 {
-        let next = self.state.xor_byte(self.slot, ANCILLA_K, 1);
-        self.sync();
-        next
+        self.xor_byte(ANCILLA_K, 1)
     }
 
     pub(crate) fn advance_k(&mut self) -> u8 {
@@ -596,16 +460,12 @@ impl<'a> NativeAncillaSlotBridgeMut<'a> {
     }
 
     pub(crate) fn advance_work_byte_1_mod4(&mut self) -> u8 {
-        let next = self.state.add_byte(self.slot, ANCILLA_WORK_BYTE_1, 1) & 3;
-        self.state.set_byte(self.slot, ANCILLA_WORK_BYTE_1, next);
-        self.sync();
-        next
+        self.add_work_byte_1_mod4(1)
     }
 
     pub(crate) fn add_work_byte_1_mod4(&mut self, value: u8) -> u8 {
-        let next = self.state.add_byte(self.slot, ANCILLA_WORK_BYTE_1, value) & 3;
-        self.state.set_byte(self.slot, ANCILLA_WORK_BYTE_1, next);
-        self.sync();
+        let next = self.byte(ANCILLA_WORK_BYTE_1).wrapping_add(value) & 3;
+        self.set_work_byte_1(next);
         next
     }
 
@@ -646,19 +506,10 @@ impl<'a> NativeAncillaSlotBridgeMut<'a> {
     }
 }
 
-impl SlotBankBytes for AncillaSlotsState {
-    fn bank_byte(&self, slot: usize, offset: usize) -> u8 {
-        self.byte(slot, offset)
-    }
-    fn set_bank_byte(&mut self, slot: usize, offset: usize, value: u8) {
-        self.set_byte(slot, offset, value);
-    }
-}
-
 // State-v2 audit: cartridge fields (including targeted/mode-gated writes)
 // are covered by wram_image; recurse only to classify native children.
 non_wram_hash! { AncillaSlotsState {
-    wram: [work],
+    wram: [slots, shared],
     children: [],
     metadata: [],
 } }

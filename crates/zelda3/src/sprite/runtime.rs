@@ -6,7 +6,7 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn sprite_main(&mut self) {
         if self.game_state.world.location.is_outdoors() {
             for j in 0..5 {
-                self.ancilla_slot_view_mut(j).set_floor(0);
+                self.ancilla_mut(j).set_floor(0);
             }
             self.sprite_proximity_activation();
         }
@@ -63,7 +63,7 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn sprite_execute_single(&mut self, k: usize) {
-        let st = self.sprite_slot_view(k).state();
+        let st = self.sprite(k).state;
         if st != 0 {
             self.sprite_timers_and_oam(k);
         }
@@ -121,9 +121,9 @@ impl ZeldaState {
     }
 
     fn allocate_sprite_oam(&mut self, k: usize) {
-        let num = ((self.sprite_slot_view(k).flags2() & 0x1f).wrapping_add(1)).wrapping_mul(4);
+        let num = ((self.sprite(k).flags2 & 0x1f).wrapping_add(1)).wrapping_mul(4);
         if self.game_state.oam.has_sprite_sorting() {
-            if self.sprite_slot_view(k).floor() != 0 {
+            if self.sprite(k).floor != 0 {
                 self.oam_allocate_from_region_f(num);
             } else {
                 self.oam_allocate_from_region_d(num);
@@ -134,7 +134,7 @@ impl ZeldaState {
     }
 
     fn tick_sprite_hit(&mut self, k: usize) {
-        let timer = self.sprite_slot_view(k).hit_timer() & 0x7f;
+        let timer = self.sprite(k).hit_timer.remaining() & 0x7f;
         if timer == 0 {
             let mut sprite = self.sprite_mut(k);
             sprite.set_hit_timer(0);
@@ -142,7 +142,7 @@ impl ZeldaState {
             return;
         }
 
-        if self.sprite_slot_view(k).state() >= 9 {
+        if self.sprite(k).state >= 9 {
             match timer {
                 31 => self.sprite_hit_timer31(k),
                 24 => self.sprite_mini_moldorm_recoil(k),
@@ -154,8 +154,8 @@ impl ZeldaState {
 
     fn update_sprite_hit_flash(&mut self, k: usize) {
         // Read the full timer again after damage, including the high bit.
-        let timer = self.sprite_slot_view(k).hit_timer();
-        if self.sprite_slot_view(k).incoming_damage() < 251 {
+        let timer = self.sprite(k).hit_timer.remaining();
+        if self.sprite(k).incoming_damage < 251 {
             self.sprite_mut(k).set_object_priority((timer << 1) & 0x0e);
         }
         self.sprite_mut(k).set_hit_timer(timer.wrapping_sub(1));
@@ -164,9 +164,9 @@ impl ZeldaState {
     fn apply_sprite_floor_priority(&mut self, k: usize) {
         let mut floor = self.game_state.player.follower_link.lower_level_state() as usize;
         if floor != 3 {
-            floor = self.sprite_slot_view(k).floor() as usize;
+            floor = self.sprite(k).floor as usize;
         }
-        let value = (self.sprite_slot_view(k).object_priority() & 0xcf)
+        let value = (self.sprite(k).object_priority & 0xcf)
             | SPRITE_TIMERS_AND_OAM_SPRITE_PRIOS[floor];
         self.sprite_mut(k).set_object_priority(value);
     }

@@ -54,9 +54,9 @@ fn antfairy_cycles_graphics_at_six_and_zeroes_low_bit_subtype2() {
     s.sprite_mut(k).set_subtype2(0x10); // odd-mask passes -> ++subtype2 = 0x11 fails (& 1 == 1).
     s.sprite_mut(k).set_graphics(2);
     s.sprite_draw_antfairy(k);
-    assert_eq!(s.sprite_slot_view(k).subtype2(), 0x11);
+    assert_eq!(s.sprite(k).subtype2, 0x11);
     // 0x11 & 1 == 1, so the inner branch did NOT run; graphics stays.
-    assert_eq!(s.sprite_slot_view(k).graphics(), 2);
+    assert_eq!(s.sprite(k).graphics, 2);
 
     // Even-bit case: subtype2 starts at 0x11 -> becomes 0x12, the
     // condition (subtype2 & 1) | submodule | modal_pause_flag == 0; so
@@ -64,8 +64,8 @@ fn antfairy_cycles_graphics_at_six_and_zeroes_low_bit_subtype2() {
     s.sprite_mut(k).set_subtype2(0x11);
     s.sprite_mut(k).set_graphics(5);
     s.sprite_draw_antfairy(k);
-    assert_eq!(s.sprite_slot_view(k).subtype2(), 0x12);
-    assert_eq!(s.sprite_slot_view(k).graphics(), 0);
+    assert_eq!(s.sprite(k).subtype2, 0x12);
+    assert_eq!(s.sprite(k).graphics, 0);
 }
 
 #[test]
@@ -80,8 +80,8 @@ fn moldorm_tail_bumps_oam_ptrs_and_sets_oam_flags() {
     s.sprite_draw_moldorm_tail(k);
     assert_eq!(s.game_state.oam.current_pointer(), 0x804);
     assert_eq!(s.game_state.oam.current_extended_pointer(), 0xa21);
-    assert_eq!(s.sprite_slot_view(k).graphics(), 10);
-    assert_eq!(s.sprite_slot_view(k).oam_flags(), 13);
+    assert_eq!(s.sprite(k).graphics, 10);
+    assert_eq!(s.sprite(k).oam_flags.bits(), 13);
 }
 
 #[test]
@@ -92,7 +92,7 @@ fn moldorm_segment_c_zeros_graphics_and_advances_oam() {
     s.oam_state_mut().set_current_pointer(0x800);
     s.oam_state_mut().set_current_extended_pointer(0xa20);
     s.sprite_draw_moldorm_segment_c(k);
-    assert_eq!(s.sprite_slot_view(k).graphics(), 0);
+    assert_eq!(s.sprite(k).graphics, 0);
     assert_eq!(s.game_state.oam.current_pointer(), 0x810);
     assert_eq!(s.game_state.oam.current_extended_pointer(), 0xa24);
 }
@@ -164,7 +164,7 @@ fn big_shadow_offsets_cursor_and_refreshes_cur_sprite_y() {
     s.sprite_draw_big_shadow(k, 0);
     // Cursor + ext both advanced.
     assert_ne!(s.game_state.oam.current_pointer(), 0x800);
-    // cur_sprite_y == sprite_get_y(k)  (from Sprite_Get16BitCoords).
+    // cur_sprite_y == sprite(k).y()  (from Sprite_Get16BitCoords).
     let cy = s.game_state.sprites.workspace.current_sprite_y();
     assert_eq!(cy, 0x0150);
 }
@@ -183,13 +183,13 @@ fn zirro_bomb_clears_state_when_delay_main_zero() {
     s.sprite_mut(k).set_delay_main(0);
     s.sprite_mut(k).set_state(9);
     s.sprite_draw_zirro_bomb(k);
-    assert_eq!(s.sprite_slot_view(k).state(), 0);
+    assert_eq!(s.sprite(k).state, 0);
 
     // With non-zero delay, sprite_state must NOT be cleared.
     s.sprite_mut(k).set_delay_main(0x10);
     s.sprite_mut(k).set_state(9);
     s.sprite_draw_zirro_bomb(k);
-    assert_eq!(s.sprite_slot_view(k).state(), 9);
+    assert_eq!(s.sprite(k).state, 9);
 }
 
 #[test]
@@ -317,11 +317,11 @@ fn thrown_item_gigantic_writes_oam_flags_from_table() {
     s.sprite_mut(k).set_x_low(0);
     s.sprite_mut(k).set_y_low(0);
     s.sprite_draw_thrown_item_gigantic(k);
-    assert_eq!(s.sprite_slot_view(k).oam_flags(), 0);
+    assert_eq!(s.sprite(k).oam_flags.bits(), 0);
 
     s.sprite_mut(k).set_c(6);
     s.sprite_draw_thrown_item_gigantic(k);
-    assert_eq!(s.sprite_slot_view(k).oam_flags(), 0xc);
+    assert_eq!(s.sprite(k).oam_flags.bits(), 0xc);
 }
 
 #[test]

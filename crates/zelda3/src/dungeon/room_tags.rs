@@ -574,8 +574,8 @@ impl ZeldaState {
     /// ROM: `RoomTag_GanonDoor`
     pub(super) fn room_tag_ganon_door(&mut self, _tagidx: usize) {
         for k in (0..16).rev() {
-            let sprite = self.sprite_slot_view(k);
-            if sprite.state() == 4 || (sprite.flags4() & 64 == 0 && sprite.state() != 0) {
+            let sprite = self.sprite(k);
+            if sprite.state == 4 || (sprite.flags4 & 64 == 0 && sprite.state != 0) {
                 return;
             }
         }

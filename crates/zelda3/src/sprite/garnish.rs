@@ -49,8 +49,8 @@ impl ZeldaState {
         }
         let oam = self.game_state.oam.current_pointer_usize();
         let j = usize::from(self.garnish_slot_view(k).sprite());
-        let flags = (self.sprite_slot_view(j).oam_flags()
-            | self.sprite_slot_view(j).object_priority())
+        let flags = (self.sprite(j).oam_flags.bits()
+            | self.sprite(j).object_priority)
             & 0xf0
             | 4;
         self.set_oam_plain_at(
@@ -129,7 +129,7 @@ impl ZeldaState {
             pt.x as u8,
             pt.y as u8,
             0x75,
-            self.sprite_slot_view(j).oam_flags() | self.sprite_slot_view(j).object_priority(),
+            self.sprite(j).oam_flags.bits() | self.sprite(j).object_priority,
             0,
         );
     }
@@ -147,7 +147,7 @@ impl ZeldaState {
             pt.x as u8,
             pt.y as u8,
             0x28,
-            self.sprite_slot_view(j).oam_flags() | self.sprite_slot_view(j).object_priority(),
+            self.sprite(j).oam_flags.bits() | self.sprite(j).object_priority,
             2,
         );
     }
@@ -164,7 +164,7 @@ impl ZeldaState {
                 .y_low()
                 .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_v_copy2_low()),
             0xaa,
-            self.sprite_slot_view(j).oam_flags() | self.sprite_slot_view(j).object_priority(),
+            self.sprite(j).oam_flags.bits() | self.sprite(j).object_priority,
             2,
         );
     }
@@ -481,7 +481,7 @@ impl ZeldaState {
             pt.x.wrapping_add(GARNISH08_KHOLDSTARE_TRAIL_GARNISH_NEBULE_XY[i] as i16 as u16) as u8,
             pt.y.wrapping_add(GARNISH08_KHOLDSTARE_TRAIL_GARNISH_NEBULE_XY[i] as i16 as u16) as u8,
             GARNISH08_KHOLDSTARE_TRAIL_GARNISH_NEBULE_CHAR[i],
-            (self.sprite_slot_view(j).oam_flags() | self.sprite_slot_view(j).object_priority())
+            (self.sprite(j).oam_flags.bits() | self.sprite(j).object_priority)
                 & !1,
             0,
         );
@@ -499,7 +499,7 @@ impl ZeldaState {
             pt.y as u8,
             GARNISH0_E_TRINEXX_FIRE_BREATH_TRINEXX_LAVA_BUBBLE_CHAR
                 [usize::from(self.garnish_slot_view(k).countdown() >> 3)],
-            (self.sprite_slot_view(j).oam_flags() | self.sprite_slot_view(j).object_priority())
+            (self.sprite(j).oam_flags.bits() | self.sprite(j).object_priority)
                 & 0xf0
                 | 0x0e,
             0,
@@ -522,7 +522,7 @@ impl ZeldaState {
             pt.y as u8,
             GARNISH0_F_BLIND_LASER_TRAIL_BLIND_LASER_TRAIL_CHAR
                 [usize::from(self.garnish_slot_view(k).oam_flags().wrapping_sub(7))],
-            self.sprite_slot_view(j).oam_flags() | self.sprite_slot_view(j).object_priority(),
+            self.sprite(j).oam_flags.bits() | self.sprite(j).object_priority,
             0,
         );
     }
@@ -631,17 +631,17 @@ impl ZeldaState {
             let j = j as usize;
             self.garnish_slot_view_mut(j).set_garnish_type(5);
             self.game_state.sprites.garnish_runtime.set_active_type(5);
-            self.garnish_set_x(j, self.sprite_get_x(k).wrapping_add(x));
+            self.garnish_set_x(j, self.sprite(k).x().wrapping_add(x));
             self.garnish_set_y(
                 j,
-                self.sprite_get_y(k)
+                self.sprite(k).y()
                     .wrapping_add(y)
-                    .wrapping_sub(self.sprite_slot_view(k).z() as u16)
+                    .wrapping_sub(self.sprite(k).z as u16)
                     .wrapping_add(16),
             );
             self.garnish_slot_view_mut(j).set_countdown(31);
             self.garnish_slot_view_mut(j).set_sprite(k as u8);
-            let value = self.sprite_slot_view(k).floor();
+            let value = self.sprite(k).floor;
             self.garnish_slot_view_mut(j).set_floor(value);
         }
         // The original parks the slot index in R15, the high byte of the

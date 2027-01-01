@@ -1,181 +1,230 @@
-//! Live sprite slot arrays, slot views/bridges, boss home positions, and cached sprite slots.
+//! Live sprite fields, shared slot operations, boss home positions, and cached sprites.
 
 use super::*;
 
-#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub(crate) struct SpriteSlotsState {
-    pub(super) work: Vec<u8>,
-}
+/// These bytes can hold actor-specific phases and sentinel values too.
+/// Keep every bit on import, including values outside the cardinal directions.
+macro_rules! actor_byte {
+    ($name:ident, $raw:ident) => {
+        #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+        pub(crate) struct $name(u8);
 
-/// Declare each slot byte's read and write names against one WRAM address.
-/// Setters use the bridge's existing byte writer, including its synchronization.
-macro_rules! slot_byte_accessors {
-    ($view:ident, $bridge:ident; $( $getter:ident => $setter:ident: $offset:path, )*) => {
-        impl<'a> $view<'a> {
-            $(
-                pub(crate) fn $getter(&self) -> u8 {
-                    self.state.byte(self.slot, $offset)
-                }
-            )*
+        impl $name {
+            pub(crate) fn $raw(self) -> u8 {
+                self.0
+            }
         }
 
-        impl<'a> $bridge<'a> {
-            $(
-                pub(crate) fn $setter(&mut self, value: u8) {
-                    self.set_byte($offset, value);
-                }
-            )*
+        impl From<u8> for $name {
+            fn from(value: u8) -> Self {
+                Self(value)
+            }
+        }
+
+        impl From<$name> for u8 {
+            fn from(value: $name) -> Self {
+                value.0
+            }
         }
     };
 }
-pub(crate) use slot_byte_accessors;
 
-/// Byte-addressed slot bank shared by the sprite and ancilla slot states: the
+actor_byte!(FrameTimer, remaining);
+actor_byte!(ActorDirection, raw);
+actor_byte!(SpriteOamFlags, bits);
+
+impl FrameTimer {
+    pub(crate) fn expired(self) -> bool {
+        self.0 == 0
+    }
+    pub(crate) fn is_active(self) -> bool {
+        self.0 != 0
+    }
+}
+
+impl ActorDirection {
+    pub(crate) fn index(self) -> usize {
+        usize::from(self.0)
+    }
+    pub(crate) fn opposite(self) -> u8 {
+        self.0 ^ 1
+    }
+}
+
+impl SpriteOamFlags {
+    pub(crate) fn without_flips(self) -> u8 {
+        self.0 & 0x3f
+    }
+    pub(crate) fn flips(self) -> u8 {
+        self.0 & 0xc0
+    }
+}
+
+/// Each ordinary byte has one native field. Shared bytes keep a single
+/// addressable home because several different slots can name the same byte.
+/// The read handle borrows the fields. Only the write handle updates WRAM.
+macro_rules! slot_fields {
+    (@type) => { u8 };
+    (@type $ty:ident) => { $ty };
+    ($bank:ident, $fields:ident, $view:ident, $writer:ident;
+     $( $field:ident $(as $ty:ident)? => $set:ident: $base:ident, )*
+     @shared { $( $alias:ident $(as $alias_ty:ident)? => $set_alias:ident: $shared:ident, )* }
+    ) => {
+        #[derive(Clone, Debug, Default, PartialEq, Eq)]
+        pub(crate) struct $fields {
+            $(pub(crate) $field: slot_fields!(@type $($ty)?),)*
+        }
+
+        pub(crate) struct $view<'a> {
+            bank: &'a $bank,
+            slot: usize,
+        }
+
+        impl std::ops::Deref for $view<'_> {
+            type Target = $fields;
+
+            fn deref(&self) -> &Self::Target {
+                &self.bank.slots[self.slot]
+            }
+        }
+
+        impl $view<'_> {
+            $(pub(crate) fn $alias(&self) -> slot_fields!(@type $($alias_ty)?) {
+                self.bank.shared_byte($shared + self.slot).into()
+            })*
+
+            pub(crate) fn x(&self) -> u16 {
+                u16::from_le_bytes([self.x_low, self.x_high])
+            }
+
+            pub(crate) fn y(&self) -> u16 {
+                u16::from_le_bytes([self.y_low, self.y_high])
+            }
+        }
+
+        impl $bank {
+            pub(crate) fn slot(&self, slot: usize) -> $view<'_> {
+                $view { bank: self, slot }
+            }
+
+            pub(crate) fn slot_mut<'a>(&'a mut self, ram: &'a mut [u8], slot: usize) -> $writer<'a> {
+                $writer { state: self, ram, slot }
+            }
+
+            fn byte(&self, slot: usize, base: usize) -> u8 {
+                match base {
+                    $($base => self.slots[slot].$field.into(),)*
+                    _ => self.shared_byte(base + slot),
+                }
+            }
+
+            fn set_byte(&mut self, slot: usize, base: usize, value: u8) {
+                match base {
+                    $($base => self.slots[slot].$field = value.into(),)*
+                    _ => self.set_shared_byte(base + slot, value),
+                }
+            }
+        }
+
+        pub(crate) struct $writer<'a> {
+            state: &'a mut $bank,
+            ram: &'a mut [u8],
+            slot: usize,
+        }
+
+        impl $writer<'_> {
+            pub(crate) fn set_xy(&mut self, x: u16, y: u16) {
+                self.set_x(x);
+                self.set_y(y);
+            }
+
+            pub(crate) fn set_velocity_xy(&mut self, x: u8, y: u8) {
+                self.set_x_velocity(x);
+                self.set_y_velocity(y);
+            }
+
+            // Some callers write Y first. Keep that order in the WRAM mirror too.
+            pub(crate) fn set_velocity_yx(&mut self, y: u8, x: u8) {
+                self.set_y_velocity(y);
+                self.set_x_velocity(x);
+            }
+
+
+            $(pub(crate) fn $set(&mut self, value: u8) {
+                self.set_byte($base, value);
+            })*
+            $(pub(crate) fn $set_alias(&mut self, value: u8) {
+                self.set_byte($shared, value);
+            })*
+        }
+    };
+}
+pub(crate) use slot_fields;
+
+/// Shared sprite and effect arithmetic. Preserve the byte order of the
 /// 8.8 / 8.16 fixed-point axis moves the ROM performs with `ADC` chains.
-pub(crate) trait SlotBankBytes {
-    fn bank_byte(&self, slot: usize, offset: usize) -> u8;
-    fn set_bank_byte(&mut self, slot: usize, offset: usize, value: u8);
+pub(crate) trait SlotWriter {
+    fn byte(&self, offset: usize) -> u8;
+    fn set_byte(&mut self, offset: usize, value: u8);
+
+    fn add_byte(&mut self, base: usize, value: u8) -> u8 {
+        let next = self.byte(base).wrapping_add(value);
+        self.set_byte(base, next);
+        next
+    }
+
+    fn subtract_byte(&mut self, base: usize, value: u8) -> u8 {
+        self.add_byte(base, value.wrapping_neg())
+    }
+
+    fn xor_byte(&mut self, base: usize, value: u8) -> u8 {
+        let next = self.byte(base) ^ value;
+        self.set_byte(base, next);
+        next
+    }
+
+    fn and_byte(&mut self, base: usize, value: u8) {
+        self.set_byte(base, self.byte(base) & value);
+    }
+
+    fn or_byte(&mut self, base: usize, value: u8) {
+        self.set_byte(base, self.byte(base) | value);
+    }
+
+    fn set_position(&mut self, low: usize, high: usize, value: u16) {
+        let [lo, hi] = value.to_le_bytes();
+        self.set_byte(low, lo);
+        self.set_byte(high, hi);
+    }
 
     fn move_axis24(
         &mut self,
-        slot: usize,
         subpixel_offset: usize,
         low_offset: usize,
         high_offset: usize,
         velocity_offset: usize,
     ) {
-        let pos = u32::from(self.bank_byte(slot, subpixel_offset))
-            | (u32::from(self.bank_byte(slot, low_offset)) << 8)
-            | (u32::from(self.bank_byte(slot, high_offset)) << 16);
-        let delta = ((self.bank_byte(slot, velocity_offset) as i8 as i32) << 4) as u32;
+        let pos = u32::from(self.byte(subpixel_offset))
+            | (u32::from(self.byte(low_offset)) << 8)
+            | (u32::from(self.byte(high_offset)) << 16);
+        let delta = ((self.byte(velocity_offset) as i8 as i32) << 4) as u32;
         let moved = pos.wrapping_add(delta);
-        self.set_bank_byte(slot, subpixel_offset, moved as u8);
-        self.set_bank_byte(slot, low_offset, (moved >> 8) as u8);
-        self.set_bank_byte(slot, high_offset, (moved >> 16) as u8);
+        self.set_byte(subpixel_offset, moved as u8);
+        self.set_byte(low_offset, (moved >> 8) as u8);
+        self.set_byte(high_offset, (moved >> 16) as u8);
     }
 
-    fn move_axis16(
-        &mut self,
-        slot: usize,
-        subpixel_offset: usize,
-        offset: usize,
-        velocity_offset: usize,
-    ) {
-        let pos = (u16::from(self.bank_byte(slot, offset)) << 8)
-            | u16::from(self.bank_byte(slot, subpixel_offset));
-        let delta = ((self.bank_byte(slot, velocity_offset) as i8 as i32) << 4) as u16;
+    fn move_axis16(&mut self, subpixel_offset: usize, offset: usize, velocity_offset: usize) {
+        let pos = (u16::from(self.byte(offset)) << 8) | u16::from(self.byte(subpixel_offset));
+        let delta = ((self.byte(velocity_offset) as i8 as i32) << 4) as u16;
         let moved = pos.wrapping_add(delta);
-        self.set_bank_byte(slot, subpixel_offset, moved as u8);
-        self.set_bank_byte(slot, offset, (moved >> 8) as u8);
+        self.set_byte(subpixel_offset, moved as u8);
+        self.set_byte(offset, (moved >> 8) as u8);
     }
 }
 
-impl SlotBankBytes for SpriteSlotsState {
-    fn bank_byte(&self, slot: usize, offset: usize) -> u8 {
-        self.byte(slot, offset)
-    }
-    fn set_bank_byte(&mut self, slot: usize, offset: usize, value: u8) {
-        self.set_byte(slot, offset, value);
-    }
-}
-
-impl Default for SpriteSlotsState {
-    fn default() -> Self {
-        Self {
-            work: vec![0; SPRITE_SLOTS_WORK_LEN],
-        }
-    }
-}
-
-impl SpriteSlotsState {
-    pub(crate) fn load_from_ram(ram: &[u8]) -> Self {
-        let mut state = Self::default();
-        for offset in Self::field_offsets() {
-            let index = Self::work_index(offset);
-            state.work[index] = ram.get(offset).copied().unwrap_or(0);
-        }
-        state
-    }
-
-    pub(crate) fn write_to_ram<R: RamTarget + ?Sized>(&self, ram: &mut R) {
-        for offset in Self::field_offsets() {
-            ram.write_byte(offset, self.byte_at(offset));
-        }
-    }
-
-    pub(crate) fn slot(&self, slot: usize) -> NativeSpriteSlotView<'_> {
-        NativeSpriteSlotView { state: self, slot }
-    }
-
-    pub(crate) fn slot_mut<'a>(
-        &'a mut self,
-        ram: &'a mut [u8],
-        slot: usize,
-    ) -> NativeSpriteSlotBridgeMut<'a> {
-        NativeSpriteSlotBridgeMut {
-            state: self,
-            ram,
-            slot,
-        }
-    }
-
-    pub(super) fn field_offsets() -> impl Iterator<Item = usize> {
-        SPRITE_SLOTS_FIELD_RANGES
-            .iter()
-            .copied()
-            .flat_map(|(base, width)| (0..width).map(move |offset| base + offset))
-    }
-
-    pub(super) fn work_index(offset: usize) -> usize {
-        offset - SPRITE_SLOTS_WORK_BASE
-    }
-
-    pub(super) fn byte_at(&self, offset: usize) -> u8 {
-        self.work
-            .get(Self::work_index(offset))
-            .copied()
-            .unwrap_or(0)
-    }
-
-    pub(super) fn set_byte_at(&mut self, offset: usize, value: u8) {
-        crate::types::ww_check(offset, 1, "SpriteSlotsState::set_byte_at", u32::from(value));
-        self.work[Self::work_index(offset)] = value;
-    }
-
-    pub(super) fn byte(&self, slot: usize, base: usize) -> u8 {
-        self.byte_at(base + slot)
-    }
-
-    pub(super) fn set_byte(&mut self, slot: usize, base: usize, value: u8) {
-        self.set_byte_at(base + slot, value);
-    }
-
-    pub(super) fn word_at(&self, offset: usize) -> u16 {
-        u16::from(self.byte_at(offset)) | (u16::from(self.byte_at(offset + 1)) << 8)
-    }
-
-    pub(super) fn set_word_at(&mut self, offset: usize, value: u16) {
-        self.set_byte_at(offset, value as u8);
-        self.set_byte_at(offset + 1, (value >> 8) as u8);
-    }
-
-    pub(super) fn packed_position(&self, slot: usize, low_offset: usize, high_offset: usize) -> u16 {
-        u16::from(self.byte(slot, low_offset)) | (u16::from(self.byte(slot, high_offset)) << 8)
-    }
-
-    pub(super) fn set_position(&mut self, slot: usize, low_offset: usize, high_offset: usize, value: u16) {
-        self.set_byte(slot, low_offset, value as u8);
-        self.set_byte(slot, high_offset, (value >> 8) as u8);
-    }
-}
-
-pub(crate) struct NativeSpriteSlotView<'a> {
-    pub(super) state: &'a SpriteSlotsState,
-    pub(super) slot: usize,
-}
-
-slot_byte_accessors! {
-    NativeSpriteSlotView, NativeSpriteSlotBridgeMut;
+slot_fields! {
+    SpriteSlotsState, SpriteFields, SpriteRef, SpriteMut;
     sprite_type => set_sprite_type: SPRITE_TYPE,
     state => set_state: SPRITE_STATE,
     x_low => set_x_low: SPRITE_X_LO,
@@ -199,27 +248,26 @@ slot_byte_accessors! {
     f => set_f: SPRITE_F,
     g => set_g: SPRITE_G,
     graphics => set_graphics: SPRITE_GRAPHICS,
-    direction => set_direction: SPRITE_D,
+    direction as ActorDirection => set_direction: SPRITE_D,
     subtype => set_subtype: SPRITE_SUBTYPE,
-    delay_main => set_delay_main: SPRITE_DELAY_MAIN,
-    delay_aux1 => set_delay_aux1: SPRITE_DELAY_AUX1,
-    delay_aux4 => set_delay_aux4: SPRITE_DELAY_AUX4,
-    delay_aux2 => set_delay_aux2: SPRITE_DELAY_AUX2,
+    delay_main as FrameTimer => set_delay_main: SPRITE_DELAY_MAIN,
+    delay_aux1 as FrameTimer => set_delay_aux1: SPRITE_DELAY_AUX1,
+    delay_aux4 as FrameTimer => set_delay_aux4: SPRITE_DELAY_AUX4,
+    delay_aux2 as FrameTimer => set_delay_aux2: SPRITE_DELAY_AUX2,
     flags2 => set_flags2: SPRITE_FLAGS2,
     flags => set_flags: SPRITE_FLAGS,
     flags3 => set_flags3: SPRITE_FLAGS3,
     wall_collision => set_wall_collision: SPRITE_WALL_COLLISION,
     anim_clock => set_anim_clock: SPRITE_ANIM_CLOCK,
-    delay_aux3 => set_delay_aux3: SPRITE_DELAY_AUX3,
+    delay_aux3 as FrameTimer => set_delay_aux3: SPRITE_DELAY_AUX3,
     flags4 => set_flags4: SPRITE_FLAGS4,
     flags5 => set_flags5: SPRITE_FLAGS5,
     health => set_health: SPRITE_HEALTH,
-    hit_timer => set_hit_timer: SPRITE_HIT_TIMER,
+    hit_timer as FrameTimer => set_hit_timer: SPRITE_HIT_TIMER,
     pause => set_pause: SPRITE_PAUSE,
     stunned => set_stunned: SPRITE_STUNNED,
     ignore_projectile => set_ignore_projectile: SPRITE_IGNORE_PROJECTILE,
     draw_work_byte_2 => set_draw_work_byte_2: SPRITE_DRAW_WORK_BYTE_2,
-    n => set_n: SPRITE_N,
     deflection_bits => set_deflection_bits: SPRITE_DEFL_BITS,
     bump_damage => set_bump_damage: SPRITE_BUMP_DAMAGE,
     incoming_damage => set_incoming_damage: SPRITE_INCOMING_DAMAGE,
@@ -232,39 +280,129 @@ slot_byte_accessors! {
     draw_work_byte_5 => set_draw_work_byte_5: SPRITE_DRAW_WORK_BYTE_5,
     draw_work_byte_1 => set_draw_work_byte_1: SPRITE_DRAW_WORK_BYTE_1,
     head_direction => set_head_direction: SPRITE_HEAD_DIR,
-    oam_flags => set_oam_flags: SPRITE_OAM_FLAGS,
+    oam_flags as SpriteOamFlags => set_oam_flags: SPRITE_OAM_FLAGS,
     object_priority => set_object_priority: SPRITE_OBJ_PRIO,
     subtype2 => set_subtype2: SPRITE_SUBTYPE2,
+    @shared {
+        n => set_n: SPRITE_N,
+    }
 }
 
-impl<'a> NativeSpriteSlotView<'a> {
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(from = "SpriteSlotImage", into = "SpriteSlotImage")]
+pub(crate) struct SpriteSlotsState {
+    pub(super) slots: [SpriteFields; SPRITE_SLOT_COUNT],
+    pub(super) shared: [u8; 2 * SPRITE_SLOT_COUNT],
+}
+
+impl Default for SpriteSlotsState {
+    fn default() -> Self {
+        Self {
+            slots: std::array::from_fn(|_| SpriteFields::default()),
+            shared: [0; 2 * SPRITE_SLOT_COUNT],
+        }
+    }
+}
+
+// Preserve the existing serialized byte window, including the gaps between fields.
+#[derive(serde::Serialize, serde::Deserialize)]
+struct SpriteSlotImage {
+    work: Vec<u8>,
+}
+
+impl From<SpriteSlotImage> for SpriteSlotsState {
+    fn from(image: SpriteSlotImage) -> Self {
+        Self::read(|offset| {
+            image
+                .work
+                .get(offset - SPRITE_SLOTS_WORK_BASE)
+                .copied()
+                .unwrap_or(0)
+        })
+    }
+}
+
+impl From<SpriteSlotsState> for SpriteSlotImage {
+    fn from(state: SpriteSlotsState) -> Self {
+        let mut work = vec![0; SPRITE_SLOTS_WORK_LEN];
+        for (base, slot) in SpriteSlotsState::fields() {
+            work[base + slot - SPRITE_SLOTS_WORK_BASE] = state.byte(slot, base);
+        }
+        Self { work }
+    }
+}
+
+impl SpriteSlotsState {
+    fn fields() -> impl Iterator<Item = (usize, usize)> {
+        SPRITE_SLOTS_FIELD_RANGES
+            .iter()
+            .copied()
+            .flat_map(|(base, width)| (0..width).map(move |slot| (base, slot)))
+    }
+
+    fn read(byte: impl Fn(usize) -> u8) -> Self {
+        let mut state = Self::default();
+        for (base, slot) in Self::fields() {
+            state.set_byte(slot, base, byte(base + slot));
+        }
+        state
+    }
+
+    pub(crate) fn load_from_ram(ram: &[u8]) -> Self {
+        Self::read(|offset| ram.get(offset).copied().unwrap_or(0))
+    }
+
+    pub(crate) fn write_to_ram<R: RamTarget + ?Sized>(&self, ram: &mut R) {
+        for (base, slot) in Self::fields() {
+            ram.write_byte(base + slot, self.byte(slot, base));
+        }
+    }
+
+    pub(crate) fn shared_byte(&self, offset: usize) -> u8 {
+        self.shared[offset - SPRITE_N]
+    }
+
+    pub(crate) fn set_shared_byte(&mut self, offset: usize, value: u8) {
+        self.shared[offset - SPRITE_N] = value;
+    }
+
+    pub(crate) fn shared_word(&self, offset: usize) -> u16 {
+        u16::from_le_bytes([self.shared_byte(offset), self.shared_byte(offset + 1)])
+    }
+}
+
+impl SlotWriter for SpriteMut<'_> {
+    fn byte(&self, base: usize) -> u8 {
+        self.state.byte(self.slot, base)
+    }
+
+    fn set_byte(&mut self, base: usize, value: u8) {
+        let offset = base + self.slot;
+        crate::types::ww_check(offset, 1, "SpriteSlotsState::set_byte_at", u32::from(value));
+        self.state.set_byte(self.slot, base, value);
+        self.ram[offset] = value;
+    }
+}
+
+impl<'a> SpriteRef<'a> {
     /// The Somaria platform and pipe travellers keep their last pipe tile in
     /// the E slot; after an endpoint the original parks a direction there,
     /// which imports as a non-pipe identity and forces a fresh probe.
     pub(crate) fn somaria_pipe(&self) -> NativeTile {
-        NativeTile::from_cartridge(self.e())
+        NativeTile::from_cartridge(self.e)
     }
 }
 
-impl<'a> NativeSpriteSlotBridgeMut<'a> {
+impl<'a> SpriteMut<'a> {
     pub(crate) fn set_somaria_pipe(&mut self, tile: NativeTile) {
         self.set_e(tile.cartridge_attribute());
     }
 }
 
-impl<'a> NativeSpriteSlotView<'a> {
-    pub(crate) fn x(&self) -> u16 {
-        self.state
-            .packed_position(self.slot, SPRITE_X_LO, SPRITE_X_HI)
-    }
-
-    pub(crate) fn y(&self) -> u16 {
-        self.state
-            .packed_position(self.slot, SPRITE_Y_LO, SPRITE_Y_HI)
-    }
-
+impl SpriteRef<'_> {
+    // Indoor byte IDs and outdoor word IDs share the same 32 bytes.
     pub(crate) fn n_word(&self) -> u16 {
-        self.state.word_at(SPRITE_N + self.slot * 2)
+        self.bank.shared_word(SPRITE_N + self.slot * 2)
     }
 }
 
@@ -311,103 +449,9 @@ pub(super) const SPRITE_PREP_RUNTIME_STATE_SOURCE_ORDER: [usize; 40] = [
     SPRITE_DRAW_I,
 ];
 
-pub(crate) struct NativeSpriteSlotBridgeMut<'a> {
-    pub(super) state: &'a mut SpriteSlotsState,
-    pub(super) ram: &'a mut [u8],
-    pub(super) slot: usize,
-}
-
-impl<'a> NativeSpriteSlotBridgeMut<'a> {
-    pub(crate) fn view(&self) -> NativeSpriteSlotView<'_> {
+impl SpriteMut<'_> {
+    pub(crate) fn view(&self) -> SpriteRef<'_> {
         self.state.slot(self.slot)
-    }
-
-    pub(super) fn sync(&mut self) {
-        for (base, width) in SPRITE_SLOTS_FIELD_RANGES.iter().copied() {
-            let offset = base + self.slot;
-            if self.slot < width {
-                self.ram[offset] = self.state.byte_at(offset);
-            }
-        }
-        self.debug_assert_matches_ram();
-    }
-
-    pub(super) fn debug_assert_matches_ram(&self) {
-        for (base, width) in SPRITE_SLOTS_FIELD_RANGES.iter().copied() {
-            let offset = base + self.slot;
-            if self.slot < width {
-                debug_assert_eq!(self.state.byte_at(offset), self.ram[offset]);
-            }
-        }
-    }
-
-    pub(super) fn set_byte(&mut self, base: usize, value: u8) {
-        self.state.set_byte(self.slot, base, value);
-        self.sync();
-    }
-
-    pub(super) fn set_position(&mut self, low_offset: usize, high_offset: usize, value: u16) {
-        self.state
-            .set_position(self.slot, low_offset, high_offset, value);
-        self.sync();
-    }
-
-    pub(super) fn set_word_at(&mut self, offset: usize, value: u16) {
-        self.state.set_word_at(offset, value);
-        self.ram[offset] = self.state.byte_at(offset);
-        self.ram[offset + 1] = self.state.byte_at(offset + 1);
-        debug_assert_eq!(self.state.byte_at(offset), self.ram[offset]);
-        debug_assert_eq!(self.state.byte_at(offset + 1), self.ram[offset + 1]);
-    }
-
-    pub(super) fn move_axis24(
-        &mut self,
-        subpixel_offset: usize,
-        low_offset: usize,
-        high_offset: usize,
-        velocity_offset: usize,
-    ) {
-        self.state.move_axis24(
-            self.slot,
-            subpixel_offset,
-            low_offset,
-            high_offset,
-            velocity_offset,
-        );
-        self.sync();
-    }
-
-    pub(super) fn move_axis16(&mut self, subpixel_offset: usize, offset: usize, velocity_offset: usize) {
-        self.state
-            .move_axis16(self.slot, subpixel_offset, offset, velocity_offset);
-        self.sync();
-    }
-
-    pub(super) fn add_byte(&mut self, base: usize, value: u8) -> u8 {
-        let next = self.state.byte(self.slot, base).wrapping_add(value);
-        self.set_byte(base, next);
-        next
-    }
-
-    pub(super) fn subtract_byte(&mut self, base: usize, value: u8) -> u8 {
-        let next = self.state.byte(self.slot, base).wrapping_sub(value);
-        self.set_byte(base, next);
-        next
-    }
-
-    pub(super) fn xor_byte(&mut self, base: usize, value: u8) {
-        let next = self.state.byte(self.slot, base) ^ value;
-        self.set_byte(base, next);
-    }
-
-    pub(super) fn and_byte(&mut self, base: usize, value: u8) {
-        let next = self.state.byte(self.slot, base) & value;
-        self.set_byte(base, next);
-    }
-
-    pub(super) fn or_byte(&mut self, base: usize, value: u8) {
-        let next = self.state.byte(self.slot, base) | value;
-        self.set_byte(base, next);
     }
 
     pub(crate) fn increment_state(&mut self) {
@@ -419,11 +463,11 @@ impl<'a> NativeSpriteSlotBridgeMut<'a> {
     }
 
     pub(crate) fn x_velocity(&self) -> u8 {
-        self.state.byte(self.slot, SPRITE_X_VELOCITY)
+        self.byte(SPRITE_X_VELOCITY)
     }
 
     pub(crate) fn y_velocity(&self) -> u8 {
-        self.state.byte(self.slot, SPRITE_Y_VELOCITY)
+        self.byte(SPRITE_Y_VELOCITY)
     }
 
     pub(crate) fn add_x_velocity(&mut self, value: u8) {
@@ -463,7 +507,6 @@ impl<'a> NativeSpriteSlotBridgeMut<'a> {
     }
 
     pub(crate) fn tick_delays_before_hit(&mut self) {
-        let mut changed = false;
         for base in [
             SPRITE_DELAY_MAIN,
             SPRITE_DELAY_AUX1,
@@ -472,17 +515,13 @@ impl<'a> NativeSpriteSlotBridgeMut<'a> {
         ] {
             let delay = self.state.byte(self.slot, base);
             if delay != 0 {
-                self.state.set_byte(self.slot, base, delay - 1);
-                changed = true;
+                self.set_byte(base, delay - 1);
             }
-        }
-        if changed {
-            self.sync();
         }
     }
 
     pub(crate) fn tick_delay_after_hit(&mut self) {
-        let delay = self.state.byte(self.slot, SPRITE_DELAY_AUX4);
+        let delay = self.byte(SPRITE_DELAY_AUX4);
         if delay != 0 {
             self.set_delay_aux4(delay - 1);
         }
@@ -577,7 +616,7 @@ impl<'a> NativeSpriteSlotBridgeMut<'a> {
     }
 
     pub(crate) fn increment_head_direction_mod16(&mut self) {
-        let next = self.state.byte(self.slot, SPRITE_HEAD_DIR).wrapping_add(1) & 15;
+        let next = self.byte(SPRITE_HEAD_DIR).wrapping_add(1) & 15;
         self.set_byte(SPRITE_HEAD_DIR, next);
     }
 
@@ -626,7 +665,12 @@ impl<'a> NativeSpriteSlotBridgeMut<'a> {
     }
 
     pub(crate) fn set_n_word(&mut self, value: u16) {
-        self.set_word_at(SPRITE_N + self.slot * 2, value);
+        let offset = SPRITE_N + self.slot * 2;
+        for (address, byte) in [offset, offset + 1].into_iter().zip(value.to_le_bytes()) {
+            crate::types::ww_check(address, 1, "SpriteSlotsState::set_byte_at", u32::from(byte));
+            self.state.set_shared_byte(address, byte);
+            self.ram[address] = byte;
+        }
     }
 
     pub(crate) fn or_object_priority(&mut self, value: u8) {
@@ -670,7 +714,7 @@ impl<'a> NativeSpriteSlotBridgeMut<'a> {
     }
 
     pub(crate) fn clear_flags3_bits(&mut self, mask: u8) {
-        let next = self.state.byte(self.slot, SPRITE_FLAGS3) & !mask;
+        let next = self.byte(SPRITE_FLAGS3) & !mask;
         self.set_byte(SPRITE_FLAGS3, next);
     }
 
@@ -715,12 +759,12 @@ impl<'a> NativeSpriteSlotBridgeMut<'a> {
     }
 
     pub(crate) fn negate_x_velocity(&mut self) {
-        let next = self.state.byte(self.slot, SPRITE_X_VELOCITY).wrapping_neg();
+        let next = self.byte(SPRITE_X_VELOCITY).wrapping_neg();
         self.set_byte(SPRITE_X_VELOCITY, next);
     }
 
     pub(crate) fn negate_y_velocity(&mut self) {
-        let next = self.state.byte(self.slot, SPRITE_Y_VELOCITY).wrapping_neg();
+        let next = self.byte(SPRITE_Y_VELOCITY).wrapping_neg();
         self.set_byte(SPRITE_Y_VELOCITY, next);
     }
 
@@ -741,7 +785,7 @@ impl<'a> NativeSpriteSlotBridgeMut<'a> {
     }
 
     pub(crate) fn masked_or_oam_flags(&mut self, mask: u8, value: u8) {
-        let next = (self.state.byte(self.slot, SPRITE_OAM_FLAGS) & mask) | value;
+        let next = (self.byte(SPRITE_OAM_FLAGS) & mask) | value;
         self.set_byte(SPRITE_OAM_FLAGS, next);
     }
 
@@ -770,12 +814,12 @@ impl<'a> NativeSpriteSlotBridgeMut<'a> {
     }
 
     pub(crate) fn masked_or_flags2(&mut self, mask: u8, value: u8) {
-        let next = (self.state.byte(self.slot, SPRITE_FLAGS2) & mask) | value;
+        let next = (self.byte(SPRITE_FLAGS2) & mask) | value;
         self.set_byte(SPRITE_FLAGS2, next);
     }
 
     pub(crate) fn masked_or_flags3(&mut self, mask: u8, value: u8) {
-        let next = (self.state.byte(self.slot, SPRITE_FLAGS3) & mask) | value;
+        let next = (self.byte(SPRITE_FLAGS3) & mask) | value;
         self.set_byte(SPRITE_FLAGS3, next);
     }
 
@@ -804,12 +848,12 @@ impl<'a> NativeSpriteSlotBridgeMut<'a> {
     }
 
     pub(crate) fn clear_deflection_bits(&mut self, mask: u8) {
-        let next = self.state.byte(self.slot, SPRITE_DEFL_BITS) & !mask;
+        let next = self.byte(SPRITE_DEFL_BITS) & !mask;
         self.set_byte(SPRITE_DEFL_BITS, next);
     }
 
     pub(crate) fn clear_object_priority_bits(&mut self, mask: u8) {
-        let next = self.state.byte(self.slot, SPRITE_OBJ_PRIO) & !mask;
+        let next = self.byte(SPRITE_OBJ_PRIO) & !mask;
         self.set_byte(SPRITE_OBJ_PRIO, next);
     }
 
@@ -864,17 +908,17 @@ impl<'a> NativeSpriteSlotBridgeMut<'a> {
     }
 
     pub(crate) fn masked_or_flags(&mut self, mask: u8, value: u8) {
-        let next = (self.state.byte(self.slot, SPRITE_FLAGS) & mask) | value;
+        let next = (self.byte(SPRITE_FLAGS) & mask) | value;
         self.set_byte(SPRITE_FLAGS, next);
     }
 
     pub(crate) fn negate_z_subpixel(&mut self) {
-        let next = self.state.byte(self.slot, SPRITE_Z_SUBPIXEL).wrapping_neg();
+        let next = self.byte(SPRITE_Z_SUBPIXEL).wrapping_neg();
         self.set_byte(SPRITE_Z_SUBPIXEL, next);
     }
 
     pub(crate) fn negate_z_velocity(&mut self) {
-        let next = self.state.byte(self.slot, SPRITE_Z_VELOCITY).wrapping_neg();
+        let next = self.byte(SPRITE_Z_VELOCITY).wrapping_neg();
         self.set_byte(SPRITE_Z_VELOCITY, next);
     }
 
@@ -923,17 +967,17 @@ impl<'a> NativeSpriteSlotBridgeMut<'a> {
     }
 
     pub(crate) fn halve_delay_main(&mut self) {
-        let next = self.state.byte(self.slot, SPRITE_DELAY_MAIN) >> 1;
+        let next = self.byte(SPRITE_DELAY_MAIN) >> 1;
         self.set_byte(SPRITE_DELAY_MAIN, next);
     }
 
     pub(crate) fn halve_x_velocity(&mut self) {
-        let next = ((self.state.byte(self.slot, SPRITE_X_VELOCITY) as i8) >> 1) as u8;
+        let next = ((self.byte(SPRITE_X_VELOCITY) as i8) >> 1) as u8;
         self.set_byte(SPRITE_X_VELOCITY, next);
     }
 
     pub(crate) fn halve_y_velocity(&mut self) {
-        let next = ((self.state.byte(self.slot, SPRITE_Y_VELOCITY) as i8) >> 1) as u8;
+        let next = ((self.byte(SPRITE_Y_VELOCITY) as i8) >> 1) as u8;
         self.set_byte(SPRITE_Y_VELOCITY, next);
     }
 
@@ -942,34 +986,19 @@ impl<'a> NativeSpriteSlotBridgeMut<'a> {
     }
 
     pub(crate) fn shift_x_velocity_left(&mut self, amount: u32) {
-        let next = self
-            .state
-            .byte(self.slot, SPRITE_X_VELOCITY)
+        let next = self.byte(SPRITE_X_VELOCITY)
             .wrapping_shl(amount);
         self.set_byte(SPRITE_X_VELOCITY, next);
     }
 
     pub(crate) fn shift_y_velocity_left(&mut self, amount: u32) {
-        let next = self
-            .state
-            .byte(self.slot, SPRITE_Y_VELOCITY)
+        let next = self.byte(SPRITE_Y_VELOCITY)
             .wrapping_shl(amount);
         self.set_byte(SPRITE_Y_VELOCITY, next);
     }
 
     pub(crate) fn set_velocity(&mut self, projected: crate::types::ProjectSpeedRet) {
         self.set_velocity_xy(projected.x, projected.y);
-    }
-
-    pub(crate) fn set_velocity_xy(&mut self, x: u8, y: u8) {
-        self.set_x_velocity(x);
-        self.set_y_velocity(y);
-    }
-
-    // Some callers write Y first. Keep that order in the WRAM mirror too.
-    pub(crate) fn set_velocity_yx(&mut self, y: u8, x: u8) {
-        self.set_y_velocity(y);
-        self.set_x_velocity(x);
     }
 
     pub(crate) fn stop_moving(&mut self) {
@@ -991,7 +1020,7 @@ impl<'a> NativeSpriteSlotBridgeMut<'a> {
     }
 
     pub(crate) fn bounce_at_quarter_speed(&mut self) {
-        self.set_z_velocity(self.view().z_velocity().wrapping_neg() >> 2);
+        self.set_z_velocity(self.view().z_velocity.wrapping_neg() >> 2);
     }
 
     /// Step each axis by one using the signed, wrapping byte difference.
@@ -1021,7 +1050,7 @@ impl<'a> NativeSpriteSlotBridgeMut<'a> {
     }
 
     pub(crate) fn move_x(&mut self) {
-        if self.state.byte(self.slot, SPRITE_X_VELOCITY) == 0 {
+        if self.byte(SPRITE_X_VELOCITY) == 0 {
             return;
         }
         self.move_axis24(
@@ -1033,7 +1062,7 @@ impl<'a> NativeSpriteSlotBridgeMut<'a> {
     }
 
     pub(crate) fn move_y(&mut self) {
-        if self.state.byte(self.slot, SPRITE_Y_VELOCITY) == 0 {
+        if self.byte(SPRITE_Y_VELOCITY) == 0 {
             return;
         }
         self.move_axis24(

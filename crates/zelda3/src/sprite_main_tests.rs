@@ -18,9 +18,9 @@ fn catfish_medallion_spawn_is_visible_before_its_graphics_decode() {
     let mut staged = atomic.clone();
     atomic.catfish_big_fish(11);
     staged.catfish_before_medallion_graphics(11);
-    assert_eq!(staged.sprite_slot_view(15).state(), 9);
-    assert_eq!(staged.sprite_slot_view(15).x_velocity(), 24);
-    assert_eq!(staged.sprite_slot_view(11).graphics(), 0);
+    assert_eq!(staged.sprite(15).state, 9);
+    assert_eq!(staged.sprite(15).x_velocity, 24);
+    assert_eq!(staged.sprite(11).graphics, 0);
     staged.complete_catfish_medallion_graphics(11);
     assert_eq!(staged.game_state, atomic.game_state);
     assert_eq!(*staged.wram_image(), *atomic.wram_image());
@@ -50,10 +50,10 @@ fn catfish_splash_carry_controls_the_conversation_table_overread() {
             sprite.set_y(0x50);
         }
         state.catfish_big_fish(11);
-        assert_eq!(state.sprite_slot_view(11).graphics(), expected);
+        assert_eq!(state.sprite(11).graphics, expected);
         state.sprite_mut(11).set_delay_main(159);
         state.catfish_big_fish(11);
-        assert_eq!(state.sprite_slot_view(11).graphics(), 6);
+        assert_eq!(state.sprite(11).graphics, 6);
     }
 }
 
@@ -63,8 +63,8 @@ fn kholdstare_damage_continuation_preserves_completed_movement() {
     atomic.set_main_module(9);
     atomic.set_frame_counter(1);
     atomic.oam_state_mut().set_current_pointer(OAM_BUF as u16);
-    atomic.sprite_set_x(0, 0x40);
-    atomic.sprite_set_y(0, 0x50);
+    atomic.sprite_mut(0).set_x(0x40);
+    atomic.sprite_mut(0).set_y(0x50);
     {
         let mut sprite = atomic.sprite_mut(0);
         sprite.set_state(9);
@@ -78,12 +78,12 @@ fn kholdstare_damage_continuation_preserves_completed_movement() {
     let mut staged = atomic.clone();
     atomic.sprite_a2_kholdstare(0);
     assert!(staged.kholdstare_before_ai(0));
-    assert_eq!(staged.sprite_slot_view(0).subtype2(), 7);
-    assert_eq!(staged.sprite_slot_view(0).x_subpixel(), 0x60);
-    assert_eq!(staged.sprite_slot_view(0).y_subpixel(), 0xa0);
-    assert_eq!(staged.sprite_slot_view(0).x_velocity(), 6);
+    assert_eq!(staged.sprite(0).subtype2, 7);
+    assert_eq!(staged.sprite(0).x_subpixel, 0x60);
+    assert_eq!(staged.sprite(0).y_subpixel, 0xa0);
+    assert_eq!(staged.sprite(0).x_velocity, 6);
     staged.kholdstare_after_movement(0);
-    assert_eq!(staged.sprite_slot_view(0).subtype2(), 7);
+    assert_eq!(staged.sprite(0).subtype2, 7);
     assert_eq!(*staged.wram_image(), *atomic.wram_image());
 }
 
@@ -92,8 +92,8 @@ fn antifairy_bounce_continuation_preserves_movement_and_animation_prefix() {
     let mut atomic = ZeldaState::new();
     atomic.set_main_module(9);
     atomic.oam_state_mut().set_current_pointer(OAM_BUF as u16);
-    atomic.sprite_set_x(0, 0x40);
-    atomic.sprite_set_y(0, 0x50);
+    atomic.sprite_mut(0).set_x(0x40);
+    atomic.sprite_mut(0).set_y(0x50);
     {
         let mut sprite = atomic.sprite_mut(0);
         sprite.set_state(9);
@@ -104,11 +104,11 @@ fn antifairy_bounce_continuation_preserves_movement_and_animation_prefix() {
     let mut staged = atomic.clone();
     atomic.sprite_15_antifairy(0);
     assert!(staged.antifairy_before_bounce(0));
-    assert_eq!(staged.sprite_slot_view(0).x_low(), 0x3f);
-    assert_eq!(staged.sprite_slot_view(0).y_low(), 0x4f);
-    assert_eq!(staged.sprite_slot_view(0).subtype2(), 1);
+    assert_eq!(staged.sprite(0).x_low, 0x3f);
+    assert_eq!(staged.sprite(0).y_low, 0x4f);
+    assert_eq!(staged.sprite(0).subtype2, 1);
     staged.sprite_bounce_from_tile_collision(0);
-    assert_eq!(staged.sprite_slot_view(0).subtype2(), 1);
+    assert_eq!(staged.sprite(0).subtype2, 1);
     assert_eq!(*staged.wram_image(), *atomic.wram_image());
 }
 
@@ -117,8 +117,8 @@ fn pengator_slide_continuation_does_not_repeat_movement() {
     let mut atomic = ZeldaState::new();
     atomic.set_main_module(9);
     atomic.oam_state_mut().set_current_pointer(OAM_BUF as u16);
-    atomic.sprite_set_x(6, 0x40);
-    atomic.sprite_set_y(6, 0x50);
+    atomic.sprite_mut(6).set_x(0x40);
+    atomic.sprite_mut(6).set_y(0x50);
     {
         let mut sprite = atomic.sprite_mut(6);
         sprite.set_state(9);
@@ -135,10 +135,10 @@ fn pengator_slide_continuation_does_not_repeat_movement() {
     let mut staged = atomic.clone();
     atomic.sprite_99_pengator(6);
     assert!(staged.pengator_before_ai(6));
-    assert_eq!(staged.sprite_slot_view(6).y_low(), 0x4f);
-    assert_eq!(staged.sprite_slot_view(6).ai_state(), 3);
+    assert_eq!(staged.sprite(6).y_low, 0x4f);
+    assert_eq!(staged.sprite(6).ai_state, 3);
     staged.pengator_after_movement(6);
-    assert_eq!(staged.sprite_slot_view(6).y_low(), 0x4f);
+    assert_eq!(staged.sprite(6).y_low, 0x4f);
     assert_eq!(*staged.wram_image(), *atomic.wram_image());
 }
 

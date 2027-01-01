@@ -98,10 +98,10 @@ fn overworld_sprite_activation_receipt_executes_the_native_c_leaf() {
 
     state.overworld_load_proxima_sprite_if_alive(0x0198);
 
-    let sprite = state.sprite_slot_view(13);
+    let sprite = state.sprite(13);
     assert_eq!(sprite.n_word(), 0x0198);
-    assert_eq!(sprite.sprite_type(), 0xac);
-    assert_eq!(sprite.state(), 8);
+    assert_eq!(sprite.sprite_type, 0xac);
+    assert_eq!(sprite.state, 8);
     assert_eq!(sprite.x(), 0x0780);
     assert_eq!(sprite.y(), 0x0490);
 }

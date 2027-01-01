@@ -543,8 +543,8 @@ impl ZeldaState {
 
     pub(super) fn used_for_straight_inter_room_staircase(&mut self) {
         for i in (0..=9).rev() {
-            if self.ancilla_slot_view(i).ancilla_type() == 13 {
-                self.ancilla_slot_view_mut(i).clear();
+            if self.ancilla(i).ancilla_type == 13 {
+                self.ancilla_mut(i).clear();
             }
         }
         self.follower_link_state_mut()

@@ -31,9 +31,9 @@ fn sprite_func3_sets_death_delay_and_flags() {
 
     s.sprite_func3(k);
 
-    assert_eq!(s.sprite_slot_view(k).state(), 6);
-    assert_eq!(s.sprite_slot_view(k).delay_main(), 31);
-    assert_eq!(s.sprite_slot_view(k).flags2(), 3);
+    assert_eq!(s.sprite(k).state, 6);
+    assert_eq!(s.sprite(k).delay_main.remaining(), 31);
+    assert_eq!(s.sprite(k).flags2, 3);
 }
 
 #[test]
@@ -43,14 +43,14 @@ fn sprite_func8_resets_sound_then_queues_panned_sfx2() {
     s.set_sound_effect_1(0xff);
     s.sprite_mut(k).set_state(9);
     s.sprite_mut(k).set_delay_main(0);
-    s.sprite_set_x(k, 0x0170);
+    s.sprite_mut(k).set_x(0x0170);
     s.set_bg2_x(0x0100);
     let expected_sfx = s.sprite_calculate_sfx_pan(k) | 0x20;
 
     s.sprite_func8(k);
 
-    assert_eq!(s.sprite_slot_view(k).state(), 1);
-    assert_eq!(s.sprite_slot_view(k).delay_main(), 0x1f);
+    assert_eq!(s.sprite(k).state, 1);
+    assert_eq!(s.sprite(k).delay_main.remaining(), 0x1f);
     assert_eq!(s.game_state.system_signals.sound_effect_1(), expected_sfx);
 }
 
@@ -62,17 +62,17 @@ fn sprite_func22_sets_transition_state_and_advances_rng() {
     s.sprite_mut(k).set_delay_main(0xaa);
     s.sprite_mut(k).set_ai_state(0xbb);
     s.sprite_mut(k).set_flags2(0xcc);
-    s.sprite_set_x(k, 0x0040);
+    s.sprite_mut(k).set_x(0x0040);
     s.set_bg2_x(0x0000);
     let expected_sfx = s.sprite_calculate_sfx_pan(k) | 0x28;
 
     s.sprite_func22(k);
 
     assert_eq!(s.game_state.system_signals.sound_effect_1(), expected_sfx);
-    assert_eq!(s.sprite_slot_view(k).state(), 3);
-    assert_eq!(s.sprite_slot_view(k).delay_main(), 15);
-    assert_eq!(s.sprite_slot_view(k).ai_state(), 0);
-    assert_eq!(s.sprite_slot_view(k).flags2(), 3);
+    assert_eq!(s.sprite(k).state, 3);
+    assert_eq!(s.sprite(k).delay_main.remaining(), 15);
+    assert_eq!(s.sprite(k).ai_state, 0);
+    assert_eq!(s.sprite(k).flags2, 3);
 }
 
 #[test]
@@ -90,7 +90,7 @@ fn outdoor_secret_gate_uses_the_shared_rng_sequence() {
     s.sprite_spawn_secret(14);
 
     assert_eq!(s.game_state.world.region.rng_seed(), expected_seed);
-    assert!((0..16).all(|slot| s.sprite_slot_view(slot).state() == 0));
+    assert!((0..16).all(|slot| s.sprite(slot).state == 0));
 }
 
 #[test]
@@ -123,9 +123,9 @@ fn throwable_scenery_transmute_if_valid_only_transmutes_throwable_scenery() {
     other.sprite_mut(k).set_flags2(0x20);
     other.throwable_scenery_transmute_if_valid(k);
     assert_eq!(other.ram[REPULSESPARK_TIMER_SPRITE], 7);
-    assert_eq!(other.sprite_slot_view(k).delay_main(), 0xaa);
-    assert_eq!(other.sprite_slot_view(k).state(), 9);
-    assert_eq!(other.sprite_slot_view(k).flags2(), 0x20);
+    assert_eq!(other.sprite(k).delay_main.remaining(), 0xaa);
+    assert_eq!(other.sprite(k).state, 9);
+    assert_eq!(other.sprite(k).flags2, 0x20);
 
     let mut scenery = fresh_state();
     scenery.sprite_mut(k).set_sprite_type(0xec);
@@ -139,9 +139,9 @@ fn throwable_scenery_transmute_if_valid_only_transmutes_throwable_scenery() {
         scenery.game_state.system_signals.sound_effect_1() & 0x3f,
         0x1f
     );
-    assert_eq!(scenery.sprite_slot_view(k).delay_main(), 31);
-    assert_eq!(scenery.sprite_slot_view(k).state(), 6);
-    assert_eq!(scenery.sprite_slot_view(k).flags2(), 0x24);
+    assert_eq!(scenery.sprite(k).delay_main.remaining(), 31);
+    assert_eq!(scenery.sprite(k).state, 6);
+    assert_eq!(scenery.sprite(k).flags2, 0x24);
 }
 
 #[test]
@@ -156,12 +156,12 @@ fn sprite_apply_ricochet_inverts_halves_and_transmutes_if_valid() {
 
     s.sprite_apply_ricochet(k);
 
-    assert_eq!(s.sprite_slot_view(k).x_velocity(), 0xf8);
-    assert_eq!(s.sprite_slot_view(k).y_velocity(), 0x08);
+    assert_eq!(s.sprite(k).x_velocity, 0xf8);
+    assert_eq!(s.sprite(k).y_velocity, 0x08);
     assert_eq!(s.game_state.sprites.garnish_runtime.repulsespark_timer(), 0);
-    assert_eq!(s.sprite_slot_view(k).delay_main(), 31);
-    assert_eq!(s.sprite_slot_view(k).state(), 6);
-    assert_eq!(s.sprite_slot_view(k).flags2(), 0x07);
+    assert_eq!(s.sprite(k).delay_main.remaining(), 31);
+    assert_eq!(s.sprite(k).state, 6);
+    assert_eq!(s.sprite(k).flags2, 0x07);
 }
 
 #[test]
@@ -174,18 +174,18 @@ fn sprite_func18_changes_type_resets_damage_and_spawns_poof_garnish() {
     s.set_sound_effect_2(0xff);
     s.sprite_mut(k).set_hit_timer(0xcc);
     s.sprite_mut(k).set_incoming_damage(0xdd);
-    s.sprite_set_x(k, 0x0123);
-    s.sprite_set_y(k, 0x0340);
+    s.sprite_mut(k).set_x(0x0123);
+    s.sprite_mut(k).set_y(0x0340);
     s.sprite_mut(k).set_floor(2);
 
     s.sprite_func18(k, 0xe3);
 
-    assert_eq!(s.sprite_slot_view(k).sprite_type(), 0xe3);
-    assert_eq!(s.sprite_slot_view(k).subtype(), 0xaa);
-    assert_eq!(s.sprite_slot_view(k).die_action(), 0xbb);
+    assert_eq!(s.sprite(k).sprite_type, 0xe3);
+    assert_eq!(s.sprite(k).subtype, 0xaa);
+    assert_eq!(s.sprite(k).die_action, 0xbb);
     assert_eq!(s.game_state.system_signals.sound_effect_2() & 0x3f, 0x32);
-    assert_eq!(s.sprite_slot_view(k).hit_timer(), 0);
-    assert_eq!(s.sprite_slot_view(k).incoming_damage(), 0);
+    assert_eq!(s.sprite(k).hit_timer.remaining(), 0);
+    assert_eq!(s.sprite(k).incoming_damage, 0);
 
     assert_eq!(s.game_state.sprites.garnish_runtime.active_type(), 10);
     assert_eq!(s.garnish_slot_view(29).garnish_type(), 10);
@@ -202,13 +202,13 @@ fn sprite_apply_conveyor_skips_even_frames() {
     let mut s = fresh_state();
     let k = 3;
     s.set_frame_counter(0);
-    s.sprite_set_x(k, 0x0100);
-    s.sprite_set_y(k, 0x0200);
+    s.sprite_mut(k).set_x(0x0100);
+    s.sprite_mut(k).set_y(0x0200);
 
     s.sprite_apply_conveyor(k, 0x68);
 
-    assert_eq!(s.sprite_get_x(k), 0x0100);
-    assert_eq!(s.sprite_get_y(k), 0x0200);
+    assert_eq!(s.sprite(k).x(), 0x0100);
+    assert_eq!(s.sprite(k).y(), 0x0200);
 }
 
 #[test]
@@ -222,13 +222,13 @@ fn sprite_apply_conveyor_moves_by_direction_table_on_odd_frames() {
         let mut s = fresh_state();
         let k = 3;
         s.set_frame_counter(1);
-        s.sprite_set_x(k, 0x0100);
-        s.sprite_set_y(k, 0x0200);
+        s.sprite_mut(k).set_x(0x0100);
+        s.sprite_mut(k).set_y(0x0200);
 
         s.sprite_apply_conveyor(k, j);
 
-        assert_eq!(s.sprite_get_x(k), expected_x);
-        assert_eq!(s.sprite_get_y(k), expected_y);
+        assert_eq!(s.sprite(k).x(), expected_x);
+        assert_eq!(s.sprite(k).y(), expected_y);
     }
 }
 
@@ -236,36 +236,36 @@ fn sprite_apply_conveyor_moves_by_direction_table_on_odd_frames() {
 fn sprite_add_xy_applies_signed_offsets_to_16_bit_coords() {
     let mut s = fresh_state();
     let k = 2;
-    s.sprite_set_x(k, 0x0100);
-    s.sprite_set_y(k, 0x0200);
+    s.sprite_mut(k).set_x(0x0100);
+    s.sprite_mut(k).set_y(0x0200);
 
     s.sprite_add_xy(k, -3, 5);
 
-    assert_eq!(s.sprite_get_x(k), 0x00fd);
-    assert_eq!(s.sprite_get_y(k), 0x0205);
+    assert_eq!(s.sprite(k).x(), 0x00fd);
+    assert_eq!(s.sprite(k).y(), 0x0205);
 }
 
 #[test]
 fn sprite_fall_adjust_position_adds_signed_floor_velocity() {
     let mut s = fresh_state();
     let k = 2;
-    s.sprite_set_x(k, 0x0100);
-    s.sprite_set_y(k, 0x0200);
+    s.sprite_mut(k).set_x(0x0100);
+    s.sprite_mut(k).set_y(0x0200);
     s.game_state.dungeon.moving_floor.set_floor_x_velocity(0xfffe);
     s.game_state.dungeon.moving_floor.set_floor_y_velocity(0x0003);
 
     s.sprite_fall_adjust_position(k);
 
-    assert_eq!(s.sprite_get_x(k), 0x00fe);
-    assert_eq!(s.sprite_get_y(k), 0x0203);
+    assert_eq!(s.sprite(k).x(), 0x00fe);
+    assert_eq!(s.sprite(k).y(), 0x0203);
 }
 
 #[test]
 fn sprite_move_xyz_updates_z_then_x_then_y_subpixels() {
     let mut s = fresh_state();
     let k = 4;
-    s.sprite_set_x(k, 0x0100);
-    s.sprite_set_y(k, 0x0200);
+    s.sprite_mut(k).set_x(0x0100);
+    s.sprite_mut(k).set_y(0x0200);
     s.sprite_mut(k).set_x_subpixel(0xf0);
     s.sprite_mut(k).set_y_subpixel(0x10);
     s.sprite_mut(k).set_z(0x03);
@@ -276,12 +276,12 @@ fn sprite_move_xyz_updates_z_then_x_then_y_subpixels() {
 
     s.sprite_mut(k).move_xyz();
 
-    assert_eq!(s.sprite_get_x(k), 0x0101);
-    assert_eq!(s.sprite_slot_view(k).x_subpixel(), 0x10);
-    assert_eq!(s.sprite_get_y(k), 0x01ff);
-    assert_eq!(s.sprite_slot_view(k).y_subpixel(), 0xf0);
-    assert_eq!(s.sprite_slot_view(k).z(), 0x04);
-    assert_eq!(s.sprite_slot_view(k).z_subpixel(), 0x10);
+    assert_eq!(s.sprite(k).x(), 0x0101);
+    assert_eq!(s.sprite(k).x_subpixel, 0x10);
+    assert_eq!(s.sprite(k).y(), 0x01ff);
+    assert_eq!(s.sprite(k).y_subpixel, 0xf0);
+    assert_eq!(s.sprite(k).z, 0x04);
+    assert_eq!(s.sprite(k).z_subpixel, 0x10);
 }
 
 #[test]
@@ -303,7 +303,7 @@ fn alloc_overlord_returns_highest_free_slot_or_negative_one() {
 fn overworld_alloc_sprite_matches_start_slots_and_reuse_rule() {
     let mut s = fresh_state();
     s.sprite_system_mut().fill_live_states(1);
-    s.sprite_mut(13).set_state(0);
+    s.sprite_mut(13).clear();
     assert_eq!(s.overworld_alloc_sprite(0x01), 13);
 
     s.sprite_mut(13).set_state(1);
@@ -313,7 +313,7 @@ fn overworld_alloc_sprite_matches_start_slots_and_reuse_rule() {
 
     let mut special = fresh_state();
     special.sprite_system_mut().fill_live_states(1);
-    special.sprite_mut(4).set_state(0);
+    special.sprite_mut(4).clear();
     assert_eq!(special.overworld_alloc_sprite(0x58), 4);
 
     let mut full = fresh_state();
@@ -377,13 +377,13 @@ fn sprite_initialize_slots_clears_stale_sprite_and_overlord_slots() {
 
     s.sprite_initialize_slots();
 
-    assert_eq!(s.sprite_slot_view(1).state(), 0);
+    assert_eq!(s.sprite(1).state, 0);
     assert!(!s.game_state.player.follower_link.has_picking_throw_state());
     assert!(!s.game_state.player.follower_link.has_action_state());
-    assert_eq!(s.sprite_slot_view(2).state(), 10);
-    assert_eq!(s.sprite_slot_view(3).state(), 0);
-    assert_eq!(s.sprite_slot_view(4).state(), 9);
-    assert_eq!(s.sprite_slot_view(5).state(), 9);
+    assert_eq!(s.sprite(2).state, 10);
+    assert_eq!(s.sprite(3).state, 0);
+    assert_eq!(s.sprite(4).state, 9);
+    assert_eq!(s.sprite(5).state, 9);
     assert_eq!(s.overlord_slot_view(1).overlord_type(), 0);
     assert_eq!(s.overlord_slot_view(2).overlord_type(), 0x14);
 }
@@ -394,27 +394,29 @@ fn sprite_initialize_mirror_portal_replaces_existing_portal_and_sets_travel_coor
     s.sprite_mut(4).set_state(9);
     s.sprite_mut(4).set_sprite_type(0x6c);
     s.sprite_mut(15).set_state(1);
+    s.sprite_mut(15).set_g(0x42);
     s.set_bird_travel_destination(15, 0x1234, 0x01f8);
 
     s.sprite_initialize_mirror_portal();
 
-    assert_eq!(s.sprite_slot_view(4).state(), 0);
-    assert_eq!(s.sprite_slot_view(14).sprite_type(), 0x6c);
-    assert_eq!(s.sprite_slot_view(14).state(), 9);
-    assert_eq!(s.sprite_get_x(14), 0x1234);
-    assert_eq!(s.sprite_get_y(14), 0x0200);
-    assert_eq!(s.sprite_slot_view(14).floor(), 0);
-    assert_eq!(s.sprite_slot_view(14).ignore_projectile(), 1);
+    assert_eq!(s.sprite(4).state, 0);
+    assert_eq!(s.sprite(14).sprite_type, 0x6c);
+    assert_eq!(s.sprite(14).state, 9);
+    assert_eq!(s.sprite(14).direction.raw(), 0x42);
+    assert_eq!(s.sprite(14).x(), 0x1234);
+    assert_eq!(s.sprite(14).y(), 0x0200);
+    assert_eq!(s.sprite(14).floor, 0);
+    assert_eq!(s.sprite(14).ignore_projectile, 1);
 
     let mut full = fresh_state();
     full.sprite_system_mut().fill_live_states(9);
     full.sprite_mut(0).set_state(7);
     full.set_bird_travel_destination(15, 0xabcd, 0x0201);
     full.sprite_initialize_mirror_portal();
-    assert_eq!(full.sprite_get_x(0), 0xabcd);
-    assert_eq!(full.sprite_get_y(0), 0x0209);
-    assert_eq!(full.sprite_slot_view(0).floor(), 0);
-    assert_eq!(full.sprite_slot_view(0).ignore_projectile(), 1);
+    assert_eq!(full.sprite(0).x(), 0xabcd);
+    assert_eq!(full.sprite(0).y(), 0x0209);
+    assert_eq!(full.sprite(0).floor, 0);
+    assert_eq!(full.sprite(0).ignore_projectile, 1);
 }
 
 #[test]
@@ -427,11 +429,11 @@ fn dungeon_load_single_sprite_preserves_c_tmp_counter_side_effect() {
     let next = s.dungeon_load_single_sprite(3, 0xa0, 0x60, 0x2f);
 
     assert_eq!(next, 3);
-    assert_eq!(s.sprite_slot_view(3).state(), 8);
-    assert_eq!(s.sprite_slot_view(3).floor(), 1);
+    assert_eq!(s.sprite(3).state, 8);
+    assert_eq!(s.sprite(3).floor, 1);
     assert_eq!(s.game_state.sprites.workspace.shared_scratch_a(), 0x60);
     assert_eq!(s.game_state.scratch_counter.value(), 0x08);
-    assert_eq!(s.sprite_slot_view(3).subtype(), 0x0b);
+    assert_eq!(s.sprite(3).subtype, 0x0b);
 }
 
 #[test]
@@ -450,22 +452,22 @@ fn sprite_inactive_sprite_invalidates_room_or_overworld_slot_marker() {
     let mut outdoor = fresh_state();
     let k = 5;
     outdoor.set_indoor_flag(0);
-    let n_word = outdoor.sprite_slot_view(k).n_word();
+    let n_word = outdoor.sprite(k).n_word();
     outdoor
         .sprite_mut(k)
         .set_n_word((n_word & 0xff00) | 0x0034);
-    let n_word = outdoor.sprite_slot_view(k).n_word();
+    let n_word = outdoor.sprite(k).n_word();
     outdoor
         .sprite_mut(k)
         .set_n_word((n_word & 0x00ff) | 0x1200);
     outdoor.sprite_inactive_sprite(k);
-    assert_eq!(outdoor.sprite_slot_view(k).n_word(), 0xffff);
+    assert_eq!(outdoor.sprite(k).n_word(), 0xffff);
 
     let mut indoor = fresh_state();
     indoor.set_indoor_flag(1);
     indoor.sprite_mut(k).set_n(0x34);
     indoor.sprite_inactive_sprite(k);
-    assert_eq!(indoor.sprite_slot_view(k).n(), 0xff);
+    assert_eq!(indoor.sprite(k).n(), 0xff);
 }
 
 #[test]
@@ -561,8 +563,8 @@ fn sprite_place_rupulse_spark_2_sets_visible_sprite_position() {
     let k = 5;
     s.set_bg2_x(0x0100);
     s.set_bg2_y(0x0200);
-    s.sprite_set_x(k, 0x0184);
-    s.sprite_set_y(k, 0x027f);
+    s.sprite_mut(k).set_x(0x0184);
+    s.sprite_mut(k).set_y(0x027f);
     s.sprite_mut(k).set_floor(2);
 
     s.sprite_place_rupulse_spark_2(k);
@@ -573,8 +575,8 @@ fn sprite_place_rupulse_spark_2_sets_visible_sprite_position() {
     assert_eq!(s.game_state.sprites.garnish_runtime.repulsespark_floor_status(), 2);
 
     let mut offscreen = fresh_state();
-    offscreen.sprite_set_x(k, 0x0200);
-    offscreen.sprite_set_y(k, 0x0000);
+    offscreen.sprite_mut(k).set_x(0x0200);
+    offscreen.sprite_mut(k).set_y(0x0000);
     offscreen.sprite_place_rupulse_spark_2(k);
     assert_eq!(offscreen.game_state.sprites.garnish_runtime.repulsespark_timer(), 0);
 }
@@ -590,8 +592,8 @@ fn sprite_place_weapon_tink_respects_active_repulsespark_timer() {
     assert_eq!(active.game_state.system_signals.sound_effect_1(), 0);
 
     let mut s = fresh_state();
-    s.sprite_set_x(k, 0x0050);
-    s.sprite_set_y(k, 0x0060);
+    s.sprite_mut(k).set_x(0x0050);
+    s.sprite_mut(k).set_y(0x0060);
     s.sprite_mut(k).set_floor(1);
     s.sprite_place_weapon_tink(k);
     assert_eq!(s.game_state.sprites.garnish_runtime.repulsespark_timer(), 5);
@@ -635,8 +637,8 @@ fn link_place_weapon_tink_uses_link_oam_offsets_and_x_carry() {
 fn sprite_apply_recoil_to_link_projects_speed_and_resets_z_coord() {
     let mut s = fresh_state();
     let k = 4;
-    s.sprite_set_x(k, 0x0100);
-    s.sprite_set_y(k, 0x0200);
+    s.sprite_mut(k).set_x(0x0100);
+    s.sprite_mut(k).set_y(0x0200);
     s.follower_link_state_mut().set_x(0x0140);
     s.follower_link_state_mut().set_y(0x01d0);
     s.sprite_mut(k).set_z(4);
@@ -668,8 +670,8 @@ fn sprite_apply_recoil_to_link_projects_speed_and_resets_z_coord() {
 fn sprite_direction_to_face_link_matches_c_axis_and_coords_output() {
     let mut s = fresh_state();
     let k = 4;
-    s.sprite_set_x(k, 0x0100);
-    s.sprite_set_y(k, 0x0200);
+    s.sprite_mut(k).set_x(0x0100);
+    s.sprite_mut(k).set_y(0x0200);
     s.follower_link_state_mut().set_x(0x0120);
     s.follower_link_state_mut().set_y(0x0204);
     let (direction, coords) = s.sprite_direction_and_offset_to_face_link(k);
@@ -688,8 +690,8 @@ fn sprite_direction_to_face_link_matches_c_axis_and_coords_output() {
 fn sprite_do_hit_boxes_fast_uses_dungmap_offsets_and_large_type_size() {
     let mut s = fresh_state();
     let k = 4;
-    s.sprite_set_x(k, 0x0120);
-    s.sprite_set_y(k, 0x0202);
+    s.sprite_mut(k).set_x(0x0120);
+    s.sprite_mut(k).set_y(0x0202);
     s.hitbox_scratch_offset_mut().set_offsets(0xfc, 0x08);
     let mut hb = empty_hit_box();
 
@@ -722,8 +724,8 @@ fn sprite_do_hit_boxes_fast_uses_dungmap_offsets_and_large_type_size() {
 fn sprite_correct_oam_entries_recomputes_ext_bits_and_hides_offscreen_y() {
     let mut s = fresh_state();
     let k = 4;
-    s.sprite_set_x(k, 0x0120);
-    s.sprite_set_y(k, 0x0200);
+    s.sprite_mut(k).set_x(0x0120);
+    s.sprite_mut(k).set_y(0x0200);
     s.set_bg2_x(0x0100);
     s.set_bg2_y(0x0200);
     s.oam_state_mut().set_current_pointer(OAM_BUF as u16);
@@ -759,8 +761,8 @@ fn sprite_kill_self_matches_indoor_guard_and_loaded_bit_clear() {
     guarded.sprite_mut(k).set_state(9);
     guarded.sprite_mut(k).set_n(0x12);
     guarded.sprite_kill_self(k);
-    assert_eq!(guarded.sprite_slot_view(k).state(), 9);
-    assert_eq!(guarded.sprite_slot_view(k).n(), 0x12);
+    assert_eq!(guarded.sprite(k).state, 9);
+    assert_eq!(guarded.sprite(k).n(), 0x12);
 
     let mut indoor_allowed = fresh_state();
     indoor_allowed.set_indoor_flag(1);
@@ -770,19 +772,19 @@ fn sprite_kill_self_matches_indoor_guard_and_loaded_bit_clear() {
     indoor_allowed.sprite_mut(k).set_state(9);
     indoor_allowed.sprite_mut(k).set_n(0x12);
     indoor_allowed.sprite_kill_self(k);
-    assert_eq!(indoor_allowed.sprite_slot_view(k).state(), 0);
-    assert_eq!(indoor_allowed.sprite_slot_view(k).n(), 0xff);
+    assert_eq!(indoor_allowed.sprite(k).state, 0);
+    assert_eq!(indoor_allowed.sprite(k).n(), 0xff);
 
     let mut outdoor = fresh_state();
     outdoor.sprite_mut(k).set_state(9);
     outdoor.sprite_mut(k).set_n_word(0x0012);
     outdoor.ram[OVERWORLD_SPRITE_WAS_LOADED + 2] = 0xff;
     outdoor.sprite_kill_self(k);
-    assert_eq!(outdoor.sprite_slot_view(k).state(), 0);
+    assert_eq!(outdoor.sprite(k).state, 0);
     assert_eq!(outdoor.ram[0], 0x12);
     assert_eq!(read_le_u16(&outdoor.ram, 1), 0xef82);
     assert_eq!(outdoor.ram[OVERWORLD_SPRITE_WAS_LOADED + 2], 0xdf);
-    assert_eq!(outdoor.sprite_slot_view(k).n_word(), 0xffff);
+    assert_eq!(outdoor.sprite(k).n_word(), 0xffff);
 
     // Legacy parity check: the SNES address `0xEF80 + (blk>>3)` is computed in 16-bit
     // (wraps mod 0x10000) BEFORE the 0x10000 bank is added, so blk=0xff00
@@ -809,8 +811,8 @@ fn stunned_sprite_sparkle_gate_uses_reference_masks() {
     s.ram[0x0fa1] = 0x48;
     s.sprite_mut(k).set_sprite_type(0x22);
     s.sprite_mut(k).set_state(11);
-    s.sprite_set_x(k, 0x0d0b);
-    s.sprite_set_y(k, 0x056a);
+    s.sprite_mut(k).set_x(0x0d0b);
+    s.sprite_mut(k).set_y(0x056a);
     s.sprite_mut(k).set_draw_work_byte_5(1);
     s.sprite_mut(k).set_delay_main(0x18);
     s.sprite_mut(k).set_ai_state(1);
@@ -848,7 +850,7 @@ fn sprite_prep_oam_coord_fills_ret_and_out_of_bounds_side_effects() {
             .low_position_word(),
         0x2d20
     );
-    assert_eq!(visible.sprite_slot_view(k).pause(), 0);
+    assert_eq!(visible.sprite(k).pause, 0);
 
     let mut out = fresh_state();
     out.sprite_mut(k).set_state(9);
@@ -860,8 +862,8 @@ fn sprite_prep_oam_coord_fills_ret_and_out_of_bounds_side_effects() {
     assert_eq!(out_ret.x, 0x8212);
     assert_eq!(out_ret.y, 0x7fef); // KillSelf publishes the long pointer bank at $03.
     assert_eq!(out_ret.r4, 0);
-    assert_eq!(out.sprite_slot_view(k).pause(), 1);
-    assert_eq!(out.sprite_slot_view(k).state(), 0);
+    assert_eq!(out.sprite(k).pause, 1);
+    assert_eq!(out.sprite(k).state, 0);
     assert_eq!(out.ram[OVERWORLD_SPRITE_WAS_LOADED + 2], 0xdf);
 }
 
@@ -870,8 +872,8 @@ fn sprite_spawn_simple_sparkle_garnish_ex_initializes_allocated_slot() {
     let mut s = fresh_state();
     let k = 4;
     s.garnish_slot_view_mut(29).set_garnish_type(1);
-    s.sprite_set_x(k, 0x0100);
-    s.sprite_set_y(k, 0x0200);
+    s.sprite_mut(k).set_x(0x0100);
+    s.sprite_mut(k).set_y(0x0200);
     s.sprite_mut(k).set_z(3);
     s.sprite_mut(k).set_floor(2);
 
@@ -904,13 +906,13 @@ fn release_fairy_spawns_fairy_at_link_position_or_returns_negative_one() {
     s.sprite_mut(0).set_direction(3);
 
     assert_eq!(s.release_fairy(), 15);
-    assert_eq!(s.sprite_slot_view(15).sprite_type(), 0xe3);
-    assert_eq!(s.sprite_slot_view(15).state(), 9);
-    assert_eq!(s.sprite_slot_view(15).floor(), 1);
-    assert_eq!(s.sprite_get_x(15), 0x0108);
-    assert_eq!(s.sprite_get_y(15), 0x0210);
-    assert_eq!(s.sprite_slot_view(15).direction(), 0);
-    assert_eq!(s.sprite_slot_view(15).delay_aux4(), 96);
+    assert_eq!(s.sprite(15).sprite_type, 0xe3);
+    assert_eq!(s.sprite(15).state, 9);
+    assert_eq!(s.sprite(15).floor, 1);
+    assert_eq!(s.sprite(15).x(), 0x0108);
+    assert_eq!(s.sprite(15).y(), 0x0210);
+    assert_eq!(s.sprite(15).direction.raw(), 0);
+    assert_eq!(s.sprite(15).delay_aux4.remaining(), 96);
 
     let mut full = fresh_state();
     full.sprite_system_mut().fill_live_states(9);
@@ -938,18 +940,18 @@ fn sprite_zero_and_invert_velocity_helpers_match_c() {
     s.sprite_mut(k).set_x_velocity(0x12);
     s.sprite_mut(k).set_y_velocity(0xf0);
     s.sprite_mut(k).stop_moving_y_first();
-    assert_eq!(s.sprite_slot_view(k).x_velocity(), 0);
-    assert_eq!(s.sprite_slot_view(k).y_velocity(), 0);
+    assert_eq!(s.sprite(k).x_velocity, 0);
+    assert_eq!(s.sprite(k).y_velocity, 0);
 
     s.sprite_mut(k).set_x_velocity(0x12);
     s.sprite_mut(k).set_y_velocity(0xf0);
     s.sprite_mut(k).reverse_velocity();
-    assert_eq!(s.sprite_slot_view(k).x_velocity(), 0xee);
-    assert_eq!(s.sprite_slot_view(k).y_velocity(), 0x10);
+    assert_eq!(s.sprite(k).x_velocity, 0xee);
+    assert_eq!(s.sprite(k).y_velocity, 0x10);
 
     s.sprite_mut(k).reverse_velocity();
-    assert_eq!(s.sprite_slot_view(k).x_velocity(), 0x12);
-    assert_eq!(s.sprite_slot_view(k).y_velocity(), 0xf0);
+    assert_eq!(s.sprite(k).x_velocity, 0x12);
+    assert_eq!(s.sprite(k).y_velocity, 0xf0);
 }
 
 #[test]
@@ -961,24 +963,24 @@ fn sprite_bounce_off_wall_inverts_only_colliding_axes() {
     x_only.sprite_mut(k).set_y_velocity(0x09);
     x_only.sprite_mut(k).set_wall_collision(0x01);
     x_only.sprite_bounce_off_wall(k);
-    assert_eq!(x_only.sprite_slot_view(k).x_velocity(), 0xf8);
-    assert_eq!(x_only.sprite_slot_view(k).y_velocity(), 0x09);
+    assert_eq!(x_only.sprite(k).x_velocity, 0xf8);
+    assert_eq!(x_only.sprite(k).y_velocity, 0x09);
 
     let mut y_only = fresh_state();
     y_only.sprite_mut(k).set_x_velocity(0x08);
     y_only.sprite_mut(k).set_y_velocity(0x09);
     y_only.sprite_mut(k).set_wall_collision(0x04);
     y_only.sprite_bounce_off_wall(k);
-    assert_eq!(y_only.sprite_slot_view(k).x_velocity(), 0x08);
-    assert_eq!(y_only.sprite_slot_view(k).y_velocity(), 0xf7);
+    assert_eq!(y_only.sprite(k).x_velocity, 0x08);
+    assert_eq!(y_only.sprite(k).y_velocity, 0xf7);
 
     let mut both = fresh_state();
     both.sprite_mut(k).set_x_velocity(0x08);
     both.sprite_mut(k).set_y_velocity(0x09);
     both.sprite_mut(k).set_wall_collision(0x0f);
     both.sprite_bounce_off_wall(k);
-    assert_eq!(both.sprite_slot_view(k).x_velocity(), 0xf8);
-    assert_eq!(both.sprite_slot_view(k).y_velocity(), 0xf7);
+    assert_eq!(both.sprite(k).x_velocity, 0xf8);
+    assert_eq!(both.sprite(k).y_velocity, 0xf7);
 }
 
 #[test]
@@ -1019,35 +1021,35 @@ fn sprite_return_if_phasing_out_matches_stun_countdown_and_draw_gate() {
     blocked.sprite_mut(k).set_stunned(4);
     blocked.set_submodule(1);
     assert!(!blocked.sprite_return_if_phasing_out(k));
-    assert_eq!(blocked.sprite_slot_view(k).stunned(), 4);
+    assert_eq!(blocked.sprite(k).stunned, 4);
 
     let mut high_timer = fresh_state();
     high_timer.set_frame_counter(1);
     high_timer.sprite_mut(k).set_stunned(0x28);
     assert!(!high_timer.sprite_return_if_phasing_out(k));
-    assert_eq!(high_timer.sprite_slot_view(k).stunned(), 0x28);
+    assert_eq!(high_timer.sprite(k).stunned, 0x28);
 
     let mut odd_after_tick = fresh_state();
     odd_after_tick.sprite_mut(k).set_stunned(2);
     assert!(!odd_after_tick.sprite_return_if_phasing_out(k));
-    assert_eq!(odd_after_tick.sprite_slot_view(k).stunned(), 1);
+    assert_eq!(odd_after_tick.sprite(k).stunned, 1);
 
     let mut expired = fresh_state();
     expired.sprite_mut(k).set_state(9);
     expired.sprite_mut(k).set_stunned(1);
     expired.sprite_mut(k).set_pause(7);
     assert!(expired.sprite_return_if_phasing_out(k));
-    assert_eq!(expired.sprite_slot_view(k).stunned(), 0);
-    assert_eq!(expired.sprite_slot_view(k).state(), 0);
-    assert_eq!(expired.sprite_slot_view(k).pause(), 0);
+    assert_eq!(expired.sprite(k).stunned, 0);
+    assert_eq!(expired.sprite(k).state, 0);
+    assert_eq!(expired.sprite(k).pause, 0);
 
     let mut even_visible = fresh_state();
     even_visible.set_frame_counter(1);
     even_visible.sprite_mut(k).set_stunned(2);
     even_visible.sprite_mut(k).set_pause(7);
     assert!(even_visible.sprite_return_if_phasing_out(k));
-    assert_eq!(even_visible.sprite_slot_view(k).stunned(), 2);
-    assert_eq!(even_visible.sprite_slot_view(k).pause(), 0);
+    assert_eq!(even_visible.sprite(k).stunned, 2);
+    assert_eq!(even_visible.sprite(k).pause, 0);
 }
 
 #[test]
@@ -1066,18 +1068,18 @@ fn sprite_check_if_lifted_permissive_delegates_to_lifted_helper_side_effects() {
     s.sprite_check_if_lifted_permissive(k);
 
     assert_eq!(s.game_state.player.follower_link.filtered_joypad_l(), 0);
-    assert_eq!(s.sprite_slot_view(k).e(), 0);
-    assert_eq!(s.sprite_slot_view(k).draw_work_byte_4(), 9);
-    assert_eq!(s.sprite_slot_view(k).state(), 10);
-    assert_eq!(s.sprite_slot_view(k).delay_main(), 16);
-    assert_eq!(s.sprite_slot_view(k).draw_work_byte_3(), 0);
-    assert_eq!(s.sprite_slot_view(k).draw_i(), 0);
+    assert_eq!(s.sprite(k).e, 0);
+    assert_eq!(s.sprite(k).draw_work_byte_4, 9);
+    assert_eq!(s.sprite(k).state, 10);
+    assert_eq!(s.sprite(k).delay_main.remaining(), 16);
+    assert_eq!(s.sprite(k).draw_work_byte_3, 0);
+    assert_eq!(s.sprite(k).draw_i, 0);
 
     let mut running = fresh_state();
     running.follower_link_state_mut().start_running();
     running.sprite_mut(k).set_state(9);
     running.sprite_check_if_lifted_permissive(k);
-    assert_eq!(running.sprite_slot_view(k).state(), 9);
+    assert_eq!(running.sprite(k).state, 9);
 }
 
 #[test]
@@ -1115,36 +1117,36 @@ fn sprite_track_body_to_head_matches_frame_gated_turning() {
     equal.sprite_mut(k).set_head_direction(2);
     equal.sprite_mut(k).set_direction(2);
     assert!(equal.sprite_track_body_to_head(k));
-    assert_eq!(equal.sprite_slot_view(k).direction(), 2);
+    assert_eq!(equal.sprite(k).direction.raw(), 2);
 
     let mut waiting = fresh_state();
     waiting.set_frame_counter(1);
     waiting.sprite_mut(k).set_head_direction(0);
     waiting.sprite_mut(k).set_direction(1);
     assert!(!waiting.sprite_track_body_to_head(k));
-    assert_eq!(waiting.sprite_slot_view(k).direction(), 1);
+    assert_eq!(waiting.sprite(k).direction.raw(), 1);
 
     let mut same_axis = fresh_state();
     same_axis.set_frame_counter(0x20);
     same_axis.sprite_mut(k).set_head_direction(0);
     same_axis.sprite_mut(k).set_direction(1);
     assert!(!same_axis.sprite_track_body_to_head(k));
-    assert_eq!(same_axis.sprite_slot_view(k).direction(), 3);
+    assert_eq!(same_axis.sprite(k).direction.raw(), 3);
 
     let mut opposite_axis = fresh_state();
     opposite_axis.set_frame_counter(0x20);
     opposite_axis.sprite_mut(k).set_head_direction(2);
     opposite_axis.sprite_mut(k).set_direction(0);
     assert!(opposite_axis.sprite_track_body_to_head(k));
-    assert_eq!(opposite_axis.sprite_slot_view(k).direction(), 2);
+    assert_eq!(opposite_axis.sprite(k).direction.raw(), 2);
 }
 
 #[test]
 fn sprite_direction_to_face_location_uses_larger_axis_and_caches_y_distance() {
     let mut s = fresh_state();
     let k = 6;
-    s.sprite_set_x(k, 0x0100);
-    s.sprite_set_y(k, 0x0100);
+    s.sprite_mut(k).set_x(0x0100);
+    s.sprite_mut(k).set_y(0x0100);
 
     assert_eq!(s.sprite_direction_to_face_location(k, 0x0120, 0x0108), 0);
     assert_eq!(s.game_state.scratch_counter.value(), 0x08);
@@ -1162,19 +1164,19 @@ fn sprite_approach_target_speed_steps_one_toward_targets() {
 
     s.sprite_mut(k).approach_velocity(0x20, 0x10);
 
-    assert_eq!(s.sprite_slot_view(k).x_velocity(), 0x11);
-    assert_eq!(s.sprite_slot_view(k).y_velocity(), 0x1f);
+    assert_eq!(s.sprite(k).x_velocity, 0x11);
+    assert_eq!(s.sprite(k).y_velocity, 0x1f);
 
     s.sprite_mut(k).approach_velocity(0x11, 0x1f);
 
-    assert_eq!(s.sprite_slot_view(k).x_velocity(), 0x11);
-    assert_eq!(s.sprite_slot_view(k).y_velocity(), 0x1f);
+    assert_eq!(s.sprite(k).x_velocity, 0x11);
+    assert_eq!(s.sprite(k).y_velocity, 0x1f);
 }
 
 #[test]
 fn sprite_halt_all_movement_nullifies_hookshot_drag_and_speed() {
     let mut s = fresh_state();
-    s.ancilla_slot_view_mut(4).set_ancilla_type(0);
+    s.ancilla_mut(4).clear();
     s.follower_link_state_mut().set_hookshot_interlock(1);
     s.follower_link_state_mut().set_position(0x1234, 0x5678);
     s.follower_link_state_mut()
@@ -1208,7 +1210,7 @@ fn sprite_check_if_link_is_busy_matches_link_and_hookshot_gates() {
     assert!(lifted.sprite_check_if_link_is_busy());
 
     let mut hookshot = fresh_state();
-    hookshot.ancilla_slot_view_mut(4).set_ancilla_type(0x27);
+    hookshot.ancilla_mut(4).set_ancilla_type(0x27);
     assert!(hookshot.sprite_check_if_link_is_busy());
 }
 
@@ -1220,9 +1222,9 @@ fn sprite_schedule_for_breakage_sets_state_delay_and_flags() {
 
     s.sprite_schedule_for_breakage(k);
 
-    assert_eq!(s.sprite_slot_view(k).delay_main(), 31);
-    assert_eq!(s.sprite_slot_view(k).state(), 6);
-    assert_eq!(s.sprite_slot_view(k).flags2(), 2);
+    assert_eq!(s.sprite(k).delay_main.remaining(), 31);
+    assert_eq!(s.sprite(k).state, 6);
+    assert_eq!(s.sprite(k).flags2, 2);
 }
 
 #[test]
@@ -1254,7 +1256,7 @@ fn sprite_check_if_room_is_clear_ignores_inactive_and_ignored_sprites() {
     s.sprite_mut(k).set_flags4(0x40);
     assert!(s.sprite_check_if_room_is_clear());
 
-    s.sprite_mut(k).set_state(0);
+    s.sprite_mut(k).clear();
     s.sprite_mut(k).set_flags4(0);
     s.overlord_slot_view_mut(2).set_overlord_type(0x18);
     assert!(!s.sprite_check_if_room_is_clear());
@@ -1268,18 +1270,18 @@ fn sprite_check_if_screen_is_clear_uses_camera_bounds_and_overlords() {
     s.set_bg2_x(0);
     s.set_bg2_y(0);
     s.sprite_mut(k).set_state(9);
-    s.sprite_set_x(k, 0x00f0);
-    s.sprite_set_y(k, 0x00f0);
+    s.sprite_mut(k).set_x(0x00f0);
+    s.sprite_mut(k).set_y(0x00f0);
     assert!(!s.sprite_check_if_screen_is_clear());
 
-    s.sprite_set_x(k, 0x0100);
+    s.sprite_mut(k).set_x(0x0100);
     assert!(s.sprite_check_if_screen_is_clear());
 
-    s.sprite_set_x(k, 0x00f0);
+    s.sprite_mut(k).set_x(0x00f0);
     s.sprite_mut(k).set_flags4(0x40);
     assert!(s.sprite_check_if_screen_is_clear());
 
-    s.sprite_mut(k).set_state(0);
+    s.sprite_mut(k).clear();
     s.sprite_mut(k).set_flags4(0);
     s.overlord_slot_view_mut(1).set_overlord_type(0x14);
     assert!(!s.sprite_check_if_screen_is_clear());
@@ -1341,9 +1343,9 @@ fn sprite_bounce_from_tile_collision_returns_zero_without_collision() {
     s.sprite_mut(k).set_flags2(0x60);
 
     assert_eq!(s.sprite_bounce_from_tile_collision(k), 0);
-    assert_eq!(s.sprite_slot_view(k).x_velocity(), 0x12);
-    assert_eq!(s.sprite_slot_view(k).y_velocity(), 0xf0);
-    assert_eq!(s.sprite_slot_view(k).g(), 7);
+    assert_eq!(s.sprite(k).x_velocity, 0x12);
+    assert_eq!(s.sprite(k).y_velocity, 0xf0);
+    assert_eq!(s.sprite(k).g, 7);
 }
 
 // Batch 32 fixtures run the unmodified cartridge on the in-repo CPU.
@@ -1363,12 +1365,12 @@ fn sprite_timers_pause_without_suppressing_floor_priority() {
         s.set_submodule(module);
         s.set_modal_pause_flag(pause);
         s.sprite_timers_and_oam(0);
-        let slot = s.sprite_slot_view(0);
-        assert_eq!(slot.object_priority(), 0x10);
+        let slot = s.sprite(0);
+        assert_eq!(slot.object_priority, 0x10);
         let delays = [
-            slot.delay_main(), slot.delay_aux1(), slot.delay_aux2(),
-            slot.delay_aux3(), slot.delay_aux4(), slot.hit_timer(),
-        ];
+            slot.delay_main, slot.delay_aux1, slot.delay_aux2,
+            slot.delay_aux3, slot.delay_aux4, slot.hit_timer,
+        ].map(u8::from);
         if module != 0 || pause != 0 {
             assert_eq!(delays, [1, 0, 2, 3, 4, 0x80]);
         } else {
@@ -1387,10 +1389,10 @@ fn sprite_timers_apply_damage_on_tick_24_before_flashing() {
     slot.set_incoming_damage(3);
     for (timer, health, priority) in [(24, 8, 0x22), (23, 5, 0x20), (22, 5, 0x2e)] {
         s.sprite_timers_and_oam(0);
-        let slot = s.sprite_slot_view(0);
-        assert_eq!(slot.hit_timer(), 0x80 | timer);
-        assert_eq!(slot.health(), health);
-        assert_eq!(slot.object_priority(), priority);
+        let slot = s.sprite(0);
+        assert_eq!(slot.hit_timer.remaining(), 0x80 | timer);
+        assert_eq!(slot.health, health);
+        assert_eq!(slot.object_priority, priority);
     }
 }
 
@@ -1461,9 +1463,9 @@ fn sprite_velocity_helpers_preserve_byte_wrapping_and_axis_independence() {
         assert_eq!(sprite.y_velocity(), ((!v as i8) >> 1) as u8);
         sprite.set_z_velocity(v);
         sprite.apply_gravity(2);
-        assert_eq!(sprite.view().z_velocity(), v.wrapping_sub(2));
+        assert_eq!(sprite.view().z_velocity, v.wrapping_sub(2));
         sprite.bounce_at_quarter_speed();
-        assert_eq!(sprite.view().z_velocity(), 2u8.wrapping_sub(v) >> 2);
+        assert_eq!(sprite.view().z_velocity, 2u8.wrapping_sub(v) >> 2);
         sprite.set_velocity_xy(v, v);
         sprite.approach_velocity(v.wrapping_add(128), v.wrapping_sub(1));
         assert_eq!(sprite.x_velocity(), v.wrapping_add(1));

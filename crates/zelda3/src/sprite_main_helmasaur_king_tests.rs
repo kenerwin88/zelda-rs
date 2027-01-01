@@ -40,7 +40,7 @@ fn handle_movement_increments_subtype2_and_calls_move_xy() {
     // Subtype2 starts so that one increment lands on a multiple-of-16 boundary.
     s.sprite_mut(k).set_subtype2(14); // +3 -> 17, which has &15 == 1 (no sfx); but +2 -> 16 hits sfx
     s.helmasaur_king_handle_movement(k);
-    assert_eq!(s.sprite_slot_view(k).subtype2(), 14u8.wrapping_add(3));
+    assert_eq!(s.sprite(k).subtype2, 14u8.wrapping_add(3));
     // sound_effect_1 should have fired on the increment that produced 16.
     assert_eq!(s.game_state.system_signals.sound_effect_1(), 0x21);
 }
@@ -57,11 +57,11 @@ fn maybe_fireball_arms_delay_when_subtype_reaches_four() {
     // The RNG is hidden — set the resulting state directly afterwards.
     let _ = s.helmasaur_king_maybe_fireball(k);
     // After increment the subtype was 4, then reset to 0.
-    assert_eq!(s.sprite_slot_view(k).subtype(), 0);
+    assert_eq!(s.sprite(k).subtype, 0);
     // One of the two branches must have armed a delay.
-    let sprite = s.sprite_slot_view(k);
+    let sprite = s.sprite(k);
     assert!(
-        sprite.delay_aux2() == 127 || sprite.delay_aux1() == 160,
+        sprite.delay_aux2.remaining() == 127 || sprite.delay_aux1.remaining() == 160,
         "expected one of the two fireball delays to be armed",
     );
 }
@@ -72,10 +72,10 @@ fn maybe_fireball_returns_false_when_subtype_not_four() {
     let k = 1;
     s.sprite_mut(k).set_subtype(0);
     assert!(!s.helmasaur_king_maybe_fireball(k));
-    let sprite = s.sprite_slot_view(k);
-    assert_eq!(sprite.subtype(), 1);
-    assert_eq!(sprite.delay_aux1(), 0);
-    assert_eq!(sprite.delay_aux2(), 0);
+    let sprite = s.sprite(k);
+    assert_eq!(sprite.subtype, 1);
+    assert_eq!(sprite.delay_aux1.remaining(), 0);
+    assert_eq!(sprite.delay_aux2.remaining(), 0);
 }
 
 #[test]
@@ -83,11 +83,11 @@ fn helmasaur_fireball_quad_split_spawns_four_projectiles() {
     let mut s = fresh_state();
     let k = 2;
     s.sprite_mut(k).set_state(9);
-    s.sprite_set_x(k, 0x0120);
-    s.sprite_set_y(k, 0x0340);
+    s.sprite_mut(k).set_x(0x0120);
+    s.sprite_mut(k).set_y(0x0340);
     s.sprite_mut(k).set_z(7);
     s.helmasaur_fireball_quad_split(k);
-    assert_eq!(s.sprite_slot_view(k).state(), 0);
+    assert_eq!(s.sprite(k).state, 0);
     assert_eq!(s.game_state.system_signals.sound_effect_2() & 0x3f, 0x36);
     assert_eq!(s.game_state.scratch_counter.value(), 0xff);
 
@@ -98,15 +98,15 @@ fn helmasaur_fireball_quad_split_spawns_four_projectiles() {
         (12, 32, -32),
     ];
     for (slot, xvel, yvel) in expected {
-        let sprite = s.sprite_slot_view(slot);
-        assert_eq!(sprite.sprite_type(), 0x70);
-        assert_eq!(s.sprite_get_x(slot), 0x0120);
-        assert_eq!(s.sprite_get_y(slot), 0x0340);
-        assert_eq!(sprite.z(), 7);
-        assert_eq!(sprite.x_velocity(), xvel as u8);
-        assert_eq!(sprite.y_velocity(), yvel as u8);
-        assert_eq!(sprite.ai_state(), 4);
-        assert_eq!(sprite.ignore_projectile(), 4);
+        let sprite = s.sprite(slot);
+        assert_eq!(sprite.sprite_type, 0x70);
+        assert_eq!(s.sprite(slot).x(), 0x0120);
+        assert_eq!(s.sprite(slot).y(), 0x0340);
+        assert_eq!(sprite.z, 7);
+        assert_eq!(sprite.x_velocity, xvel as u8);
+        assert_eq!(sprite.y_velocity, yvel as u8);
+        assert_eq!(sprite.ai_state, 4);
+        assert_eq!(sprite.ignore_projectile, 4);
     }
 }
 
@@ -115,11 +115,11 @@ fn helmasaur_fireball_tri_split_spawns_three_projectiles_with_delays() {
     let mut s = fresh_state();
     let k = 3;
     s.sprite_mut(k).set_state(9);
-    s.sprite_set_x(k, 0x0040);
-    s.sprite_set_y(k, 0x0060);
+    s.sprite_mut(k).set_x(0x0040);
+    s.sprite_mut(k).set_y(0x0060);
     s.sprite_mut(k).set_z(5);
     s.helmasaur_fireball_tri_split(k);
-    assert_eq!(s.sprite_slot_view(k).state(), 0);
+    assert_eq!(s.sprite(k).state, 0);
     assert_eq!(s.game_state.system_signals.sound_effect_2() & 0x3f, 0x36);
     assert_eq!(s.game_state.scratch_counter.value(), 0xff);
     let delay_base = (s.game_state.sprites.workspace.shared_scratch_a() & 3) as usize;
@@ -131,18 +131,18 @@ fn helmasaur_fireball_tri_split_spawns_three_projectiles_with_delays() {
         (13, 0, -32, 0),
     ];
     for (slot, xvel, yvel, i) in expected {
-        let sprite = s.sprite_slot_view(slot);
-        assert_eq!(sprite.sprite_type(), 0x70);
-        assert_eq!(s.sprite_get_x(slot), 0x0040);
-        assert_eq!(s.sprite_get_y(slot), 0x0060);
-        assert_eq!(sprite.z(), 5);
-        assert_eq!(sprite.x_velocity(), xvel as u8);
-        assert_eq!(sprite.y_velocity(), yvel as u8);
-        assert_eq!(sprite.ai_state(), 3);
-        assert_eq!(sprite.ignore_projectile(), 3);
-        assert_eq!(sprite.delay_main(), delays[delay_base + i]);
-        assert_eq!(sprite.head_direction(), 0);
-        assert_eq!(sprite.graphics(), 1);
+        let sprite = s.sprite(slot);
+        assert_eq!(sprite.sprite_type, 0x70);
+        assert_eq!(s.sprite(slot).x(), 0x0040);
+        assert_eq!(s.sprite(slot).y(), 0x0060);
+        assert_eq!(sprite.z, 5);
+        assert_eq!(sprite.x_velocity, xvel as u8);
+        assert_eq!(sprite.y_velocity, yvel as u8);
+        assert_eq!(sprite.ai_state, 3);
+        assert_eq!(sprite.ignore_projectile, 3);
+        assert_eq!(sprite.delay_main.remaining(), delays[delay_base + i]);
+        assert_eq!(sprite.head_direction, 0);
+        assert_eq!(sprite.graphics, 1);
     }
 }
 
@@ -159,16 +159,16 @@ fn chip_away_at_mask_seeds_tmp_counter_and_invokes_debris() {
     // SpawnMaskDebris should have allocated slot 15 (state==9) and
     // populated the mask tables at index 9.
     let j = 15;
-    let sprite = s.sprite_slot_view(j);
-    assert_eq!(sprite.state(), 9);
+    let sprite = s.sprite(j);
+    assert_eq!(sprite.state, 9);
     // MASK_DEBRIS_X_OFFSETS[9] = 16, MASK_DEBRIS_Y_OFFSETS[9] = 24, MASK_DEBRIS_Z_OFFSETS[9] = 13
-    assert_eq!(sprite.z(), 13);
-    assert_eq!(sprite.oam_flags(), 0x40 | 13);
-    assert_eq!(sprite.graphics(), 5);
-    assert_eq!(sprite.c(), 128);
-    assert_eq!(sprite.delay_aux1(), 12);
-    assert_eq!(sprite.ignore_projectile(), 12);
-    assert_eq!(sprite.subtype(), 9);
+    assert_eq!(sprite.z, 13);
+    assert_eq!(sprite.oam_flags.bits(), 0x40 | 13);
+    assert_eq!(sprite.graphics, 5);
+    assert_eq!(sprite.c, 128);
+    assert_eq!(sprite.delay_aux1.remaining(), 12);
+    assert_eq!(sprite.ignore_projectile, 12);
+    assert_eq!(sprite.subtype, 9);
 }
 
 #[test]

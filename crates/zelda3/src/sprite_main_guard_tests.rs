@@ -28,22 +28,22 @@ fn guard_probe_oam_boundary_commits_movement_without_replaying_it_on_resume() {
     let oam_position = split
         .probe_until_after_oam_coordinates(probe_slot)
         .expect("visible guard probe did not reach its post-OAM boundary");
-    assert_eq!(split.sprite_slot_view(probe_slot).x(), 0x0070);
-    assert_eq!(split.sprite_slot_view(probe_slot).y(), 0x0082);
+    assert_eq!(split.sprite(probe_slot).x(), 0x0070);
+    assert_eq!(split.sprite(probe_slot).y(), 0x0082);
     split.complete_probe_after_oam_coordinates(probe_slot, oam_position);
 
     atomic.probe(probe_slot);
     assert_eq!(
-        split.sprite_slot_view(probe_slot).state(),
-        atomic.sprite_slot_view(probe_slot).state()
+        split.sprite(probe_slot).state,
+        atomic.sprite(probe_slot).state
     );
     assert_eq!(
-        split.sprite_slot_view(probe_slot).x(),
-        atomic.sprite_slot_view(probe_slot).x()
+        split.sprite(probe_slot).x(),
+        atomic.sprite(probe_slot).x()
     );
     assert_eq!(
-        split.sprite_slot_view(probe_slot).y(),
-        atomic.sprite_slot_view(probe_slot).y()
+        split.sprite(probe_slot).y(),
+        atomic.sprite(probe_slot).y()
     );
 }
 
@@ -71,9 +71,9 @@ fn guard_tick_and_update_body_advances_subtype_and_writes_gfx() {
         sprite.set_subtype2(0x10); // pre-incr -> 0x11 -> shift>>3 = 2 -> &3 = 2
     }
     state.guard_tick_and_update_body(k);
-    assert_eq!(state.sprite_slot_view(k).subtype2(), 0x11);
+    assert_eq!(state.sprite(k).subtype2, 0x11);
     // t = 2*4 + 2 = 10 -> kSoldier_Gfx2[10] = 2
-    assert_eq!(state.sprite_slot_view(k).graphics(), 2);
+    assert_eq!(state.sprite(k).graphics, 2);
 }
 
 #[test]
@@ -88,10 +88,10 @@ fn guard_set_timer_writes_main_subtype_and_flags() {
         sprite.set_subtype(0x55);
     }
     state.guard_set_timer_and_assert_tile_hit_box(k, 0x7f);
-    let sprite = state.sprite_slot_view(k);
-    assert_eq!(sprite.delay_main(), 0x7f);
-    assert_eq!(sprite.subtype(), 0);
-    assert_eq!(sprite.flags(), (0xab & 0xf) | 0x60);
+    let sprite = state.sprite(k);
+    assert_eq!(sprite.delay_main.remaining(), 0x7f);
+    assert_eq!(sprite.subtype, 0);
+    assert_eq!(sprite.flags, (0xab & 0xf) | 0x60);
 }
 
 #[test]
@@ -113,16 +113,16 @@ fn green_knife_guard_moving_resets_when_wallcoll() {
     }
 
     state.green_knife_guard_moving(k);
-    let sprite = state.sprite_slot_view(k);
-    assert_eq!(sprite.delay_main(), 0x10);
-    assert_eq!(sprite.x_velocity(), 0);
-    assert_eq!(sprite.y_velocity(), 0);
-    assert_eq!(sprite.ai_state(), 0);
+    let sprite = state.sprite(k);
+    assert_eq!(sprite.delay_main.remaining(), 0x10);
+    assert_eq!(sprite.x_velocity, 0);
+    assert_eq!(sprite.y_velocity, 0);
+    assert_eq!(sprite.ai_state, 0);
     // get_random_number called once; rnd&1 in 0..=1, idx in 4..=5,
     // table at idx 4=0 or idx 5=1. We accept either; both ∈ {0,1}.
-    let hd = sprite.head_direction();
+    let hd = sprite.head_direction;
     assert!(hd == 0 || hd == 1);
-    assert_eq!(sprite.subtype2(), 0x11);
+    assert_eq!(sprite.subtype2, 0x11);
 }
 
 #[test]
@@ -143,11 +143,11 @@ fn green_knife_guard_moving_skips_main_when_delay_active() {
     }
 
     state.green_knife_guard_moving(k);
-    let sprite = state.sprite_slot_view(k);
-    assert_eq!(sprite.delay_main(), 0x20);
-    assert_eq!(sprite.ai_state(), 1);
-    assert_eq!(sprite.head_direction(), 9);
-    assert_eq!(sprite.subtype2(), 7);
+    let sprite = state.sprite(k);
+    assert_eq!(sprite.delay_main.remaining(), 0x20);
+    assert_eq!(sprite.ai_state, 1);
+    assert_eq!(sprite.head_direction, 9);
+    assert_eq!(sprite.subtype2, 7);
 }
 
 #[test]
@@ -160,7 +160,7 @@ fn bolt_guard_trigger_chase_theme_pings_sfx_and_music() {
     state.game_state.inventory.save_progress.set_progress_indicator(2);
     state.set_overworld_area_index(24);
     state.bolt_guard_trigger_chase_theme(k);
-    assert_eq!(state.sprite_slot_view(k).g(), 16);
+    assert_eq!(state.sprite(k).g, 16);
     assert_eq!(state.game_state.system_signals.music_control(), 12);
 }
 
@@ -172,7 +172,7 @@ fn bolt_guard_trigger_chase_theme_does_nothing_at_cap() {
     state.sprite_mut(k).set_g(16);
     state.set_music_control(7);
     state.bolt_guard_trigger_chase_theme(k);
-    assert_eq!(state.sprite_slot_view(k).g(), 16);
+    assert_eq!(state.sprite(k).g, 16);
     assert_eq!(state.game_state.system_signals.music_control(), 7);
 }
 
@@ -194,14 +194,14 @@ fn guard_shoot_probe_writes_vel_dir_and_gfx() {
         sprite.set_flags2(0x60);
     }
     state.guard_shoot_probe_and_stuff(k);
-    let sprite = state.sprite_slot_view(k);
-    assert_eq!(sprite.delay_aux2(), 88);
-    assert_eq!(sprite.x_velocity(), 8u8);
-    assert_eq!(sprite.y_velocity(), 0);
-    assert_eq!(sprite.direction(), 0);
-    assert_eq!(sprite.head_direction(), 0);
+    let sprite = state.sprite(k);
+    assert_eq!(sprite.delay_aux2.remaining(), 88);
+    assert_eq!(sprite.x_velocity, 8u8);
+    assert_eq!(sprite.y_velocity, 0);
+    assert_eq!(sprite.direction.raw(), 0);
+    assert_eq!(sprite.head_direction, 0);
     // tick_and_update bumped subtype2.
-    assert_eq!(sprite.subtype2(), 1);
+    assert_eq!(sprite.subtype2, 1);
 }
 
 #[test]
@@ -213,12 +213,12 @@ fn guard_chase_and_search_change_only_when_the_timer_expires() {
         guard.set_ai_state(current);
         guard.set_delay_main(1);
         state.guard_main_ai(slot);
-        assert_eq!(state.sprite_slot_view(slot).ai_state(), current);
+        assert_eq!(state.sprite(slot).ai_state, current);
 
         state.sprite_mut(slot).set_delay_main(0);
         state.guard_main_ai(slot);
-        assert_eq!(state.sprite_slot_view(slot).ai_state(), next);
-        assert_eq!(state.sprite_slot_view(slot).delay_main(), delay);
+        assert_eq!(state.sprite(slot).ai_state, next);
+        assert_eq!(state.sprite(slot).delay_main.remaining(), delay);
     }
 }
 
@@ -236,19 +236,19 @@ fn bush_guard_retreat_pose_precedes_projectile_immunity_by_one_tick() {
     }
 
     state.sprite_bush_guard_main(k);
-    let sprite = state.sprite_slot_view(k);
-    assert_eq!(sprite.ai_state(), bush_guard_state::RETREATING);
-    assert_eq!(sprite.delay_main(), 48);
-    assert_eq!(sprite.graphics(), 4);
-    assert_eq!(sprite.ignore_projectile(), 0);
+    let sprite = state.sprite(k);
+    assert_eq!(sprite.ai_state, bush_guard_state::RETREATING);
+    assert_eq!(sprite.delay_main.remaining(), 48);
+    assert_eq!(sprite.graphics, 4);
+    assert_eq!(sprite.ignore_projectile, 0);
 
     state.sprite_mut(k).set_delay_main(47);
     state.sprite_bush_guard_main(k);
-    assert_eq!(state.sprite_slot_view(k).ignore_projectile(), 1);
+    assert_eq!(state.sprite(k).ignore_projectile, 1);
 
     state.sprite_mut(k).set_delay_main(0);
     state.sprite_bush_guard_main(k);
-    let sprite = state.sprite_slot_view(k);
-    assert_eq!(sprite.ai_state(), bush_guard_state::HIDDEN);
-    assert_eq!(sprite.delay_main(), 64);
+    let sprite = state.sprite(k);
+    assert_eq!(sprite.ai_state, bush_guard_state::HIDDEN);
+    assert_eq!(sprite.delay_main.remaining(), 64);
 }

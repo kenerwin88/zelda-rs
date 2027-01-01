@@ -142,7 +142,7 @@ impl ZeldaState {
     }
 
     pub(super) fn hinox_draw(&mut self, k: usize) {
-        let j = self.sprite_slot_view(k).graphics() as usize;
+        let j = self.sprite(k).graphics as usize;
         let mut info = self.sprite_draw_multiple(k, HINOX_DRAW_FRAMES[j]);
 
         self.sprite_draw_shadow_custom(k, &mut info, 10);
@@ -351,7 +351,7 @@ impl ZeldaState {
 
     /// Source suffix after ShopItem_HandleReceipt's `Link_ReceiveItem`.
     pub(super) fn complete_shop_item_receipt(&mut self, k: usize, flags4: bool) {
-        let j = self.sprite_slot_view(k).subtype2() as usize;
+        let j = self.sprite(k).subtype2 as usize;
         if j >= 7 {
             let msg = SHOP_KEEPER_GIVE_ITEM_MESSAGES[j - 7];
             self.sprite_show_message_unconditional(msg);

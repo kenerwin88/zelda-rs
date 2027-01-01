@@ -55,16 +55,6 @@ impl ZeldaState {
         self.display_core_mut().set_sprite_dma_body_pointer(value);
     }
 
-
-
-
-
-
-
-
-
-
-
     pub(crate) fn alt_sprite_slot_mut(&mut self, slot: usize) -> NativeCachedSpriteBridgeMut<'_> {
         NativeCachedSpriteBridgeMut::new(
             &mut self.game_state.sprites.cached_sprites,
@@ -96,11 +86,11 @@ impl ZeldaState {
         )
     }
 
-    pub(crate) fn sprite_slot_view(&self, slot: usize) -> NativeSpriteSlotView<'_> {
+    pub(crate) fn sprite(&self, slot: usize) -> SpriteRef<'_> {
         self.game_state.sprites.sprite_slots.slot(slot)
     }
 
-    pub(crate) fn sprite_mut(&mut self, slot: usize) -> NativeSpriteSlotBridgeMut<'_> {
+    pub(crate) fn sprite_mut(&mut self, slot: usize) -> SpriteMut<'_> {
         self.game_state
             .sprites
             .sprite_slots
@@ -115,11 +105,11 @@ impl ZeldaState {
         OverlordSlotMut::new(&mut self.ram, slot)
     }
 
-    pub(crate) fn ancilla_slot_view(&self, slot: usize) -> NativeAncillaSlotView<'_> {
+    pub(crate) fn ancilla(&self, slot: usize) -> AncillaRef<'_> {
         self.game_state.sprites.ancilla_slots.slot(slot)
     }
 
-    pub(crate) fn ancilla_slot_view_mut(&mut self, slot: usize) -> NativeAncillaSlotBridgeMut<'_> {
+    pub(crate) fn ancilla_mut(&mut self, slot: usize) -> AncillaMut<'_> {
         self.game_state
             .sprites
             .ancilla_slots
@@ -356,14 +346,6 @@ impl ZeldaState {
     pub(super) fn store_link_safe_return_position(&mut self, x: u16, y: u16) {
         self.follower_link_state_mut()
             .store_safe_return_position(x, y);
-    }
-
-    pub(super) fn ancilla_x(&self, k: usize) -> u16 {
-        self.ancilla_slot_view(k).x()
-    }
-
-    pub(super) fn ancilla_y(&self, k: usize) -> u16 {
-        self.ancilla_slot_view(k).y()
     }
 
     pub(super) fn has_player_layer_collision(&self, mask: u8) -> bool {

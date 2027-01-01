@@ -482,8 +482,8 @@ impl ZeldaState {
         let x = self.game_state.player.pushed_block.x(i);
         let y = self.game_state.player.pushed_block.y(i);
         for j in (0..16usize).rev() {
-            let sprite = self.sprite_slot_view(j);
-            if sprite.state() >= 9 {
+            let sprite = self.sprite(j);
+            if sprite.state >= 9 {
                 let sx = sprite.x();
                 let sy = sprite.y();
                 if x.wrapping_sub(sx).wrapping_add(0x10) < 0x20

@@ -34,7 +34,7 @@ use crate::tile_definition::NativeTile;
 use crate::types::{read_le_u16, write_le_u16};
 
 pub(crate) use super::ancilla::{
-    AncillaSlotsState, NativeAncillaSlotBridgeMut, NativeAncillaSlotView, ANCILLA_SLOT_COUNT,
+    AncillaSlotsState, AncillaMut, AncillaRef, ANCILLA_SLOT_COUNT,
 };
 pub(crate) use super::follower::{
     FollowerRuntimeState, NativeFollowerRuntimeBridgeMut, NativeTagalongSlotBridgeMut,
@@ -1814,7 +1814,7 @@ non_wram_hash! { MazeGameTimerState {
     metadata: [],
 } }
 non_wram_hash! { SpriteSlotsState {
-    wram: [work],
+    wram: [slots, shared],
     children: [],
     metadata: [],
 } }

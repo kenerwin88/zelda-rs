@@ -448,7 +448,7 @@ impl ZeldaState {
                     self.hud_refresh_icon();
                 }
             } else {
-                self.ancilla_slot_view_mut(k).set_ancilla_type(0);
+                self.ancilla_mut(k).clear();
                 self.ancilla_sfx2_near(60);
             }
         }
@@ -883,7 +883,7 @@ impl ZeldaState {
         {
             return;
         }
-        if (0..5).any(|i| self.ancilla_slot_view(i).ancilla_type() == 0x27) {
+        if (0..5).any(|i| self.ancilla(i).ancilla_type == 0x27) {
             return;
         }
         if self.game_state.inventory.items.flute() == 2 {
@@ -1057,7 +1057,7 @@ impl ZeldaState {
             return;
         }
 
-        if (0..3).any(|i| self.ancilla_slot_view(i).ancilla_type() != 0) {
+        if (0..3).any(|i| self.ancilla(i).ancilla_type != 0) {
             return;
         }
         if !self.link_check_magic_cost(1) {
@@ -1378,7 +1378,7 @@ impl ZeldaState {
         self.follower_link_state_mut().set_incapacitated_timer(0);
         let hookshot = (0..=4)
             .rev()
-            .find(|&i| self.ancilla_slot_view(i).ancilla_type() == 0x1f);
+            .find(|&i| self.ancilla(i).ancilla_type == 0x1f);
         let Some(_k) = hookshot else {
             if (self
                 .follower_link_state_mut()
@@ -1424,14 +1424,14 @@ impl ZeldaState {
             .clear_somaria_platform_state();
 
         let hei = self.game_state.messaging.runtime.effect_index() as usize;
-        let item_to_link = self.ancilla_slot_view(hei).item_to_link().wrapping_sub(1);
-        self.ancilla_slot_view_mut(hei)
+        let item_to_link = self.ancilla(hei).item_to_link.wrapping_sub(1);
+        self.ancilla_mut(hei)
             .set_item_to_link(item_to_link);
         if (item_to_link as i8) < 0 {
-            self.ancilla_slot_view_mut(hei).set_item_to_link(0);
+            self.ancilla_mut(hei).set_item_to_link(0);
         } else {
-            let hookshot = self.ancilla_slot_view(hei);
-            let dir = hookshot.direction() as usize;
+            let hookshot = self.ancilla(hei);
+            let dir = hookshot.direction.index();
             let x = hookshot.x();
             let y = hookshot.y();
             let target_y = y
@@ -1456,12 +1456,12 @@ impl ZeldaState {
             }
         }
 
-        self.ancilla_slot_view_mut(hei).set_ancilla_type(0);
+        self.ancilla_mut(hei).clear();
         self.follower_state_mut()
             .set_hookshot_release_tail_index_from_tail_write_index();
         self.finish_hookshot_state_without_button_clamp();
 
-        if self.ancilla_slot_view(hei).work_byte_1() != 0 {
+        if self.ancilla(hei).work_byte_1() != 0 {
             self.follower_link_state_mut()
                 .toggle_lower_level_mirror_state();
             self.game_state.dungeon.stair_movement.decrement_current_floor();
@@ -1594,7 +1594,7 @@ impl ZeldaState {
             }
 
             let mut did_charge_magic = false;
-            if !(0..5).any(|i| self.ancilla_slot_view(i).ancilla_type() == 0x2c) {
+            if !(0..5).any(|i| self.ancilla(i).ancilla_type == 0x2c) {
                 if !self.link_check_magic_cost(4) {
                     if self
                         .game_state
@@ -1740,7 +1740,7 @@ impl ZeldaState {
             8
         };
         {
-            let mut ancilla = self.ancilla_slot_view_mut(k);
+            let mut ancilla = self.ancilla_mut(k);
             ancilla.set_z(0);
             ancilla.set_z_velocity(24);
             ancilla.set_x_velocity(x_velocity);
@@ -1752,12 +1752,12 @@ impl ZeldaState {
 
     pub(super) fn ancilla_add_cane_of_byrna_init_spark(&mut self, ty: u8, limit: u8) {
         for k in (0..5).rev() {
-            if self.ancilla_slot_view(k).ancilla_type() == 0x31 {
-                self.ancilla_slot_view_mut(k).set_ancilla_type(0);
+            if self.ancilla(k).ancilla_type == 0x31 {
+                self.ancilla_mut(k).clear();
             }
         }
         if let Some(k) = self.ancilla_add_simple(ty, limit) {
-            let mut spark = self.ancilla_slot_view_mut(k);
+            let mut spark = self.ancilla_mut(k);
             spark.set_item_to_link(0);
             spark.set_aux_timer(9);
             spark.set_work_byte_3(2);
@@ -1768,7 +1768,7 @@ impl ZeldaState {
 
     pub(super) fn ancilla_add_shovel_dirt(&mut self, ty: u8, limit: u8) {
         if let Some(k) = self.ancilla_add_simple(ty, limit) {
-            let mut dirt = self.ancilla_slot_view_mut(k);
+            let mut dirt = self.ancilla_mut(k);
             dirt.set_item_to_link(0);
             dirt.set_timer(20);
             self.ancilla_set_xy(
@@ -1800,7 +1800,7 @@ impl ZeldaState {
         self.messaging_state_mut().set_effect_index(k as u8);
         let dir = self.game_state.player.follower_link.facing() >> 1;
         {
-            let mut hookshot = self.ancilla_slot_view_mut(k);
+            let mut hookshot = self.ancilla_mut(k);
             hookshot.set_aux_timer(3);
             hookshot.set_step(0);
             hookshot.set_l(0);

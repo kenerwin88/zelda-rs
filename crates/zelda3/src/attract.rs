@@ -858,8 +858,7 @@ impl ZeldaState {
     #[rustfmt::skip]
     pub(super) fn sprite_simulate_soldier(&mut self, k: usize, x: u16, y: u16, dir: u8, flags: u8, gfx: u8) {
 
-        self.sprite_set_x(k, x);
-        self.sprite_set_y(k, y);
+        self.sprite_mut(k).set_xy(x, y);
         self.sprite_mut(k).set_z(0);
         self.sprite_get_16_bit_coords(k);
         let mut soldier = self.sprite_mut(k);

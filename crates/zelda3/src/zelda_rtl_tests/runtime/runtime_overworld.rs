@@ -104,7 +104,7 @@ fn boomerang_bombs_book_and_desert_prayer_match_c_state() {
     // C `AncillaAdd_Bomb(7, 1)` allocates via `Ancilla_AllocInit(7, 1)`, which
     // for ancilla types 7/8 walks slots [limit..0], so slot 1 receives the
     // bomb ancilla. See zelda3/src/ancilla.c:5763 and ancilla.c:6990.
-    assert_eq!(bombs.ancilla_slot_view(1).ancilla_type(), 7);
+    assert_eq!(bombs.ancilla(1).ancilla_type, 7);
     assert_eq!(
         bombs.game_state.player.follower_link.button_mask_b_y() & 0x40,
         0
@@ -165,7 +165,7 @@ fn flute_item_countdown_and_weather_vane_branch_match_c_state() {
     assert_eq!(flute.ram[FLUTE_COUNTDOWN], 128);
     assert_eq!(flute.game_state.system_signals.sound_effect_1(), 0);
     assert_eq!(flute.game_state.frame.submodule, 45);
-    assert_eq!(flute.ancilla_slot_view(4).ancilla_type(), 55);
+    assert_eq!(flute.ancilla(4).ancilla_type, 55);
 
     let mut shovel_dispatch = ZeldaState::new();
     shovel_dispatch
@@ -273,8 +273,8 @@ fn pre_overworld_sprite_reset_phase_clears_old_sprite_slots_before_the_reload_ta
 
     state.sprite_begin_reload_all_overworld();
 
-    assert_eq!(state.sprite_slot_view(0).state(), 0);
-    assert_eq!(state.sprite_slot_view(0).sprite_type(), 0x73);
+    assert_eq!(state.sprite(0).state, 0);
+    assert_eq!(state.sprite(0).sprite_type, 0x73);
 }
 
 #[test]

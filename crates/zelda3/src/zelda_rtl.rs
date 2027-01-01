@@ -67,7 +67,7 @@ use crate::game_state::{
     GarnishSlotView, GraphicsDecompressionScratch, HappinessPondRupeeSnapshot, HudStateRead,
     HudTilemapState, IntroActorMut, IntroActorRead,
     LanmolaFlatTrailEntry, LinkDmaSourceSlot, MsuResumeInfoState, MsuResumeSlot,
-    MultiselectChoiceRead, NativeAncillaSlotBridgeMut, NativeAncillaSlotView,
+    MultiselectChoiceRead, AncillaMut, AncillaRef,
     NativeAttractSceneBridgeMut, NativeAttractVramDestinationBridgeMut,
     NativeBeamosLaserHistoryBridgeMut, NativeBlastWallBridgeMut, NativeBlastWallExplosionBridgeMut,
     NativeBlastWallFireballBridgeMut, NativeBlastWallFragmentBridgeMut, NativeBombosBlastBridgeMut,
@@ -90,7 +90,7 @@ use crate::game_state::{
     NativeSelectFileMenuBridgeMut, NativeSkullWoodsFireBridgeMut,
     NativeSkullWoodsFireSlotBridgeMut, NativeSpecialExitPositionBridgeMut,
     NativeSpotlightHdmaBridgeMut, NativeSpriteDrawWorkPositionBridgeMut,
-    NativeSpriteHitboxWorkOffsetBridgeMut, NativeSpriteSlotBridgeMut, NativeSpriteSlotView,
+    NativeSpriteHitboxWorkOffsetBridgeMut, SpriteMut, SpriteRef,
     NativeSpriteSystemBridgeMut, NativeSpriteWorkspaceBridgeMut, NativeSwamolaHistoryBridgeMut,
     NativeSwamolaTargetBridgeMut, NativeTagalongSlotBridgeMut, NativeTileDetectionBridgeMut,
     NativeTowerSealBridgeMut, NativeTowerSealOrbitBridgeMut, NativeTowerSealSparkleBridgeMut,
@@ -166,7 +166,7 @@ trait SpritePose: Copy {
     fn frame(self) -> sprite::SpriteFrame;
 }
 
-impl NativeSpriteSlotBridgeMut<'_> {
+impl SpriteMut<'_> {
     fn set_pose(&mut self, pose: impl SpritePose) {
         self.set_graphics(pose.index());
     }

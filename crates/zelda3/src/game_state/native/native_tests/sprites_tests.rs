@@ -25,7 +25,7 @@ fn native_sprite_slot_bridge_projects_position_and_packed_n_word() {
     let slot = sprite_slots.slot(3);
     assert_eq!(slot.x(), 0x4568);
     assert_eq!(slot.y(), 0x89aa);
-    assert_eq!(slot.z(), 0x21);
+    assert_eq!(slot.z, 0x21);
     assert_eq!(slot.n_word(), 0x1234);
     assert_eq!(ram[SPRITE_X_SUBPIXEL + 3], 0);
     assert_eq!(ram[SPRITE_X_LO + 3], 0x68);
@@ -903,4 +903,58 @@ fn ancilla_work_arrays_alias_alloc_rotate_and_ancilla_h_like_the_rom() {
     ancilla.write_to_ram(&mut ram);
     assert_eq!(ram[ANCILLA_ALLOC_ROTATE], 4);
     assert_eq!(AncillaSlotsState::load_from_ram(&ram), ancilla);
+}
+
+#[test]
+fn slot_writes_leave_unrelated_mirror_bytes_untouched() {
+    use crate::game_state::constants::{ANCILLA_A, ANCILLA_G, ANCILLA_R, SPRITE_HEALTH};
+
+    let mut ram = vec![0xa5; WRAM_SIZE];
+    let mut expected = ram.clone();
+    let mut sprites = SpriteSlotsState::default();
+    let mut effects = AncillaSlotsState::default();
+    sprites.slot_mut(&mut ram, 15).set_health(7);
+    expected[SPRITE_HEALTH + 15] = 7;
+    assert_eq!(ram, expected);
+
+    sprites.slot_mut(&mut ram, 2).set_n_word(0x1234);
+    assert_eq!(sprites.slot(4).n(), 0x34);
+    assert_eq!(sprites.slot(5).n(), 0x12);
+    write_le_u16(&mut expected, SPRITE_N + 4, 0x1234);
+
+    effects.slot_mut(&mut ram, 4).set_a_word(0x5678);
+    assert_eq!(effects.slot(0).b(), 0x56);
+    write_le_u16(&mut expected, ANCILLA_A + 4, 0x5678);
+    effects.slot_mut(&mut ram, 9).set_g(0x12);
+    for slot in 5..10 {
+        effects.slot_mut(&mut ram, slot).set_r(0x34);
+    }
+    assert_eq!(ram, expected);
+    effects.write_to_ram(&mut ram);
+    assert_eq!(ram[ANCILLA_G + 9], 0xa5);
+    assert_eq!(ram[ANCILLA_R + 5..ANCILLA_R + 10], [0xa5; 5]);
+}
+
+#[test]
+fn slot_snapshots_preserve_legacy_byte_windows() {
+    use crate::game_state::constants::*;
+
+    let ram: Vec<u8> = (0..WRAM_SIZE).map(|i| (i ^ (i >> 8)) as u8).collect();
+    let sprites = SpriteSlotsState::load_from_ram(&ram);
+    let effects = AncillaSlotsState::load_from_ram(&ram);
+    let mut projected = vec![0; WRAM_SIZE];
+    sprites.write_to_ram(&mut projected);
+    let sprite_work = &projected[SPRITE_STUNNED..SPRITE_DRAW_WORK_BYTE_1 + 16];
+    // The original bincode struct contained one Vec<u8>, encoded as length + bytes.
+    let sprite_image = bincode::serialize(sprite_work).unwrap();
+    assert_eq!(bincode::serialize(&sprites).unwrap(), sprite_image);
+    assert_eq!(bincode::deserialize::<SpriteSlotsState>(&sprite_image).unwrap(), sprites);
+
+    let mut effect_ram = vec![0; WRAM_SIZE];
+    effects.write_to_ram(&mut effect_ram);
+    let effect_image = bincode::serialize(&effect_ram[ANCILLA_OBJPRIO..ANCILLA_NUMSPR + 10]).unwrap();
+    assert_eq!(bincode::serialize(&effects).unwrap(), effect_image);
+    assert_eq!(bincode::deserialize::<AncillaSlotsState>(&effect_image).unwrap(), effects);
+    assert_eq!(sprites.slot(15).direction.raw(), ram[SPRITE_D + 15]);
+    assert_eq!(effects.slot(9).timer.remaining(), ram[ANCILLA_TIMER + 9]);
 }

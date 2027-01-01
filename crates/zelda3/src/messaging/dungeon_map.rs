@@ -1137,9 +1137,9 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn death_initialize_game_over_letters(&mut self) {
         self.game_state.minigame.set_flag_boomerang_in_place(0);
         for i in 0..8 {
-            self.ancilla_slot_view_mut(i).set_x(0xb0);
+            self.ancilla_mut(i).set_x(0xb0);
         }
-        self.ancilla_slot_view_mut(0).set_ancilla_type(1);
+        self.ancilla_mut(0).set_ancilla_type(1);
         self.messaging_state_mut().set_game_over_letter_cursor(6);
     }
 

@@ -6,7 +6,7 @@ use zelda3_palette::sprite::EnvironmentPalette;
 impl ZeldaState {
     /// ROM: `Animate_GAMEOVER_Letters`
     pub(in crate::zelda_rtl) fn animate_gameover_letters(&mut self) {
-        match self.ancilla_slot_view(0).ancilla_type() {
+        match self.ancilla(0).ancilla_type {
             0 => self.increment_submodule(),
             1 => self.game_over_text_sweep_left(),
             2 => self.game_over_text_unfurl_right(),
@@ -19,17 +19,17 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn game_over_text_sweep_left(&mut self) {
         let mut k = self.game_state.minigame.flag_boomerang_in_place() as usize;
         self.sprite_system_mut().set_cur_object_index(k as u8);
-        self.ancilla_slot_view_mut(k).set_x_velocity(0x80);
+        self.ancilla_mut(k).set_x_velocity(0x80);
         self.ancilla_move_x(k);
-        if self.ancilla_get_x(k) < u16::from(GAME_OVER_SWEEP_LEFT_X_TARGETS[k]) {
-            self.ancilla_slot_view_mut(k)
+        if self.ancilla(k).x() < u16::from(GAME_OVER_SWEEP_LEFT_X_TARGETS[k]) {
+            self.ancilla_mut(k)
                 .set_x_low(GAME_OVER_SWEEP_LEFT_X_TARGETS[k]);
             k += 1;
             self.game_state.minigame
                 .set_flag_boomerang_in_place(k as u8);
             if k == 8 {
                 self.game_state.minigame.set_flag_boomerang_in_place(7);
-                self.ancilla_slot_view_mut(0).increment_ancilla_type();
+                self.ancilla_mut(0).increment_ancilla_type();
                 self.messaging_state_mut().clear_game_over_letter_cursor();
                 self.set_sound_effect_2(38);
                 self.game_over_text_draw();
@@ -38,13 +38,13 @@ impl ZeldaState {
         }
         if k == 7 {
             let mut j = 6i32;
-            let x = self.ancilla_slot_view(k).x_low();
+            let x = self.ancilla(k).x_low;
             while j != i32::from(self.game_state.messaging.runtime.game_over_letter_cursor()) {
-                self.ancilla_slot_view_mut(j as usize).set_x_low(x);
+                self.ancilla_mut(j as usize).set_x_low(x);
                 j -= 1;
             }
             let hookshot = self.game_state.messaging.runtime.game_over_letter_cursor() as usize;
-            if self.ancilla_get_x(k) < u16::from(GAME_OVER_SWEEP_LEFT_X_TARGETS[hookshot]) {
+            if self.ancilla(k).x() < u16::from(GAME_OVER_SWEEP_LEFT_X_TARGETS[hookshot]) {
                 self.messaging_state_mut()
                     .decrement_game_over_letter_cursor();
             }
@@ -56,17 +56,17 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn game_over_text_unfurl_right(&mut self) {
         let mut k = self.game_state.minigame.flag_boomerang_in_place() as usize;
         self.sprite_system_mut().set_cur_object_index(k as u8);
-        self.ancilla_slot_view_mut(k).set_x_velocity(0x60);
+        self.ancilla_mut(k).set_x_velocity(0x60);
         self.ancilla_move_x(k);
         let j = self.game_state.messaging.runtime.game_over_letter_cursor() as usize;
-        if self.ancilla_slot_view(k).x() >= u16::from(GAME_OVER_UNFURL_RIGHT_X_TARGETS[j]) {
-            self.ancilla_slot_view_mut(j)
+        if self.ancilla(k).x() >= u16::from(GAME_OVER_UNFURL_RIGHT_X_TARGETS[j]) {
+            self.ancilla_mut(j)
                 .set_x_low(GAME_OVER_UNFURL_RIGHT_X_TARGETS[j]);
             self.messaging_state_mut()
                 .increment_game_over_letter_cursor();
             if self.game_state.messaging.runtime.game_over_letter_cursor() == 8 {
                 self.increment_submodule();
-                self.ancilla_slot_view_mut(0).increment_ancilla_type();
+                self.ancilla_mut(0).increment_ancilla_type();
                 self.game_over_text_draw();
                 return;
             }
@@ -75,9 +75,9 @@ impl ZeldaState {
             i32::from(self.game_state.messaging.runtime.game_over_letter_cursor()).wrapping_sub(1);
         k = self.game_state.minigame.flag_boomerang_in_place() as usize;
         let mut j = k as i32;
-        let x = self.ancilla_slot_view(k).x_low();
+        let x = self.ancilla(k).x_low;
         loop {
-            self.ancilla_slot_view_mut(j as usize).set_x_low(x);
+            self.ancilla_mut(j as usize).set_x_low(x);
             j -= 1;
             if j == end {
                 break;

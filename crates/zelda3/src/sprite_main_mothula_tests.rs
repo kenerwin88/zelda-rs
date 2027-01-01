@@ -26,24 +26,24 @@ fn flap_wings_advances_subtype2_and_picks_gfx() {
     // -> sfx queued, gfx = kMothula_FlapWingsGfx[0] = 0.
     s.sprite_mut(k).set_subtype2(0);
     s.mothula_flap_wings(k);
-    assert_eq!(s.sprite_slot_view(k).subtype2(), 1);
-    assert_eq!(s.sprite_slot_view(k).graphics(), 0);
+    assert_eq!(s.sprite(k).subtype2, 1);
+    assert_eq!(s.sprite(k).graphics, 0);
 
     // subtype2 = 3 -> ++ = 4 -> j = 1 -> gfx = 1.
     s.sprite_mut(k).set_subtype2(3);
     s.mothula_flap_wings(k);
-    assert_eq!(s.sprite_slot_view(k).subtype2(), 4);
-    assert_eq!(s.sprite_slot_view(k).graphics(), 1);
+    assert_eq!(s.sprite(k).subtype2, 4);
+    assert_eq!(s.sprite(k).graphics, 1);
 
     // subtype2 = 7 -> ++ = 8 -> j = 2 -> gfx = 2.
     s.sprite_mut(k).set_subtype2(7);
     s.mothula_flap_wings(k);
-    assert_eq!(s.sprite_slot_view(k).graphics(), 2);
+    assert_eq!(s.sprite(k).graphics, 2);
 
     // subtype2 = 11 -> ++ = 12 -> j = 3 -> gfx = 1.
     s.sprite_mut(k).set_subtype2(11);
     s.mothula_flap_wings(k);
-    assert_eq!(s.sprite_slot_view(k).graphics(), 1);
+    assert_eq!(s.sprite(k).graphics, 1);
 }
 
 #[test]
@@ -68,18 +68,18 @@ fn spawn_beams_sets_tmp_counter_and_beam_state() {
 
     // The reverse-allocator hands out 15, 14, 13 across the loop.
     // First iter (i = 2): x_vel = 16, y_vel = 24, x_lo = 0x80 + 16.
-    assert_eq!(s.sprite_slot_view(15).x_velocity() as i8, 16);
-    assert_eq!(s.sprite_slot_view(15).y_velocity(), 24);
-    assert_eq!(s.sprite_slot_view(15).x_low(), 0x80u8.wrapping_add(16));
-    assert_eq!(s.sprite_slot_view(15).delay_main(), 16);
-    assert_eq!(s.sprite_slot_view(15).ignore_projectile(), 16);
-    assert_eq!(s.sprite_slot_view(15).z(), 0);
+    assert_eq!(s.sprite(15).x_velocity as i8, 16);
+    assert_eq!(s.sprite(15).y_velocity, 24);
+    assert_eq!(s.sprite(15).x_low, 0x80u8.wrapping_add(16));
+    assert_eq!(s.sprite(15).delay_main.remaining(), 16);
+    assert_eq!(s.sprite(15).ignore_projectile, 16);
+    assert_eq!(s.sprite(15).z, 0);
     // Second iter (i = 1): x_vel = 0, y_vel = 32.
-    assert_eq!(s.sprite_slot_view(14).x_velocity(), 0);
-    assert_eq!(s.sprite_slot_view(14).y_velocity(), 32);
+    assert_eq!(s.sprite(14).x_velocity, 0);
+    assert_eq!(s.sprite(14).y_velocity, 32);
     // Third iter (i = 0): x_vel = -16 (=> 0xf0), y_vel = 24.
-    assert_eq!(s.sprite_slot_view(13).x_velocity() as i8, -16);
-    assert_eq!(s.sprite_slot_view(13).y_velocity(), 24);
+    assert_eq!(s.sprite(13).x_velocity as i8, -16);
+    assert_eq!(s.sprite(13).y_velocity, 24);
 }
 
 #[test]
@@ -92,8 +92,8 @@ fn main_transitions_delay_to_ascend() {
     s.sprite_mut(k).set_delay_main(0);
     s.sprite_mut(k).set_f(0);
     s.mothula_main(k);
-    assert_eq!(s.sprite_slot_view(k).ai_state(), 1);
-    assert_eq!(s.sprite_slot_view(k).flags3(), 0);
+    assert_eq!(s.sprite(k).ai_state, 1);
+    assert_eq!(s.sprite(k).flags3, 0);
 }
 
 #[test]
@@ -111,14 +111,14 @@ fn main_flag_f6_arms_phase2() {
     s.sprite_mut(k).set_delay_main(5);
     s.sprite_mut(k).set_g(0);
     s.mothula_main(k);
-    assert_eq!(s.sprite_slot_view(k).f(), 0);
-    assert_eq!(s.sprite_slot_view(k).delay_aux3(), 32);
-    assert_eq!(s.sprite_slot_view(k).ai_state(), 2);
+    assert_eq!(s.sprite(k).f, 0);
+    assert_eq!(s.sprite(k).delay_aux3.remaining(), 32);
+    assert_eq!(s.sprite(k).ai_state, 2);
     // case 2 ran: G decremented from 64 to 63.
-    assert_eq!(s.sprite_slot_view(k).g(), 63);
+    assert_eq!(s.sprite(k).g, 63);
     // sprite_flags3 is evaluated BEFORE the F=6 branch sets
     // delay_aux3, so it stays 0 here.
-    assert_eq!(s.sprite_slot_view(k).flags3(), 0);
+    assert_eq!(s.sprite(k).flags3, 0);
 }
 
 #[test]
@@ -130,9 +130,9 @@ fn main_state11_resets_ai_state() {
     s.sprite_mut(k).set_state(11);
     s.sprite_mut(k).set_ai_state(3);
     s.mothula_main(k);
-    assert_eq!(s.sprite_slot_view(k).ai_state(), 0);
+    assert_eq!(s.sprite(k).ai_state, 0);
     // Inactive exit means flags3 wasn't reset.
-    assert_eq!(s.sprite_slot_view(k).flags3(), 0);
+    assert_eq!(s.sprite(k).flags3, 0);
 }
 
 #[test]
@@ -147,10 +147,10 @@ fn handle_spikes_decrements_and_returns_early() {
         s.sprite_mut(j).set_state(9);
     }
     s.mothula_handle_spikes(k);
-    assert_eq!(s.sprite_slot_view(k).head_direction(), 2);
+    assert_eq!(s.sprite(k).head_direction, 2);
     // No slot freed -> SPAWN cannot succeed even if it tried.
     for j in 0..16 {
-        assert_eq!(s.sprite_slot_view(j).state(), 9);
+        assert_eq!(s.sprite(j).state, 9);
     }
 }
 
@@ -166,7 +166,7 @@ fn handle_spikes_arms_when_decrement_hits_zero() {
     for j in 0..15 {
         s.sprite_mut(j).set_state(9);
     }
-    s.sprite_mut(15).set_state(0);
+    s.sprite_mut(15).clear();
     // Force the random number deterministically by seeding RNG via
     // calling get_random_number isn't an option here, but the
     // table lookup with whatever index is produced just needs to be
@@ -181,13 +181,13 @@ fn handle_spikes_arms_when_decrement_hits_zero() {
     // succeeded and tile-collision found no wall, head_dir is reset
     // to 1; this fixture leaves the spawned spike away from walls, so
     // wallcoll stays 0 and the final branch fires:
-    assert_eq!(s.sprite_slot_view(k).head_direction(), 1);
+    assert_eq!(s.sprite(k).head_direction, 1);
     // Slot 15 was claimed and then re-zeroed by the wallcoll==0
     // branch. So sprite_state[15] == 0 again.
-    assert_eq!(s.sprite_slot_view(15).state(), 0);
+    assert_eq!(s.sprite(15).state, 0);
     // x_hi / y_hi reflect the current sprite-room origin plus 1.
-    assert_eq!(s.sprite_slot_view(15).x_high(), 0x11);
-    assert_eq!(s.sprite_slot_view(15).y_high(), 0x21);
+    assert_eq!(s.sprite(15).x_high, 0x11);
+    assert_eq!(s.sprite(15).y_high, 0x21);
     // x_vel was zeroed after the collision check.
-    assert_eq!(s.sprite_slot_view(15).x_velocity(), 0);
+    assert_eq!(s.sprite(15).x_velocity, 0);
 }

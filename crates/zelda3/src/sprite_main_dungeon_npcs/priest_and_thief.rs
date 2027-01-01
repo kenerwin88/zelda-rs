@@ -4,7 +4,7 @@ use super::*;
 
 impl ZeldaState {
     pub(in crate::zelda_rtl) fn sprite_priest(&mut self, k: usize) {
-        if self.sprite_slot_view(k).a() == 0 {
+        if self.sprite(k).a == 0 {
             self.priest_draw(k);
         }
 
@@ -19,7 +19,7 @@ impl ZeldaState {
             self.sprite_mut(k).move_xy();
         }
 
-        match self.sprite_slot_view(k).subtype2() {
+        match self.sprite(k).subtype2 {
             0 => self.priest_dying(k),
             1 => self.priest_run_rescue_cutscene(k),
             2 => self.priest_chillin(k),
@@ -28,10 +28,10 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn priest_spawn_mantle(&mut self, k: usize) {
-        let marker_state = self.sprite_slot_view(15).state().wrapping_add(1);
+        let marker_state = self.sprite(15).state.wrapping_add(1);
         self.sprite_mut(15).set_state(marker_state);
         let j = self.spawn_sprite_dynamically(k, 0x73).map(|(j, _)| j);
-        self.sprite_mut(15).set_state(0);
+        self.sprite_mut(15).clear();
         let j = j.expect("Priest_SpawnMantle expected Sprite_SpawnDynamically to succeed");
         let mut slot = self.sprite_mut(j);
         slot.masked_or_flags2(0xf0, 0x3);
@@ -44,7 +44,7 @@ impl ZeldaState {
         slot.or_deflection_bits(0x20);
         slot.set_subtype2(1);
         let link_y = self.game_state.player.follower_link.y();
-        if link_y < self.sprite_get_y(j) {
+        if link_y < self.sprite(j).y() {
             self.sprite_mut(j).set_c(1);
         }
     }
@@ -57,7 +57,7 @@ impl ZeldaState {
         let mut sprite = self.sprite_mut(k);
         sprite.set_head_direction(4);
         sprite.set_direction(4);
-        match self.sprite_slot_view(k).ai_state() {
+        match self.sprite(k).ai_state {
             LAST_WORDS => {
                 // Priest_LyingOnGround $05:DD1F-DD27 LDA #$1B, LDY #0, JSL
                 // Sprite_ShowSolicitedMessage, BCC (110); a shown message
@@ -78,19 +78,19 @@ impl ZeldaState {
                 // every eighth tick runs $05:DD58 LDA #$33, JSL
                 // SpriteSfx_QueueSfx2WithPan (78), else it is taken (+6).
                 self.sprite_mut(k).set_graphics(0);
-                if self.sprite_slot_view(k).delay_aux2() == 0 {
+                if self.sprite(k).delay_aux2.expired() {
                     self.sprite_mut(k).increment_ai_state();
                 }
                 let a = self.game_state.frame.frame_counter & 2;
                 self.sprite_mut(k).set_a(a);
-                if (self.sprite_slot_view(k).delay_aux2() & 7) == 0 {
+                if (self.sprite(k).delay_aux2.remaining() & 7) == 0 {
                     self.sprite_sfx_queue_sfx2_with_pan(k, 0x33);
                 }
             }
             DISAPPEAR => {
                 // Priest_Die $05:DD5F-DD62 STZ $DD0,x : RTS (80).
 
-                self.sprite_mut(k).set_state(0);
+                self.sprite_mut(k).clear();
             }
             _ => {}
         }
@@ -102,12 +102,12 @@ impl ZeldaState {
         const CHECK_ANSWER: u8 = 2;
         const FOLLOW_UP: u8 = 3;
 
-        match self.sprite_slot_view(k).ai_state() {
+        match self.sprite(k).ai_state {
             GREET => {
                 let mut sprite = self.sprite_mut(k);
                 sprite.set_head_direction(0);
                 sprite.set_direction(0);
-                if self.sprite_slot_view(k).delay_main() == 0 {
+                if self.sprite(k).delay_main.expired() {
                     self.sprite_show_message_unconditional(0x17);
                     self.sprite_mut(k).increment_ai_state();
                     self.follower_state_mut().set_zelda_rescue_cutscene_state(1);
@@ -210,8 +210,7 @@ impl ZeldaState {
         sprite.set_head_direction(layer_bits);
         let lx = self.game_state.player.follower_link.x();
         let ly = self.game_state.player.follower_link.y();
-        self.sprite_set_x(k, lx);
-        self.sprite_set_y(k, ly);
+        self.sprite_mut(k).set_xy(lx, ly);
         self.sprite_mut(k).set_subtype2(1);
         self.follower_state_mut().set_indicator(0);
         let mut sprite = self.sprite_mut(k);
@@ -227,7 +226,7 @@ impl ZeldaState {
                 self.game_state.inventory.save_progress.or_progress_flags(2);
             }
             if self.game_state.inventory.save_progress.progress_flags() & 2 != 0 {
-                self.sprite_mut(k).set_state(0);
+                self.sprite_mut(k).clear();
                 return;
             }
             let mut sprite = self.sprite_mut(k);
@@ -255,32 +254,32 @@ impl ZeldaState {
                 }
             }
             self.sprite_mut(k).set_subtype2(j as u8);
-            let x = self.sprite_get_x(k);
-            self.sprite_set_x(k, x.wrapping_sub(6));
-            let y = self.sprite_get_y(k);
+            let x = self.sprite(k).x();
+            self.sprite_mut(k).set_x(x.wrapping_sub(6));
+            let y = self.sprite(k).y();
             let dy = UNCLE_AND_SAGE_Y[j] as u16;
-            self.sprite_set_y(k, y.wrapping_add(dy));
+            self.sprite_mut(k).set_y(y.wrapping_add(dy));
             self.sprite_mut(k).increment_ignore_projectile();
             self.follower_state_mut().set_zelda_rescue_cutscene_state(0);
         } else if room == 4 {
             if (self.game_state.inventory.save_progress.progress_flags() & 0x10) == 0 {
-                let x_low = self.sprite_slot_view(k).x_low().wrapping_add(8);
+                let x_low = self.sprite(k).x_low.wrapping_add(8);
                 self.sprite_mut(k).set_x_low(x_low);
             } else {
-                self.sprite_mut(k).set_state(0);
+                self.sprite_mut(k).clear();
             }
         } else if (self.game_state.inventory.save_progress.progress_flags() & 1) == 0 {
             let mut sprite = self.sprite_mut(k);
             sprite.set_direction(3);
             sprite.set_subtype2(1);
         } else {
-            self.sprite_mut(k).set_state(0);
+            self.sprite_mut(k).clear();
         }
     }
 
     pub(in crate::zelda_rtl) fn priest_draw(&mut self, k: usize) {
-        let j = (self.sprite_slot_view(k).direction() as usize) * 2
-            + self.sprite_slot_view(k).graphics() as usize;
+        let j = (self.sprite(k).direction.index()) * 2
+            + self.sprite(k).graphics as usize;
         let mut info = self.sprite_draw_multiple_player_deferred(k, PRIEST_DRAW_FRAMES[j]);
         self.sprite_draw_shadow_custom(k, &mut info, 10);
     }
@@ -302,18 +301,18 @@ impl ZeldaState {
         }
         // ROM $1D:C8E2 JSL $06:F2AA
         self.sprite_check_damage_from_link(k);
-        if self.sprite_slot_view(k).ai_state() != STEAL {
+        if self.sprite(k).ai_state != STEAL {
             let j = self.sprite_direction_to_face_link(k);
             self.sprite_mut(k).set_head_direction(j);
-            if (j ^ self.sprite_slot_view(k).direction()) == 1 {
+            if (j ^ self.sprite(k).direction.raw()) == 1 {
                 self.sprite_mut(k).set_direction(j);
             }
         }
 
-        match self.sprite_slot_view(k).ai_state() {
+        match self.sprite(k).ai_state {
             WATCH_LINK => {
                 self.thief_check_collision_with_link(k);
-                if self.sprite_slot_view(k).delay_main() == 0 {
+                if self.sprite(k).delay_main.expired() {
                     let link_x = self.game_state.player.follower_link.x();
                     let link_y = self.game_state.player.follower_link.y();
                     let cur_x = self.game_state.sprites.workspace.current_sprite_x();
@@ -326,7 +325,7 @@ impl ZeldaState {
                         sprite.set_delay_main(16);
                     }
                 }
-                let graphics = THIEF_GFX[usize::from(self.sprite_slot_view(k).direction())];
+                let graphics = THIEF_GFX[self.sprite(k).direction.index()];
                 self.sprite_mut(k).set_graphics(graphics);
             }
             FACE_LINK => {
@@ -335,7 +334,7 @@ impl ZeldaState {
                 let mut sprite = self.sprite_mut(k);
                 sprite.set_direction(dir);
                 sprite.set_head_direction(dir);
-                if self.sprite_slot_view(k).delay_main() == 0 {
+                if self.sprite(k).delay_main.expired() {
                     let mut sprite = self.sprite_mut(k);
                     sprite.set_ai_state(CHASE);
                     sprite.set_delay_main(32);
@@ -344,11 +343,11 @@ impl ZeldaState {
             }
             CHASE => {
                 self.sprite_apply_speed_towards_link(k, 18);
-                if self.sprite_slot_view(k).wall_collision() == 0 {
+                if self.sprite(k).wall_collision == 0 {
                     self.sprite_mut(k).move_xy();
                 }
                 self.sprite_check_tile_collision(k);
-                if self.sprite_slot_view(k).delay_main() == 0 {
+                if self.sprite(k).delay_main.expired() {
                     let link_x = self.game_state.player.follower_link.x();
                     let link_y = self.game_state.player.follower_link.y();
                     let cur_x = self.game_state.sprites.workspace.current_sprite_x();
@@ -375,6 +374,19 @@ impl ZeldaState {
         }
     }
 
+    pub(super) fn thief_target_position(&self, target: u8) -> (u16, u16) {
+        if target != 0xff {
+            let item = self.sprite(usize::from(target));
+            return (item.x(), item.y());
+        }
+        // With no loot, the original still indexed the four coordinate
+        // arrays at 255. Those addresses name these bytes of sprite 15.
+        let last = self.sprite(15);
+        let x = u16::from_le_bytes([last.delay_aux1.remaining(), last.sprite_type]);
+        let y = u16::from_le_bytes([last.delay_main.remaining(), last.delay_aux2.remaining()]);
+        (x, y)
+    }
+
     pub(in crate::zelda_rtl) fn thief_stealing(&mut self, k: usize) {
         // $1D:C9DF..CA23: complete state-three self; animation, scan,
         // collision, movement and direction children stay separate.
@@ -383,30 +395,27 @@ impl ZeldaState {
 
         let j = self.thief_scan_for_booty(k);
 
-        if self.sprite_slot_view(k).delay_main() == 0 {
+        if self.sprite(k).delay_main.expired() {
             self.sprite_mut(k).increment_subtype2();
             let i = 4 + self
-                .sprite_slot_view(k)
-                .direction()
-                .wrapping_add(self.sprite_slot_view(k).subtype2() & 4);
+                .sprite(k)
+                .direction.raw()
+                .wrapping_add(self.sprite(k).subtype2 & 4);
             self.sprite_mut(k)
                 .set_graphics(THIEF_GFX[usize::from(i)]);
 
-            if self.sprite_slot_view(k).wall_collision() == 0 {
+            if self.sprite(k).wall_collision == 0 {
                 self.sprite_mut(k).move_xy();
             }
 
             self.sprite_check_tile_collision(k);
 
-            let direction = self.sprite_slot_view(k).head_direction();
+            let direction = self.sprite(k).head_direction;
             self.sprite_mut(k).set_direction(direction);
         }
 
         if (((k as u8) ^ self.game_state.frame.frame_counter) & 3) == 0 {
-            let j = usize::from(j);
-            // No booty returns Y=$FF; the caller still reads that raw index.
-            let target_x = self.sprite_get_x(j);
-            let target_y = self.sprite_get_y(j);
+            let (target_x, target_y) = self.thief_target_position(j);
             let head_direction =
                 self.sprite_direction_to_face_location(k, target_x, target_y);
 
@@ -418,22 +427,22 @@ impl ZeldaState {
 
     pub(super) fn thief_common(&mut self, k: usize) {
         if (self.game_state.frame.frame_counter & 31) == 0 {
-            let direction = self.sprite_slot_view(k).head_direction();
+            let direction = self.sprite(k).head_direction;
             self.sprite_mut(k).set_direction(direction);
         }
         self.sprite_mut(k).increment_subtype2();
         let i = 4 + self
-            .sprite_slot_view(k)
-            .direction()
-            .wrapping_add(self.sprite_slot_view(k).subtype2() & 4);
+            .sprite(k)
+            .direction.raw()
+            .wrapping_add(self.sprite(k).subtype2 & 4);
         self.sprite_mut(k)
             .set_graphics(THIEF_GFX[usize::from(i)]);
     }
 
     pub(in crate::zelda_rtl) fn thief_scan_for_booty(&mut self, k: usize) -> u8 {
         for j in (0..=15usize).rev() {
-            if self.sprite_slot_view(j).state() != 0 {
-                let t = self.sprite_slot_view(j).sprite_type();
+            if self.sprite(j).state != 0 {
+                let t = self.sprite(j).sprite_type;
 
                 if t == 0xdc || t == 0xe1 || t == 0xd9 {
                     self.thief_target_booty(k, j);
@@ -453,8 +462,8 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn thief_target_booty(&mut self, k: usize, j_in: usize) {
         let fc = self.game_state.frame.frame_counter as usize;
         if (k ^ fc) & 3 == 0 {
-            let tx = self.sprite_get_x(j_in);
-            let ty = self.sprite_get_y(j_in);
+            let tx = self.sprite(j_in).x();
+            let ty = self.sprite(j_in).y();
             // ROM $1D:CA69
             let pt = self.sprite_project_speed_towards_location(k, tx, ty, 19);
 
@@ -465,9 +474,9 @@ impl ZeldaState {
             // Note: C uses `!((j ^ fc) & 3 | sprite_delay_aux4[j])` — `|` has
             // lower precedence than `&`, so the parens evaluate to
             // `((j^fc)&3) | aux4[j]`.
-            let cond = (((j ^ fc) & 3) as u8) | self.sprite_slot_view(j).delay_aux4();
-            if cond == 0 && self.sprite_slot_view(j).state() != 0 {
-                let t = self.sprite_slot_view(j).sprite_type();
+            let cond = (((j ^ fc) & 3) as u8) | self.sprite(j).delay_aux4.remaining();
+            if cond == 0 && self.sprite(j).state != 0 {
+                let t = self.sprite(j).sprite_type;
                 if t == 0xdc || t == 0xe1 || t == 0xd9 {
                     self.thief_grab_booty(k, j);
                 }
@@ -480,12 +489,12 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn thief_grab_booty(&mut self, k: usize, j: usize) {
         let cur_x = self.game_state.sprites.workspace.current_sprite_x();
         let cur_y = self.game_state.sprites.workspace.current_sprite_y();
-        let dx = self.sprite_get_x(j).wrapping_sub(cur_x).wrapping_add(8);
-        let dy = self.sprite_get_y(j).wrapping_sub(cur_y).wrapping_add(12);
+        let dx = self.sprite(j).x().wrapping_sub(cur_x).wrapping_add(8);
+        let dy = self.sprite(j).y().wrapping_sub(cur_y).wrapping_add(12);
 
         if dx < 16 && dy < 24 {
-            self.sprite_mut(j).set_state(0);
-            let t = self.sprite_slot_view(j).sprite_type().wrapping_sub(0xd8) as usize;
+            self.sprite_mut(j).clear();
+            let t = self.sprite(j).sprite_type.wrapping_sub(0xd8) as usize;
             // Original passes `t` (item index) to QueueSfx3WithPan; the
             // helper uses it to index `sprite_x_lo` for panning — we keep
             // the same semantics by passing the slot index `t`.
@@ -549,8 +558,7 @@ impl ZeldaState {
 
             let lx = self.game_state.player.follower_link.x();
             let ly = self.game_state.player.follower_link.y();
-            self.sprite_set_x(j, lx);
-            self.sprite_set_y(j, ly);
+            self.sprite_mut(j).set_xy(lx, ly);
             self.sprite_mut(j).set_z_velocity(0x18);
             let tc = self.game_state.scratch_counter.value() as usize;
             self.sprite_mut(j).set_velocity_xy(
@@ -574,10 +582,10 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn thief_draw(&mut self, k: usize) {
         // $1D:CC9E..CCDA; $8549 and shadow remain separately owned children.
 
-        let gfx = self.sprite_slot_view(k).graphics() as usize;
+        let gfx = self.sprite(k).graphics as usize;
         let mut info = self.sprite_draw_multiple(k, THIEF_DRAW_FRAMES[gfx]);
 
-        if self.sprite_slot_view(k).pause() == 0 {
+        if self.sprite(k).pause == 0 {
             self.thief_draw_apply_head_overrides_for_dn(k);
             // ROM $1D:CCD5
             self.sprite_draw_shadow_custom(k, &mut info, 10);
