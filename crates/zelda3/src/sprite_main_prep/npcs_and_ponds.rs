@@ -89,7 +89,7 @@ impl ZeldaState {
                 if self.sprite(k).delay_aux1.expired() {
                     self.sprite_show_message_unconditional(0x111);
                     self.palette_restore_bg_and_hud();
-                    self.increment_cgram_update_flag();
+                    self.signals_mut().increment_cgram_update_flag();
                     self.sprite_mut(k).increment_ai_state();
                     self.game_state.inventory.player_resources.set_magic_consumption_level(1);
                     self.hud_refresh_icon();
@@ -260,8 +260,8 @@ impl ZeldaState {
                     if j >= 0 {
                         let j = j as usize;
                         self.sprite_mut(j).set_xy(info.r0_x, info.r2_y.wrapping_sub(80));
-                        self.set_music_control(0x1b);
-                        self.set_last_music_control(0);
+                        self.signals_mut().set_music_control(0x1b);
+                        self.signals_mut().set_last_music_control(0);
                         self.sprite_mut(j).set_b(1);
                         self.palette_assert_translucency_swap();
                         self.palette_filter_wish_ponds();
@@ -280,7 +280,7 @@ impl ZeldaState {
                         self.palette_revert_translucency_swap();
                         self.display_update().set_sub_screen_layers(0);
                         self.set_color_math_control(0x20);
-                        self.increment_cgram_update_flag();
+                        self.signals_mut().increment_cgram_update_flag();
                         self.sprite_mut(k).set_ai_state(CHECK_HONESTY);
                     }
                 }
@@ -352,7 +352,7 @@ impl ZeldaState {
                 self.palette_assert_translucency_swap();
                 self.display_update().set_sub_screen_layers(2);
                 self.set_color_math_control(0x30);
-                self.increment_cgram_update_flag();
+                self.signals_mut().increment_cgram_update_flag();
                 self.sprite_mut(k).set_ai_state(FADE_OUT);
             }
             FADE_OUT => {
@@ -545,8 +545,8 @@ impl ZeldaState {
                     );
                     let j = j as usize;
                     self.sprite_mut(j).set_xy(info.r0_x, info.r2_y.wrapping_sub(80));
-                    self.set_music_control(0x1b);
-                    self.set_last_music_control(0);
+                    self.signals_mut().set_music_control(0x1b);
+                    self.signals_mut().set_last_music_control(0);
                     self.sprite_mut(j).set_b(1);
                     self.palette_assert_translucency_swap();
                     self.palette_filter_wish_ponds();
@@ -564,7 +564,7 @@ impl ZeldaState {
                         self.palette_revert_translucency_swap();
                         self.display_update().set_sub_screen_layers(0);
                         self.set_color_math_control(0x20);
-                        self.increment_cgram_update_flag();
+                        self.signals_mut().increment_cgram_update_flag();
                         self.sprite_mut(k).set_ai_state(CHOOSE_UPGRADE);
                     }
                 }
@@ -608,7 +608,7 @@ impl ZeldaState {
                 self.palette_assert_translucency_swap();
                 self.display_update().set_sub_screen_layers(2);
                 self.set_color_math_control(0x30);
-                self.increment_cgram_update_flag();
+                self.signals_mut().increment_cgram_update_flag();
                 self.sprite_mut(k).set_ai_state(FADE_OUT);
             }
             FADE_OUT => {

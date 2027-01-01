@@ -222,12 +222,12 @@ impl ZeldaState {
             if self.game_state.display.ppu_scroll_copy.bg2_v_copy2()
                 != ENDING_SCENE_SCROLL_TARGET_Y[i]
             {
-                self.add_bg2_v_copy2_signed(ENDING_SCENE_SCROLL_Y_VELOCITIES[i]);
+                self.ppu_scroll_mut().add_bg2_v_copy2_signed(ENDING_SCENE_SCROLL_Y_VELOCITIES[i]);
             }
             if self.game_state.display.ppu_scroll_copy.bg2_h_copy2()
                 != ENDING_SCENE_SCROLL_TARGET_X[i]
             {
-                self.add_bg2_h_copy2_signed(ENDING_SCENE_SCROLL_X_VELOCITIES[i]);
+                self.ppu_scroll_mut().add_bg2_h_copy2_signed(ENDING_SCENE_SCROLL_X_VELOCITIES[i]);
             }
         }
         self.credits_handle_scene_fade();
@@ -250,7 +250,7 @@ impl ZeldaState {
             if r16 & 1 == 0 {
                 self.decrement_screen_brightness();
                 if self.game_state.display.screen_brightness == 0 {
-                    self.increment_submodule();
+                    self.frame_mut().increment_submodule();
                 } else {
                     self.ending_scratch_mut()
                         .set_primary_word(r16.wrapping_add(1));
@@ -266,7 +266,7 @@ impl ZeldaState {
             self.ending_scratch_mut()
                 .set_primary_word(r16.wrapping_add(1));
         }
-        self.copy_live_to_ppu_copy();
+        self.ppu_scroll_mut().copy_live_to_ppu_copy();
     }
 
     fn credits_fade_scenes_0_to_4(&mut self, i: usize, r16: u16) {
@@ -431,9 +431,9 @@ impl ZeldaState {
         match i {
             5 => {
                 if r16 == 0x200 {
-                    self.set_sound_effect_1(1);
+                    self.signals_mut().set_sound_effect_1(1);
                 } else if r16 == 0x208 {
-                    self.set_sound_effect_1(0x2c);
+                    self.signals_mut().set_sound_effect_1(0x2c);
                 }
                 if r16.wrapping_sub(0x208) < 0x30 {
                     self.credits_sprite_draw_add_sparkle(2, 10, r16.wrapping_sub(0x208) as u8);
@@ -481,7 +481,7 @@ impl ZeldaState {
                         .set_ai_state(CREDITS_HANDLE_SCENE_FADE_STATES[k]);
                     let j = if r16 >= 0x26f { k + 3 } else { k };
                     if r16 == 0x26f {
-                        self.set_sound_effect_2(0x21);
+                        self.signals_mut().set_sound_effect_2(0x21);
                     }
                     self.sprite_mut(k)
                         .set_graphics(CREDITS_HANDLE_SCENE_FADE_GRAPHICS[j]);
@@ -657,7 +657,7 @@ impl ZeldaState {
                         self.credits_sprite_draw_set_shadow_prop(k, 2);
                         let bak0 = self.game_state.frame.main_module;
                         self.credits_sprite_draw_activate_and_run_sprite(k, 0x0c);
-                        self.set_main_module(bak0);
+                        self.frame_mut().set_main_module(bak0);
                         if self.sprite(k).b == 15 && self.sprite(k).a == 4 {
                             self.sprite_mut(k + 2).set_delay_main(15);
                         }
@@ -916,10 +916,10 @@ impl ZeldaState {
         self.oam_update().allocate(OamRegion::A, a);
         self.sprite_update().load_coordinates(k);
         let bak0 = self.game_state.frame.submodule;
-        self.set_submodule(0);
+        self.frame_mut().set_submodule(0);
         self.sprite_mut(k).set_state(9);
         self.sprite_active_main_long(k);
-        self.set_submodule(bak0);
+        self.frame_mut().set_submodule(bak0);
     }
 
     pub(in crate::zelda_rtl) fn credits_sprite_draw_preexisting_sprite_draw(&mut self, k: usize, a: u8) {
@@ -1016,49 +1016,49 @@ impl ZeldaState {
         let vy = self.game_state.player.follower_link.y_velocity_signed();
         if vy != 0 {
             let direction = ScrollDirection::from_y_velocity(vy);
-            self.add_bg2_v_copy2_signed(vy);
+            self.ppu_scroll_mut().add_bg2_v_copy2_signed(vy);
             self.game_state
                 .world
                 .advance_scroll_counter(direction, vy.unsigned_abs());
             self.set_overworld_vertical_scroll_delta(vy as u16);
             let overlay = self.game_state.world.region.overlay_index();
             if let Some((fraction, pixels)) = direction.parallax(overlay, i16::from(vy)) {
-                self.add_bg1_v_copy2_subpixel(fraction, pixels);
+                self.ppu_scroll_mut().add_bg1_v_copy2_subpixel(fraction, pixels);
             }
         }
         let vx = self.game_state.player.follower_link.x_velocity_signed();
         if vx != 0 {
             let direction = ScrollDirection::from_x_velocity(vx);
-            self.add_bg2_h_copy2_signed(vx);
+            self.ppu_scroll_mut().add_bg2_h_copy2_signed(vx);
             self.game_state
                 .world
                 .advance_scroll_counter(direction, vx.unsigned_abs());
             self.set_overworld_horizontal_scroll_delta(vx as u16);
             let overlay = self.game_state.world.region.overlay_index();
             if let Some((fraction, pixels)) = direction.parallax(overlay, i16::from(vx)) {
-                self.add_bg1_h_copy2_subpixel(fraction, pixels);
+                self.ppu_scroll_mut().add_bg1_h_copy2_subpixel(fraction, pixels);
             }
         }
         if self.game_state.world.region.overlay_index() == 0x9c {
-            self.subtract_bg1_v_copy2_subpixel(0x2000, 0);
+            self.ppu_scroll_mut().subtract_bg1_v_copy2_subpixel(0x2000, 0);
             let bg1v = self
                 .game_state
                 .display
                 .ppu_scroll_copy
                 .bg1_v_copy2()
                 .wrapping_add(self.overworld().scroll_delta.vertical_delta_word());
-            self.set_bg1_y(bg1v);
-            self.copy_bg2_h_live_to_bg1_h_live();
+            self.ppu_scroll_mut().set_bg1_v_copy2(bg1v);
+            self.ppu_scroll_mut().copy_bg2_h_live_to_bg1_h_live();
         } else if self.game_state.world.region.overlay_index() == 0x97
             || self.game_state.world.region.overlay_index() == 0x9d
         {
-            self.add_bg1_v_copy2_subpixel(0x2000, 0);
-            self.add_bg1_h_copy2_subpixel(0x2000, 0);
+            self.ppu_scroll_mut().add_bg1_v_copy2_subpixel(0x2000, 0);
+            self.ppu_scroll_mut().add_bg1_h_copy2_subpixel(0x2000, 0);
         }
         if self.game_state.world.location.dungeon_room() == 0x181 {
             let bg2v = self.game_state.display.ppu_scroll_copy.bg2_v_copy2() | 0x100;
-            self.set_bg1_y(bg2v);
-            self.copy_bg2_h_live_to_bg1_h_live();
+            self.ppu_scroll_mut().set_bg1_v_copy2(bg2v);
+            self.ppu_scroll_mut().copy_bg2_h_live_to_bg1_h_live();
         }
     }
 }

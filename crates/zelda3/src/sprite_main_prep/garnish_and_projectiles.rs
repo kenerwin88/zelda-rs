@@ -158,9 +158,9 @@ impl ZeldaState {
 
     pub(in crate::zelda_rtl) fn garnish_spawn_pyramid_debris(&mut self, x: i8, y: i8, xvel: i8, yvel: i8) {
         let k = self.garnish_alloc_force() as usize;
-        self.set_sound_effect_2(3);
-        self.set_sound_effect_1(31);
-        self.set_ambient_sound_effect(5);
+        self.signals_mut().set_sound_effect_2(3);
+        self.signals_mut().set_sound_effect_1(31);
+        self.signals_mut().set_ambient_sound_effect(5);
         self.garnish_slot_view_mut(k).set_garnish_type(19);
         self.game_state.sprites.garnish_runtime.set_active_type(19);
         self.garnish_slot_view_mut(k).set_x_low(232u8.wrapping_add_signed(x));
@@ -357,7 +357,7 @@ impl ZeldaState {
         if j >= 0 {
             let j_usize = j as usize;
             self.sprite_update().set_spawned_coordinates(j_usize, &info);
-            self.set_sound_effect_1(0);
+            self.signals_mut().set_sound_effect_1(0);
             self.sprite_sfx_queue_sfx2_with_pan(k, 0x28);
             let mut slot = self.sprite_mut(j_usize);
             slot.set_state(3);
@@ -431,7 +431,7 @@ impl ZeldaState {
         slot.set_delay_main(47);
         slot.set_flags2(9);
         slot.set_ignore_projectile(9);
-        self.set_sound_effect_1(12);
+        self.signals_mut().set_sound_effect_1(12);
         j
     }
 

@@ -8,8 +8,8 @@ fn make_active(state: &mut ZeldaState, k: usize) {
     // Configure the slot so `sprite_return_if_inactive_for_mothula`
     // returns false: state=9, no flags, no pause via defl bit 0x80.
     state.sprite_mut(k).set_state(9);
-    state.clear_modal_pause_flag();
-    state.set_submodule(0);
+    state.frame_mut().clear_modal_pause_flag();
+    state.frame_mut().set_submodule(0);
     state.sprite_mut(k).set_deflection_bits(0x80);
     state.sprite_mut(k).set_pause(0);
     state.sprite_mut(k).set_hit_timer(0);

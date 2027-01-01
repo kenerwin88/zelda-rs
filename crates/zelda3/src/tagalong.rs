@@ -969,8 +969,8 @@ impl ZeldaState {
                 .increment_trapdoors_down_low();
             self.game_state.dungeon.doors.clear_current_door_pos();
             self.game_state.dungeon.doors.clear_door_animation_step();
-            self.set_submodule(5);
-            self.set_music_control(21);
+            self.frame_mut().set_submodule(5);
+            self.signals_mut().set_music_control(21);
             return;
         }
          // $A23A-A241 SEP/LDY/LDA/BNE.
@@ -1631,9 +1631,9 @@ impl ZeldaState {
         if self.game_state.frame.main_module != 14 {
             self.clear_tile_interaction_shared_flag();
             self.messaging_state_mut().clear_module();
-            self.set_submodule(2);
-            self.save_main_module_for_menu();
-            self.set_main_module(14);
+            self.frame_mut().set_submodule(2);
+            self.frame_mut().save_main_module_for_menu();
+            self.frame_mut().set_main_module(14);
         }
     }
 

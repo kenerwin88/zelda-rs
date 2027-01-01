@@ -10,8 +10,8 @@ fn fresh_state() -> ZeldaState {
 }
 
 fn make_link_idle(state: &mut ZeldaState) {
-    state.clear_modal_pause_flag();
-    state.set_submodule(0);
+    state.frame_mut().clear_modal_pause_flag();
+    state.frame_mut().set_submodule(0);
     state.follower_link_state_mut().clear_auxiliary_state();
     state.follower_link_state_mut().clear_item_hold_pose();
     state.follower_link_state_mut().clear_state_bits();
@@ -28,7 +28,7 @@ fn bee_handle_z_sets_z_and_palette_when_head_dir() {
     // frame_counter are written into sprite_oam_flags.
     let mut state = fresh_state();
     let k = 3;
-    state.set_frame_counter(0x20); // (0x20 >> 4) & 3 == 2 → palette = (2+1)<<1 = 6
+    state.frame_mut().set_frame_counter(0x20); // (0x20 >> 4) & 3 == 2 → palette = (2+1)<<1 = 6
     {
         let mut sprite = state.sprite_mut(k);
         sprite.set_head_direction(1);
@@ -44,7 +44,7 @@ fn bee_handle_z_sets_z_and_palette_when_head_dir() {
 fn bee_handle_z_skips_palette_when_head_dir_zero() {
     let mut state = fresh_state();
     let k = 5;
-    state.set_frame_counter(0xff);
+    state.frame_mut().set_frame_counter(0xff);
     {
         let mut sprite = state.sprite_mut(k);
         sprite.set_head_direction(0);
@@ -100,7 +100,7 @@ fn bee_main_updates_motion_and_retarget_timer() {
         sprite.set_delay_aux4(1); // skip damage path
         sprite.set_delay_main(0);
     }
-    state.set_frame_counter(4);
+    state.frame_mut().set_frame_counter(4);
     state.follower_link_state_mut().set_x(0x120);
     state.follower_link_state_mut().set_y(0x220);
 
@@ -302,8 +302,8 @@ fn bee_put_in_bottle_stores_bottle_and_clears_state() {
     // Make Sprite_ReturnIfInactive(k) return false: state=9, no flags.
     let k = 1;
     state.sprite_mut(k).set_state(9);
-    state.clear_modal_pause_flag();
-    state.set_submodule(0);
+    state.frame_mut().clear_modal_pause_flag();
+    state.frame_mut().set_submodule(0);
     {
         let mut sprite = state.sprite_mut(k);
         sprite.set_deflection_bits(0x80);

@@ -5,8 +5,7 @@ use crate::pacing::PacingConfig;
 fn spotlight_open_and_close_follow_declarative_pacing_divider() {
     let mut authentic = ZeldaState::new();
     authentic.set_pacing(PacingConfig::authentic());
-    authentic.set_main_module(0x10);
-    authentic.set_submodule(1);
+    authentic.frame_mut().enter_module(0x10, 1);
     authentic.set_spotlight_window_state(2);
     authentic.set_spotlight_window_radius(4);
 
@@ -29,8 +28,7 @@ fn spotlight_open_and_close_follow_declarative_pacing_divider() {
     // With instant pacing (divider = 1), spotlight steps every frame.
     let mut instant = ZeldaState::new();
     instant.set_pacing(PacingConfig::instant());
-    instant.set_main_module(0x10);
-    instant.set_submodule(1);
+    instant.frame_mut().enter_module(0x10, 1);
     instant.set_spotlight_window_state(2);
     instant.set_spotlight_window_radius(4);
 
@@ -75,7 +73,7 @@ fn transition_hold_defers_scroll_but_services_audio_on_every_nmi() {
         assert_eq!(first_pixel, config.dialogue_scroll_steps[0] as u8);
         state.pacing.arm_area_transition_hold();
         for remaining in (0..frames).rev() {
-            state.set_ambient_sound_effect(1);
+            state.signals_mut().set_ambient_sound_effect(1);
             state.run_frame_internal(0, crate::RUN_MAIN);
             assert_eq!(state.game_state.system_signals.ambient_sound_effect(), 0);
             assert_eq!(state.pacing.transition_hold_remaining, remaining);

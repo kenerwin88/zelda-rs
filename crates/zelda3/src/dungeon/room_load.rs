@@ -23,9 +23,8 @@ impl ZeldaState {
         self.set_indoor_flag(1);
         self.set_dungeon_room(room);
         self.game_state.dungeon.room_tracking.set_room_index2_word(room);
-        self.set_main_module(0x07);
-        self.set_submodule(0x00);
-        self.set_subsubmodule(0x00);
+        self.frame_mut().enter_module(0x07, 0x00);
+        self.frame_mut().set_subsubmodule(0x00);
 
         for slot in 0..16 {
             self.sprite_mut(slot).clear();
@@ -74,8 +73,8 @@ impl ZeldaState {
     }
 
     pub fn developer_queue_music_track(&mut self, track: u8) {
-        self.set_music_control(track);
-        self.set_last_music_control(0);
+        self.signals_mut().set_music_control(track);
+        self.signals_mut().set_last_music_control(0);
     }
 
     /// ROM: `Dungeon_LoadAndDrawEntranceRoom`
@@ -99,7 +98,7 @@ impl ZeldaState {
         self.set_hdma_enable_mask(hdma);
         self.clear_pending_nmi_subroutine();
         self.overworld_mut().map_ui.set_map_state(0);
-        self.set_subsubmodule(0);
+        self.frame_mut().set_subsubmodule(0);
     }
 
     /// ROM: `Dungeon_LoadCustomTileAttr`
@@ -574,7 +573,7 @@ impl ZeldaState {
         }
         self.clear_pending_nmi_subroutine();
         self.overworld_mut().map_ui.set_map_state(0);
-        self.set_subsubmodule(0);
+        self.frame_mut().set_subsubmodule(0);
     }
 
     /// ROM: `Dungeon_PrepareNextRoomQuadrantUpload`
@@ -681,7 +680,7 @@ impl ZeldaState {
     /// ROM: `Dungeon_PlayBlipAndCacheQuadrantVisits`
     pub(in crate::zelda_rtl) fn dungeon_play_blip_and_cache_quadrant_visits(&mut self) {
         self.set_hud_floor_changed_timer(1);
-        self.set_sound_effect_2(36);
+        self.signals_mut().set_sound_effect_2(36);
         self.set_and_save_visited_quadrant_flags();
     }
 }

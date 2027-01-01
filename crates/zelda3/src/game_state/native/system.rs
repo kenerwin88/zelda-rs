@@ -351,7 +351,9 @@ impl SystemSignalsState {
         self.resident_song_bank_kind = 1;
     }
 
+    #[track_caller]
     pub(crate) fn set_sound_effect_1(&mut self, value: u8) {
+        crate::types::ww_check(0x12e, 1, "sound_effect_1", u32::from(value));
         self.sound_effect_1 = value;
     }
 

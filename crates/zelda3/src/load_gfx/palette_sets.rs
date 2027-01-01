@@ -48,7 +48,7 @@ impl ZeldaState {
         }
         self.display_update().set_mosaic_copy(0xf7);
         self.display_update().set_mosaic_level(0xf7);
-        self.increment_cgram_update_flag();
+        self.signals_mut().increment_cgram_update_flag();
     }
 
     pub(super) fn overworld_select_palettes(&mut self, bg: u8, spr: u8) {
@@ -161,7 +161,7 @@ impl ZeldaState {
             0x1c2,
             6,
         );
-        self.increment_cgram_update_flag();
+        self.signals_mut().increment_cgram_update_flag();
     }
 
     pub(in crate::zelda_rtl) fn asset_bytes(&self, asset: usize, index: usize) -> Option<&[u8]> {
@@ -194,7 +194,7 @@ impl ZeldaState {
         } else {
             self.palette_restore_bg_from_flash();
         }
-        self.increment_cgram_update_flag();
+        self.signals_mut().increment_cgram_update_flag();
     }
 
     /// ROM: `ApplyPaletteFilter_bounce`
@@ -202,7 +202,7 @@ impl ZeldaState {
         self.display_update().palette_filter_range(0, 1);
         self.display_update().palette_filter_range(0x20, 0xd8);
         self.display_update().palette_filter_range(0xe0, 0xf0);
-        self.increment_cgram_update_flag();
+        self.signals_mut().increment_cgram_update_flag();
 
         let countdown = self.game_state.display.palette_filter.countdown_word();
         let target = self.game_state.display.mosaic_target_level as u16;
@@ -232,7 +232,7 @@ impl ZeldaState {
             ^ 2;
         self.set_darkening_or_lightening_screen_word(mode);
         self.set_countdown_word(0);
-        self.increment_subsubmodule();
+        self.frame_mut().increment_subsubmodule();
     }
 
     /// ROM: `Spotlight_open`
@@ -341,8 +341,8 @@ impl ZeldaState {
         } else {
             self.display_update().iris_spotlight_reset_table();
         }
-        self.set_subsubmodule(0);
-        self.set_submodule(0);
+        self.frame_mut().set_subsubmodule(0);
+        self.frame_mut().set_submodule(0);
         let main_module = self.game_state.frame.main_module;
         if main_module == 7 || main_module == 16 {
             if self.game_state.world.location.is_outdoors() {
@@ -352,15 +352,15 @@ impl ZeldaState {
                     .overworld_config_table()
                     .current_music()
                     >> 4;
-                self.set_ambient_sound_effect(ambient);
+                self.signals_mut().set_ambient_sound_effect(ambient);
             }
             if self.game_state.system_signals.queued_music_control() != 0xff {
                 let music = self.game_state.system_signals.queued_music_control();
-                self.set_music_control(music);
+                self.signals_mut().set_music_control(music);
             }
         }
         let saved_module = self.game_state.frame.saved_module_for_menu;
-        self.set_main_module(saved_module);
+        self.frame_mut().set_main_module(saved_module);
         if self.game_state.frame.main_module == 6 {
             self.sprite_reset_all();
         }
@@ -373,7 +373,7 @@ impl ZeldaState {
             self.display_update()
                 .copy_color((Bank::Aux, index), (Bank::Main, index));
         }
-        self.increment_cgram_update_flag();
+        self.signals_mut().increment_cgram_update_flag();
     }
 
     pub(in crate::zelda_rtl) fn enable_force_blank(&mut self) {
@@ -420,7 +420,7 @@ impl ZeldaState {
                     .copy_color((Bank::Aux, high), (Bank::Main, high));
             }
         }
-        self.increment_cgram_update_flag();
+        self.signals_mut().increment_cgram_update_flag();
     }
 
     /// ROM: `Palette_RevertTranslucencySwap`

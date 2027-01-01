@@ -231,7 +231,7 @@ impl ZeldaState {
                 self.room_draw_16x16_single(
                     self.game_state.dungeon.object_tracking.misc_object_index() as u8,
                 );
-                self.set_sound_effect_1(0x11);
+                self.signals_mut().set_sound_effect_1(0x11);
             } else if record.liftable_kind().is_some() {
                 self.game_state.dungeon.object_tracking
                     .set_misc_object_index(slot as u16 * 2);
@@ -323,7 +323,7 @@ impl ZeldaState {
             )) as usize;
             self.game_state.dungeon.object_tracking
                 .set_misc_object_index((2 * k) as u16);
-            self.set_sound_effect_2(0x1b);
+            self.signals_mut().set_sound_effect_2(0x1b);
             let src_words = self.read_predefined_tile_words(0x05ba, 16);
             for chunk in src_words.chunks_exact(4).take(4) {
                 self.game_state.dungeon.room_items
@@ -353,7 +353,7 @@ impl ZeldaState {
         let p = (tilemap & 0x3fff) >> 1;
         let target = self.game_state.dungeon.bg2_attributes.bg2_tile(p as usize);
         if target == NativeTile::PIT {
-            self.set_sound_effect_1(0x20);
+            self.signals_mut().set_sound_effect_1(0x20);
             let k = (self
                 .game_state
                 .dungeon
@@ -613,7 +613,7 @@ impl ZeldaState {
             .set_aux_tile_theme_index(main_tile_theme);
         self.initialize_tilesets();
         self.select_overworld_aux_palette_offset();
-        self.increment_cgram_update_flag();
+        self.signals_mut().increment_cgram_update_flag();
         self.palette_bg_and_fixed_color_black();
         self.palette_load_sp0l();
         self.palette_load_sprite_main();
@@ -708,8 +708,8 @@ impl ZeldaState {
             }
             self.game_state.dungeon.savegame_state
                 .or_savegame_state_bits(DUNGEON_CHEST_OPEN_MASKS[chest_idx_org]);
-            self.set_sound_effect_1(0x29);
-            self.set_sound_effect_2(0x15);
+            self.signals_mut().set_sound_effect_1(0x29);
+            self.signals_mut().set_sound_effect_2(0x15);
             let pos = (loc & 0x7fff) >> 1;
             let src = self.read_predefined_tile_words(
                 self.game_state
@@ -861,7 +861,7 @@ impl ZeldaState {
         self.scratch_word_mut()
             .set_minigame_previous_chest_choice(choice);
         self.display_update().set_bg_vram_load_mode(1);
-        self.set_sound_effect_2(14);
+        self.signals_mut().set_sound_effect_2(14);
         Some((item, pos * 2))
     }
 
@@ -883,7 +883,7 @@ impl ZeldaState {
                 .set_bg2_tiles(tile_pos as usize, [NativeTile::OPEN_CHEST; 2]);
         }
         self.dungeon_flag_room_data_quadrants();
-        self.set_sound_effect_2(14);
+        self.signals_mut().set_sound_effect_2(14);
         self.request_nmi_copy_packets();
         self.dungeon_room_effects_mut().mark_trap_trigger_latched();
         loc + 2

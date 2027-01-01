@@ -92,8 +92,7 @@ fn read_name_player_tab1_byte_word(tab: &[i16; 26], offs: usize) -> u16 {
 
 impl ZeldaState {
     pub(super) fn module01_file_select(&mut self) {
-        self.set_bg3_h_copy2(0);
-        self.set_bg3_v_copy2(0);
+        self.ppu_scroll_mut().set_bg3_live(0, 0);
         match self.game_state.frame.submodule {
             0 => self.module_select_file_0(),
             1 => self.file_select_re_init_save_flags_and_erase_triforce(),
@@ -109,8 +108,8 @@ impl ZeldaState {
         self.enable_force_blank();
         self.deactivate_nmi_thread();
         self.clear_pending_polyhedral_update();
-        self.set_music_control(11);
-        self.increment_submodule();
+        self.signals_mut().set_music_control(11);
+        self.frame_mut().increment_submodule();
         self.select_overworld_aux_palette_offset();
         self.set_palette_main_indoors(6);
         self.set_core_update_disable_flag(6);
@@ -192,8 +191,8 @@ impl ZeldaState {
         self.enable_force_blank();
         self.erase_tile_maps_triforce();
         self.palette_load_for_file_select();
-        self.increment_cgram_update_flag();
-        self.increment_submodule();
+        self.signals_mut().increment_cgram_update_flag();
+        self.frame_mut().increment_submodule();
     }
 
     pub(super) fn module_erase_file_1(&mut self) {
@@ -219,13 +218,13 @@ impl ZeldaState {
             t = t.wrapping_add(0x20);
         }
         self.write_vram_upload_absolute_byte(dst, 0xff);
-        self.increment_submodule();
+        self.frame_mut().increment_submodule();
         self.display_update().set_bg_vram_load_mode(1);
     }
 
     pub(super) fn file_select_trigger_stripes_and_advance(&mut self) {
         self.restore_select_file_remembered_cursor();
-        self.increment_submodule();
+        self.frame_mut().increment_submodule();
         self.display_update().set_bg_vram_load_mode(6);
     }
 
@@ -234,7 +233,7 @@ impl ZeldaState {
         self.copy_vram_upload_buffer_bytes(0, &data);
         self.set_screen_brightness(0x0f);
         self.clear_core_update_disable_flag();
-        self.increment_submodule();
+        self.frame_mut().increment_submodule();
         self.display_update().set_bg_vram_load_mode(6);
     }
 
@@ -261,7 +260,7 @@ impl ZeldaState {
             | self.game_state.player.follower_link.filtered_joypad_h())
             & 0xfc;
         if a & 0x2c != 0 {
-            self.set_sound_effect_2(0x20);
+            self.signals_mut().set_sound_effect_2(0x20);
             if a & 8 != 0 {
                 self.decrement_select_file_cursor();
                 if self.game_state.messaging.select_file_menu.cursor() & 0x80 != 0 {
@@ -274,7 +273,7 @@ impl ZeldaState {
                 }
             }
         } else if a != 0 {
-            self.set_sound_effect_1(0x2c);
+            self.signals_mut().set_sound_effect_1(0x2c);
             if self.game_state.messaging.select_file_menu.cursor() < 3 {
                 self.clear_select_file_transition_scratch();
                 if self
@@ -284,11 +283,10 @@ impl ZeldaState {
                     .save_slot_flag(self.game_state.messaging.select_file_menu.cursor_usize())
                     == 0
                 {
-                    self.set_main_module(4);
-                    self.set_submodule(0);
-                    self.set_subsubmodule(0);
+                    self.frame_mut().enter_module(4, 0);
+                    self.frame_mut().set_subsubmodule(0);
                 } else {
-                    self.set_music_control(0xf1);
+                    self.signals_mut().set_music_control(0xf1);
                     let slot = self
                         .game_state
                         .messaging
@@ -313,12 +311,12 @@ impl ZeldaState {
                 } else {
                     3
                 };
-                self.set_main_module(main_module);
+                self.frame_mut().set_main_module(main_module);
                 self.clear_select_file_cursor();
-                self.set_submodule(0);
-                self.set_subsubmodule(0);
+                self.frame_mut().set_submodule(0);
+                self.frame_mut().set_subsubmodule(0);
             } else {
-                self.set_sound_effect_1(0x3c);
+                self.signals_mut().set_sound_effect_1(0x3c);
             }
         }
     }
@@ -492,17 +490,17 @@ impl ZeldaState {
                 k.wrapping_sub(1)
             };
             self.set_select_file_cursor(k & 1);
-            self.set_sound_effect_2(0x20);
+            self.signals_mut().set_sound_effect_2(0x20);
         }
 
         let a = (self.game_state.player.follower_link.filtered_joypad_l() & 0xc0
             | self.game_state.player.follower_link.filtered_joypad_h())
             & 0xd0;
         if a != 0 {
-            self.set_sound_effect_1(0x2c);
+            self.signals_mut().set_sound_effect_1(0x2c);
             if self.game_state.messaging.select_file_menu.cursor() == 0 {
-                self.set_sound_effect_2(0x22);
-                self.set_sound_effect_1(0);
+                self.signals_mut().set_sound_effect_2(0x22);
+                self.signals_mut().set_sound_effect_1(0);
                 let k = self.game_state.frame.subsubmodule as usize;
                 self.clear_select_file_save_slot_flag(k);
                 let base = k * 0x500;
@@ -511,7 +509,7 @@ impl ZeldaState {
                 self.zelda_write_sram();
             }
             self.return_to_file_select();
-            self.set_subsubmodule(0);
+            self.frame_mut().set_subsubmodule(0);
         }
     }
 
@@ -530,7 +528,7 @@ impl ZeldaState {
 
     pub(super) fn module_copy_file_2(&mut self) {
         self.display_update().set_bg_vram_load_mode(7);
-        self.increment_submodule();
+        self.frame_mut().increment_submodule();
         self.set_screen_brightness(0x0f);
         self.clear_core_update_disable_flag();
         let mut i = 0usize;
@@ -635,9 +633,9 @@ impl ZeldaState {
                 }
             }
             self.set_select_file_cursor(k);
-            self.set_sound_effect_2(0x20);
+            self.signals_mut().set_sound_effect_2(0x20);
         } else if a != 0 {
-            self.set_sound_effect_1(0x2c);
+            self.signals_mut().set_sound_effect_1(0x2c);
             if self.game_state.messaging.select_file_menu.cursor() == 3 {
                 self.return_to_file_select();
                 return;
@@ -657,7 +655,7 @@ impl ZeldaState {
                 self.display_update()
                     .write_vram_upload_absolute_word(dst + 58, 0x4762);
             }
-            self.increment_submodule();
+            self.frame_mut().increment_submodule();
             self.clear_select_file_cursor();
         }
     }
@@ -746,9 +744,9 @@ impl ZeldaState {
                 }
             }
             self.set_select_file_cursor(k);
-            self.set_sound_effect_2(0x20);
+            self.signals_mut().set_sound_effect_2(0x20);
         } else if a != 0 {
-            self.set_sound_effect_1(0x2c);
+            self.signals_mut().set_sound_effect_1(0x2c);
             if self.game_state.messaging.select_file_menu.cursor() == 2 {
                 self.return_to_file_select();
                 self.clear_select_file_cursor();
@@ -767,7 +765,7 @@ impl ZeldaState {
                 self.display_update()
                     .write_vram_upload_buffer_word(58, 0x3462);
             }
-            self.increment_submodule();
+            self.frame_mut().increment_submodule();
             self.clear_select_file_cursor();
         }
     }
@@ -783,7 +781,7 @@ impl ZeldaState {
             | self.game_state.player.follower_link.filtered_joypad_h())
             & 0xfc;
         if a & 0x2c != 0 {
-            self.set_sound_effect_2(0x20);
+            self.signals_mut().set_sound_effect_2(0x20);
             if a & 0x24 != 0 {
                 self.increment_select_file_cursor();
                 if self.game_state.messaging.select_file_menu.cursor() >= 2 {
@@ -796,7 +794,7 @@ impl ZeldaState {
                 }
             }
         } else if a != 0 {
-            self.set_sound_effect_1(0x2c);
+            self.signals_mut().set_sound_effect_1(0x2c);
             if self.game_state.messaging.select_file_menu.cursor() == 0 {
                 let dst_slot =
                     (self.game_state.messaging.select_file_menu.target_word() >> 1) as usize;
@@ -828,7 +826,7 @@ impl ZeldaState {
 
     pub(super) fn kill_file_set_up(&mut self) {
         self.display_update().set_bg_vram_load_mode(8);
-        self.increment_submodule();
+        self.frame_mut().increment_submodule();
         self.set_screen_brightness(0x0f);
         self.clear_core_update_disable_flag();
         let mut i = 0usize;
@@ -903,7 +901,7 @@ impl ZeldaState {
                     }
                 }
             }
-            self.set_sound_effect_2(0x20);
+            self.signals_mut().set_sound_effect_2(0x20);
         }
         self.set_select_file_cursor(k);
 
@@ -911,7 +909,7 @@ impl ZeldaState {
             | self.game_state.player.follower_link.filtered_joypad_h())
             & 0xd0;
         if a != 0 {
-            self.set_sound_effect_1(0x2c);
+            self.signals_mut().set_sound_effect_1(0x2c);
             if k == 3 {
                 self.return_to_file_select();
                 return;
@@ -920,7 +918,7 @@ impl ZeldaState {
                 0,
                 &KILL_FILE_CHOOSE_TARGET_KILL_FILE_CONFIRM_STRIPE,
             );
-            self.increment_submodule();
+            self.frame_mut().increment_submodule();
             if self.game_state.messaging.select_file_menu.cursor() != 2 {
                 let dst = self.game_state.display.vram_upload_buffer_address(
                     self.game_state.messaging.select_file_menu.cursor_usize() * 12,
@@ -931,7 +929,7 @@ impl ZeldaState {
                     .write_vram_upload_absolute_word(dst + 6, 0x8762);
             }
             let subsubmodule = self.game_state.messaging.select_file_menu.cursor();
-            self.set_subsubmodule(subsubmodule);
+            self.frame_mut().set_subsubmodule(subsubmodule);
             self.clear_select_file_cursor();
         }
     }
@@ -950,7 +948,7 @@ impl ZeldaState {
         self.file_select_erase_triforce();
         self.set_irq_control_flag(1);
         self.clear_select_file_name_entry_state();
-        self.set_bg3_h_copy2(0);
+        self.ppu_scroll_mut().set_bg3_h_copy2(0);
 
         let offs = self.game_state.messaging.select_file_menu.cursor_usize() * 0x500;
         self.attract_scene_mut().set_legend_ctr(offs as u16);
@@ -968,12 +966,12 @@ impl ZeldaState {
         self.display_update()
             .write_vram_upload_absolute_word(dst, 0xffff);
         self.display_update().set_bg_vram_load_mode(1);
-        self.increment_submodule();
+        self.frame_mut().increment_submodule();
     }
 
     pub(super) fn module_name_player_2(&mut self) {
         self.display_update().set_bg_vram_load_mode(5);
-        self.increment_submodule();
+        self.frame_mut().increment_submodule();
         self.set_screen_brightness(0x0f);
         self.clear_core_update_disable_flag();
     }
@@ -1091,7 +1089,7 @@ impl ZeldaState {
                 return;
             }
 
-            self.set_sound_effect_1(0x2b);
+            self.signals_mut().set_sound_effect_1(0x2b);
             let table_index = self
                 .game_state
                 .messaging
@@ -1119,7 +1117,7 @@ impl ZeldaState {
 
         let name_base = self.game_state.ending.attract_scene.legend_ctr() as usize;
         if (0..6).all(|i| read_le_u16(&self.sram, name_base + KSRM_OFFS_NAME + i * 2) == 0x00a9) {
-            self.set_sound_effect_1(0x3c);
+            self.signals_mut().set_sound_effect_1(0x3c);
             return;
         }
 
@@ -1137,7 +1135,7 @@ impl ZeldaState {
         self.zelda_write_sram();
         self.return_to_file_select();
         self.set_irq_control_flag(0xff);
-        self.set_sound_effect_1(0x2c);
+        self.signals_mut().set_sound_effect_1(0x2c);
     }
 
     pub(super) fn name_file_check_for_scroll_input_x(&mut self) {
@@ -1201,9 +1199,8 @@ impl ZeldaState {
     }
 
     pub(super) fn return_to_file_select(&mut self) {
-        self.set_main_module(1);
-        self.set_submodule(1);
-        self.set_subsubmodule(0);
+        self.frame_mut().enter_module(1, 1);
+        self.frame_mut().set_subsubmodule(0);
         self.clear_select_file_cursor();
     }
 }

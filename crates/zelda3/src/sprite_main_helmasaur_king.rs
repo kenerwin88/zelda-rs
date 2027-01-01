@@ -277,7 +277,7 @@ impl ZeldaState {
     fn helmasaur_king_step_animation(&mut self, k: usize) {
         self.sprite_mut(k).increment_subtype2();
         if self.sprite(k).subtype2 & 15 == 0 {
-             self.set_sound_effect_1(0x21);
+             self.signals_mut().set_sound_effect_1(0x21);
         }
 
     }
@@ -427,7 +427,7 @@ impl ZeldaState {
                     self.sprite_mut(k).set_anim_clock(2);
                     let sfx = self.sprite_calculate_sfx_pan(k) | 0x26;
 
-                    self.set_sound_effect_2(sfx);
+                    self.signals_mut().set_sound_effect_2(sfx);
                 }
 
             }
@@ -467,7 +467,7 @@ impl ZeldaState {
         self.sprite_mut(k).set_y_low(bak);
         if self.check_if_hit_boxes_overlap(&hb) {
             self.sprite_mut(k).decrement_health();
-            self.set_sound_effect_2(0x21);
+            self.signals_mut().set_sound_effect_2(0x21);
             let pt = self.sprite_project_speed_towards_link(k, 0x30);
             self.follower_link_state_mut()
                 .set_actual_velocity_xy(pt.x, pt.y);

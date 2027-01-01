@@ -9,8 +9,7 @@ fn fresh_state() -> ZeldaState {
 fn passage_uncle_item_receipt_predicate_matches_the_executable_ai_state() {
     let mut state = fresh_state();
     let k = 5;
-    state.set_main_module(7);
-    state.set_submodule(0);
+    state.frame_mut().enter_module(7, 0);
     {
         let mut uncle = state.sprite_mut(k);
         uncle.set_state(9);
@@ -27,7 +26,7 @@ fn passage_uncle_item_receipt_predicate_matches_the_executable_ai_state() {
     state.sprite_mut(k).set_e(1);
     assert!(!state.uncle_passage_item_receipt_starts_this_main_slice());
     state.sprite_mut(k).set_e(0);
-    state.set_submodule(1);
+    state.frame_mut().set_submodule(1);
     assert!(!state.uncle_passage_item_receipt_starts_this_main_slice());
 }
 

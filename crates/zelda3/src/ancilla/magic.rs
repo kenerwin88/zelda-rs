@@ -339,7 +339,7 @@ impl ZeldaState {
                 quake.set_timer(2);
             }
             self.set_chr_halfslot_request(13);
-            self.set_sound_effect_1(0x35);
+            self.signals_mut().set_sound_effect_1(0x35);
             for i in 0..5 {
                 self.quake_bolt_mut(i).set_phase(0);
             }
@@ -522,11 +522,11 @@ impl ZeldaState {
     fn ether_spell_handle_radial_spin(&mut self, k: usize) {
         if self.ancilla(k).step == 4 {
             if self.game_state.frame.frame_counter & 7 == 0 {
-                self.set_sound_effect_2(0x2a);
+                self.signals_mut().set_sound_effect_2(0x2a);
             } else if self.game_state.frame.frame_counter & 7 == 4 {
-                self.set_sound_effect_2(0xaa);
+                self.signals_mut().set_sound_effect_2(0xaa);
             } else if self.game_state.frame.frame_counter & 7 == 7 {
-                self.set_sound_effect_2(0x6a);
+                self.signals_mut().set_sound_effect_2(0x6a);
             }
         } else {
             let radius = self.game_state.sprites.ether_orbit.radius();
@@ -572,14 +572,14 @@ impl ZeldaState {
         self.follower_link_state_mut()
             .clear_spin_animation_step_counter();
         self.follower_link_state_mut().clear_direction_lock();
-        self.clear_modal_pause_flag();
+        self.frame_mut().clear_modal_pause_flag();
 
         if self.game_state.world.location.overworld_screen_index() == 0x70
             && self.game_state.world.overworld.event_info.event_info(0x70) & 0x20 == 0
             && self.game_state.player.ancilla_check_for_entrance_trigger(2)
         {
             self.set_special_entrance_trigger(3);
-            self.set_subsubmodule(0);
+            self.frame_mut().set_subsubmodule(0);
             self.scratch_word_mut().clear_module_transition_counter();
         }
 
@@ -768,7 +768,7 @@ impl ZeldaState {
                                 .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_h_copy2())
                                 .wrapping_add(8);
                             if t < 256 {
-                                self.set_sound_effect_1(
+                                self.signals_mut().set_sound_effect_1(
                                     BOMBOS_PANNED_SFX_BITS[(t >> 5) as usize] | 0x2a,
                                 );
                             }
@@ -873,7 +873,7 @@ impl ZeldaState {
                             y.wrapping_add(bg2vofs_copy2),
                         );
                         let bombos_x = self.game_state.effects.bombos_spell.blast_x(uj);
-                        self.set_sound_effect_1(
+                        self.signals_mut().set_sound_effect_1(
                             0x0c | BOMBOS_PANNED_SFX_BITS[((bombos_x >> 5) & 7) as usize],
                         );
                     }
@@ -907,7 +907,7 @@ impl ZeldaState {
         self.follower_link_state_mut()
             .clear_spin_animation_step_counter();
         self.follower_link_state_mut().clear_direction_lock();
-        self.clear_modal_pause_flag();
+        self.frame_mut().clear_modal_pause_flag();
         if self.game_state.player.follower_link.handler_state() != 26 {
             self.follower_link_state_mut().clear_handler_state();
             self.follower_link_state_mut()
@@ -1348,7 +1348,7 @@ impl ZeldaState {
 
     fn quake_spell_shake_screen(&mut self, _k: usize) {
         let shake_y = self.quake_spell_scratch_mut().invert_screen_shake_y();
-        self.set_bg1_y_offset(shake_y);
+        self.scroll_mut().set_bg1_y_offset(shake_y);
         self.follower_link_state_mut()
             .add_y_velocity_delta(shake_y as u8);
     }
@@ -1379,15 +1379,14 @@ impl ZeldaState {
         self.follower_link_state_mut().clear_direction_lock();
         self.follower_link_state_mut()
             .set_spin_attack_delay_timer(0);
-        self.clear_modal_pause_flag();
-        self.set_bg1_x_offset(0);
-        self.set_bg1_y_offset(0);
+        self.frame_mut().clear_modal_pause_flag();
+        self.scroll_mut().set_bg1_offsets(0, 0);
         if self.game_state.world.location.overworld_screen_index() == 0x47
             && self.game_state.world.overworld.event_info.event_info(0x47) & 0x20 == 0
             && self.game_state.player.ancilla_check_for_entrance_trigger(3)
         {
             self.set_special_entrance_trigger(4);
-            self.set_subsubmodule(0);
+            self.frame_mut().set_subsubmodule(0);
             self.scratch_word_mut().clear_module_transition_counter();
         }
         let button_mask_b_y = if self.game_state.player.follower_link.button_b_frames() != 0 {

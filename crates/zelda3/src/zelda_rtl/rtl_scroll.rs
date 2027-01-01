@@ -7,40 +7,14 @@ use super::*;
 pub type ScanlineWindowState = (u8, u8, u8, u8, u8, [u16; 4], [u16; 4], [i16; 8], bool);
 
 impl ZeldaState {
-    // BG scroll copy2 (0xe0/0xe2/0xe6/0xe8) is owned solely by PpuScrollCopyState; these
-    // legacy `set_bgN_{x,y}` names delegate to it so the ~80 callers stay unchanged.
-    pub(crate) fn set_bg1_x(&mut self, value: u16) {
-        self.set_bg1_h_copy2(value);
-    }
-
     pub(crate) fn set_bg1_x_low(&mut self, value: u8) {
         let hi = self.game_state.display.ppu_scroll_copy.bg1_h_copy2() & 0xff00;
-        self.set_bg1_h_copy2(hi | u16::from(value));
-    }
-
-    pub(crate) fn set_bg1_y(&mut self, value: u16) {
-        self.set_bg1_v_copy2(value);
+        self.ppu_scroll_mut().set_bg1_h_copy2(hi | u16::from(value));
     }
 
     pub(crate) fn set_bg1_y_low(&mut self, value: u8) {
         let hi = self.game_state.display.ppu_scroll_copy.bg1_v_copy2() & 0xff00;
-        self.set_bg1_v_copy2(hi | u16::from(value));
-    }
-
-    pub(crate) fn set_bg2_x(&mut self, value: u16) {
-        self.set_bg2_h_copy2(value);
-    }
-
-    pub(crate) fn set_bg2_y(&mut self, value: u16) {
-        self.set_bg2_v_copy2(value);
-    }
-
-    pub(crate) fn set_bg1_x_offset(&mut self, value: u16) {
-        self.world_scroll_mut().set_bg1_x_offset(value);
-    }
-
-    pub(crate) fn set_bg1_y_offset(&mut self, value: u16) {
-        self.world_scroll_mut().set_bg1_y_offset(value);
+        self.ppu_scroll_mut().set_bg1_v_copy2(hi | u16::from(value));
     }
 
     pub(crate) fn set_allow_scroll_z(&mut self, value: u8) {

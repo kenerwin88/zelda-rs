@@ -22,7 +22,7 @@ fn ancilla_slot_accessors_keep_native_state_and_ram_synced() {
 #[test]
 fn credits_module_sets_oam_region_words_like_c() {
     let mut state = ZeldaState::new();
-    state.set_submodule(38);
+    state.frame_mut().set_submodule(38);
     for offset in 0..6 {
         state.ram[0x0fe0 + offset] = 0xff;
     }
@@ -37,7 +37,7 @@ fn credits_module_sets_oam_region_words_like_c() {
 #[test]
 fn credits_prep_resets_sprite_properties_before_scene_setup() {
     let mut state = ZeldaState::new();
-    state.set_submodule(0);
+    state.frame_mut().set_submodule(0);
     let k = 15;
     for base in [
         SPRITE_PAUSE,
@@ -99,7 +99,7 @@ fn sprite_repel_dash_uses_facing_as_rebound_direction() {
 #[test]
 fn edge_transition_recoil_guard_restores_previous_position() {
     let mut state = ZeldaState::new();
-    state.set_main_module(7);
+    state.frame_mut().set_main_module(7);
     set_link_test_byte(&mut state, LINK_X_VEL, 1);
     state.follower_link_state_mut().set_incapacitated_timer(5);
     state.follower_link_state_mut().set_actual_x_velocity(12);
@@ -177,8 +177,7 @@ fn sprite_reset_all_semantic_split_resumes_without_replaying_disable() {
 #[test]
 fn super_bomb_purchase_pays_once_before_suspended_follower_graphics() {
     let mut state = ZeldaState::new();
-    state.set_main_module(7);
-    state.set_submodule(0);
+    state.frame_mut().enter_module(7, 0);
     state.follower_link_state_mut().set_position(0x80, 0x80);
     state.follower_link_state_mut().set_filtered_joypad_l(0x80);
     state.game_state.inventory.player_resources.set_rupees_goal(300);

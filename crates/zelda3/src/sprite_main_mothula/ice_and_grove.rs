@@ -785,7 +785,7 @@ impl ZeldaState {
         if self.sprite(k).ai_state < 2 {
             self.kholdstare_spawn_puff_cloud_garnish(k);
             if (self.game_state.frame.frame_counter & 7) == 0 {
-                self.set_sound_effect_1(2);
+                self.signals_mut().set_sound_effect_1(2);
             }
         }
         if self.sprite_return_if_recoiling(k) {
@@ -1036,7 +1036,7 @@ impl ZeldaState {
             self.sprite_mut(k).increment_subtype2();
             let j = self.sprite(k).subtype2;
             if (j & 7) == 0 {
-                self.set_sound_effect_2(48);
+                self.signals_mut().set_sound_effect_2(48);
             }
             let next_x = self.game_state
                     .player
@@ -1166,7 +1166,7 @@ impl ZeldaState {
                     && self.sprite(k).delay_main.remaining() < 46
                 {
                     let sfx = self.link_calculate_sfx_pan() | 0x26;
-                    self.set_sound_effect_1(sfx);
+                    self.signals_mut().set_sound_effect_1(sfx);
                     let loot = (self.get_random_number() & 3) + 1;
                     let mut sprite = self.sprite_mut(k);
                     sprite.set_g(loot);

@@ -3,8 +3,7 @@ use super::*;
 #[test]
 fn catfish_medallion_spawn_is_visible_before_its_graphics_decode() {
     let mut atomic = ZeldaState::new();
-    atomic.set_main_module(9);
-    atomic.set_submodule(0);
+    atomic.frame_mut().enter_module(9, 0);
     atomic.oam_state_mut().set_current_pointer(OAM_BUF as u16);
     {
         let mut sprite = atomic.sprite_mut(11);
@@ -31,8 +30,7 @@ fn catfish_splash_carry_controls_the_conversation_table_overread() {
     for (indoors, exhausted, expected) in [(false, false, 0xbd), (true, false, 0), (false, true, 0)]
     {
         let mut state = ZeldaState::new();
-        state.set_main_module(9);
-        state.set_submodule(0);
+        state.frame_mut().enter_module(9, 0);
         state.set_indoor_flag(u8::from(indoors));
         state.oam_state_mut().set_current_pointer(OAM_BUF as u16);
         if exhausted {
@@ -60,8 +58,8 @@ fn catfish_splash_carry_controls_the_conversation_table_overread() {
 #[test]
 fn kholdstare_damage_continuation_preserves_completed_movement() {
     let mut atomic = ZeldaState::new();
-    atomic.set_main_module(9);
-    atomic.set_frame_counter(1);
+    atomic.frame_mut().set_main_module(9);
+    atomic.frame_mut().set_frame_counter(1);
     atomic.oam_state_mut().set_current_pointer(OAM_BUF as u16);
     atomic.sprite_mut(0).set_x(0x40);
     atomic.sprite_mut(0).set_y(0x50);
@@ -90,7 +88,7 @@ fn kholdstare_damage_continuation_preserves_completed_movement() {
 #[test]
 fn antifairy_bounce_continuation_preserves_movement_and_animation_prefix() {
     let mut atomic = ZeldaState::new();
-    atomic.set_main_module(9);
+    atomic.frame_mut().set_main_module(9);
     atomic.oam_state_mut().set_current_pointer(OAM_BUF as u16);
     atomic.sprite_mut(0).set_x(0x40);
     atomic.sprite_mut(0).set_y(0x50);
@@ -115,7 +113,7 @@ fn antifairy_bounce_continuation_preserves_movement_and_animation_prefix() {
 #[test]
 fn pengator_slide_continuation_does_not_repeat_movement() {
     let mut atomic = ZeldaState::new();
-    atomic.set_main_module(9);
+    atomic.frame_mut().set_main_module(9);
     atomic.oam_state_mut().set_current_pointer(OAM_BUF as u16);
     atomic.sprite_mut(6).set_x(0x40);
     atomic.sprite_mut(6).set_y(0x50);

@@ -44,11 +44,11 @@ impl ZeldaState {
 
         if self.game_state.player.follower_link.filtered_joypad_h() & 10 != 0 {
             self.overworld_mut().map_ui.decrement_birdtravel_status();
-            self.set_sound_effect_2(32);
+            self.signals_mut().set_sound_effect_2(32);
         }
         if self.game_state.player.follower_link.filtered_joypad_h() & 5 != 0 {
             self.overworld_mut().map_ui.increment_birdtravel_status();
-            self.set_sound_effect_2(32);
+            self.signals_mut().set_sound_effect_2(32);
         }
         self.overworld_mut().map_ui.and_birdtravel_status(7);
 
@@ -65,7 +65,7 @@ impl ZeldaState {
             let bird_x = u16::from(BIRD_TRAVEL_X_HIGH[i]) << 8 | u16::from(BIRD_TRAVEL_X_LOW[i]);
             let bird_y = u16::from(BIRD_TRAVEL_Y_HIGH[i]) << 8 | u16::from(BIRD_TRAVEL_Y_LOW[i]);
             self.overworld_mut().bird_travel_destinations.set_destination(i, bird_x, bird_y);
-            self.special_exit_position_mut()
+            self.game_state.player.special_exit_position
                 .set_position(bird_x, bird_y);
 
             if self.world_map_calculate_oam_coordinates(&mut pt) {
@@ -83,7 +83,7 @@ impl ZeldaState {
                 );
             }
         }
-        self.special_exit_position_mut().set_position(xbak, ybak);
+        self.game_state.player.special_exit_position.set_position(xbak, ybak);
     }
 
     /// ROM: `FluteMenu_LoadSelectedScreen`
@@ -113,21 +113,21 @@ impl ZeldaState {
         self.overworld_mut().map_ui.increment_map_state();
         self.game_state.dungeon.room_load.set_draw_width_indicator(0);
         self.overworld_load_overlays2();
-        self.decrement_submodule();
-        self.set_sound_effect_2(16);
+        self.frame_mut().decrement_submodule();
+        self.signals_mut().set_sound_effect_2(16);
         let m = self
             .game_state
             .world
             .overworld_config_table()
             .current_music();
-        self.set_ambient_sound_effect(m >> 4);
+        self.signals_mut().set_ambient_sound_effect(m >> 4);
         let track = m & 0x0f;
         let music = if self.zelda_is_playing_music_track(track) {
             0xf3
         } else {
             track
         };
-        self.set_music_control(music);
+        self.signals_mut().set_music_control(music);
     }
 
     /// ROM: `Overworld_LoadOverlayAndMap`
@@ -136,7 +136,7 @@ impl ZeldaState {
         let bak2 = self.overworld().map_ui.map_state_word();
         self.overworld_load_and_build_screen();
         self.overworld_mut().map_ui.set_map_state_word(bak2.wrapping_add(1));
-        self.set_main_module_word(bak1);
+        self.frame_mut().set_main_module_word(bak1);
     }
 
     /// ROM: `FluteMenu_FadeInAndQuack`
@@ -152,10 +152,9 @@ impl ZeldaState {
     /// ROM: `BirdTravel_Finish_Doit`
     pub(in crate::zelda_rtl) fn bird_travel_finish_doit(&mut self) {
         self.overworld_mut().map_ui.set_map_state(0);
-        self.set_subsubmodule(0);
+        self.frame_mut().set_subsubmodule(0);
         let saved_module = self.game_state.frame.saved_module_for_menu;
-        self.set_main_module(saved_module);
-        self.set_submodule(0);
+        self.frame_mut().enter_module(saved_module, 0);
         let hdma_enable_mask = self.game_state.display.ppu_scroll_copy.mapbak_hdmaen();
         self.set_hdma_enable_mask(hdma_enable_mask);
         self.add_bird_travel_something(0x27, 4);
@@ -184,42 +183,42 @@ impl ZeldaState {
             return;
         }
         let hdmaen = self.game_state.display.hdma_enable_mask;
-        self.set_mapbak_hdmaen(hdmaen);
+        self.ppu_scroll_mut().set_mapbak_hdmaen(hdmaen);
         self.enable_force_blank();
         self.display_update().set_mosaic_copy(3);
         self.overworld_mut().map_ui.increment_map_state();
         // C backs up MAPBAK_TM:MAPBAK_TS from the RAM word TM_COPY:TS_COPY.
         let tm_ts = read_le_u16(&self.ram, crate::game_state::constants::TM_COPY);
-        self.set_mapbak_tm_word(tm_ts);
+        self.ppu_scroll_mut().set_mapbak_tm_word(tm_ts);
         let bg1hofs = self.game_state.display.ppu_scroll_copy.bg1_h_copy2();
         let bg2hofs = self.game_state.display.ppu_scroll_copy.bg2_h_copy2();
         let bg1vofs = self.game_state.display.ppu_scroll_copy.bg1_v_copy2();
         let bg2vofs = self.game_state.display.ppu_scroll_copy.bg2_v_copy2();
-        self.set_map_backup_scrolls(bg1hofs, bg2hofs, bg1vofs, bg2vofs);
-        self.set_bg1_x(0);
-        self.set_bg2_x(0);
-        self.set_bg3_h_copy2(0);
-        self.set_bg1_y(0);
-        self.set_bg2_y(0);
-        self.set_bg3_v_copy2(0);
+        self.ppu_scroll_mut().set_map_backup_scrolls(bg1hofs, bg2hofs, bg1vofs, bg2vofs);
+        self.ppu_scroll_mut().set_bg1_h_copy2(0);
+        self.ppu_scroll_mut().set_bg2_h_copy2(0);
+        self.ppu_scroll_mut().set_bg3_h_copy2(0);
+        self.ppu_scroll_mut().set_bg1_v_copy2(0);
+        self.ppu_scroll_mut().set_bg2_v_copy2(0);
+        self.ppu_scroll_mut().set_bg3_v_copy2(0);
         let cgwsel_cgadsub = self
             .game_state
             .display
             .palette_filter
             .color_window_and_math_word();
-        self.set_mapbak_cgwsel_word(cgwsel_cgadsub);
+        self.ppu_scroll_mut().set_mapbak_cgwsel_word(cgwsel_cgadsub);
         self.follower_link_state_mut()
             .set_link_dma_graphics_index_word(0x01fc);
         if self.game_state.world.location.overworld_screen_index() < 0x80 {
-            self.special_exit_position_mut().store_from_player();
+            self.game_state.player.special_exit_position.store_from_player_ram(&self.ram);
         }
         if self.game_state.inventory.save_progress.progress_indicator() < 2 {
             self.set_color_window_selection(0x80);
             self.set_color_math_control(0x61);
         }
-        self.set_sound_effect_2(16);
-        self.set_ambient_sound_effect(5);
-        self.set_music_control(0xf2);
+        self.signals_mut().set_sound_effect_2(16);
+        self.signals_mut().set_ambient_sound_effect(5);
+        self.signals_mut().set_music_control(0xf2);
         self.display_update().set_bg_mode(7);
     }
 
@@ -275,15 +274,15 @@ impl ZeldaState {
         } else if self.game_state.player.follower_link.filtered_joypad_l() & 0x30 != 0
             || self.did_press_button_for_map()
         {
-            self.set_sound_effect_2(36);
+            self.signals_mut().set_sound_effect_2(36);
             self.game_state.dungeon.room_load.set_draw_width_indicator(8);
             let t = (self.overworld_map_flags() ^ 1) & 1;
             self.overworld_mut().map_ui.set_map_flags(t | 0x80);
             self.overworld_mut().map_zoom.set_timer(OVERWORLD_MAP_ZOOM_TIMERS[t as usize]);
             if self.mode7_zoom_timer() == 12 {
                 let y = self.game_state.player.special_exit_position.map_zoom_y();
-                self.set_bg1_y(y);
-                self.set_mode7_center_y(y.wrapping_add(0x100));
+                self.ppu_scroll_mut().set_bg1_v_copy2(y);
+                self.ppu_scroll_mut().set_mode7_center_y(y.wrapping_add(0x100));
                 let t0 = self
                     .game_state
                     .player
@@ -300,11 +299,11 @@ impl ZeldaState {
                 } else {
                     t1
                 };
-                self.set_bg1_x(t2.wrapping_add(0x80) & !1);
+                self.ppu_scroll_mut().set_bg1_h_copy2(t2.wrapping_add(0x80) & !1);
             } else {
-                self.set_bg1_y(200);
-                self.set_mode7_center_y(200 + 256);
-                self.set_bg1_x(128);
+                self.ppu_scroll_mut().set_bg1_v_copy2(200);
+                self.ppu_scroll_mut().set_mode7_center_y(200 + 256);
+                self.ppu_scroll_mut().set_bg1_h_copy2(128);
             }
         }
 
@@ -313,13 +312,14 @@ impl ZeldaState {
             let bg1vofs = self.game_state.display.ppu_scroll_copy.bg1_v_copy2();
             if bg1vofs != OVERWORLD_MAP_SCROLL_TARGETS[k] {
                 let next = bg1vofs.wrapping_add(OVERWORLD_MAP_SCROLL_DELTAS[k] as u16);
-                self.set_bg1_y(next);
-                self.set_mode7_center_y(next.wrapping_add(0x100));
+                self.ppu_scroll_mut().set_bg1_v_copy2(next);
+                self.ppu_scroll_mut().set_mode7_center_y(next.wrapping_add(0x100));
             }
             let k = ((self.game_state.player.follower_link.joypad1h_last() & 3) * 2 + 1) as usize;
             let bg1hofs = self.game_state.display.ppu_scroll_copy.bg1_h_copy2();
             if bg1hofs != OVERWORLD_MAP_SCROLL_TARGETS[k] {
-                self.set_bg1_h_copy2(bg1hofs.wrapping_add(OVERWORLD_MAP_SCROLL_DELTAS[k] as u16));
+                self.ppu_scroll_mut()
+                    .set_bg1_h_copy2(bg1hofs.wrapping_add(OVERWORLD_MAP_SCROLL_DELTAS[k] as u16));
             }
         }
 
@@ -346,8 +346,7 @@ impl ZeldaState {
         );
         let cgwsel_cgadsub = self.game_state.display.ppu_scroll_copy.mapbak_cgwsel_word();
         self.set_color_window_and_math_word(cgwsel_cgadsub);
-        self.set_bg3_h_copy2(0);
-        self.set_bg3_v_copy2(0);
+        self.ppu_scroll_mut().set_bg3_live(0, 0);
         let bg1hofs = self
             .game_state
             .display
@@ -368,10 +367,10 @@ impl ZeldaState {
             .display
             .ppu_scroll_copy
             .map_backup_bg2_v_copy2();
-        self.set_bg1_x(bg1hofs);
-        self.set_bg2_x(bg2hofs);
-        self.set_bg1_y(bg1vofs);
-        self.set_bg2_y(bg2vofs);
+        self.ppu_scroll_mut().set_bg1_h_copy2(bg1hofs);
+        self.ppu_scroll_mut().set_bg2_h_copy2(bg2hofs);
+        self.ppu_scroll_mut().set_bg1_v_copy2(bg1vofs);
+        self.ppu_scroll_mut().set_bg2_v_copy2(bg2vofs);
         let tm_ts = self.game_state.display.ppu_scroll_copy.mapbak_tm_word();
         self.set_layer_masks_word(tm_ts);
         self.attract_set_up_conclusion_hdma();
@@ -392,13 +391,12 @@ impl ZeldaState {
         self.clear_overworld_aux_or_main_offset();
         self.set_hud_palette(0);
         self.initialize_tilesets();
-        self.increment_cgram_update_flag();
+        self.signals_mut().increment_cgram_update_flag();
         self.game_state.dungeon.room_load.set_draw_width_indicator(0);
         self.overworld_mut().map_ui.set_map_state(0);
-        self.set_subsubmodule(0);
+        self.frame_mut().set_subsubmodule(0);
         let saved_module = self.game_state.frame.saved_module_for_menu;
-        self.set_main_module(saved_module);
-        self.set_submodule(32);
+        self.frame_mut().enter_module(saved_module, 32);
         self.clear_vram_upload_cursor();
         let hdma_enable_mask = self.game_state.display.ppu_scroll_copy.mapbak_hdmaen();
         self.set_hdma_enable_mask(hdma_enable_mask);
@@ -407,9 +405,9 @@ impl ZeldaState {
             .world
             .overworld_config_table()
             .current_music();
-        self.set_ambient_sound_effect(music >> 4);
-        self.set_sound_effect_2(0x10);
-        self.set_music_control(0xf3);
+        self.signals_mut().set_ambient_sound_effect(music >> 4);
+        self.signals_mut().set_sound_effect_2(0x10);
+        self.signals_mut().set_music_control(0xf3);
     }
 
     /// ROM: `WorldMap_HandleSprites`
@@ -444,7 +442,7 @@ impl ZeldaState {
                 .destination(k);
             let bird_x = bird.x;
             let bird_y = bird.y;
-            self.special_exit_position_mut()
+            self.game_state.player.special_exit_position
                 .set_position(bird_x, bird_y);
             if let Some((x, y)) = self.world_map_calculate_current_oam_coordinates() {
                 self.world_map_add_sprite(
@@ -473,7 +471,7 @@ impl ZeldaState {
             self.world_map_handle_crystal_sprites();
         }
 
-        self.special_exit_position_mut().set_position(xbak, ybak);
+        self.game_state.player.special_exit_position.set_position(xbak, ybak);
     }
 
     /// ROM: `WorldMap_HandleCrystalSprites`
@@ -503,7 +501,7 @@ impl ZeldaState {
             if have_marker || (OVERWORLD_MAP_CRYSTAL_ICON_X_POSITIONS[crystal][k] as i16) < 0 {
                 continue;
             }
-            self.special_exit_position_mut().set_position(
+            self.game_state.player.special_exit_position.set_position(
                 OVERWORLD_MAP_CRYSTAL_ICON_X_POSITIONS[crystal][k],
                 OVERWORLD_MAP_CRYSTAL_ICON_Y_POSITIONS[crystal][k],
             );
@@ -513,7 +511,7 @@ impl ZeldaState {
                 if t != 100 && self.game_state.frame.frame_counter & 0x10 != 0 {
                     continue;
                 }
-                self.special_exit_position_mut()
+                self.game_state.player.special_exit_position
                     .offset_position(0u16.wrapping_sub(4), 0u16.wrapping_sub(4));
             }
             if let Some((x, y)) = self.world_map_calculate_current_oam_coordinates() {

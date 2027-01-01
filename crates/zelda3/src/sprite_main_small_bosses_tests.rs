@@ -249,7 +249,7 @@ fn spike_block_check_statue_collision_filters_by_frame_parity_and_overlap() {
     let spike = 2;
     let statue_even = 4;
     let statue_odd = 5;
-    s.set_frame_counter(0);
+    s.frame_mut().set_frame_counter(0);
     s.sprite_mut(spike).set_x(0x0100);
     s.sprite_mut(spike).set_y(0x0200);
 
@@ -268,7 +268,7 @@ fn spike_block_check_statue_collision_filters_by_frame_parity_and_overlap() {
     s.sprite_mut(statue_odd).set_y(0x0200);
     assert!(s.spike_block_check_statue_collision(spike));
 
-    s.set_frame_counter(1);
+    s.frame_mut().set_frame_counter(1);
     assert!(!s.spike_block_check_statue_collision(spike));
 }
 

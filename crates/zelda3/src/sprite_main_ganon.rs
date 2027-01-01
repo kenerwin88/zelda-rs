@@ -560,7 +560,7 @@ impl ZeldaState {
             sprite.set_ai_state(THROW_TRIDENT);
             sprite.set_delay_main(128);
         } else if self.sprite(k).delay_main.remaining() == 32 {
-            self.set_music_control(0x1f);
+            self.signals_mut().set_music_control(0x1f);
         } else if self.sprite(k).delay_main.remaining() == 64 {
             self.game_state
                 .messaging
@@ -871,10 +871,10 @@ impl ZeldaState {
                 self.sprite_mut(k).set_graphics(graphics);
             }
             COLLAPSE_FLOOR => {
-                self.set_bg1_y_offset(0);
+                self.scroll_mut().set_bg1_y_offset(0);
                 if self.sprite(k).delay_main.is_active() {
                     if self.sprite(k).delay_main.remaining() == 1 {
-                        self.set_ambient_sound_effect(5);
+                        self.signals_mut().set_ambient_sound_effect(5);
                         self.ganon_select_warp_location(k, FLOOR_WARP);
                         self.follower_link_state_mut().clear_immobilized();
                         self.ganon_spawn_falling_tiles_overlord(k);
@@ -895,7 +895,7 @@ impl ZeldaState {
                         } else {
                             1
                         };
-                        self.set_bg1_y_offset(offs);
+                        self.scroll_mut().set_bg1_y_offset(offs);
                         self.follower_link_state_mut().immobilize();
                     }
                 } else {
@@ -905,7 +905,7 @@ impl ZeldaState {
                         sprite.set_z_velocity(0);
                         sprite.set_z(0);
                         sprite.set_delay_main(96);
-                        self.set_ambient_sound_effect(7);
+                        self.signals_mut().set_ambient_sound_effect(7);
                         self.sprite_sfx_queue_sfx2_with_pan(k, 0x0c);
                     }
                     let graphics = GANON_PHASE16_LANDING_GRAPHICS

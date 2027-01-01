@@ -314,7 +314,7 @@ impl ZeldaState {
                 let skip = self.game_state.player.follower_link.joypad1l_last() & 0x80 != 0;
                 return self.game_state.messaging.step_dialogue_wait(param, skip);
             }
-            TEXT_CMD_SOUND => self.set_sound_effect_2(param),
+            TEXT_CMD_SOUND => self.signals_mut().set_sound_effect_2(param),
             TEXT_CMD_SPEED => {
                 let runtime = &mut self.game_state.messaging.runtime;
                 runtime.vwf_line_speed = param;
@@ -375,7 +375,7 @@ impl ZeldaState {
     }
 
     fn prompt_input_blocked(&mut self) -> bool {
-        self.tick_prompt_delay(|state| state.set_sound_effect_2(36))
+        self.tick_prompt_delay(|state| state.signals_mut().set_sound_effect_2(36))
     }
 
     fn step_dialogue_prompt(&mut self, end_message: bool) -> DialogueStep {
@@ -411,14 +411,14 @@ impl ZeldaState {
             .write_vram_upload_buffer_word(6, 0xffff);
         self.display_update().set_bg_vram_load_mode(1);
         self.messaging_state_mut().clear_module();
-        self.set_submodule(0);
+        self.frame_mut().set_submodule(0);
         let saved_module = self.game_state.frame.saved_module_for_menu;
-        self.set_main_module(saved_module);
+        self.frame_mut().set_main_module(saved_module);
     }
 
     pub(super) fn render_vwf_glyph(&mut self, c: u8, dialogue_offset: u16) {
         if c != 0x59 {
-            self.set_sound_effect_2(12);
+            self.signals_mut().set_sound_effect_2(12);
         }
         let speed = self.game_state.messaging.runtime.vwf_line_speed();
         self.game_state.messaging.runtime.vwf_line_speed_cur = speed;
@@ -553,7 +553,7 @@ impl ZeldaState {
             & 0xc0
             != 0
         {
-            self.set_sound_effect_1(43);
+            self.signals_mut().set_sound_effect_1(43);
             self.messaging_state_mut().set_text_render_state(4);
         } else if self.game_state.player.follower_link.filtered_joypad_h() & 12 != 0 {
             let t = if self.game_state.player.follower_link.filtered_joypad_h() & 8 != 0 {
@@ -565,7 +565,7 @@ impl ZeldaState {
                 return;
             }
             self.game_state.messaging.multiselect_choice.set_value(t);
-            self.set_sound_effect_2(32);
+            self.signals_mut().set_sound_effect_2(32);
             self.game_state.messaging.dialogue_message_index
                 .set_value(message_base + u16::from(t));
             self.text_load_character_buffer();
@@ -582,7 +582,7 @@ impl ZeldaState {
         let y = (self.game_state.player.follower_link.filtered_joypad_l() & 0xc0)
             | self.game_state.player.follower_link.filtered_joypad_h();
         if y & 0xd0 != 0 {
-            self.set_sound_effect_1(43);
+            self.signals_mut().set_sound_effect_1(43);
             self.messaging_state_mut().set_text_render_state(4);
         } else if y & 12 != 0 {
             let mut choice = self.game_state.messaging.multiselect_choice().value();
@@ -598,7 +598,7 @@ impl ZeldaState {
                 choice + 1
             };
             self.game_state.messaging.multiselect_choice.set_value(choice);
-            self.set_sound_effect_2(32);
+            self.signals_mut().set_sound_effect_2(32);
             self.game_state.messaging.dialogue_message_index
                 .set_value(u16::from(choice) + 6);
             self.text_load_character_buffer();
@@ -615,7 +615,7 @@ impl ZeldaState {
         let y = (self.game_state.player.follower_link.filtered_joypad_l() & 0xc0)
             | self.game_state.player.follower_link.filtered_joypad_h();
         if y & 0xd0 != 0 {
-            self.set_sound_effect_1(43);
+            self.signals_mut().set_sound_effect_1(43);
             self.messaging_state_mut().set_text_render_state(4);
         } else if y & 12 != 0 {
             let t = if y & 8 != 0 { 0 } else { 1 };
@@ -623,7 +623,7 @@ impl ZeldaState {
                 return;
             }
             self.game_state.messaging.multiselect_choice.set_value(t);
-            self.set_sound_effect_2(32);
+            self.signals_mut().set_sound_effect_2(32);
             self.game_state.messaging.dialogue_message_index
                 .set_value(u16::from(t) + 9);
             self.text_load_character_buffer();
@@ -777,7 +777,7 @@ impl ZeldaState {
                 return;
             }
             if k == 14 {
-                self.increment_submodule();
+                self.frame_mut().increment_submodule();
             }
             self.follower_link_state_mut()
                 .set_item_action_step_var(k as u8);
@@ -849,7 +849,7 @@ impl ZeldaState {
             self.load_actual_gear_palettes();
         }
         let sfx = 0x27 | self.link_calculate_sfx_pan();
-        self.set_sound_effect_1(sfx);
+        self.signals_mut().set_sound_effect_1(sfx);
         for i in 0..4 {
             if self.game_state.inventory.items.bottle(i) == 6 {
                 return;
@@ -866,11 +866,11 @@ impl ZeldaState {
         self.game_state.messaging.dialogue_message_index.set_value(0x0186);
         let bak = self.game_state.frame.main_module;
         self.main_show_text_message();
-        self.set_main_module(bak);
-        self.set_subsubmodule(0);
-        self.set_submodule(11);
-        self.save_main_module_for_menu();
-        self.set_main_module(14);
+        self.frame_mut().set_main_module(bak);
+        self.frame_mut().set_subsubmodule(0);
+        self.frame_mut().set_submodule(11);
+        self.frame_mut().save_main_module_for_menu();
+        self.frame_mut().set_main_module(14);
     }
 
     pub(in crate::zelda_rtl) fn world_map_load_light_world_map(&mut self) {
@@ -881,7 +881,7 @@ impl ZeldaState {
         self.world_map_setup_hdma();
         self.load_overworld_map_palette();
         self.load_actual_gear_palettes();
-        self.increment_cgram_update_flag();
+        self.signals_mut().increment_cgram_update_flag();
         self.set_pending_nmi_subroutine(7);
         self.set_screen_brightness(0);
         self.increment_core_update_disable_flag();

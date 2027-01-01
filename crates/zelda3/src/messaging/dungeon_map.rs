@@ -46,11 +46,11 @@ impl ZeldaState {
         let aux_tile_theme = self.game_state.world.palette_theme.aux_tile_theme_index();
         let main_layers = self.game_state.display.main_screen_layers;
         let sub_layers = self.game_state.display.sub_screen_layers;
-        self.set_mapbak_main_tile_theme_index(main_tile_theme);
-        self.set_mapbak_sprite_graphics_index(sprite_gfx);
-        self.set_mapbak_aux_tile_theme_index(aux_tile_theme);
-        self.set_mapbak_tm(main_layers);
-        self.set_mapbak_ts(sub_layers);
+        self.ppu_scroll_mut().set_mapbak_main_tile_theme_index(main_tile_theme);
+        self.ppu_scroll_mut().set_mapbak_sprite_graphics_index(sprite_gfx);
+        self.ppu_scroll_mut().set_mapbak_aux_tile_theme_index(aux_tile_theme);
+        self.ppu_scroll_mut().set_mapbak_tm(main_layers);
+        self.ppu_scroll_mut().set_mapbak_ts(sub_layers);
         self.game_state.world.palette_theme.set_main_tile_theme_index(32);
         let graphics_index =
             0x80 | (self.game_state.inventory.save_progress.palace_index_x2() >> 1);
@@ -72,7 +72,7 @@ impl ZeldaState {
         self.replay_trace_ram_watch("dungmap-prep-after-hud-palette");
         self.load_actual_gear_palettes();
         self.replay_trace_ram_watch("dungmap-prep-after-gear-palette");
-        self.increment_cgram_update_flag();
+        self.signals_mut().increment_cgram_update_flag();
         self.increment_dungeon_map_init_state();
         self.set_hdma_enable_mask(hdmaen_bak);
         self.display_update().set_bg_vram_load_mode(9);
@@ -561,7 +561,7 @@ impl ZeldaState {
             .ppu_scroll_copy
             .bg2_v_copy2()
             .wrapping_add_signed(i16::from(DUNGEON_MAP_SCROLL_BG_Y_DELTAS[x]));
-        self.set_bg2_y(bg2);
+        self.ppu_scroll_mut().set_bg2_v_copy2(bg2);
         if bg2
             == self
                 .game_state
@@ -907,7 +907,7 @@ impl ZeldaState {
         assert_eq!(self.game_state.dungeon.room_load.quadrant_upload_index(), 0x10);
 
         self.clear_pending_nmi_subroutine();
-        self.set_subsubmodule(0);
+        self.frame_mut().set_subsubmodule(0);
         self.set_hdma_enable_mask(hdmaen_bak);
         let mapbak_palette = self
             .game_state
@@ -924,10 +924,10 @@ impl ZeldaState {
         self.or_fixed_color_green(fixed_color_plusminus);
         self.or_fixed_color_blue(fixed_color_plusminus);
 
-        self.set_sound_effect_2(16);
-        self.set_music_control(0xf3);
+        self.signals_mut().set_sound_effect_2(16);
+        self.signals_mut().set_music_control(0xf3);
         self.recover_peg_gfx_from_mapping();
-        self.increment_cgram_update_flag();
+        self.signals_mut().increment_cgram_update_flag();
         self.overworld_mut().map_ui.increment_map_state();
         self.set_screen_brightness(0);
         self.clear_core_update_disable_flag();
@@ -950,7 +950,7 @@ impl ZeldaState {
             .ppu_scroll_copy
             .bg2_v_copy2()
             .wrapping_add(scroll_target);
-        self.set_bg2_y(y);
+        self.ppu_scroll_mut().set_bg2_v_copy2(y);
         let marker_y = self
             .game_state
             .dungeon_map_display
@@ -980,7 +980,7 @@ impl ZeldaState {
         }
         self.display_update().set_mosaic_copy(3);
         let hdmaen = self.game_state.display.hdma_enable_mask;
-        self.set_mapbak_hdmaen(hdmaen);
+        self.ppu_scroll_mut().set_mapbak_hdmaen(hdmaen);
         self.enable_force_blank();
         self.overworld_mut().map_ui.increment_map_state();
         self.clear_dungeon_map_init_state();
@@ -1001,33 +1001,29 @@ impl ZeldaState {
         );
         let bg1_x_offset = self.game_state.world.scroll.bg1_x_offset();
         let bg1_y_offset = self.game_state.world.scroll.bg1_y_offset();
-        self.set_mapbak_bg1_x_offset(bg1_x_offset);
-        self.set_mapbak_bg1_y_offset(bg1_y_offset);
-        self.set_bg1_x_offset(0);
-        self.set_bg1_y_offset(0);
+        self.ppu_scroll_mut().set_mapbak_bg1_x_offset(bg1_x_offset);
+        self.ppu_scroll_mut().set_mapbak_bg1_y_offset(bg1_y_offset);
+        self.scroll_mut().set_bg1_offsets(0, 0);
         let bg1hofs = self.game_state.display.ppu_scroll_copy.bg1_h_copy2();
         let bg2hofs = self.game_state.display.ppu_scroll_copy.bg2_h_copy2();
         let bg1vofs = self.game_state.display.ppu_scroll_copy.bg1_v_copy2();
         let bg2vofs = self.game_state.display.ppu_scroll_copy.bg2_v_copy2();
-        self.set_map_backup_scrolls(bg1hofs, bg2hofs, bg1vofs, bg2vofs);
-        self.set_bg1_x(0);
-        self.set_bg1_y(0);
-        self.set_bg2_x(0);
-        self.set_bg2_y(0);
-        self.set_bg3_h_copy2(0);
-        self.set_bg3_v_copy2(0);
+        self.ppu_scroll_mut().set_map_backup_scrolls(bg1hofs, bg2hofs, bg1vofs, bg2vofs);
+        self.ppu_scroll_mut().set_bg1_live(0, 0);
+        self.ppu_scroll_mut().set_bg2_live(0, 0);
+        self.ppu_scroll_mut().set_bg3_live(0, 0);
         let cgwsel = self
             .game_state
             .display
             .palette_filter
             .color_window_and_math_word();
-        self.set_mapbak_cgwsel_word(cgwsel);
+        self.ppu_scroll_mut().set_mapbak_cgwsel_word(cgwsel);
         self.set_color_window_selection(0x02);
         self.set_color_math_control(0x20);
         self.messaging_update()
             .fill_messaging_render_buffer_word_range(0, 2048, 0x0300);
-        self.set_sound_effect_2(16);
-        self.set_music_control(0xf2);
+        self.signals_mut().set_sound_effect_2(16);
+        self.signals_mut().set_music_control(0xf2);
     }
 
     /// ROM: `DungMap_FadeMapToBlack`
@@ -1060,12 +1056,12 @@ impl ZeldaState {
             .ppu_scroll_copy
             .map_backup_bg2_v_copy2();
         self.set_color_window_and_math_word(cgwsel);
-        self.set_bg1_x(bg1hofs);
-        self.set_bg2_x(bg2hofs);
-        self.set_bg1_y(bg1vofs);
-        self.set_bg2_y(bg2vofs);
-        self.set_bg3_v_copy2(0);
-        self.set_bg3_h_copy2(0);
+        self.ppu_scroll_mut().set_bg1_h_copy2(bg1hofs);
+        self.ppu_scroll_mut().set_bg2_h_copy2(bg2hofs);
+        self.ppu_scroll_mut().set_bg1_v_copy2(bg1vofs);
+        self.ppu_scroll_mut().set_bg2_v_copy2(bg2vofs);
+        self.ppu_scroll_mut().set_bg3_v_copy2(0);
+        self.ppu_scroll_mut().set_bg3_h_copy2(0);
         let bg1_x_offset = self
             .game_state
             .display
@@ -1076,9 +1072,8 @@ impl ZeldaState {
             .display
             .ppu_scroll_copy
             .mapbak_bg1_y_offset();
-        self.set_bg1_x_offset(bg1_x_offset);
-        self.set_bg1_y_offset(bg1_y_offset);
-        self.increment_cgram_update_flag();
+        self.scroll_mut().set_bg1_offsets(bg1_x_offset, bg1_y_offset);
+        self.signals_mut().increment_cgram_update_flag();
     }
 
     /// ROM: `DungMap_RestoreOld`
@@ -1089,10 +1084,9 @@ impl ZeldaState {
             return;
         }
         let saved_module = self.game_state.frame.saved_module_for_menu;
-        self.set_main_module(saved_module);
-        self.set_submodule(0);
+        self.frame_mut().enter_module(saved_module, 0);
         self.overworld_mut().map_ui.set_map_state(0);
-        self.set_subsubmodule(0);
+        self.frame_mut().set_subsubmodule(0);
         self.set_screen_brightness(0x0f);
         let hdma_enable_mask = self.game_state.display.ppu_scroll_copy.mapbak_hdmaen();
         self.set_hdma_enable_mask(hdma_enable_mask);
@@ -1135,8 +1129,7 @@ impl ZeldaState {
         }
 
         self.game_state.inventory.save_progress.request_post_message_refresh();
-        self.set_main_module(5);
-        self.set_submodule(0);
+        self.frame_mut().enter_module(5, 0);
         self.region_mut().set_which_entrance(0);
         self.clear_core_update_disable_flag();
         self.set_hud_palette(0);

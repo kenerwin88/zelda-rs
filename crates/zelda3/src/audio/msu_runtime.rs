@@ -90,10 +90,15 @@ impl ZeldaState {
         let resume = if !resume_from_snapshot {
             let mut resume = MsuResumeInfoState::default();
             if self.game_state.frame.main_module == 9
-                && actual_track == self.msu_resume_info(MsuResumeSlot::Alternate).actual_track
+                && actual_track
+                    == self
+                        .game_state
+                        .system_signals
+                        .msu_resume_info(MsuResumeSlot::Alternate)
+                        .actual_track
                 && self.audio.config_resume_msu
             {
-                resume = self.msu_resume_info(MsuResumeSlot::Alternate);
+                resume = self.game_state.system_signals.msu_resume_info(MsuResumeSlot::Alternate);
             }
             if self.audio.msu_player.state >= MSU_STATE_RESUMING {
                 self.save_msu_resume_info(
@@ -103,7 +108,7 @@ impl ZeldaState {
             }
             resume
         } else {
-            self.msu_resume_info(MsuResumeSlot::Primary)
+            self.game_state.system_signals.msu_resume_info(MsuResumeSlot::Primary)
         };
 
         let volume_target = self.audio.volume_transition_target_float[3];

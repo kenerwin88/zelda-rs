@@ -40,11 +40,11 @@ fn sprite_func3_sets_death_delay_and_flags() {
 fn sprite_func8_resets_sound_then_queues_panned_sfx2() {
     let mut s = fresh_state();
     let k = 4;
-    s.set_sound_effect_1(0xff);
+    s.signals_mut().set_sound_effect_1(0xff);
     s.sprite_mut(k).set_state(9);
     s.sprite_mut(k).set_delay_main(0);
     s.sprite_mut(k).set_x(0x0170);
-    s.set_bg2_x(0x0100);
+    s.ppu_scroll_mut().set_bg2_h_copy2(0x0100);
     let expected_sfx = s.sprite_calculate_sfx_pan(k) | 0x20;
 
     s.sprite_func8(k);
@@ -63,7 +63,7 @@ fn sprite_func22_sets_transition_state_and_advances_rng() {
     s.sprite_mut(k).set_ai_state(0xbb);
     s.sprite_mut(k).set_flags2(0xcc);
     s.sprite_mut(k).set_x(0x0040);
-    s.set_bg2_x(0x0000);
+    s.ppu_scroll_mut().set_bg2_h_copy2(0x0000);
     let expected_sfx = s.sprite_calculate_sfx_pan(k) | 0x28;
 
     s.sprite_func22(k);
@@ -79,7 +79,7 @@ fn sprite_func22_sets_transition_state_and_advances_rng() {
 fn outdoor_secret_gate_uses_the_shared_rng_sequence() {
     let mut s = fresh_state();
     s.set_indoor_flag(0);
-    s.set_frame_counter(0x3e);
+    s.frame_mut().set_frame_counter(0x3e);
     s.region_mut().set_rng_seed(0x88);
     s.game_state.dungeon_secret.set_pending_kind(1);
 
@@ -97,7 +97,7 @@ fn outdoor_secret_gate_uses_the_shared_rng_sequence() {
 fn outdoor_powder_secret_consumes_two_shared_rng_values() {
     let mut s = fresh_state();
     s.set_indoor_flag(0);
-    s.set_frame_counter(0x99);
+    s.frame_mut().set_frame_counter(0x99);
     s.region_mut().set_rng_seed(0xa8);
     s.game_state.dungeon_secret.set_pending_kind(4);
 
@@ -171,7 +171,7 @@ fn sprite_func18_changes_type_resets_damage_and_spawns_poof_garnish() {
     s.sprite_mut(k).set_sprite_type(0x12);
     s.sprite_mut(k).set_subtype(0xaa);
     s.sprite_mut(k).set_die_action(0xbb);
-    s.set_sound_effect_2(0xff);
+    s.signals_mut().set_sound_effect_2(0xff);
     s.sprite_mut(k).set_hit_timer(0xcc);
     s.sprite_mut(k).set_incoming_damage(0xdd);
     s.sprite_mut(k).set_x(0x0123);
@@ -201,7 +201,7 @@ fn sprite_func18_changes_type_resets_damage_and_spawns_poof_garnish() {
 fn sprite_apply_conveyor_skips_even_frames() {
     let mut s = fresh_state();
     let k = 3;
-    s.set_frame_counter(0);
+    s.frame_mut().set_frame_counter(0);
     s.sprite_mut(k).set_x(0x0100);
     s.sprite_mut(k).set_y(0x0200);
 
@@ -221,7 +221,7 @@ fn sprite_apply_conveyor_moves_by_direction_table_on_odd_frames() {
     ] {
         let mut s = fresh_state();
         let k = 3;
-        s.set_frame_counter(1);
+        s.frame_mut().set_frame_counter(1);
         s.sprite_mut(k).set_x(0x0100);
         s.sprite_mut(k).set_y(0x0200);
 
@@ -561,8 +561,7 @@ fn sprite_setup_hit_box00_uses_current_sprite_link_bounds_and_z() {
 fn sprite_place_rupulse_spark_2_sets_visible_sprite_position() {
     let mut s = fresh_state();
     let k = 5;
-    s.set_bg2_x(0x0100);
-    s.set_bg2_y(0x0200);
+    s.ppu_scroll_mut().set_bg2_live(0x0100, 0x0200);
     s.sprite_mut(k).set_x(0x0184);
     s.sprite_mut(k).set_y(0x027f);
     s.sprite_mut(k).set_floor(2);
@@ -586,7 +585,7 @@ fn sprite_place_weapon_tink_respects_active_repulsespark_timer() {
     let mut active = fresh_state();
     let k = 5;
     active.game_state.sprites.garnish_runtime.set_repulsespark_timer(3);
-    active.set_sound_effect_1(0);
+    active.signals_mut().set_sound_effect_1(0);
     active.sprite_place_weapon_tink(k);
     assert_eq!(active.game_state.sprites.garnish_runtime.repulsespark_timer(), 3);
     assert_eq!(active.game_state.system_signals.sound_effect_1(), 0);
@@ -726,8 +725,7 @@ fn sprite_correct_oam_entries_recomputes_ext_bits_and_hides_offscreen_y() {
     let k = 4;
     s.sprite_mut(k).set_x(0x0120);
     s.sprite_mut(k).set_y(0x0200);
-    s.set_bg2_x(0x0100);
-    s.set_bg2_y(0x0200);
+    s.ppu_scroll_mut().set_bg2_live(0x0100, 0x0200);
     s.oam_state_mut().set_current_pointer(OAM_BUF as u16);
     s.oam_state_mut()
         .set_current_extended_pointer(BYTEWISE_EXTENDED_OAM as u16);
@@ -807,7 +805,7 @@ fn stunned_sprite_sparkle_gate_uses_reference_masks() {
     s.oam_state_mut().set_current_pointer(OAM_BUF as u16);
     s.oam_state_mut()
         .set_current_extended_pointer(BYTEWISE_EXTENDED_OAM as u16);
-    s.set_frame_counter(0x94);
+    s.frame_mut().set_frame_counter(0x94);
     s.ram[0x0fa1] = 0x48;
     s.sprite_mut(k).set_sprite_type(0x22);
     s.sprite_mut(k).set_state(11);
@@ -831,8 +829,7 @@ fn sprite_prep_oam_coord_fills_ret_and_out_of_bounds_side_effects() {
     let mut visible = fresh_state();
     visible.sprite_workspace_mut().set_current_sprite_x(0x0120);
     visible.sprite_workspace_mut().set_current_sprite_y(0x0230);
-    visible.set_bg2_x(0x0100);
-    visible.set_bg2_y(0x0200);
+    visible.ppu_scroll_mut().set_bg2_live(0x0100, 0x0200);
     visible.sprite_mut(k).set_z(3);
     visible.sprite_mut(k).set_oam_flags(0x0a);
     visible.sprite_mut(k).set_object_priority(0x03);
@@ -992,11 +989,11 @@ fn sprite_return_if_paused_matches_c_boolean_gates() {
     assert!(!active.sprite_return_if_paused(k));
 
     let mut global_pause = fresh_state();
-    global_pause.set_modal_pause_flag(1);
+    global_pause.frame_mut().set_modal_pause_flag(1);
     assert!(global_pause.sprite_return_if_paused(k));
 
     let mut submodule = fresh_state();
-    submodule.set_submodule(2);
+    submodule.frame_mut().set_submodule(2);
     assert!(submodule.sprite_return_if_paused(k));
 
     let mut sprite_pause = fresh_state();
@@ -1019,12 +1016,12 @@ fn sprite_return_if_phasing_out_matches_stun_countdown_and_draw_gate() {
 
     let mut blocked = fresh_state();
     blocked.sprite_mut(k).set_stunned(4);
-    blocked.set_submodule(1);
+    blocked.frame_mut().set_submodule(1);
     assert!(!blocked.sprite_return_if_phasing_out(k));
     assert_eq!(blocked.sprite(k).stunned, 4);
 
     let mut high_timer = fresh_state();
-    high_timer.set_frame_counter(1);
+    high_timer.frame_mut().set_frame_counter(1);
     high_timer.sprite_mut(k).set_stunned(0x28);
     assert!(!high_timer.sprite_return_if_phasing_out(k));
     assert_eq!(high_timer.sprite(k).stunned, 0x28);
@@ -1044,7 +1041,7 @@ fn sprite_return_if_phasing_out_matches_stun_countdown_and_draw_gate() {
     assert_eq!(expired.sprite(k).pause, 0);
 
     let mut even_visible = fresh_state();
-    even_visible.set_frame_counter(1);
+    even_visible.frame_mut().set_frame_counter(1);
     even_visible.sprite_mut(k).set_stunned(2);
     even_visible.sprite_mut(k).set_pause(7);
     assert!(even_visible.sprite_return_if_phasing_out(k));
@@ -1089,7 +1086,7 @@ fn sprite_hit_timer31_shows_message_only_for_light_world_good_bee_death() {
     s.sprite_mut(k).set_sprite_type(0x7a);
     s.sprite_mut(k).set_health(4);
     s.sprite_mut(k).set_incoming_damage(4);
-    s.set_main_module(7);
+    s.frame_mut().set_main_module(7);
 
     s.sprite_hit_timer31(k);
 
@@ -1120,21 +1117,21 @@ fn sprite_track_body_to_head_matches_frame_gated_turning() {
     assert_eq!(equal.sprite(k).direction.raw(), 2);
 
     let mut waiting = fresh_state();
-    waiting.set_frame_counter(1);
+    waiting.frame_mut().set_frame_counter(1);
     waiting.sprite_mut(k).set_head_direction(0);
     waiting.sprite_mut(k).set_direction(1);
     assert!(!waiting.sprite_track_body_to_head(k));
     assert_eq!(waiting.sprite(k).direction.raw(), 1);
 
     let mut same_axis = fresh_state();
-    same_axis.set_frame_counter(0x20);
+    same_axis.frame_mut().set_frame_counter(0x20);
     same_axis.sprite_mut(k).set_head_direction(0);
     same_axis.sprite_mut(k).set_direction(1);
     assert!(!same_axis.sprite_track_body_to_head(k));
     assert_eq!(same_axis.sprite(k).direction.raw(), 3);
 
     let mut opposite_axis = fresh_state();
-    opposite_axis.set_frame_counter(0x20);
+    opposite_axis.frame_mut().set_frame_counter(0x20);
     opposite_axis.sprite_mut(k).set_head_direction(2);
     opposite_axis.sprite_mut(k).set_direction(0);
     assert!(opposite_axis.sprite_track_body_to_head(k));
@@ -1267,8 +1264,7 @@ fn sprite_check_if_screen_is_clear_uses_camera_bounds_and_overlords() {
     let mut s = fresh_state();
     let k = 5;
 
-    s.set_bg2_x(0);
-    s.set_bg2_y(0);
+    s.ppu_scroll_mut().set_bg2_live(0, 0);
     s.sprite_mut(k).set_state(9);
     s.sprite_mut(k).set_x(0x00f0);
     s.sprite_mut(k).set_y(0x00f0);
@@ -1362,8 +1358,8 @@ fn sprite_timers_pause_without_suppressing_floor_priority() {
     slot.set_delay_aux4(4);
     slot.set_hit_timer(0x80);
     for (module, pause) in [(1, 0), (0, 1), (0, 0)] {
-        s.set_submodule(module);
-        s.set_modal_pause_flag(pause);
+        s.frame_mut().set_submodule(module);
+        s.frame_mut().set_modal_pause_flag(pause);
         s.sprite_timers_and_oam(0);
         let slot = s.sprite(0);
         assert_eq!(slot.object_priority, 0x10);

@@ -25,20 +25,6 @@ impl ZeldaState {
         Ok(())
     }
 
-    pub(crate) fn set_msu_resume_info(&mut self, slot: MsuResumeSlot, info: MsuResumeInfoState) {
-        self.game_state.system_signals.set_msu_resume_info(slot, info);
-    }
-
-    pub(crate) fn set_death_backup_current_music(&mut self, value: u8) {
-        self.game_state.system_signals
-            .set_death_backup_current_music(value);
-    }
-
-    pub(crate) fn set_death_backup_ambient_sound(&mut self, value: u8) {
-        self.game_state.system_signals
-            .set_death_backup_ambient_sound(value);
-    }
-
     pub(crate) fn restore_quadrant_fullsize_from_cached(&mut self) {
         self.world_transient_mut()
             .restore_quadrant_fullsize_from_cached();

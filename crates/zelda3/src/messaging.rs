@@ -106,7 +106,7 @@ mod tests {
         assert_eq!(state.game_state.messaging.runtime.dialogue_msg_read_pos(), 1);
         state.follower_link_state_mut().set_filtered_joypad_h(1);
         for remaining in (0..28).rev() {
-            state.set_sound_effect_2(0);
+            state.signals_mut().set_sound_effect_2(0);
             state.render_text_draw_message_characters_and_complete_call();
             let runtime = &state.game_state.messaging.runtime;
             assert_eq!(runtime.text_wait_countdown2(), remaining);
@@ -122,8 +122,7 @@ mod tests {
     #[test]
     fn dialogue_finish_publishes_only_its_owned_bytes() {
         let mut state = ZeldaState::new();
-        state.set_main_module(14);
-        state.set_submodule(2);
+        state.frame_mut().enter_module(14, 2);
         state.game_state.frame.saved_module_for_menu = 9;
         state.write_wram_byte(0x010c, 9);
         state.messaging_state_mut().set_module(1);
@@ -215,12 +214,9 @@ mod tests {
     #[test]
     fn module0e_interface_after_run_adds_scroll_offsets() {
         let mut state = ZeldaState::new();
-        state.set_bg2_x(0x0100);
-        state.set_bg2_y(0x0200);
-        state.set_bg1_x(0x0300);
-        state.set_bg1_y(0x0400);
-        state.set_bg1_x_offset(0x0015);
-        state.set_bg1_y_offset(0x002a);
+        state.ppu_scroll_mut().set_bg2_live(0x0100, 0x0200);
+        state.ppu_scroll_mut().set_bg1_live(0x0300, 0x0400);
+        state.scroll_mut().set_bg1_offsets(0x0015, 0x002a);
 
         state.complete_module0e_interface_after_run();
         let copy = &state.game_state.display.ppu_scroll_copy;

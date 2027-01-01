@@ -1048,9 +1048,9 @@ fn archery_game_guy_show_msg_sets_message_module_and_clears_delay() {
     let mut s = fresh_state();
     s.ram[TILE_INTERACTION_SHARED_FLAG] = 7;
     s.ram[MESSAGING_MODULE] = 9;
-    s.set_submodule(1);
-    s.set_main_module(3);
-    s.clear_saved_module_for_menu();
+    s.frame_mut().set_submodule(1);
+    s.frame_mut().set_main_module(3);
+    s.frame_mut().clear_saved_module_for_menu();
     s.sprite_mut(k).set_delay_main(88);
 
     s.archery_game_guy_show_msg(k, 0x86);
@@ -1172,7 +1172,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
 
     let mut puff = fresh_state();
     let puff_owner = 6;
-    puff.set_frame_counter(2);
+    puff.frame_mut().set_frame_counter(2);
     puff.garnish_slot_view_mut(14).set_garnish_type(1);
     puff.sprite_workspace_mut().set_current_sprite_x(0x0200);
     puff.sprite_workspace_mut().set_current_sprite_y(0x0300);
@@ -1256,7 +1256,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     );
 
     let mut fireball = fresh_state();
-    fireball.set_frame_counter(0);
+    fireball.frame_mut().set_frame_counter(0);
     fireball.garnish_slot_view_mut(29).set_garnish_type(1);
     fireball.sprite_workspace_mut().set_current_sprite_x(0x0123);
     fireball.sprite_workspace_mut().set_current_sprite_y(0x02f5);
@@ -1271,7 +1271,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     assert_eq!(fireball.garnish_slot_view(28).sprite(), k as u8);
 
     let mut skipped_fireball = fresh_state();
-    skipped_fireball.set_frame_counter(1);
+    skipped_fireball.frame_mut().set_frame_counter(1);
     skipped_fireball.fireball_spawn_trail_garnish(k);
     assert_eq!(
         skipped_fireball
@@ -1283,7 +1283,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     );
 
     let mut firesnake = fresh_state();
-    firesnake.set_frame_counter(k as u8);
+    firesnake.frame_mut().set_frame_counter(k as u8);
     firesnake.garnish_slot_view_mut(29).set_garnish_type(1);
     firesnake.sprite_mut(k).set_x(0x0167);
     firesnake.sprite_mut(k).set_y(0x02f0);
@@ -1303,7 +1303,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     assert_eq!(firesnake.garnish_slot_view(28).floor(), 2);
 
     let mut skipped_firesnake = fresh_state();
-    skipped_firesnake.set_frame_counter((k as u8) ^ 1);
+    skipped_firesnake.frame_mut().set_frame_counter((k as u8) ^ 1);
     skipped_firesnake.firesnake_spawn_fireball(k);
     assert_eq!(
         skipped_firesnake
@@ -1365,7 +1365,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     small_splash.sprite_mut(k).set_state(9);
     small_splash.sprite_mut(k).set_x(0x0060);
     small_splash.sprite_mut(k).set_y(0x0070);
-    small_splash.set_sound_effect_1(0xff);
+    small_splash.signals_mut().set_sound_effect_1(0xff);
     assert_eq!(small_splash.sprite_spawn_small_splash(k), 14);
     assert_eq!(small_splash.sprite(14).sprite_type, 0xec);
     assert_eq!(small_splash.sprite(14).x(), 0x0060);
@@ -1696,7 +1696,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     pink.oam_state_mut().set_current_pointer(0x0800);
     pink.sprite_mut(k).set_x(0x0100);
     pink.sprite_mut(k).set_y(0x0120);
-    pink.set_frame_counter(0x18);
+    pink.frame_mut().set_frame_counter(0x18);
     pink.pink_ball_distress(k);
     assert_eq!(pink.sprite(k).pause, 0);
 
@@ -1750,7 +1750,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
 
     let mut sasha = fresh_state();
     sasha.sprite_mut(k).set_state(9);
-    sasha.set_frame_counter(0x20);
+    sasha.frame_mut().set_frame_counter(0x20);
     sasha.sasha_idle(k);
     assert_eq!(
         sasha.game_state.messaging.dialogue_message_index.value(),
@@ -1824,7 +1824,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     apple.sprite_mut(k).set_state(9);
     apple.sprite_mut(k).set_x(0x0200);
     apple.sprite_mut(k).set_y(0x0300);
-    apple.set_frame_counter(0);
+    apple.frame_mut().set_frame_counter(0);
     apple.ram[0x0fa1] = 0;
     apple.spawn_apple(k);
     assert_eq!(apple.sprite(15).sprite_type, 0xac);
@@ -1894,7 +1894,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     assert_eq!(tree_eye.sprite(15).subtype2, 1);
 
     let mut pirogusu = fresh_state();
-    pirogusu.set_frame_counter(k as u8);
+    pirogusu.frame_mut().set_frame_counter(k as u8);
     pirogusu.garnish_slot_view_mut(14).set_garnish_type(1);
     pirogusu.sprite_mut(k).set_x(0x0110);
     pirogusu.sprite_mut(k).set_y(0x0220);
@@ -1992,7 +1992,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     );
     assert_eq!(logic.sprite(k).ai_state, 0);
 
-    logic.set_submodule(2);
+    logic.frame_mut().set_submodule(2);
     logic.game_state.messaging.dialogue_message_index.set_value(0xc9);
     logic.fairy_check_if_touchable(k);
     assert_eq!(logic.sprite(k).delay_aux4.remaining(), 40);

@@ -220,15 +220,13 @@ impl WorldScrollState {
         }
     }
 
-    pub(crate) fn write_to_ram<R: RamTarget + ?Sized>(&self, ram: &mut R) {
-        ram.write_word(BG1_X_OFFSET, self.bg1_x_offset);
-        ram.write_word(BG1_Y_OFFSET, self.bg1_y_offset);
-        ram.write_word(OVERWORLD_OFFSET_BASE_X, self.overworld_offset_base_x);
-        ram.write_word(OVERWORLD_OFFSET_BASE_Y, self.overworld_offset_base_y);
-        ram.write_word(OVERWORLD_OFFSET_MASK_X, self.overworld_offset_mask_x);
-        ram.write_word(OVERWORLD_OFFSET_MASK_Y, self.overworld_offset_mask_y);
-        // The camera boundary words (0x602-0x606, C's `ow_scroll_vars0`) belong to
-        // RoomBoundsState; this state neither models nor projects them.
+    coordinate_words! {
+        BG1_X_OFFSET => bg1_x_offset,
+        BG1_Y_OFFSET => bg1_y_offset,
+        OVERWORLD_OFFSET_BASE_X => overworld_offset_base_x,
+        OVERWORLD_OFFSET_BASE_Y => overworld_offset_base_y,
+        OVERWORLD_OFFSET_MASK_X => overworld_offset_mask_x,
+        OVERWORLD_OFFSET_MASK_Y => overworld_offset_mask_y,
     }
 
     pub(crate) fn bg1_x_offset(&self) -> u16 {
@@ -278,18 +276,30 @@ impl WorldScrollState {
         self.set_bg1_offsets(0, 0);
     }
 
+    // The horizontal lookup uses eight-pixel units for both origin and mask.
+    pub(crate) fn configure_overworld_offsets(&mut self, left: u16, top: u16, mask: u16) {
+        self.overworld_offset_base_y = top;
+        self.overworld_offset_base_x = left >> 3;
+        self.overworld_offset_mask_y = mask;
+        self.overworld_offset_mask_x = mask >> 3;
+    }
+
+    #[cfg(test)]
     pub(crate) fn set_overworld_offset_base_y(&mut self, value: u16) {
         self.overworld_offset_base_y = value;
     }
 
+    #[cfg(test)]
     pub(crate) fn set_overworld_offset_base_x(&mut self, value: u16) {
         self.overworld_offset_base_x = value;
     }
 
+    #[cfg(test)]
     pub(crate) fn set_overworld_offset_mask_y(&mut self, value: u16) {
         self.overworld_offset_mask_y = value;
     }
 
+    #[cfg(test)]
     pub(crate) fn set_overworld_offset_mask_x(&mut self, value: u16) {
         self.overworld_offset_mask_x = value;
     }
@@ -954,20 +964,6 @@ impl WorldState {
         self.transient.write_to_ram(ram);
         self.overworld.write_to_ram(ram);
         self.room_bounds.write_to_ram(ram);
-    }
-}
-
-adopting_bridge!(NativeWorldScrollBridgeMut, state: WorldScrollState);
-
-impl<'a> NativeWorldScrollBridgeMut<'a> {
-    forward_synced! {
-        state;
-        fn set_bg1_x_offset(value: u16);
-        fn set_bg1_y_offset(value: u16);
-        fn set_overworld_offset_base_y(value: u16);
-        fn set_overworld_offset_base_x(value: u16);
-        fn set_overworld_offset_mask_y(value: u16);
-        fn set_overworld_offset_mask_x(value: u16);
     }
 }
 

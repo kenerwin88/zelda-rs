@@ -3,11 +3,9 @@ use super::*;
 #[test]
 fn ppu_side_space_reads_the_room_bounds_owner() {
     let mut state = ZeldaState::new();
-    state.set_main_module(9);
-    state.set_submodule(0);
+    state.frame_mut().enter_module(9, 0);
     state.set_indoor_flag(0);
-    state.ppu_scroll_copy_mut().set_bg2_h_copy2(0x0210);
-    state.ppu_scroll_copy_mut().set_bg2_v_copy2(0x0420);
+    state.ppu_scroll_mut().set_bg2_live(0x0210, 0x0420);
     state
         .room_bounds_mut()
         .set_packed_bounds(0x0400, 0x0428, 0x0200, 0x0218);
@@ -50,4 +48,78 @@ fn room_bounds_ignore_stale_backing_across_refresh_bus_access_and_hdma() {
     assert_eq!(state.wram_image()[neighbors.clone()], image[neighbors]);
     state.flush_direct_native_states_to_ram();
     assert_eq!(state.ram[range.clone()], image[range]);
+}
+
+#[test]
+fn scroll_and_special_exit_coordinates_survive_stale_backing_and_split_writes() {
+    use crate::game_state::constants::*;
+
+    let mut state = ZeldaState::new();
+    let mut image = state.wram_image().into_owned();
+    let words = [
+        BG1_X_OFFSET,
+        BG1_Y_OFFSET,
+        OVERWORLD_OFFSET_BASE_X,
+        OVERWORLD_OFFSET_BASE_Y,
+        OVERWORLD_OFFSET_MASK_X,
+        OVERWORLD_OFFSET_MASK_Y,
+        LINK_X_COORD_SPEXIT,
+        LINK_Y_COORD_SPEXIT,
+    ];
+    for (index, address) in words.into_iter().enumerate() {
+        image[address] = index as u8;
+        image[address + 1] = 0x42;
+    }
+    state.import_wram_image(&image);
+    for address in words {
+        state.ram[address..address + 2].fill(0xed);
+    }
+    state.sync_native_game_state_from_ram();
+    for address in words {
+        assert_eq!(state.read_wram_byte(address), image[address]);
+        assert_eq!(state.read_wram_byte(address + 1), 0x42);
+    }
+
+    state.scroll_mut().set_bg1_offsets(0x1234, 0x5678);
+    state
+        .scroll_mut()
+        .configure_overworld_offsets(0x123f, 0x4567, 0x03f0);
+    state
+        .game_state
+        .player
+        .special_exit_position
+        .set_position(0x89ab, 0xcdef);
+    for (address, value) in words.into_iter().zip([
+        0x1234u16, 0x5678, 0x0247, 0x4567, 0x007e, 0x03f0, 0x89ab, 0xcdef,
+    ]) {
+        image[address..address + 2].copy_from_slice(&value.to_le_bytes());
+    }
+    for (index, address) in words.into_iter().enumerate() {
+        let byte = address + index % 2;
+        state.write_wram_byte(byte, 0x98);
+        image[byte] = 0x98;
+    }
+    state.write_wram_word(LINK_Y_COORD_SPEXIT + 1, 0x7654);
+    image[LINK_Y_COORD_SPEXIT + 1] = 0x54;
+    image[LINK_X_COORD_SPEXIT] = 0x76;
+    state.sync_native_game_state_from_ram();
+    let exported = state.wram_image();
+    for address in words {
+        for byte in address - 1..=address + 2 {
+            assert_eq!(state.read_wram_byte(byte), image[byte], "{byte:#x}");
+            assert_eq!(exported[byte], image[byte], "{byte:#x}");
+        }
+    }
+}
+
+#[test]
+fn intro_column_clear_resets_only_the_targeted_special_exit_word() {
+    use crate::game_state::constants::{LINK_X_COORD_SPEXIT, LINK_Y_COORD_SPEXIT};
+
+    let mut state = ZeldaState::new();
+    state.game_state.player.special_exit_position.set_position(0x5555, 0xaaaa);
+    let offset = (LINK_Y_COORD_SPEXIT % 0x2000) as u16;
+    state.clear_intro_wram_block_columns(offset, offset - 2);
+    assert_eq!(state.read_wram_image_word(LINK_Y_COORD_SPEXIT, 2), 0);
+    assert_eq!(state.read_wram_image_word(LINK_X_COORD_SPEXIT, 2), 0x5555);
 }

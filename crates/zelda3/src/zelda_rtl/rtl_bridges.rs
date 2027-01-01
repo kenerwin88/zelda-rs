@@ -2,20 +2,6 @@
 
 use super::*;
 
-macro_rules! zelda_ppu_scroll_copy_methods {
-    (
-        $(
-            fn $name:ident($($arg:ident: $ty:ty),*);
-        )*
-    ) => {
-        $(
-            pub(crate) fn $name(&mut self, $($arg: $ty),*) {
-                self.ppu_scroll_copy_mut().$name($($arg),*);
-            }
-        )*
-    };
-}
-
 macro_rules! zelda_bridge_accessors {
     (
         $(
@@ -75,19 +61,28 @@ impl ZeldaState {
         digest.0
     }
 
+    pub(crate) fn frame_mut(&mut self) -> &mut crate::game_state::FrameState {
+        &mut self.game_state.frame
+    }
+
+    pub(crate) fn signals_mut(&mut self) -> &mut crate::game_state::SystemSignalsState {
+        &mut self.game_state.system_signals
+    }
+
+    pub(crate) fn scroll_mut(&mut self) -> &mut crate::game_state::WorldScrollState {
+        &mut self.game_state.world.scroll
+    }
+
     /// Player compatibility operations borrow only their remaining WRAM domain.
     pub(crate) fn follower_link_state_mut(&mut self) -> NativeFollowerLinkBridgeMut<'_> {
         NativeFollowerLinkBridgeMut::new(&mut self.game_state.player.follower_link, &mut self.ram)
     }
 
     zelda_bridge_accessors! {
-pub(crate) fn special_exit_position_mut() -> NativeSpecialExitPositionBridgeMut {
-            game_state.player.special_exit_position
-        }
 pub(crate) fn tile_detect_position_mut() -> NativeTileDetectionBridgeMut {
             game_state.player.tile_detection
         }
-        pub(crate) fn ppu_scroll_copy_mut() -> NativePpuScrollCopyBridgeMut {
+        pub(crate) fn ppu_scroll_mut() -> NativePpuScrollCopyBridgeMut {
             game_state.display.ppu_scroll_copy
         }
         pub(crate) fn attract_scene_mut() -> NativeAttractSceneBridgeMut {
@@ -95,9 +90,6 @@ pub(crate) fn tile_detect_position_mut() -> NativeTileDetectionBridgeMut {
         }
 pub(super) fn world_location_mut() -> NativeWorldLocationBridgeMut {
             game_state.world.location
-        }
-        pub(crate) fn world_scroll_mut() -> NativeWorldScrollBridgeMut {
-            game_state.world.scroll
         }
 pub(crate) fn world_transient_mut() -> NativeWorldTransientBridgeMut {
             game_state.world.transient
@@ -197,72 +189,6 @@ pub(crate) fn spotlight_hdma_mut() -> NativeSpotlightHdmaBridgeMut {
         magic.consumption_level()
     }
 
-    pub(crate) fn set_ambient_sound_effect(&mut self, value: u8) {
-        self.game_state.system_signals.set_ambient_sound_effect(value);
-    }
-
-    pub(crate) fn set_sound_effect_1(&mut self, value: u8) {
-        crate::types::ww_check(0x12e, 1, "sound_effect_1", u32::from(value));
-        self.game_state.system_signals.set_sound_effect_1(value);
-    }
-
-    pub(crate) fn set_sound_effect_2(&mut self, value: u8) {
-        self.game_state.system_signals.set_sound_effect_2(value);
-    }
-
-    pub(crate) fn set_msu_volume(&mut self, value: u8) {
-        self.game_state.system_signals.set_msu_volume(value);
-    }
-
-    pub(crate) fn set_sound_effect_1_word(&mut self, value: u16) {
-        self.game_state.system_signals.set_sound_effect_1_word(value);
-    }
-
-    pub(crate) fn set_ambient_sound_effect_word(&mut self, value: u16) {
-        self.game_state.system_signals
-            .set_ambient_sound_effect_word(value);
-    }
-
-    pub(crate) fn clear_sound_effect_1(&mut self) {
-        self.game_state.system_signals.clear_sound_effect_1();
-    }
-
-    pub(crate) fn clear_sound_effect_2(&mut self) {
-        self.game_state.system_signals.clear_sound_effect_2();
-    }
-
-    pub(crate) fn clear_ambient_sound_effect(&mut self) {
-        self.game_state.system_signals.clear_ambient_sound_effect();
-    }
-
-    pub(crate) fn increment_hud_update_flag(&mut self) -> u8 {
-        self.game_state.system_signals.increment_hud_update_flag()
-    }
-
-    pub(crate) fn clear_hud_update_flag(&mut self) {
-        self.game_state.system_signals.clear_hud_update_flag();
-    }
-
-    pub(crate) fn set_bugs_fixed(&mut self, value: u8) {
-        self.game_state.system_signals.set_bugs_fixed(value);
-    }
-
-    pub(crate) fn clear_game_over_check_flag(&mut self) {
-        self.game_state.system_signals.clear_game_over_check_flag();
-    }
-
-    pub(crate) fn clear_restart_check_flag(&mut self) {
-        self.game_state.system_signals.clear_restart_check_flag();
-    }
-
-    pub(crate) fn set_restart_check_flag(&mut self, value: u8) {
-        self.game_state.system_signals.set_restart_check_flag(value);
-    }
-
-    pub(crate) fn increment_game_over_check_flag(&mut self) {
-        self.game_state.system_signals.increment_game_over_check_flag();
-    }
-
     pub(super) fn set_compatibility_ram_byte(&mut self, offset: usize, value: u8) {
         self.write_wram_byte(offset, value);
     }
@@ -277,128 +203,6 @@ pub(crate) fn spotlight_hdma_mut() -> NativeSpotlightHdmaBridgeMut {
     pub(crate) fn set_menu_prev_joypad_scratch_word(&mut self, value: u16) {
         self.ram[crate::game_state::constants::MENU_PREV_JOYPAD_H] = value as u8;
         self.ram[crate::game_state::constants::MENU_PREV_JOYPAD_H + 1] = (value >> 8) as u8;
-    }
-
-    zelda_ppu_scroll_copy_methods! {
-        fn set_mapbak_tm(value: u8);
-        fn set_mapbak_ts(value: u8);
-        fn set_mapbak_tm_word(value: u16);
-        fn set_bg1_h_high(value: u8);
-        fn set_bg1_h_copy(value: u16);
-        fn set_bg1_v_copy(value: u16);
-        fn set_bg2_h_copy(value: u16);
-        fn set_bg2_v_copy(value: u16);
-        fn set_bg1_h_copy2(value: u16);
-        fn set_bg1_v_copy2(value: u16);
-        fn set_bg2_h_copy2(value: u16);
-        fn set_bg2_v_copy2(value: u16);
-        fn set_bg3_h_copy2(value: u16);
-        fn set_bg3_v_copy2(value: u16);
-        fn set_bg3_v_copy2_low(value: u8);
-        fn set_mode7_center_x(value: u16);
-        fn set_mode7_center_y(value: u16);
-        fn set_bg1_h_live_and_copy(value: u16);
-        fn set_bg1_v_live_and_copy(value: u16);
-        fn set_bg2_h_live_and_copy(value: u16);
-        fn set_bg2_v_live_and_copy(value: u16);
-        fn set_bg1_bg2_h_live_and_copy(value: u16);
-        fn set_bg1_bg2_v_live_and_copy(value: u16);
-        fn set_bg1_bg2_live_and_copy(bg2_h: u16, bg2_v: u16, bg1_h: u16, bg1_v: u16);
-        fn cache_bg2_live_scroll_from(bg2_h: u16, bg2_v: u16);
-        fn save_special_exit_bg2_live_scroll();
-        fn save_exit_bg2_live_scroll();
-        fn restore_special_exit_bg2_scroll_to_all_layers();
-        fn restore_exit_bg2_scroll_to_all_layers();
-        fn set_map_backup_scrolls(bg1_h: u16, bg2_h: u16, bg1_v: u16, bg2_v: u16);
-        fn add_bg1_h_copy_low(value: u8);
-        fn add_bg1_v_copy_low(value: u8);
-        fn add_bg2_v_copy_low(value: u8);
-        fn subtract_bg2_h_copy_low(value: u8);
-        fn add_bg2_h_copy2_signed(value: i8);
-        fn add_bg2_v_copy2_signed(value: i8);
-        fn add_bg3_v_copy2_signed(value: i8);
-        fn clear_bg1_scroll_subpixels();
-        fn add_bg1_h_live_subpixel(subpixel: u16, scroll: u16);
-        fn add_bg1_v_live_subpixel(subpixel: u16, scroll: u16);
-        fn subtract_bg1_v_live_subpixel(value: u32);
-        fn add_bg1_h_copy2_subpixel(subpixel: u16, scroll: u16);
-        fn add_bg1_v_copy2_subpixel(subpixel: u16, scroll: u16);
-        fn subtract_bg1_v_copy2_subpixel(subpixel: u16, scroll: u16);
-        fn set_bg1_h_subpixel(value: u16);
-        fn set_bg1_v_subpixel(value: u16);
-        fn step_bg2_h_copy2_toward_cached();
-        fn step_bg2_v_copy2_toward_cached();
-        fn add_bg2_h_copy2(value: u16);
-        fn add_bg2_v_copy2(value: u16);
-        fn add_bg2_copy2_for_axis_signed(vertical: bool, value: i16);
-        fn copy_bg1_live_to_ppu_copy();
-        fn copy_live_to_ppu_copy();
-        fn copy_bg2_live_to_bg1_live();
-        fn copy_bg2_h_live_to_bg1_h_live();
-        fn set_mapbak_main_tile_theme_index(value: u8);
-        fn set_mapbak_sprite_graphics_index(value: u8);
-        fn set_mapbak_aux_tile_theme_index(value: u8);
-        fn set_mapbak_bg1_x_offset(value: u16);
-        fn set_mapbak_bg1_y_offset(value: u16);
-        fn set_mapbak_cgwsel_word(value: u16);
-        fn set_mapbak_hdmaen(value: u8);
-    }
-
-    pub(crate) fn set_main_module(&mut self, value: u8) {
-        self.game_state.frame.set_main_module(value);
-    }
-
-    pub(crate) fn set_main_module_word(&mut self, value: u16) {
-        self.game_state.frame.set_main_module_word(value);
-    }
-
-    pub(crate) fn set_submodule(&mut self, value: u8) {
-        self.game_state.frame.set_submodule(value);
-    }
-
-    #[track_caller]
-    pub(crate) fn increment_submodule(&mut self) {
-        self.game_state.frame.increment_submodule();
-    }
-
-    #[track_caller]
-    pub(crate) fn decrement_submodule(&mut self) {
-        self.game_state.frame.decrement_submodule();
-    }
-
-    #[track_caller]
-    pub(crate) fn set_subsubmodule(&mut self, value: u8) {
-        self.game_state.frame.set_subsubmodule(value);
-    }
-
-    #[track_caller]
-    pub(crate) fn increment_subsubmodule(&mut self) {
-        self.game_state.frame.increment_subsubmodule();
-    }
-
-    #[track_caller]
-    pub(crate) fn decrement_subsubmodule(&mut self) {
-        self.game_state.frame.decrement_subsubmodule();
-    }
-
-    pub(crate) fn set_frame_counter(&mut self, value: u8) {
-        self.game_state.frame.set_frame_counter(value);
-    }
-
-    pub(crate) fn increment_frame_counter(&mut self) {
-        self.game_state.frame.increment_frame_counter();
-    }
-
-    pub(crate) fn clear_modal_pause_flag(&mut self) {
-        self.game_state.frame.clear_modal_pause_flag();
-    }
-
-    pub(crate) fn set_modal_pause_flag(&mut self, value: u8) {
-        self.game_state.frame.set_modal_pause_flag(value);
-    }
-
-    pub(crate) fn increment_modal_pause_flag(&mut self) -> u8 {
-        self.game_state.frame.increment_modal_pause_flag()
     }
 
     /// The ending's scene table stores `which_entrance` as a word; the high

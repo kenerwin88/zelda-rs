@@ -1306,7 +1306,7 @@ impl ZeldaState {
                 if self.game_state.dungeon.doors.door_animation_step_low() != 0x10 {
                     return;
                 }
-                self.set_submodule(0);
+                self.frame_mut().set_submodule(0);
                 self.clear_nmi_copy_packets_request();
                 return;
             }
@@ -1330,7 +1330,7 @@ impl ZeldaState {
                     if opened & mask != 0 {
                         should_draw = false;
                     } else if step == 8 {
-                        self.set_sound_effect_2(21);
+                        self.signals_mut().set_sound_effect_2(21);
                         opened ^= mask;
                         self.game_state.dungeon.doors
                             .set_opened_doors_including_adjacent(opened);
@@ -1338,7 +1338,7 @@ impl ZeldaState {
                 } else if opened & mask == 0 {
                     should_draw = false;
                 } else if step == 8 {
-                    self.set_sound_effect_2(22);
+                    self.signals_mut().set_sound_effect_2(22);
                     opened ^= mask;
                     self.game_state.dungeon.doors
                         .set_opened_doors_including_adjacent(opened);
@@ -1364,7 +1364,7 @@ impl ZeldaState {
                 return;
             }
         }
-        self.set_submodule(0);
+        self.frame_mut().set_submodule(0);
         self.clear_nmi_copy_packets_request();
     }
 
@@ -1428,7 +1428,7 @@ impl ZeldaState {
         let dma_ptr = self.draw_door_opening_step1(k, 0);
         let addr = self.game_state.dungeon.doors.door_tilemap_address(k);
         self.dungeon_prep_overlay_dma_next_prep(dma_ptr, addr);
-        self.set_sound_effect_2(21);
+        self.signals_mut().set_sound_effect_2(21);
         self.request_nmi_copy_packets();
 
         if step == 16 {
@@ -1447,7 +1447,7 @@ impl ZeldaState {
                 self.dungeon_update().draw_completely_open_door();
             }
         }
-        self.set_submodule(0);
+        self.frame_mut().set_submodule(0);
     }
 
     /// `$01:CE70..CE98`: the timer scan is conditional CPU work, before the
@@ -1591,8 +1591,8 @@ impl ZeldaState {
                         self.door_debris_mut().set_y_word(db, door_y);
                     }
 
-                    self.set_sound_effect_2(27);
-                    self.set_submodule(9);
+                    self.signals_mut().set_sound_effect_2(27);
+                    self.frame_mut().set_submodule(9);
                     {
                         self.sprite_repel_dash();
                     }
@@ -1699,7 +1699,7 @@ impl ZeldaState {
                 }
 
                 self.request_nmi_copy_packets();
-                self.set_sound_effect_2(21);
+                self.signals_mut().set_sound_effect_2(21);
                 return;
             }
         }
@@ -1822,7 +1822,7 @@ impl ZeldaState {
                 return;
             }
 
-            self.set_sound_effect_2(27);
+            self.signals_mut().set_sound_effect_2(27);
             addr = self.game_state.dungeon.doors.door_tilemap_address(k);
             let opened_adj = self
                 .game_state
@@ -1853,7 +1853,7 @@ impl ZeldaState {
                 .calculate_sfx_pan_arbitrary(((addr & 0x007f) * 2) as u8)
         };
 
-        self.set_sound_effect_1(sound_effect_1);
+        self.signals_mut().set_sound_effect_1(sound_effect_1);
         self.request_nmi_copy_packets();
     }
     fn dungeon_try_small_key_door(&mut self, door: usize, pos: usize, door_type: u8) -> bool {
@@ -1886,15 +1886,15 @@ impl ZeldaState {
          // Shared $01:CF6B..CF8D publication and RTL.
         self.game_state.dungeon.doors.clear_door_animation_step();
         self.game_state.dungeon.doors.set_current_door_pos(pos as u16);
-        self.set_submodule(4);
+        self.frame_mut().set_submodule(4);
         let pan = DUNGEON_PROCESS_TORCHES_AND_DOORS_OPEN_DOOR_PANNING
             [(self.game_state.dungeon.doors.door_direction(door) & 3) as usize];
-        self.set_sound_effect_2(20 | pan);
+        self.signals_mut().set_sound_effect_2(20 | pan);
     }
 
     pub(super) fn dungeon_clear_away_exploding_wall(&mut self) {
         self.follower_link_state_mut().set_immobilized_flag(6);
-        self.set_modal_pause_flag(6);
+        self.frame_mut().set_modal_pause_flag(6);
         if self
             .game_state
             .effects
@@ -1967,7 +1967,7 @@ impl ZeldaState {
                 .clear_blast_wall_door_index();
             self.dungeon_flag_room_data_quadrants();
             self.follower_link_state_mut().clear_immobilized();
-            self.clear_modal_pause_flag();
+            self.frame_mut().clear_modal_pause_flag();
         }
         self.set_nmi_copy_packets_request(3);
     }

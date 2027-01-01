@@ -519,7 +519,8 @@ impl ZeldaState {
             self.blast_wall_fragment_mut(k).set_position(x, y);
             let x = x.wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_h_copy2());
             if x < 256 {
-                self.set_sound_effect_1(BOMBOS_PANNED_SFX_BITS[(x >> 5) as usize] | 0x0c);
+                self.signals_mut()
+                    .set_sound_effect_1(BOMBOS_PANNED_SFX_BITS[(x >> 5) as usize] | 0x0c);
             }
             j += 1;
         }
@@ -986,7 +987,7 @@ impl ZeldaState {
                         let x =
                             x.wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_h_copy2());
                         if x < 256 {
-                            self.set_sound_effect_1(
+                            self.signals_mut().set_sound_effect_1(
                                 BOMBOS_PANNED_SFX_BITS[(x >> 5) as usize] | 0x0c,
                             );
                         }

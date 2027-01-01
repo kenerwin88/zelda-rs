@@ -173,7 +173,7 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn overworld_transition_scroll_and_load_map(&mut self) {
         let bits = self.overworld().transition.direction_bits();
         let Some(direction) = ScrollDirection::from_bits(bits) else {
-            self.set_submodule(0);
+            self.frame_mut().set_submodule(0);
             panic!("overworld_transition_scroll_and_load_map invalid direction {bits}");
         };
         let dst = self.build_scroll_stripe(direction);
@@ -466,7 +466,7 @@ impl ZeldaState {
             self.dungeon_room_tilemaps_mut().set_bg1_tile(i, 0x0dc4);
         }
         self.overworld_handle_overlays_and_bomb_doors();
-        self.increment_submodule();
+        self.frame_mut().increment_submodule();
     }
 
     /// ROM: `Module09_LoadNewMapAndGFX`

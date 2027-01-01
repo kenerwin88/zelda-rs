@@ -23,7 +23,7 @@ impl ZeldaState {
         }
         self.set_countdown_word(0);
         self.set_darkening_or_lightening_screen_word(2);
-        self.increment_cgram_update_flag();
+        self.signals_mut().increment_cgram_update_flag();
     }
 
     /// ROM: `PaletteFilter_RestoreSP5F`
@@ -34,7 +34,7 @@ impl ZeldaState {
         }
         self.display_update().set_sub_screen_layers(0);
         self.set_color_math_control(32);
-        self.increment_cgram_update_flag();
+        self.signals_mut().increment_cgram_update_flag();
     }
 
     /// ROM: `PaletteFilter_SP5F`
@@ -66,8 +66,8 @@ impl ZeldaState {
             }
             self.set_countdown_word(0);
             self.set_darkening_or_lightening_screen_word(0);
-            self.increment_cgram_update_flag();
-            self.set_subsubmodule(1);
+            self.signals_mut().increment_cgram_update_flag();
+            self.frame_mut().set_subsubmodule(1);
             return;
         }
         for _ in 0..2 {
@@ -115,7 +115,7 @@ impl ZeldaState {
             .darkening_or_lightening_screen_word();
         self.set_agahnim_palette_word(k, pal_countdown);
         self.set_agahnim_palette_word(k + 3, darkening_screen);
-        self.increment_cgram_update_flag();
+        self.signals_mut().increment_cgram_update_flag();
     }
 
     /// ROM: `PaletteFilter_RestoreSubtractive`
@@ -217,11 +217,11 @@ impl ZeldaState {
                         .set_spotlight_hdma_table_dynamic_entry(i, 0x0778);
                 }
                 self.set_hdma_enable_mask(0xc0);
-                self.increment_cgram_update_flag();
+                self.signals_mut().increment_cgram_update_flag();
                 return;
             }
         }
-        self.increment_cgram_update_flag();
+        self.signals_mut().increment_cgram_update_flag();
     }
 
     /// ROM: `PaletteFilter_BlindingWhiteTriforce`
@@ -251,13 +251,13 @@ impl ZeldaState {
             self.increment_countdown();
             if self.game_state.display.palette_filter.countdown() == 31 {
                 self.set_countdown(0);
-                self.increment_subsubmodule();
+                self.frame_mut().increment_subsubmodule();
                 self.display_update().set_mosaic_level(0xf0);
             }
         }
         self.display_update().set_bg_mode(9);
         self.display_update().set_mosaic_copy_from_level_or(3);
-        self.increment_cgram_update_flag();
+        self.signals_mut().increment_cgram_update_flag();
     }
 
     /// ROM: `PaletteFilter_IsolateWhirlpoolBlue`
@@ -289,12 +289,12 @@ impl ZeldaState {
         self.increment_countdown();
         if self.game_state.display.palette_filter.countdown() == 31 {
             self.set_countdown(0);
-            self.increment_subsubmodule();
+            self.frame_mut().increment_subsubmodule();
             self.display_update().set_mosaic_level(0xf0);
         }
         self.display_update().set_bg_mode(9);
         self.display_update().set_mosaic_copy_from_level_or(3);
-        self.increment_cgram_update_flag();
+        self.signals_mut().increment_cgram_update_flag();
     }
 
     /// ROM: `PaletteFilter_WhirlpoolRestoreBlue`
@@ -318,13 +318,13 @@ impl ZeldaState {
             self.increment_countdown();
             if self.game_state.display.palette_filter.countdown() == 31 {
                 self.set_countdown(0);
-                self.increment_subsubmodule();
+                self.frame_mut().increment_subsubmodule();
                 self.clear_mosaic_level();
             }
         }
         self.display_update().set_bg_mode(9);
         self.display_update().set_mosaic_copy_from_level_or(3);
-        self.increment_cgram_update_flag();
+        self.signals_mut().increment_cgram_update_flag();
     }
 
     /// ROM: `PaletteFilter_WhirlpoolRestoreRedGreen`
@@ -356,9 +356,9 @@ impl ZeldaState {
         self.increment_countdown();
         if self.game_state.display.palette_filter.countdown() == 31 {
             self.set_countdown(0);
-            self.increment_subsubmodule();
+            self.frame_mut().increment_subsubmodule();
         }
-        self.increment_cgram_update_flag();
+        self.signals_mut().increment_cgram_update_flag();
     }
 
     /// ROM: `PaletteFilter_RestoreBGSubstractiveStrict`
@@ -378,14 +378,14 @@ impl ZeldaState {
             self.set_darkening_or_lightening_screen(0xff);
             self.clear_sub_screen_layers_word();
         }
-        self.increment_cgram_update_flag();
+        self.signals_mut().increment_cgram_update_flag();
     }
 
     /// ROM: `PaletteFilter_RestoreBGAdditiveStrict`
     pub(in crate::zelda_rtl) fn palette_filter_restore_bg_additive_strict(&mut self) {
         self.palette_filter_restore_additive(0x40, 0x100);
         self.increment_countdown();
-        self.increment_cgram_update_flag();
+        self.signals_mut().increment_cgram_update_flag();
     }
 
     /// ROM: `Trinexx_FlashShellPalette_Red`
@@ -401,7 +401,7 @@ impl ZeldaState {
                     reference: ChannelReference::Max,
                 },
             );
-            self.increment_cgram_update_flag();
+            self.signals_mut().increment_cgram_update_flag();
             let step = self.increment_trinexx_red_shell_palette_step();
             if step >= 12 {
                 self.set_trinexx_red_shell_palette_step(0);
@@ -426,7 +426,7 @@ impl ZeldaState {
                     reference: ChannelReference::Aux,
                 },
             );
-            self.increment_cgram_update_flag();
+            self.signals_mut().increment_cgram_update_flag();
             let step = self.increment_trinexx_red_shell_palette_step();
             if step >= 12 {
                 self.set_trinexx_red_shell_palette_step(0);
@@ -451,7 +451,7 @@ impl ZeldaState {
                     reference: ChannelReference::Max,
                 },
             );
-            self.increment_cgram_update_flag();
+            self.signals_mut().increment_cgram_update_flag();
             let step = self.increment_trinexx_blue_shell_palette_step();
             if step >= 12 {
                 self.set_trinexx_blue_shell_palette_step(0);
@@ -476,7 +476,7 @@ impl ZeldaState {
                     reference: ChannelReference::Aux,
                 },
             );
-            self.increment_cgram_update_flag();
+            self.signals_mut().increment_cgram_update_flag();
             let step = self.increment_trinexx_blue_shell_palette_step();
             if step >= 12 {
                 self.set_trinexx_blue_shell_palette_step(0);
@@ -605,7 +605,7 @@ impl ZeldaState {
         self.palette_load_sp0l();
         self.palette_load_sp5l();
         self.palette_load_sp6l();
-        self.increment_subsubmodule();
+        self.frame_mut().increment_subsubmodule();
     }
 }
 

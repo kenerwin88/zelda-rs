@@ -39,19 +39,18 @@ impl ZeldaState {
             let item_to_link = self.ancilla(k).item_to_link.wrapping_sub(1);
             self.ancilla_mut(k).set_item_to_link(item_to_link);
             if sign8(item_to_link) {
-                self.set_bg1_x_offset(0);
-                self.set_bg1_y_offset(0);
+                self.scroll_mut().set_bg1_offsets(0, 0);
                 self.ancilla_mut(k).clear();
                 return;
             }
             let offs = self.dash_tremor_twiddle_offset(k);
             let j = self.ancilla(k).direction.raw();
             if j == 0 {
-                self.set_bg1_x_offset(offs as u16);
+                self.scroll_mut().set_bg1_x_offset(offs as u16);
                 self.follower_link_state_mut()
                     .add_movement_velocity_delta(offs as u16, 0);
             } else {
-                self.set_bg1_y_offset(offs as u16);
+                self.scroll_mut().set_bg1_y_offset(offs as u16);
                 self.follower_link_state_mut()
                     .add_movement_velocity_delta(0, offs as u16);
             }
@@ -406,7 +405,8 @@ impl ZeldaState {
                                 .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_h_copy2())
                                 as u8)
                                 >> 5;
-                            self.set_sound_effect_1(BOMBOS_PANNED_SFX_BITS[pan as usize] | 0x0c);
+                            self.signals_mut()
+                                .set_sound_effect_1(BOMBOS_PANNED_SFX_BITS[pan as usize] | 0x0c);
                         }
                         if inner_y < 168 {
                             self.skull_woods_fire_mut(i).set_phase(128);
@@ -419,7 +419,8 @@ impl ZeldaState {
                                 .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_h_copy2())
                                 as u8)
                                 >> 5;
-                            self.set_sound_effect_1(BOMBOS_PANNED_SFX_BITS[pan as usize] | 0x2a);
+                            self.signals_mut()
+                                .set_sound_effect_1(BOMBOS_PANNED_SFX_BITS[pan as usize] | 0x2a);
                         }
                     }
                 }
@@ -614,7 +615,7 @@ impl ZeldaState {
         self.overworld_mut().weather_vane.set_countdown(1);
         if self.weather_vane_music_latch() == 0 {
             self.overworld_mut().weather_vane.set_music_latch(1);
-            self.set_music_control(0xf3);
+            self.signals_mut().set_music_control(0xf3);
         }
         if self.ancilla_mut(k).tick_g() != 0 {
             return;
@@ -723,7 +724,7 @@ impl ZeldaState {
 
             if self.ancilla(k).l() != 0 || self.ancilla(k).step != 0 {
                 if self.ancilla(k).l() == 0 && self.ancilla(k).step != 0 {
-                    self.increment_modal_pause_flag();
+                    self.frame_mut().increment_modal_pause_flag();
                 }
                 self.ancilla_mut(k).tick_z_velocity();
                 self.ancilla_move_z(k);
@@ -733,7 +734,7 @@ impl ZeldaState {
             if self.ancilla(k).l() != 0 {
                 let x = self.ancilla(k).x();
                 if self.ancilla(k).step != 0 {
-                    self.increment_modal_pause_flag();
+                    self.frame_mut().increment_modal_pause_flag();
                 }
                 if !sign16(x) && x >= self.game_state.player.follower_link.x() {
                     if self.ancilla(k).step != 0 {
@@ -805,8 +806,7 @@ impl ZeldaState {
                     self.follower_link_state_mut().clear_picking_throw_state();
                 }
 
-                self.set_bg1_x_offset(0);
-                self.set_bg1_y_offset(0);
+                self.scroll_mut().set_bg1_offsets(0, 0);
                 self.link_reset_properties_a();
                 self.follower_link_state_mut().clear_deep_water_state();
                 self.follower_link_state_mut()
@@ -820,7 +820,7 @@ impl ZeldaState {
                 self.follower_state_mut().set_appearance_none_flag(1);
                 let value = 2;
                 self.ancilla_mut(k).set_step(value);
-                self.increment_modal_pause_flag();
+                self.frame_mut().increment_modal_pause_flag();
                 self.follower_link_state_mut().clear_given_damage();
                 if self.game_state.world.location.is_indoors() {
                     let value = self.game_state.world.location.indoor_flag();
@@ -881,9 +881,9 @@ impl ZeldaState {
             self.ancilla_mut(k).clear();
             if self.ancilla(k).l() == 0 && self.ancilla(k).step != 0 {
                 let main_module = self.game_state.frame.main_module;
-                self.set_submodule(10);
-                self.set_saved_module_for_menu(main_module);
-                self.set_main_module(14);
+                self.frame_mut().set_submodule(10);
+                self.frame_mut().set_saved_module_for_menu(main_module);
+                self.frame_mut().set_main_module(14);
             }
         }
     }
@@ -1007,7 +1007,7 @@ impl ZeldaState {
         self.ancilla_draw_shadow(oam + 4, 1, x, y.wrapping_add(48), 0x30);
         if !sign16(x) && x >= 248 {
             self.ancilla_mut(k).clear();
-            self.set_submodule(0);
+            self.frame_mut().set_submodule(0);
             self.game_state.inventory.items.set_flute(3);
         }
     }
@@ -1299,8 +1299,8 @@ impl ZeldaState {
                 );
                 self.ancilla_mut(k).set_y(0x38u16.wrapping_add(bg2vofs));
                 self.ancilla_mut(k).add_step(1);
-                self.set_ambient_sound_effect(5);
-                self.set_music_control(0xf1);
+                self.signals_mut().set_ambient_sound_effect(5);
+                self.signals_mut().set_music_control(0xf1);
                 self.game_state.messaging.dialogue_message_index.set_value(0x013b);
                 self.main_show_text_message();
                 draw_ring = false;
@@ -1335,7 +1335,7 @@ impl ZeldaState {
                 if self.ancilla(k).step == 2 {
                     if self.tower_seal_scratch_mut().tick_wait_countdown() == 0 {
                         self.set_special_entrance_trigger(5);
-                        self.set_subsubmodule(0);
+                        self.frame_mut().set_subsubmodule(0);
                         self.scratch_word_mut().clear_module_transition_counter();
                         self.ancilla_mut(k).add_step(1);
                     }
@@ -1356,7 +1356,7 @@ impl ZeldaState {
                         self.set_sp6r_indoors(EnvironmentPalette::VioletAndSilver as u8);
                         self.select_overworld_aux_palette_offset();
                         self.palette_load_sprite_environment_dungeon();
-                        self.increment_cgram_update_flag();
+                        self.signals_mut().increment_cgram_update_flag();
                         self.ancilla_mut(k).clear();
                         return;
                     }

@@ -271,17 +271,17 @@ impl ZeldaState {
                 && self.game_state.world.location.dungeon_room() != 2
                 && self.game_state.inventory.save_progress.progress_indicator() < 2
             {
-                self.set_ambient_sound_effect(3);
+                self.signals_mut().set_ambient_sound_effect(3);
             }
             self.game_state.dungeon.stair_movement.current_floor()
         } else {
-            self.set_ambient_sound_effect(5);
+            self.signals_mut().set_ambient_sound_effect(5);
             k += 1;
             self.game_state.dungeon.stair_movement.current_floor() ^ 0xff
         } as usize;
         self.hud_buffer_set(k + 0xf2 / 2, DUNGEON_FLOOR_INDICATOR_TOP_TILES[j]);
         self.hud_buffer_set(k + 0x132 / 2, DUNGEON_FLOOR_INDICATOR_BOTTOM_TILES[j]);
-        self.increment_hud_update_flag();
+        self.signals_mut().increment_hud_update_flag();
     }
 
     pub(super) fn hud_remove_super_bomb_indicator(&mut self) {
@@ -391,7 +391,7 @@ impl ZeldaState {
                 if self.game_state.frame.frame_counter & 3 == 0
                     && !self.game_state.system_signals.has_sound_effect_1()
                 {
-                    self.set_sound_effect_1(45);
+                    self.signals_mut().set_sound_effect_1(45);
                 }
             }
         }
@@ -425,7 +425,7 @@ impl ZeldaState {
                 let delay = self.game_state.display.hud_state().rupee_sfx_sound_delay();
                 self.set_rupee_sfx_sound_delay(delay.wrapping_add(1));
                 if delay & 7 == 0 {
-                    self.set_sound_effect_1(41);
+                    self.signals_mut().set_sound_effect_1(41);
                 }
             }
         }
@@ -481,7 +481,7 @@ impl ZeldaState {
                     .enhanced_features
                     .has(FEATURE_DISABLE_LOW_HEALTH_BEEP)
                 {
-                    self.set_sound_effect_1(43);
+                    self.signals_mut().set_sound_effect_1(43);
                 }
                 self.game_state.inventory.player_resources.set_low_health_beep_timer(31);
             }
@@ -496,7 +496,7 @@ impl ZeldaState {
             self.hud_update_magic();
             self.hud_update_inventory();
             self.hud_animate_heart_refill();
-            self.increment_hud_update_flag();
+            self.signals_mut().increment_hud_update_flag();
             return;
         }
 
@@ -512,7 +512,7 @@ impl ZeldaState {
                     self.game_state.inventory.player_resources.set_current_health(capacity);
                 }
                 if !self.game_state.system_signals.has_sound_effect_2() {
-                    self.set_sound_effect_2(13);
+                    self.signals_mut().set_sound_effect_2(13);
                 }
                 self.game_state
                     .inventory
@@ -530,7 +530,7 @@ impl ZeldaState {
                 self.hud_update_magic();
                 self.hud_update_inventory();
                 self.hud_animate_heart_refill();
-                self.increment_hud_update_flag();
+                self.signals_mut().increment_hud_update_flag();
                 return;
             }
             let capacity = self.game_state.inventory.player_resources.health_capacity();
@@ -542,7 +542,7 @@ impl ZeldaState {
         self.hud_update_hearts();
         self.hud_update_magic();
         self.hud_update_inventory();
-        self.increment_hud_update_flag();
+        self.signals_mut().increment_hud_update_flag();
     }
 
     pub(super) fn hud_module_run(&mut self) {
@@ -576,7 +576,7 @@ impl ZeldaState {
         for i in 0..1024 {
             self.write_vram_upload_tilemap_word(i * 2, 0x207f);
         }
-        self.set_sound_effect_2(17);
+        self.signals_mut().set_sound_effect_2(17);
         self.set_pending_nmi_subroutine(1);
         self.set_nmi_load_target_page(0x22);
         self.overworld_mut().map_ui.increment_map_state();
@@ -633,7 +633,7 @@ impl ZeldaState {
             .ppu_scroll_copy
             .bg3_v_copy2()
             .wrapping_sub(8);
-        self.set_bg3_v_copy2(bg3);
+        self.ppu_scroll_mut().set_bg3_v_copy2(bg3);
         if bg3 == 0xff18 {
             self.overworld_mut().map_ui.increment_map_state();
         }
@@ -745,7 +745,7 @@ impl ZeldaState {
 
         if self.game_state.player.follower_link.filtered_joypad_h() & JOYPAD_HIGH_START != 0 {
             self.overworld_mut().map_ui.set_map_state(5);
-            self.set_sound_effect_2(18);
+            self.signals_mut().set_sound_effect_2(18);
             return;
         }
 
@@ -758,7 +758,7 @@ impl ZeldaState {
             && self.game_state.player.follower_link.joypad1h_last() & JOYPAD_HIGH_SELECT != 0
             && self.game_state.inventory.save_progress.progress_indicator() != 0
         {
-            self.set_bg3_v_copy2(0xfff8);
+            self.ppu_scroll_mut().set_bg3_v_copy2(0xfff8);
             self.hud_close_menu();
             self.display_select_menu();
             return;
@@ -814,7 +814,7 @@ impl ZeldaState {
             }
             if item != old_item {
                 self.set_flashing_circle_timer(16);
-                self.set_sound_effect_2(32);
+                self.signals_mut().set_sound_effect_2(32);
             }
         }
 
@@ -861,15 +861,15 @@ impl ZeldaState {
             .ppu_scroll_copy
             .bg3_v_copy2()
             .wrapping_add(8);
-        self.set_bg3_v_copy2(bg3);
+        self.ppu_scroll_mut().set_bg3_v_copy2(bg3);
         if bg3 != 0 {
             return;
         }
         self.hud_rebuild();
         self.overworld_mut().map_ui.set_map_state(0);
-        self.set_submodule(0);
+        self.frame_mut().set_submodule(0);
         let saved_module = self.game_state.frame.saved_module_for_menu;
-        self.set_main_module(saved_module);
+        self.frame_mut().set_main_module(saved_module);
         if self.game_state.frame.submodule != 0 {
             self.hud_restore_torch_background();
         }
@@ -955,7 +955,7 @@ impl ZeldaState {
             .wrapping_add(1);
         self.set_flashing_circle_timer(tc);
         if self.game_state.player.follower_link.filtered_joypad_h() & JOYPAD_HIGH_START != 0 {
-            self.set_sound_effect_2(18);
+            self.signals_mut().set_sound_effect_2(18);
             self.overworld_mut().map_ui.set_map_state(5);
         } else if self.game_state.player.follower_link.filtered_joypad_h()
             & (JOYPAD_HIGH_LEFT | JOYPAD_HIGH_RIGHT)
@@ -969,7 +969,7 @@ impl ZeldaState {
             }
             self.game_state.inventory.save_progress.set_hud_current_item(item);
             self.set_flashing_circle_timer(16);
-            self.set_sound_effect_2(32);
+            self.signals_mut().set_sound_effect_2(32);
             self.hud_draw_y_button_items();
             self.hud_draw_selected_y_button_item();
             self.overworld_mut().map_ui.increment_map_state();
@@ -1008,7 +1008,7 @@ impl ZeldaState {
                 self.game_state.inventory.player_resources
                     .set_equipped_bottle_index(val + 1);
                 self.set_flashing_circle_timer(16);
-                self.set_sound_effect_2(32);
+                self.signals_mut().set_sound_effect_2(32);
             }
         }
     }
@@ -1548,7 +1548,7 @@ impl ZeldaState {
         self.hud_update_magic();
         self.hud_update_inventory();
         self.hud_update_item_box();
-        self.increment_hud_update_flag();
+        self.signals_mut().increment_hud_update_flag();
     }
 
     pub(super) fn hud_get_item_box_table(&self, item: u8) -> &'static [ItemBoxGfx] {
@@ -1602,10 +1602,10 @@ impl ZeldaState {
             {
                 if item != self.game_state.inventory.save_progress.hud_current_item() {
                     self.game_state.inventory.save_progress.set_hud_current_item(item);
-                    self.set_sound_effect_2(32);
+                    self.signals_mut().set_sound_effect_2(32);
                     self.hud_update_equipped_item();
                     self.hud_update_item_box();
-                    self.increment_hud_update_flag();
+                    self.signals_mut().increment_hud_update_flag();
                 }
                 break;
             }
@@ -1628,7 +1628,7 @@ impl ZeldaState {
         }
         self.swap_hud_inventory_order_items(old_pos as usize, new_pos as usize);
         self.hud_draw_y_button_items();
-        self.set_sound_effect_2(32);
+        self.signals_mut().set_sound_effect_2(32);
     }
 
     fn hud_update_item_box(&mut self) {
@@ -2256,8 +2256,7 @@ mod tests {
 
     fn normal_menu_with_select(switch_lr: bool) -> ZeldaState {
         let mut state = ZeldaState::new();
-        state.set_main_module(14);
-        state.set_submodule(1);
+        state.frame_mut().enter_module(14, 1);
         state.overworld_mut().map_ui.set_map_state(4);
         state.game_state.inventory.save_progress.set_progress_indicator(1);
         state

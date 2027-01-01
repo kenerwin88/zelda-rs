@@ -986,7 +986,7 @@ impl ZeldaState {
         }
         if self.audio.msu_player.enabled != 0 {
             self.audio.msu_player.volume = 0.0;
-            let resume = self.msu_resume_info(MsuResumeSlot::Primary);
+            let resume = self.game_state.system_signals.msu_resume_info(MsuResumeSlot::Primary);
             let system_signals = &self.game_state.system_signals;
             let current_music_control = system_signals.current_music_control();
             let last_music_control = system_signals.last_music_control();
@@ -1018,7 +1018,7 @@ impl ZeldaState {
         self.audio.legacy_compatibility.saved_music_ports =
             self.audio.modern.queue.pending_write.legacy_ports();
         let msu_volume = (self.audio.msu_player.volume * 255.0) as u8;
-        self.set_msu_volume(msu_volume);
+        self.signals_mut().set_msu_volume(msu_volume);
         self.save_msu_resume_info(MsuResumeSlot::Primary, self.audio.msu_player.resume_info);
     }
 
@@ -1125,12 +1125,8 @@ impl ZeldaState {
         }
     }
 
-    fn msu_resume_info(&self, slot: MsuResumeSlot) -> MsuResumeInfoState {
-        self.game_state.system_signals.msu_resume_info(slot)
-    }
-
     fn save_msu_resume_info(&mut self, slot: MsuResumeSlot, info: MsuResumeInfoState) {
-        self.set_msu_resume_info(slot, info);
+        self.signals_mut().set_msu_resume_info(slot, info);
     }
 }
 

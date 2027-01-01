@@ -153,10 +153,10 @@ fn entity_collision_families_match_the_original_attribute_tables() {
 fn outdoor_state(map16_attribute: u8, map8_attribute: u8) -> ZeldaState {
     let mut state = ZeldaState::new();
     state.set_indoor_flag(0);
-    state.set_overworld_offset_base_y(0x20);
-    state.set_overworld_offset_mask_y(0x1f);
-    state.set_overworld_offset_base_x(3);
-    state.set_overworld_offset_mask_x(0x3f);
+    state.scroll_mut().set_overworld_offset_base_y(0x20);
+    state.scroll_mut().set_overworld_offset_mask_y(0x1f);
+    state.scroll_mut().set_overworld_offset_base_x(3);
+    state.scroll_mut().set_overworld_offset_mask_x(0x3f);
     state.dungeon_room_tilemaps_mut().set_bg2_tile(32, 5);
     let mut data = vec![0; 0x110];
     write_le_u16(&mut data, (5 * 4 + 2) * 2, 0x4007);

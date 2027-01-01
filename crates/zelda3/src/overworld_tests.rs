@@ -32,8 +32,7 @@ fn turtle_rock_vram_common_terminates_nmi_upload_data() {
 fn overworld_rain_triggers_thunder_and_scrolls_overlay() {
     let mut state = ZeldaState::new();
     state.game_state.frame.set_frame_counter(36);
-    state.set_bg1_x(0xffaa);
-    state.set_bg1_y(0xfebb);
+    state.ppu_scroll_mut().set_bg1_live(0xffaa, 0xfebb);
     state.world_transient_mut().set_move_overlay_ctr(3);
 
     state.overworld_overlay_handle_rain();
@@ -71,9 +70,9 @@ fn overworld_direction_encodings_and_diagonal_order() {
 fn overworld_ease_off_finishes_on_the_direction_specific_frame() {
     for (bits, frames) in [(8, 9), (4, 8), (2, 9), (1, 8)] {
         let mut state = ZeldaState::new();
-        state.set_submodule(7);
+        state.frame_mut().set_submodule(7);
         state.overworld_mut().transition.set_edge_direction_bits(bits);
-        state.set_subsubmodule(frames - 2);
+        state.frame_mut().set_subsubmodule(frames - 2);
         state.overworld_ease_off_scroll_transition();
         assert_eq!(state.game_state.frame.submodule, 7);
         assert_eq!(state.overworld().transition.edge_direction_bits(), bits);
@@ -98,8 +97,7 @@ fn overworld_transition_moves_link_only_after_the_camera_head_start() {
             state.overworld_mut().transition.set_screen_transition(direction as u8);
             state.overworld_mut().transition.set_transition_counter(first_move - 2);
             state.follower_link_state_mut().set_position(0x100, 0x100);
-            state.set_bg2_x(0x100);
-            state.set_bg2_y(0x100);
+            state.ppu_scroll_mut().set_bg2_live(0x100, 0x100);
             let horizontal = matches!(direction, ScrollDirection::West | ScrollDirection::East);
             for step in 1..=3 {
                 let scroll = 0x100u16.wrapping_add_signed(step * delta);
@@ -127,7 +125,7 @@ fn overworld_north_transition_corrects_only_bg2_on_arrival() {
     state.overworld_mut().transition.set_screen_transition(ScrollDirection::North as u8);
     state.overworld_mut().transition.set_transition_counter(26);
     state.camera_mut().set_up_down_scroll_target(0x100);
-    state.set_bg2_y(0x108);
+    state.ppu_scroll_mut().set_bg2_v_copy2(0x108);
     state.follower_link_state_mut().set_y(0x10f);
 
     assert_eq!(state.overworld_scroll_transition(), 0x100);

@@ -12,34 +12,34 @@ impl ZeldaState {
     #[track_caller]
     pub(crate) fn set_sound_effect_1_with_link_pan(&mut self, effect: u8) {
         let sound_effect = self.link_calculate_sfx_pan() | effect;
-        self.set_sound_effect_1(sound_effect);
+        self.signals_mut().set_sound_effect_1(sound_effect);
     }
 
     pub(crate) fn set_sound_effect_2_with_link_pan(&mut self, effect: u8) {
         let sound_effect = self.link_calculate_sfx_pan() | effect;
-        self.set_sound_effect_2(sound_effect);
+        self.signals_mut().set_sound_effect_2(sound_effect);
     }
 
     #[track_caller]
     pub(crate) fn set_sound_effect_1_with_ancilla_pan(&mut self, slot: usize, effect: u8) {
         let sound_effect = self.ancilla_calculate_sfx_pan(slot) | effect;
-        self.set_sound_effect_1(sound_effect);
+        self.signals_mut().set_sound_effect_1(sound_effect);
     }
 
     pub(crate) fn set_sound_effect_2_with_ancilla_pan(&mut self, slot: usize, effect: u8) {
         let sound_effect = self.ancilla_calculate_sfx_pan(slot) | effect;
-        self.set_sound_effect_2(sound_effect);
+        self.signals_mut().set_sound_effect_2(sound_effect);
     }
 
     #[track_caller]
     pub(crate) fn set_sound_effect_1_with_sprite_pan(&mut self, slot: usize, effect: u8) {
         let sound_effect = self.sprite_calculate_sfx_pan(slot) | effect;
-        self.set_sound_effect_1(sound_effect);
+        self.signals_mut().set_sound_effect_1(sound_effect);
     }
 
     pub(crate) fn set_sound_effect_2_with_sprite_pan(&mut self, slot: usize, effect: u8) {
         let sound_effect = self.sprite_calculate_sfx_pan(slot) | effect;
-        self.set_sound_effect_2(sound_effect);
+        self.signals_mut().set_sound_effect_2(sound_effect);
     }
 
     pub(crate) fn set_sprite_dma_head_pointer(&mut self, value: u8) {
@@ -259,7 +259,7 @@ impl ZeldaState {
 
         if x == 6 {
             self.link_cancel_dash();
-            self.set_submodule(7);
+            self.frame_mut().set_submodule(7);
             self.follower_link_state_mut().set_pit_data_index(6);
             self.follower_link_state_mut().set_near_pit_state(3);
             self.follower_link_state_mut().set_visibility_status(12);
@@ -302,9 +302,8 @@ impl ZeldaState {
                 self.handle_layer_of_destination();
             } else if self.game_state.world.location.overworld_screen_index() != 5 {
                 self.overworld_get_pit_destination();
-                self.set_main_module(17);
-                self.set_submodule(0);
-                self.set_subsubmodule(0);
+                self.frame_mut().enter_module(17, 0);
+                self.frame_mut().set_subsubmodule(0);
             } else {
                 self.take_damage_from_pit();
             }

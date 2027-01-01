@@ -12,9 +12,9 @@ impl ZeldaState {
             self.game_state.dungeon.header.clear_header_tag(k);
             self.game_state.dungeon.room_load.set_overlay_to_load(j);
             self.game_state.dungeon.room_load.set_load_ptr_offset(0);
-            self.set_subsubmodule(0);
-            self.set_sound_effect_2(0x1b);
-            self.set_submodule(3);
+            self.frame_mut().set_subsubmodule(0);
+            self.signals_mut().set_sound_effect_2(0x1b);
+            self.frame_mut().set_submodule(3);
         }
     }
 
@@ -135,9 +135,9 @@ impl ZeldaState {
             if av != self.game_state.dungeon.room_load.overlay_to_load() {
                 self.game_state.dungeon.room_load.set_overlay_to_load(av);
                 self.game_state.dungeon.room_load.set_load_ptr_offset(0);
-                self.set_subsubmodule(0);
-                self.set_sound_effect_2(27);
-                self.set_submodule(3);
+                self.frame_mut().set_subsubmodule(0);
+                self.signals_mut().set_sound_effect_2(27);
+                self.frame_mut().set_submodule(3);
                 self.dungeon_room_effects_mut().toggle_star_tile_phase();
                 self.dungeon_restore_star_tile_chr();
             }
@@ -163,9 +163,9 @@ impl ZeldaState {
         self.game_state.dungeon.header.clear_header_tag(k);
         self.game_state.dungeon.room_load.set_overlay_to_load(5);
         self.game_state.dungeon.room_load.set_load_ptr_offset(0);
-        self.set_subsubmodule(0);
-        self.set_sound_effect_2(0x1b);
-        self.set_submodule(3);
+        self.frame_mut().set_subsubmodule(0);
+        self.signals_mut().set_sound_effect_2(0x1b);
+        self.frame_mut().set_submodule(3);
     }
 
     /// ROM: `RoomTag_QuadrantTrigger`
@@ -184,8 +184,8 @@ impl ZeldaState {
                     .movable_block_was_not_pushed_flag();
                 if down != self.game_state.dungeon.environment.trapdoors_down_low() {
                     self.dungeon_environment_mut().set_trapdoors_down_low(down);
-                    self.set_sound_effect_2(37);
-                    self.set_submodule(5);
+                    self.signals_mut().set_sound_effect_2(37);
+                    self.frame_mut().set_submodule(5);
                     self.game_state.dungeon.doors.clear_current_door_pos();
                     self.game_state.dungeon.doors.clear_door_animation_step();
                 }
@@ -227,7 +227,7 @@ impl ZeldaState {
             self.dungeon_environment_mut().clear_trapdoors_down();
             self.game_state.dungeon.doors.clear_current_door_pos();
             self.game_state.dungeon.doors.clear_door_animation_step();
-            self.set_submodule(5);
+            self.frame_mut().set_submodule(5);
         }
     }
 
@@ -243,7 +243,7 @@ impl ZeldaState {
             self.dungeon_environment_mut().clear_trapdoors_down();
             self.game_state.dungeon.doors.clear_current_door_pos();
             self.game_state.dungeon.doors.clear_door_animation_step();
-            self.set_submodule(5);
+            self.frame_mut().set_submodule(5);
             self.game_state.dungeon.header.clear_header_tag(k);
         }
     }
@@ -268,8 +268,8 @@ impl ZeldaState {
             self.dungeon_environment_mut().set_trapdoors_down(down);
             self.game_state.dungeon.doors.clear_current_door_pos();
             self.game_state.dungeon.doors.clear_door_animation_step();
-            self.set_sound_effect_2(0x1b);
-            self.set_submodule(5);
+            self.signals_mut().set_sound_effect_2(0x1b);
+            self.frame_mut().set_submodule(5);
         }
     }
 
@@ -325,7 +325,7 @@ impl ZeldaState {
         let y = ((pos & 0x1f80) >> 4)
             .wrapping_add(self.game_state.dungeon.room_load.loading_bg_offset_v());
         self.blast_wall_scratch_mut().set_center(x, y);
-        self.set_sound_effect_2(27);
+        self.signals_mut().set_sound_effect_2(27);
         self.dungeon_room_effects_mut()
             .set_crush_wall_progress_low(1);
         self.ancilla_add_blast_wall();
@@ -376,10 +376,10 @@ impl ZeldaState {
             .water_puzzle_state_changed()
             != 0
         {
-            self.set_sound_effect_2(0x1b);
-            self.set_sound_effect_1(0x2f);
-            self.set_submodule(12);
-            self.set_subsubmodule(0);
+            self.signals_mut().set_sound_effect_2(0x1b);
+            self.signals_mut().set_sound_effect_1(0x2f);
+            self.frame_mut().set_submodule(12);
+            self.frame_mut().set_subsubmodule(0);
             self.game_state.dungeon.moving_floor.set_water_transition_counter(1);
             self.game_state.dungeon.header.clear_header_tag(1);
             let save_bits = self.game_state.dungeon.savegame_state.savegame_state_bits() | 0x0800;
@@ -407,11 +407,11 @@ impl ZeldaState {
         self.game_state.dungeon.moving_floor
             .set_water_transition_counter(1);
         self.display_update().adjust_water_hdma_window();
-        self.set_submodule(11);
+        self.frame_mut().set_submodule(11);
         self.set_countdown(0);
         self.set_darkening_or_lightening_screen(0);
         self.set_mosaic_target_level(31);
-        self.increment_cgram_update_flag();
+        self.signals_mut().increment_cgram_update_flag();
         self.game_state.dungeon.header.clear_header_tag(1);
         let save_bits = self.game_state.dungeon.savegame_state.savegame_state_bits() | 0x0800;
         self.game_state.dungeon.savegame_state
@@ -426,8 +426,8 @@ impl ZeldaState {
                 >> 3);
         self.draw_water_thing(dsto, 0x1438);
         self.dungeon_prep_overlay_dma_next_prep(0, dsto.wrapping_mul(2));
-        self.set_sound_effect_2(0x1b);
-        self.set_sound_effect_1(0x2e);
+        self.signals_mut().set_sound_effect_2(0x1b);
+        self.signals_mut().set_sound_effect_1(0x2e);
         self.request_nmi_copy_packets();
     }
 
@@ -444,8 +444,8 @@ impl ZeldaState {
             return;
         }
 
-        self.set_submodule(13);
-        self.set_subsubmodule(0);
+        self.frame_mut().set_submodule(13);
+        self.frame_mut().set_subsubmodule(0);
         self.game_state.dungeon.header.clear_header_tag(1);
         let save_bits = self.game_state.dungeon.savegame_state.savegame_state_bits() | 0x0800;
         self.game_state.dungeon.savegame_state
@@ -481,8 +481,8 @@ impl ZeldaState {
         let hdma1 = y.wrapping_add(self.game_state.dungeon.room_load.loading_bg_offset_v());
         self.water_hdma_window_mut().set_window_y(hdma1);
         self.water_hdma_window_mut().set_window_x_radius(0);
-        self.set_sound_effect_2(0x1b);
-        self.set_sound_effect_1(0x2f);
+        self.signals_mut().set_sound_effect_2(0x1b);
+        self.signals_mut().set_sound_effect_1(0x2f);
     }
 
     /// ROM: `RoomTag_OperateWaterFlooring`
@@ -590,8 +590,8 @@ impl ZeldaState {
 
         if self.game_state.player.follower_link.handler_state() != 1 {
             self.follower_link_state_mut().set_immobilized_flag(26);
-            self.set_submodule(26);
-            self.set_subsubmodule(0);
+            self.frame_mut().set_submodule(26);
+            self.frame_mut().set_subsubmodule(0);
             self.game_state.dungeon.header.clear_header_tag(0);
             self.follower_link_state_mut().force_hold_sword_up();
             self.follower_link_state_mut().set_button_mask_b_y(0);
@@ -660,9 +660,9 @@ impl ZeldaState {
             self.game_state.dungeon.doors.clear_current_door_pos();
             self.game_state.dungeon.doors.clear_door_animation_step();
             if down == 0 {
-                self.set_sound_effect_2(0x25);
+                self.signals_mut().set_sound_effect_2(0x25);
             }
-            self.set_submodule(5);
+            self.frame_mut().set_submodule(5);
         }
     }
 
@@ -672,7 +672,7 @@ impl ZeldaState {
             if let Some(switch) = self.room_tag_maybe_check_shutters() {
                 self.game_state.dungeon.doors.clear_current_door_pos();
                 self.game_state.dungeon.doors.clear_door_animation_step();
-                self.set_sound_effect_2(0x25);
+                self.signals_mut().set_sound_effect_2(0x25);
                 self.push_pressure_plate(switch);
                 let down = self.game_state.dungeon.environment.trapdoors_down() ^ 1;
                 self.dungeon_environment_mut().set_trapdoors_down(down);
@@ -684,7 +684,7 @@ impl ZeldaState {
     }
 
     pub(super) fn push_pressure_plate(&mut self, switch: NativeTile) {
-        self.set_submodule(5);
+        self.frame_mut().set_submodule(5);
         if switch == NativeTile::PRESSURE_PLATE
             || self
                 .game_state
@@ -695,9 +695,9 @@ impl ZeldaState {
         {
             return;
         }
-        self.save_submodule_for_menu();
-        self.set_submodule(23);
-        self.set_subsubmodule(32);
+        self.frame_mut().save_submodule_for_menu();
+        self.frame_mut().set_submodule(23);
+        self.frame_mut().set_subsubmodule(32);
         let link_y = self.game_state.player.follower_link.y().wrapping_add(2);
         self.follower_link_state_mut().set_y(link_y);
 
@@ -733,7 +733,7 @@ impl ZeldaState {
             && self.game_state.player.follower_link.y() & 0x0100 != 0
             && self.sprite_check_if_screen_is_clear()
         {
-            self.set_sound_effect_2(0x1b);
+            self.signals_mut().set_sound_effect_2(0x1b);
             self.game_state.dungeon.header.clear_header_tag(k);
         }
     }
@@ -843,7 +843,7 @@ impl ZeldaState {
         }
 
         self.set_chest_reveal_cursor_x2(0);
-        self.set_sound_effect_2(26);
+        self.signals_mut().set_sound_effect_2(26);
         self.display_update().set_bg_vram_load_mode(1);
     }
 
@@ -966,8 +966,8 @@ impl ZeldaState {
             j += 2;
         }
 
-        self.increment_cgram_update_flag();
-        self.increment_subsubmodule();
+        self.signals_mut().increment_cgram_update_flag();
+        self.frame_mut().increment_subsubmodule();
     }
 
     /// ROM: `Dungeon_SetAttrForActivatedWater`
@@ -1070,9 +1070,9 @@ impl ZeldaState {
             j += 2;
         }
 
-        self.set_submodule(0);
+        self.frame_mut().set_submodule(0);
         self.clear_nmi_update_latch();
-        self.set_subsubmodule(0);
+        self.frame_mut().set_subsubmodule(0);
     }
 
     /// ROM: `Sprite_HandlePushedBlocks_One`
@@ -1086,7 +1086,7 @@ impl ZeldaState {
             self.room_tag_moving_wall_torches_check(k);
             self.game_state.dungeon.moving_floor.set_floor_x_velocity(0);
         } else {
-            self.set_modal_pause_flag(1);
+            self.frame_mut().set_modal_pause_flag(1);
             self.room_tag_moving_wall_shake_it_up(k);
             let vel = self.moving_wall_move_slightly();
             self.game_state.dungeon.moving_floor.set_floor_x_velocity(vel);
@@ -1102,7 +1102,7 @@ impl ZeldaState {
             .ppu_scroll_copy
             .bg2_h_copy2()
             .wrapping_add(offs);
-        self.set_bg1_x(bg1);
+        self.ppu_scroll_mut().set_bg1_h_copy2(bg1);
 
         if self.game_state.dungeon.moving_floor.floor_x_velocity() != 0 {
             let target0 = ROOM_TAG_MOVING_WALL_EAST_MOVING_WALL_EAST_TARGET_OFFSETS
@@ -1134,11 +1134,10 @@ impl ZeldaState {
         } else {
             1
         };
-        self.set_bg1_x_offset(x as u16);
-        self.set_bg1_y_offset((-x) as u16);
+        self.scroll_mut().set_bg1_x_offset(x as u16);
+        self.scroll_mut().set_bg1_y_offset((-x) as u16);
         if self.game_state.dungeon.header.header_tag(k) == 0 {
-            self.set_bg1_x_offset(0);
-            self.set_bg1_y_offset(0);
+            self.scroll_mut().set_bg1_offsets(0, 0);
         }
     }
 
@@ -1148,7 +1147,7 @@ impl ZeldaState {
             self.room_tag_moving_wall_torches_check(k);
             self.game_state.dungeon.moving_floor.set_floor_x_velocity(0);
         } else {
-            self.set_modal_pause_flag(1);
+            self.frame_mut().set_modal_pause_flag(1);
             self.room_tag_moving_wall_shake_it_up(k);
             let vel = self.moving_wall_move_slightly();
             self.game_state.dungeon.moving_floor.set_floor_x_velocity(vel);
@@ -1164,7 +1163,7 @@ impl ZeldaState {
             .ppu_scroll_copy
             .bg2_h_copy2()
             .wrapping_add(offs);
-        self.set_bg1_x(bg1);
+        self.ppu_scroll_mut().set_bg1_h_copy2(bg1);
 
         if self.game_state.dungeon.moving_floor.floor_x_velocity() != 0 {
             let target0 = ROOM_TAG_MOVING_WALL_WEST_MOVING_WALL_WEST_TARGET_OFFSETS
@@ -1191,13 +1190,12 @@ impl ZeldaState {
     }
 
     fn finish_moving_wall_tag(&mut self, k: usize) {
-        self.set_sound_effect_2(0x1b);
-        self.set_ambient_sound_effect(5);
+        self.signals_mut().set_sound_effect_2(0x1b);
+        self.signals_mut().set_ambient_sound_effect(5);
         self.game_state.dungeon.header.clear_header_tag(k);
         self.follower_link_state_mut().clear_immobilized();
-        self.clear_modal_pause_flag();
-        self.set_bg1_x_offset(0);
-        self.set_bg1_y_offset(0);
+        self.frame_mut().clear_modal_pause_flag();
+        self.scroll_mut().set_bg1_offsets(0, 0);
     }
 
     /// ROM: `RoomTag_MovingWallTorchesCheck`
@@ -1243,9 +1241,9 @@ impl ZeldaState {
             self.game_state.dungeon.savegame_state.savegame_state_bits() | (0x1000 >> k);
         self.game_state.dungeon.savegame_state
             .set_savegame_state_bits(save_bits);
-        self.set_ambient_sound_effect(7);
+        self.signals_mut().set_ambient_sound_effect(7);
         self.follower_link_state_mut().immobilize();
-        self.set_modal_pause_flag(1);
+        self.frame_mut().set_modal_pause_flag(1);
 
     }
 

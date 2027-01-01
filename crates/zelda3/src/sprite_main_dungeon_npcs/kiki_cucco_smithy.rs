@@ -267,7 +267,7 @@ impl ZeldaState {
                     sprite.increment_ai_state();
                     sprite.stop_moving();
                     self.set_special_entrance_trigger(1);
-                    self.set_subsubmodule(0);
+                    self.frame_mut().set_subsubmodule(0);
                     self.clear_entrance_sequence_counter();
                     self.sprite_mut(k).set_direction(0);
                     self.follower_link_state_mut().clear_immobilized();

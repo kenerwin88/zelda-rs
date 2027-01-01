@@ -62,7 +62,7 @@ fn somaria_platform_handle_junctions_b6_clears_ai_state_when_correct_key_pressed
 #[test]
 fn master_sword_main_clears_state_when_event_bit_set() {
     let mut s = fresh_state();
-    s.set_main_module(9); // not 26
+    s.frame_mut().set_main_module(9); // not 26
     s.set_overworld_screen(0x02);
     s.overworld_mut().event_info.set_event_info(0x02, 0x40);
     s.sprite_mut(4).set_state(9);
@@ -156,7 +156,7 @@ fn sprite_flute_kid_quaver_zeros_state_when_delay_zero() {
     let mut s = fresh_state();
     s.sprite_mut(4).set_state(9);
     s.sprite_mut(4).set_delay_main(0);
-    s.set_frame_counter(0); // even → adjust x_vel
+    s.frame_mut().set_frame_counter(0); // even → adjust x_vel
     s.sprite_mut(4).set_x_velocity(10);
     s.ram[CUR_OBJECT_INDEX] = 0;
     s.sprite_flute_kid_quaver(4);
@@ -268,7 +268,7 @@ fn pipe_handle_player_movement_sets_direction_and_runs_player_motion_tail() {
 fn faerie_handle_movement_animates_moves_and_clamps_low_z() {
     let mut s = fresh_state();
     let k = 3;
-    s.set_frame_counter(8);
+    s.frame_mut().set_frame_counter(8);
     s.sprite_mut(k).set_x(0x0100);
     s.sprite_mut(k).set_y(0x0200);
     s.sprite_mut(k).set_x_velocity(16);
@@ -291,7 +291,7 @@ fn faerie_handle_movement_animates_moves_and_clamps_low_z() {
 fn faerie_handle_movement_averages_velocities_on_16_frame_tick() {
     let mut s = fresh_state();
     let k = 4;
-    s.set_frame_counter(16);
+    s.frame_mut().set_frame_counter(16);
     s.sprite_mut(k).set_x(0x0120);
     s.sprite_mut(k).set_y(0x0230);
     s.sprite_mut(k).set_x_velocity(10);

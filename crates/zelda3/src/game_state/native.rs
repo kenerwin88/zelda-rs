@@ -20,6 +20,36 @@ macro_rules! non_wram_hash {
     };
 }
 
+// Each aligned coordinate word has one mapping for export and byte-level bus access.
+// Import stays explicit because truncated snapshots have domain-specific defaults.
+macro_rules! coordinate_words {
+    ($($address:ident => $field:ident),+ $(,)?) => {
+        pub(crate) fn write_to_ram<R: RamTarget + ?Sized>(&self, ram: &mut R) {
+            $(const { assert!($address & 1 == 0) };)+
+            $(ram.write_word($address, self.$field);)+
+        }
+
+        pub(crate) fn owned_byte(&self, address: usize) -> Option<u8> {
+            let word = match address & !1 {
+                $($address => self.$field,)+
+                _ => return None,
+            };
+            Some(word.to_le_bytes()[address & 1])
+        }
+
+        pub(crate) fn write_owned_byte(&mut self, address: usize, value: u8) -> bool {
+            let word = match address & !1 {
+                $($address => &mut self.$field,)+
+                _ => return false,
+            };
+            let mut bytes = word.to_le_bytes();
+            bytes[address & 1] = value;
+            *word = u16::from_le_bytes(bytes);
+            true
+        }
+    };
+}
+
 #[macro_use]
 mod bridge_methods;
 pub(crate) mod ram_target;
@@ -100,7 +130,6 @@ pub(crate) use player::TileResult;
 pub(crate) use player::{
     CollisionAxis, CollisionDirection, CollisionOrder, FollowerLinkState, MovementProbe,
     MovementProbeKind, NativeFollowerLinkBridgeMut,
-    NativeSpecialExitPositionBridgeMut,
     NativeTileDetectionBridgeMut, PlayerFootprint,
     PlayerState,
 };
@@ -127,7 +156,7 @@ pub(crate) use world::BirdTravelDestinationState;
 pub(crate) use world::{
     NativeOverworldEntranceBridgeMut, NativeOverworldMap16BridgeMut,
     NativeOverworldScrollDeltaBridgeMut, NativeWorldLocationBridgeMut,
-    NativeWorldScrollBridgeMut, NativeWorldTransientBridgeMut, OverworldConfigTableRead,
+    WorldScrollState, NativeWorldTransientBridgeMut, OverworldConfigTableRead,
     OverworldMap16Decode, OverworldMap16DecodeScratch, OverworldMap16SourcePage,
     OverworldState, RoomBoundsState, WorldCameraBoundariesState, WorldLocationState, WorldRegionState, WorldState,
 };

@@ -55,10 +55,10 @@ fn overworld_map16_stripes_follow_rom_long_indexed_wram_reads_past_bg2_page() {
 #[test]
 fn overworld_tile_attribute_uses_map16_and_map8_assets() {
     let mut state = ZeldaState::new();
-    state.set_overworld_offset_base_y(0x20);
-    state.set_overworld_offset_mask_y(0x1f);
-    state.set_overworld_offset_base_x(3);
-    state.set_overworld_offset_mask_x(0x3f);
+    state.scroll_mut().set_overworld_offset_base_y(0x20);
+    state.scroll_mut().set_overworld_offset_mask_y(0x1f);
+    state.scroll_mut().set_overworld_offset_base_x(3);
+    state.scroll_mut().set_overworld_offset_mask_x(0x3f);
     state.dungeon_room_tilemaps_mut().set_bg2_tile(32, 5);
 
     let mut data = vec![0; 0x100];
@@ -120,7 +120,7 @@ fn boomerang_bombs_book_and_desert_prayer_match_c_state() {
     let mut prayer = ZeldaState::new();
     prayer.follower_link_state_mut().set_filtered_joypad_h(0x40);
     prayer.ram[ITEM_PICKUP_IN_PROGRESS_FLAG] = 1;
-    prayer.set_main_module(9);
+    prayer.frame_mut().set_main_module(9);
     set_link_test_byte(&mut prayer, LINK_DIRECTION, 0x0f);
     prayer.link_item_book();
     assert_eq!(prayer.game_state.frame.submodule, 5);
@@ -243,8 +243,8 @@ fn item_tile_behavior_routes_overworld_attr_to_tile_execute() {
     state
         .tile_detect_position_mut()
         .set_location_calc_mask(0x01ff);
-    state.set_overworld_offset_mask_y(0x1f);
-    state.set_overworld_offset_mask_x(0x3f);
+    state.scroll_mut().set_overworld_offset_mask_y(0x1f);
+    state.scroll_mut().set_overworld_offset_mask_x(0x3f);
     state.dungeon_room_tilemaps_mut().set_bg2_tile(16, 7);
 
     let mut data = vec![0; 0x100];
@@ -294,7 +294,7 @@ fn c_overworld_handle_rain_color_math_branches_are_source_exact() {
         let mut state = ZeldaState::new();
         state.game_state.frame.set_frame_counter(frame_counter);
         state.set_color_math_control(0x55);
-        state.set_sound_effect_1(0);
+        state.signals_mut().set_sound_effect_1(0);
 
         state.overworld_overlay_handle_rain();
 

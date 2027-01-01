@@ -234,7 +234,7 @@ impl ZeldaState {
             let mut sprite = self.sprite_mut(k);
             sprite.add_subtype(1);
             sprite.set_delay_main(48);
-            self.set_sound_effect_1(21);
+            self.signals_mut().set_sound_effect_1(21);
             self.sprite_mut(k).set_ignore_projectile(21);
             return;
         }

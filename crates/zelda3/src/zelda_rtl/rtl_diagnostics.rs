@@ -206,7 +206,7 @@ impl ZeldaState {
             Self::state_recorder_record(&mut state_recorder, inputs);
             let apui00 = self.zelda_is_music_playing() as u8;
             if apui00 != self.game_state.system_signals.apui00() {
-                self.set_apui00(apui00);
+                self.signals_mut().set_apui00(apui00);
                 Self::state_recorder_record_patch_byte(
                     &mut state_recorder,
                     SystemSignalsState::apui00_offset() as u32,
@@ -216,7 +216,7 @@ impl ZeldaState {
             }
             if self.initialized_animated_tile_data_source() {
                 if self.game_state.system_signals.bugs_fixed() < BUGFIX_LATEST {
-                    self.set_bugs_fixed(BUGFIX_LATEST);
+                    self.signals_mut().set_bugs_fixed(BUGFIX_LATEST);
                     Self::state_recorder_record_patch_byte(
                         &mut state_recorder,
                         RAM_BUGS_FIXED as u32,

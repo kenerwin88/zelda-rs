@@ -29,7 +29,7 @@ impl ZeldaState {
                 }
 
                 self.sprite_mut(j).set_e(0);
-                self.set_sound_effect_2(0x30);
+                self.signals_mut().set_sound_effect_2(0x30);
                 let mut slot = self.sprite_mut(j);
                 slot.set_z_velocity(0x30);
                 slot.set_x_velocity(0x10);
@@ -895,7 +895,7 @@ impl ZeldaState {
         let mut sprite = self.sprite_mut(k);
         sprite.set_state(1);
         sprite.set_delay_main(0x1f);
-        self.set_sound_effect_1(0);
+        self.signals_mut().set_sound_effect_1(0);
         self.sprite_sfx_queue_sfx2_with_pan(k, 0x20);
 
     }
@@ -961,13 +961,13 @@ impl ZeldaState {
             self.sprite_prep_small_key(ju);
             self.sprite_mut(ju).set_stunned(255);
         } else if ty == 0x0b {
-            self.set_sound_effect_1(0x30);
+            self.signals_mut().set_sound_effect_1(0x30);
             if self.game_state.dungeon.room_tracking.room_index2() == 1 {
                 self.sprite_mut(ju).set_subtype(1);
             }
             self.sprite_mut(ju).set_stunned(255);
         } else if ty == 0x41 || ty == 0x42 {
-            self.set_sound_effect_2(4);
+            self.signals_mut().set_sound_effect_2(4);
             let mut slot = self.sprite_mut(ju);
             slot.set_incoming_damage(0);
             slot.set_hit_timer(160);
@@ -1006,7 +1006,7 @@ impl ZeldaState {
         let floor = self.game_state.player.follower_link.lower_level_state();
         self.game_state.sprites.garnish_runtime
             .set_repulsespark_floor_status(floor);
-        self.set_sound_effect_1(0);
+        self.signals_mut().set_sound_effect_1(0);
         self.sprite_sfx_queue_sfx2_with_pan(k, 5);
     }
 
@@ -1203,7 +1203,7 @@ impl ZeldaState {
     }
 
     fn sprite_mini_moldorm_recoil_out_common2(&mut self, k: usize) {
-        self.set_sound_effect_2(0);
+        self.signals_mut().set_sound_effect_2(0);
         self.sprite_sfx_queue_sfx3_with_pan(k, 0x22);
     }
 

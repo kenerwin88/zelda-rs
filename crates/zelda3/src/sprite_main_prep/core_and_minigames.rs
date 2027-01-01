@@ -324,7 +324,7 @@ impl ZeldaState {
 
     pub(in crate::zelda_rtl) fn sprite_prep_trooper_and_archer_soldier_prefix(&mut self, k: usize) -> u8 {
         let bak0 = self.game_state.frame.submodule;
-        self.set_submodule(0);
+        self.frame_mut().set_submodule(0);
         let deflection_bits = (self.sprite(k).deflection_bits >> 1) | 0x80;
         self.sprite_mut(k)
             .set_deflection_bits(deflection_bits);
@@ -335,7 +335,7 @@ impl ZeldaState {
         let deflection_bits = self.sprite(k).deflection_bits.wrapping_shl(1);
         self.sprite_mut(k)
             .set_deflection_bits(deflection_bits);
-        self.set_submodule(bak0);
+        self.frame_mut().set_submodule(bak0);
     }
 
     pub(in crate::zelda_rtl) fn sprite_prep_switch(&mut self, k: usize) {
@@ -413,7 +413,7 @@ impl ZeldaState {
         let mut sprite = self.sprite_mut(k);
         sprite.set_delay_main(128);
         sprite.set_room(2);
-        self.set_music_control(0x1e);
+        self.signals_mut().set_music_control(0x1e);
     }
 
     pub(in crate::zelda_rtl) fn sprite_prep_mini_vitreous(&mut self, k: usize) {
@@ -877,7 +877,7 @@ impl ZeldaState {
         }
 
         if self.sprite(k).delay_aux3.remaining() == 1 {
-            self.set_sound_effect_1(0x3c);
+            self.signals_mut().set_sound_effect_1(0x3c);
         }
         self.sprite_mut(k).increment_subtype2();
         self.sprite_mut(k).move_x();

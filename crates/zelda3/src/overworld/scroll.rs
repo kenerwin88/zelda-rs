@@ -6,7 +6,7 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn overworld_handle_map_scroll(&mut self) {
         let bits = self.overworld().transition.direction_bits();
         let Some((direction, remaining)) = ScrollDirection::next_scroll(bits) else {
-            self.set_submodule(0);
+            self.frame_mut().set_submodule(0);
             panic!("overworld_handle_map_scroll invalid direction {bits}");
         };
         let dst = self.scroll_new_map_area(direction);
@@ -51,7 +51,7 @@ impl ZeldaState {
                 .ppu_scroll_copy
                 .bg2_v_copy2()
                 .wrapping_add(2);
-            self.set_bg2_y(bg2v);
+            self.ppu_scroll_mut().set_bg2_v_copy2(bg2v);
             let link_y = self.game_state.player.follower_link.y().wrapping_add(2);
             self.follower_link_state_mut().set_y(link_y);
         }
@@ -67,7 +67,7 @@ impl ZeldaState {
 
     /// ROM: `Overworld_StartScrollTransition`
     pub(in crate::zelda_rtl) fn overworld_start_scroll_transition(&mut self) {
-        self.increment_submodule();
+        self.frame_mut().increment_submodule();
         if self.overworld().transition.edge_direction_bits() >= 4 {
             let direction_bits = self.overworld().transition.edge_direction_bits();
             self.overworld_mut()
@@ -88,7 +88,7 @@ impl ZeldaState {
             self.overworld_transition_scroll_and_load_map();
             self.overworld_mut().transition.clear_direction_bits();
         }
-        self.increment_subsubmodule();
+        self.frame_mut().increment_subsubmodule();
         let duration =
             ScrollDirection::from_bits(self.overworld().transition.edge_direction_bits())
                 .map_or(8, ScrollDirection::ease_frames);
@@ -96,7 +96,7 @@ impl ZeldaState {
             return;
         }
 
-        self.set_subsubmodule(0);
+        self.frame_mut().set_subsubmodule(0);
         self.overworld_mut().transition.set_edge_direction_bits(0);
 
         if self.overworld_map_is_small() {
@@ -110,7 +110,7 @@ impl ZeldaState {
                 y_unit: backup.y_unit,
             });
         }
-        self.increment_submodule();
+        self.frame_mut().increment_submodule();
         self.sprite_update().follower_disable();
     }
 
@@ -166,7 +166,7 @@ impl ZeldaState {
 
         let old_screen = self.game_state.world.location.overworld_screen_index();
         if old_screen == 0x2a {
-            self.set_ambient_sound_effect(0x80);
+            self.signals_mut().set_ambient_sound_effect(0x80);
         }
 
         let new_area = OVERWORLD_AREA_TILEMAP_HEADS[pushed]
@@ -187,17 +187,17 @@ impl ZeldaState {
                 .overworld_config_table()
                 .music(new_area as usize);
             if music & 0xf0 == 0 {
-                self.set_ambient_sound_effect(5);
+                self.signals_mut().set_ambient_sound_effect(5);
             }
 
             if !self.zelda_is_playing_music_track(music & 0x0f) {
-                self.set_music_control(0xf1);
+                self.signals_mut().set_music_control(0xf1);
             }
         }
 
         self.overworld_load_gfx_and_screen_size();
 
-        self.set_submodule(1);
+        self.frame_mut().set_submodule(1);
         self.overworld_mut().transition.set_edge_direction_bits(dir);
         self.overworld_mut().transition.set_direction_bits(dir);
         self.overworld_mut()
@@ -227,8 +227,8 @@ impl ZeldaState {
             self.game_state.world.location.overworld_screen_index() & 0xbf == 0
         };
         if mosaic {
-            self.set_subsubmodule(0);
-            self.set_submodule(13);
+            self.frame_mut().set_subsubmodule(0);
+            self.frame_mut().set_submodule(13);
             self.display_update().set_mosaic_copy(0);
             self.clear_mosaic_level();
         } else {
@@ -270,13 +270,13 @@ impl ZeldaState {
             self.set_overworld_vertical_scroll_delta(delta as u16);
             let overlay = self.game_state.world.region.overlay_index();
             if let Some((fraction, pixels)) = direction.parallax(overlay, delta) {
-                self.add_bg1_v_live_subpixel(fraction, pixels);
+                self.ppu_scroll_mut().add_bg1_v_live_subpixel(fraction, pixels);
                 if self.game_state.world.location.overworld_screen_index() & 0x3f == 0x1b {
                     let bg1 = self.game_state.display.ppu_scroll_copy.bg1_v_copy2();
                     if bg1 <= 0x0600 {
-                        self.set_bg1_y(0x0600);
+                        self.ppu_scroll_mut().set_bg1_v_copy2(0x0600);
                     } else if bg1 >= 0x06c0 {
-                        self.set_bg1_y(0x06c0);
+                        self.ppu_scroll_mut().set_bg1_v_copy2(0x06c0);
                     }
                 }
             }
@@ -290,13 +290,13 @@ impl ZeldaState {
             self.set_overworld_horizontal_scroll_delta(delta as u16);
             let overlay = self.game_state.world.region.overlay_index();
             if let Some((fraction, pixels)) = direction.parallax(overlay, delta) {
-                self.add_bg1_h_live_subpixel(fraction, pixels);
+                self.ppu_scroll_mut().add_bg1_h_live_subpixel(fraction, pixels);
             }
         }
 
         if self.game_state.world.location.overworld_screen_index() != 0x47 {
             if self.game_state.world.region.overlay_index() == 0x9c {
-                self.subtract_bg1_v_live_subpixel(0x2000);
+                self.ppu_scroll_mut().subtract_bg1_v_live_subpixel(0x2000);
                 let scroll_delta = self.overworld().scroll_delta.vertical_delta_word();
                 let bg1_v = self
                     .game_state
@@ -304,20 +304,20 @@ impl ZeldaState {
                     .ppu_scroll_copy
                     .bg1_v_copy2()
                     .wrapping_add(scroll_delta);
-                self.set_bg1_y(bg1_v);
-                self.copy_bg2_h_live_to_bg1_h_live();
+                self.ppu_scroll_mut().set_bg1_v_copy2(bg1_v);
+                self.ppu_scroll_mut().copy_bg2_h_live_to_bg1_h_live();
             } else if self.game_state.world.region.overlay_index() == 0x97
                 || self.game_state.world.region.overlay_index() == 0x9d
             {
-                self.add_bg1_v_live_subpixel(0x2000, 0);
-                self.add_bg1_h_live_subpixel(0x2000, 0);
+                self.ppu_scroll_mut().add_bg1_v_live_subpixel(0x2000, 0);
+                self.ppu_scroll_mut().add_bg1_h_live_subpixel(0x2000, 0);
             }
         }
 
         if self.game_state.world.location.dungeon_room() == 0x0181 {
             let bg2v = self.game_state.display.ppu_scroll_copy.bg2_v_copy2() | 0x0100;
-            self.set_bg1_y(bg2v);
-            self.copy_bg2_h_live_to_bg1_h_live();
+            self.ppu_scroll_mut().set_bg1_v_copy2(bg2v);
+            self.ppu_scroll_mut().copy_bg2_h_live_to_bg1_h_live();
         }
     }
 
@@ -349,7 +349,7 @@ impl ZeldaState {
                     .clear_opposed_scroll_counters(direction as usize);
                 break;
             }
-            self.add_bg2_copy2_for_axis_signed(!horizontal, step);
+            self.ppu_scroll_mut().add_bg2_copy2_for_axis_signed(!horizontal, step);
             self.camera_mut()
                 .add_camera_scroll_for_axis(horizontal, step);
             self.game_state.world.advance_scroll_counter(direction, 1);
@@ -366,7 +366,7 @@ impl ZeldaState {
         }
 
         let vertical = !horizontal;
-        self.add_bg2_copy2_for_axis_signed(vertical, delta);
+        self.ppu_scroll_mut().add_bg2_copy2_for_axis_signed(vertical, delta);
         let scroll = self
             .game_state
             .display
@@ -375,9 +375,9 @@ impl ZeldaState {
         let screen = self.game_state.world.location.overworld_screen_index();
         if !matches!(screen, 0x1b | 0x5b) {
             if horizontal {
-                self.set_bg1_x(scroll);
+                self.ppu_scroll_mut().set_bg1_h_copy2(scroll);
             } else {
-                self.set_bg1_y(scroll);
+                self.ppu_scroll_mut().set_bg1_v_copy2(scroll);
             }
         }
         scroll
@@ -412,7 +412,7 @@ impl ZeldaState {
 
         // Only BG2 receives the northbound correction. Callers use the unadjusted scroll.
         if direction == ScrollDirection::North {
-            self.set_bg2_y(scroll.wrapping_sub(2));
+            self.ppu_scroll_mut().set_bg2_v_copy2(scroll.wrapping_sub(2));
         }
         let aligned = position & !7;
         self.player_update()
@@ -436,8 +436,8 @@ impl ZeldaState {
             area as i32,
         );
         self.region_mut().set_flag_overworld_area_changed(1);
-        self.increment_submodule();
-        self.set_subsubmodule(0);
+        self.frame_mut().increment_submodule();
+        self.frame_mut().set_subsubmodule(0);
         self.overworld_mut().transition.set_transition_counter(0);
         self.sprite_initialize_slots();
         i32::from(scroll)
@@ -470,16 +470,16 @@ impl ZeldaState {
         if (d & 0x00fe)
             == i16::from(OVERWORLD_ENTRY_SETTLE_COORDINATES[usize::from(transition_dir)])
         {
-            self.set_submodule(0);
-            self.set_subsubmodule(0);
+            self.frame_mut().set_submodule(0);
+            self.frame_mut().set_subsubmodule(0);
             let m = self
                 .game_state
                 .world
                 .overworld_config_table()
                 .music(self.game_state.world.location.overworld_screen_index() as usize);
-            self.set_ambient_sound_effect(m >> 4);
+            self.signals_mut().set_ambient_sound_effect(m >> 4);
             if self.game_state.system_signals.current_music_control() == 0xf1 {
-                self.set_music_control(m & 0x0f);
+                self.signals_mut().set_music_control(m & 0x0f);
             }
         }
         self.overworld_operate_camera_scroll();
@@ -513,9 +513,9 @@ impl ZeldaState {
             self.follower_link_state_mut().set_y_velocity(vel as u8);
         }
         if self.overworld_mut().transition.decrement_countdown() == 0 {
-            self.set_main_module(9);
-            self.set_subsubmodule(0);
-            self.set_submodule(0);
+            self.frame_mut().set_main_module(9);
+            self.frame_mut().set_subsubmodule(0);
+            self.frame_mut().set_submodule(0);
         }
         self.overworld_operate_camera_scroll();
     }
@@ -523,9 +523,8 @@ impl ZeldaState {
     /// ROM: `Module08_02_LoadAndAdvance`
     pub(in crate::zelda_rtl) fn module08_02_load_and_advance(&mut self) {
         self.overworld_load_and_build_screen();
-        self.set_main_module(16);
-        self.set_submodule(0);
-        self.set_subsubmodule(0);
+        self.frame_mut().enter_module(16, 0);
+        self.frame_mut().set_subsubmodule(0);
     }
 }
 
@@ -600,7 +599,7 @@ mod camera_tests {
     #[test]
     fn camera_rechecks_the_follow_threshold_and_room_edge_after_each_pixel() {
         let mut state = ZeldaState::new();
-        state.set_bg2_x(100);
+        state.ppu_scroll_mut().set_bg2_h_copy2(100);
         state.camera_mut().set_camera_x_coord_scroll_hi(50);
         state.room_bounds_mut().set_packed_bounds(0, 0, 0, 102);
         assert_eq!(state.follow_camera(ScrollDirection::East, 49, 3), 0);

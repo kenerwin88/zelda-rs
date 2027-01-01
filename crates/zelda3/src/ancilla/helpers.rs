@@ -1282,15 +1282,15 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn ancilla_sfx2_pan(&mut self, k: usize, sfx: u8) {
-        self.set_raw_sfx_pan_value(sfx);
+        self.signals_mut().set_raw_sfx_pan_value(sfx);
         let out = sfx | self.ancilla_calculate_sfx_pan(k);
-        self.set_sound_effect_1(out);
+        self.signals_mut().set_sound_effect_1(out);
     }
 
     pub(in crate::zelda_rtl) fn ancilla_sfx3_pan(&mut self, k: usize, sfx: u8) {
-        self.set_raw_sfx_pan_value(sfx);
+        self.signals_mut().set_raw_sfx_pan_value(sfx);
         let out = sfx | self.ancilla_calculate_sfx_pan(k);
-        self.set_sound_effect_2(out);
+        self.signals_mut().set_sound_effect_2(out);
     }
 
     /// ROM: `Ancilla_SetXY`

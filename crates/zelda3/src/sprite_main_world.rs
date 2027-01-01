@@ -544,7 +544,7 @@ impl ZeldaState {
                 {
                     return;
                 }
-                self.set_music_control(10);
+                self.signals_mut().set_music_control(10);
                 self.follower_link_state_mut()
                     .set_sprite_damage_disable_timer(1);
                 self.master_sword_spawn_pendant_prop(k, 9);
@@ -902,7 +902,7 @@ impl ZeldaState {
             return;
         }
         if self.sprite(k).c == 0 && self.sprite(k).b == 0 {
-            self.set_ambient_sound_effect(11);
+            self.signals_mut().set_ambient_sound_effect(11);
             self.sprite_mut(k).set_b(11);
         }
         let graphics = (self.game_state.frame.frame_counter >> 5) & 1;
@@ -933,7 +933,7 @@ impl ZeldaState {
                     self.set_darkening_or_lightening_screen(0);
                     self.palette_assert_translucency_swap();
                     self.sprite_mut(k).set_ai_state(FADE_OUT);
-                    self.set_ambient_sound_effect(128);
+                    self.signals_mut().set_ambient_sound_effect(128);
                     self.sprite_sfx_queue_sfx2_with_pan(k, 0x33);
                 }
             }
@@ -1013,9 +1013,9 @@ impl ZeldaState {
                     && (self.game_state.player.follower_link.joypad1h_last() & 0x40) != 0
                 {
                     self.sprite_mut(k).set_ai_state(TRANSFORM);
-                    self.set_music_control(0xf2);
-                    self.set_sound_effect_1(0);
-                    self.set_ambient_sound_effect(23);
+                    self.signals_mut().set_music_control(0xf2);
+                    self.signals_mut().set_sound_effect_1(0);
+                    self.signals_mut().set_ambient_sound_effect(23);
                     self.follower_link_state_mut().increment_immobilized_flag();
                 }
             }
@@ -1027,7 +1027,7 @@ impl ZeldaState {
                     let idx = self.sprite(k).a as usize;
                     self.sprite_mut(k).increment_a();
                     if idx == FLUTE_TRANSFORMATION.len() {
-                        self.set_music_control(0xf3);
+                        self.signals_mut().set_music_control(0xf3);
                         self.sprite_mut(k).set_ai_state(STUMP);
                         self.follower_link_state_mut().clear_immobilized();
                     } else {

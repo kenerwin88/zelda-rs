@@ -7,12 +7,12 @@ impl ZeldaState {
     /// ROM: `Mirror_SaveRoomData`
     pub(in crate::zelda_rtl) fn mirror_save_room_data(&mut self) {
         if self.game_state.inventory.save_progress.palace_index_x2() == 0xff {
-            self.set_sound_effect_1(60);
+            self.signals_mut().set_sound_effect_1(60);
             return;
         }
-        self.set_submodule(25);
-        self.set_subsubmodule(0);
-        self.set_sound_effect_1(51);
+        self.frame_mut().set_submodule(25);
+        self.frame_mut().set_subsubmodule(0);
+        self.signals_mut().set_sound_effect_1(51);
         self.dungeon_flag_room_data_quadrants();
         self.game_state.inventory.save_dungeon_keys();
     }
@@ -102,7 +102,7 @@ impl ZeldaState {
 
         let bg1_x_offset = self.game_state.world.scroll.bg1_x_offset();
         let bg1_y_offset = self.game_state.world.scroll.bg1_y_offset();
-        self.set_bg1_bg2_live_and_copy(
+        self.ppu_scroll_mut().set_bg1_bg2_live_and_copy(
             bg2x.wrapping_add(bg1_x_offset),
             bg2y.wrapping_add(bg1_y_offset),
             bg1x.wrapping_add(bg1_x_offset),
@@ -130,10 +130,10 @@ impl ZeldaState {
                 .ppu_scroll_copy
                 .bg2_v_copy2()
                 .wrapping_add(self.game_state.dungeon.moving_floor.floor_y_offset());
-            self.set_bg1_x(bg1x_restore);
-            self.copy_bg1_live_to_ppu_copy();
-            self.set_bg1_y(bg1y_restore);
-            self.copy_bg1_live_to_ppu_copy();
+            self.ppu_scroll_mut().set_bg1_h_copy2(bg1x_restore);
+            self.ppu_scroll_mut().copy_bg1_live_to_ppu_copy();
+            self.ppu_scroll_mut().set_bg1_v_copy2(bg1y_restore);
+            self.ppu_scroll_mut().copy_bg1_live_to_ppu_copy();
         }
 
         self.sprite_dungeon_draw_all_push_blocks();
@@ -142,10 +142,8 @@ impl ZeldaState {
         self.sprite_main();
         self.replay_trace_ram_watch("module07-after-sprite-main");
 
-        self.set_bg2_x(bg2x);
-        self.set_bg2_y(bg2y);
-        self.set_bg1_x(bg1x_restore);
-        self.set_bg1_y(bg1y_restore);
+        self.ppu_scroll_mut().set_bg2_live(bg2x, bg2y);
+        self.ppu_scroll_mut().set_bg1_live(bg1x_restore, bg1y_restore);
         self.link_oam_main();
         self.replay_trace_ram_watch("module07-after-link-oam");
 
@@ -171,9 +169,9 @@ impl ZeldaState {
             if self.game_state.player.follower_link.filtered_joypad_h() & 0x10 != 0 {
                  // Clear map state, select pause, publish module, RTS.
                 self.overworld_mut().map_ui.set_map_state(0);
-                self.set_submodule(1);
-                self.save_main_module_for_menu();
-                self.set_main_module(14);
+                self.frame_mut().set_submodule(1);
+                self.frame_mut().save_main_module_for_menu();
+                self.frame_mut().set_main_module(14);
                 return;
             }
              // Skip pause setup, then map-button test.
@@ -184,9 +182,9 @@ impl ZeldaState {
                     if self.game_state.world.location.dungeon_room_index() != 0 {
 
                         self.overworld_mut().map_ui.set_map_state(0);
-                        self.set_submodule(3);
-                        self.save_main_module_for_menu();
-                        self.set_main_module(14);
+                        self.frame_mut().set_submodule(3);
+                        self.frame_mut().save_main_module_for_menu();
+                        self.frame_mut().set_main_module(14);
                         return;
                     }
                 }
@@ -300,7 +298,7 @@ impl ZeldaState {
                     .ppu_scroll_copy
                     .bg2_v_copy2()
                     .wrapping_add(scrollamt as u16);
-                self.set_bg2_y(bg2);
+                self.ppu_scroll_mut().set_bg2_v_copy2(bg2);
                 if self.game_state.world.location.dungeon_room() == 0xffff {
 
 
@@ -314,7 +312,7 @@ impl ZeldaState {
                     .ppu_scroll_copy
                     .bg1_v_subpixel()
                     .wrapping_add(0x8000);
-                self.set_bg1_v_subpixel(subpixel);
+                self.ppu_scroll_mut().set_bg1_v_subpixel(subpixel);
                 let bg1_delta = (scrollamt >> 1) + i16::from(subpixel & 0x8000 == 0);
                 let bg1 = self
                     .game_state
@@ -322,7 +320,7 @@ impl ZeldaState {
                     .ppu_scroll_copy
                     .bg1_v_copy2()
                     .wrapping_add(bg1_delta as u16);
-                self.set_bg1_y(bg1);
+                self.ppu_scroll_mut().set_bg1_v_copy2(bg1);
                 let camera_low = self
                     .game_state
                     .world
@@ -400,7 +398,7 @@ impl ZeldaState {
                     .ppu_scroll_copy
                     .bg2_h_copy2()
                     .wrapping_add(scrollamt as u16);
-                self.set_bg2_x(bg2);
+                self.ppu_scroll_mut().set_bg2_h_copy2(bg2);
                 if self.game_state.world.location.dungeon_room() == 0xffff {
 
 
@@ -414,7 +412,7 @@ impl ZeldaState {
                     .ppu_scroll_copy
                     .bg1_h_subpixel()
                     .wrapping_add(0x8000);
-                self.set_bg1_h_subpixel(subpixel);
+                self.ppu_scroll_mut().set_bg1_h_subpixel(subpixel);
                 let bg1_delta = (scrollamt >> 1) + i16::from(subpixel & 0x8000 == 0);
                 let bg1 = self
                     .game_state
@@ -422,7 +420,7 @@ impl ZeldaState {
                     .ppu_scroll_copy
                     .bg1_h_copy2()
                     .wrapping_add(bg1_delta as u16);
-                self.set_bg1_x(bg1);
+                self.ppu_scroll_mut().set_bg1_h_copy2(bg1);
                 let camera_low = self
                     .game_state
                     .world
@@ -446,7 +444,7 @@ impl ZeldaState {
                 || bg2_properties >= 6
             {
                  // Fall through MirrorBg1Bg2Offs.
-                self.copy_bg2_live_to_bg1_live();
+                self.ppu_scroll_mut().copy_bg2_live_to_bg1_live();
             }
         }
          // SEP : RTS, shared by both tails.

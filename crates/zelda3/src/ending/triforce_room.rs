@@ -22,8 +22,8 @@ impl ZeldaState {
         } else {
             self.overworld_enter_special_area();
         }
-        self.set_music_control(0);
-        self.set_ambient_sound_effect(0);
+        self.signals_mut().set_music_control(0);
+        self.signals_mut().set_ambient_sound_effect(0);
 
         let t = self.game_state.world.location.overworld_screen_index() & !0x40;
         self.decompress_animated_overworld_tiles(if t == 3 || t == 5 || t == 7 {
@@ -52,22 +52,22 @@ impl ZeldaState {
             self.palette_set_ow_bg_color();
         }
         self.display_update().set_bg_mode(9);
-        self.increment_subsubmodule();
+        self.frame_mut().increment_subsubmodule();
     }
 
     pub(in crate::zelda_rtl) fn credits_load_scene_overworld_overlay(&mut self) {
         self.overworld_load_overlays2();
-        self.set_music_control(0);
-        self.set_ambient_sound_effect(0);
-        self.decrement_submodule();
-        self.increment_subsubmodule();
+        self.signals_mut().set_music_control(0);
+        self.signals_mut().set_ambient_sound_effect(0);
+        self.frame_mut().decrement_submodule();
+        self.frame_mut().increment_subsubmodule();
     }
 
     pub(in crate::zelda_rtl) fn credits_load_scene_overworld_load_map(&mut self) {
         self.overworld_load_and_build_screen();
         self.credits_prep_and_load_sprites();
         self.ending_scratch_mut().clear_primary_word();
-        self.set_subsubmodule(0);
+        self.frame_mut().set_subsubmodule(0);
     }
 
     pub(in crate::zelda_rtl) fn credits_operate_scrolling_and_tile_map(&mut self) {
@@ -93,7 +93,7 @@ impl ZeldaState {
         self.overworld_load_overlays2();
         self.set_bg1_y_low(0);
         self.set_bg1_x_low(0);
-        self.decrement_submodule();
+        self.frame_mut().decrement_submodule();
     }
 
     pub(in crate::zelda_rtl) fn credits_load_scene_dungeon(&mut self) {
@@ -125,7 +125,7 @@ impl ZeldaState {
         self.display_update().set_bg_mode(9);
         self.ending_scratch_mut().clear_primary_word();
         self.set_screen_brightness(0);
-        self.increment_submodule();
+        self.frame_mut().increment_submodule();
         self.credits_prep_and_load_sprites();
     }
 
@@ -136,17 +136,17 @@ impl ZeldaState {
         let vofs1 = self.game_state.display.ppu_scroll_copy.bg1_v_copy2();
         let bg1_x_offset = self.game_state.world.scroll.bg1_x_offset();
         let bg1_y_offset = self.game_state.world.scroll.bg1_y_offset();
-        self.set_bg1_bg2_live_and_copy(
+        self.ppu_scroll_mut().set_bg1_bg2_live_and_copy(
             hofs2.wrapping_add(bg1_x_offset),
             vofs2.wrapping_add(bg1_y_offset),
             hofs1.wrapping_add(bg1_x_offset),
             vofs1.wrapping_add(bg1_y_offset),
         );
         self.sprite_main();
-        self.set_bg1_y(vofs1);
-        self.set_bg1_x(hofs1);
-        self.set_bg2_y(vofs2);
-        self.set_bg2_x(hofs2);
+        self.ppu_scroll_mut().set_bg1_v_copy2(vofs1);
+        self.ppu_scroll_mut().set_bg1_h_copy2(hofs1);
+        self.ppu_scroll_mut().set_bg2_v_copy2(vofs2);
+        self.ppu_scroll_mut().set_bg2_h_copy2(hofs2);
         match self.overworld().map_ui.map_state() {
             0 => {
                 self.dungeon_handle_layer_effect();
@@ -160,8 +160,7 @@ impl ZeldaState {
                 if self.game_state.frame.submodule == 10 {
                     self.set_overworld_screen(91);
                     self.set_indoor_flag(0);
-                    self.set_main_module(24);
-                    self.set_submodule(0);
+                    self.frame_mut().enter_module(24, 0);
                     self.overworld_mut().map_ui.set_map_state(2);
                 }
             }
@@ -180,30 +179,30 @@ impl ZeldaState {
                 self.overworld_mut().map_ui.clear_bird_travel_stop_status(1);
                 self.flute_menu_load_selected_screen();
                 self.load_ow_music_if_needed();
-                self.set_music_control(9);
+                self.signals_mut().set_music_control(9);
             }
             4 => {
                 self.overworld_load_overlay_and_map();
-                self.set_subsubmodule(0);
+                self.frame_mut().set_subsubmodule(0);
             }
             5 => {
                 self.increment_screen_brightness();
                 if self.game_state.display.screen_brightness == 15 {
                     self.game_state.dungeon.savegame_state
                         .clear_savegame_state_bits();
-                    self.clear_modal_pause_flag();
+                    self.frame_mut().clear_modal_pause_flag();
                     self.sprite_spawn_bat_crash_cutscene();
                     self.follower_link_state_mut().set_facing(2);
-                    self.set_saved_module_for_menu(9);
+                    self.frame_mut().set_saved_module_for_menu(9);
                     self.set_indoor_flag(0);
                     self.overworld_mut().map_ui.increment_map_state();
-                    self.set_subsubmodule(128);
+                    self.frame_mut().set_subsubmodule(128);
                     self.game_state.inventory.save_progress.set_palace_index_x2(255);
                 }
             }
             6 => {}
             7 => {
-                self.decrement_subsubmodule();
+                self.frame_mut().decrement_subsubmodule();
                 if self.game_state.frame.subsubmodule == 0 {
                     self.overworld_mut().map_ui.increment_map_state();
                 }
@@ -220,7 +219,7 @@ impl ZeldaState {
                 self.link_reset_properties_a();
                 self.follower_link_state_mut()
                     .set_last_direction_moved_towards(0);
-                self.set_music_control(0xf1);
+                self.signals_mut().set_music_control(0xf1);
                 self.reset_transition_props_and_advance_reset_interface();
             }
             1 => {
@@ -235,9 +234,8 @@ impl ZeldaState {
                 self.palette_revert_translucency_swap();
                 self.overworld_enter_special_area();
                 self.overworld_load_overlays2();
-                self.increment_subsubmodule();
-                self.set_main_module(25);
-                self.set_submodule(0);
+                self.frame_mut().increment_subsubmodule();
+                self.frame_mut().enter_module(25, 0);
             }
             3 => {
                 self.game_state.world.palette_theme.set_main_tile_theme_index(36);
@@ -247,16 +245,16 @@ impl ZeldaState {
                 self.overworld_load_area_palettes_ex(4);
                 self.overworld_load_palettes(14, 0);
                 self.special_overworld_copy_palettes_to_cache();
-                self.increment_subsubmodule();
+                self.frame_mut().increment_subsubmodule();
             }
             4 => {
                 let bak0 = self.game_state.frame.subsubmodule;
                 self.module08_02_load_and_advance();
-                self.set_subsubmodule(bak0.wrapping_add(1));
+                self.frame_mut().set_subsubmodule(bak0.wrapping_add(1));
                 self.set_screen_brightness(15);
                 self.set_countdown(31);
                 self.clear_mosaic_target_level();
-                self.set_bg1_h_high(1);
+                self.ppu_scroll_mut().set_bg1_h_high(1);
                 self.set_color_window_selection(2);
                 self.set_color_math_control(50);
                 self.display_update().set_mosaic_level(240);
@@ -266,9 +264,8 @@ impl ZeldaState {
                     player.set_x_low(120);
                     player.set_lower_level_state(2);
                 }
-                self.set_music_control(32);
-                self.set_main_module(25);
-                self.set_submodule(0);
+                self.signals_mut().set_music_control(32);
+                self.frame_mut().enter_module(25, 0);
             }
             5 => {
                 self.follower_link_state_mut()
@@ -278,7 +275,7 @@ impl ZeldaState {
                     self.follower_link_state_mut()
                         .set_direction_and_last_direction(0);
                     self.follower_link_state_mut().clear_animation_step();
-                    self.increment_subsubmodule();
+                    self.frame_mut().increment_subsubmodule();
                 }
             }
             6 => {
@@ -297,27 +294,27 @@ impl ZeldaState {
                 self.main_show_text_message();
                 self.render_text();
                 self.ending_scratch_mut().set_primary_low(0x80);
-                self.set_main_module(25);
-                self.increment_subsubmodule();
+                self.frame_mut().set_main_module(25);
+                self.frame_mut().increment_subsubmodule();
             }
             case @ (8..=13) => {
                 self.advance_polyhedral();
                 match case {
                     8 | 10 => {
                         if self.game_state.frame.subsubmodule == 11 {
-                            self.set_music_control(33);
-                            self.set_main_module(25);
+                            self.signals_mut().set_music_control(33);
+                            self.frame_mut().set_main_module(25);
                             self.follower_link_state_mut()
                                 .set_direction_and_last_direction(0);
-                            self.increment_submodule();
+                            self.frame_mut().increment_submodule();
                         }
                     }
                     9 => {
                         self.render_text();
                         if self.game_state.frame.submodule == 0 {
                             self.overworld_mut().map_ui.set_map_state(0);
-                            self.set_main_module(25);
-                            self.increment_subsubmodule();
+                            self.frame_mut().set_main_module(25);
+                            self.frame_mut().increment_subsubmodule();
                         }
                     }
                     11 => {
@@ -330,7 +327,7 @@ impl ZeldaState {
                     12 => {
                         if self.ending_scratch_mut().decrement_primary_low() == 0 {
                             self.palette_anim_get_master_sword2();
-                            self.increment_submodule();
+                            self.frame_mut().increment_submodule();
                         }
                     }
                     13 => {
@@ -342,7 +339,7 @@ impl ZeldaState {
                             .darkening_or_lightening_screen()
                             == 255
                         {
-                            self.increment_subsubmodule();
+                            self.frame_mut().increment_subsubmodule();
                         }
                     }
                     _ => {}
@@ -351,9 +348,8 @@ impl ZeldaState {
             14 => {
                 self.decrement_screen_brightness();
                 if self.game_state.display.screen_brightness == 0 {
-                    self.set_main_module(26);
-                    self.set_submodule(0);
-                    self.set_subsubmodule(0);
+                    self.frame_mut().enter_module(26, 0);
+                    self.frame_mut().set_subsubmodule(0);
                     self.set_irq_control_flag(0xff);
                     self.deactivate_nmi_thread();
                     self.clear_pending_polyhedral_update();
@@ -362,7 +358,7 @@ impl ZeldaState {
             }
             _ => {}
         }
-        self.copy_live_to_ppu_copy();
+        self.ppu_scroll_mut().copy_live_to_ppu_copy();
         if self.game_state.frame.subsubmodule < 7 || self.game_state.frame.subsubmodule >= 11 {
             self.link_handle_velocity();
             self.link_handle_moving_animation_full_long_entry();
@@ -424,7 +420,7 @@ impl ZeldaState {
         self.game_state.ending.intro_actor_mut(1).set_subtype(5);
         self.game_state.ending.intro_actor_mut(2).set_subtype(6);
         self.set_screen_brightness(15);
-        self.increment_submodule();
+        self.frame_mut().increment_submodule();
     }
 
     pub(in crate::zelda_rtl) fn credits_initialize_polyhedral(&mut self) {
@@ -438,7 +434,7 @@ impl ZeldaState {
             self.game_state.ending.intro_actor_mut(k).set_subtype(7);
         }
         self.set_screen_brightness(15);
-        self.increment_submodule();
+        self.frame_mut().increment_submodule();
     }
 
     pub(in crate::zelda_rtl) fn advance_polyhedral(&mut self) {
@@ -458,7 +454,7 @@ impl ZeldaState {
                 if self.game_state.poly.runtime.config1() < 2 {
                     self.game_state.poly.poly_runtime_mut().clear_config1();
                     self.attract_scene_mut().increment_intro_step_index();
-                    self.increment_subsubmodule();
+                    self.frame_mut().increment_subsubmodule();
                 }
                 if self.game_state.frame.subsubmodule >= 10 {
                     self.attract_scene_mut().increment_intro_step_index();
@@ -483,11 +479,11 @@ impl ZeldaState {
                     && self.game_state.poly.runtime.angle_a().wrapping_sub(11) >= 220
                 {
                     self.game_state.poly.poly_runtime_mut().clear_angles();
-                    self.increment_subsubmodule();
+                    self.frame_mut().increment_subsubmodule();
                     self.attract_scene_mut().increment_intro_step_index();
-                    self.set_sound_effect_1(44);
+                    self.signals_mut().set_sound_effect_1(44);
                     self.display_update().set_main_color_constant(0xd7, 0x7fff);
-                    self.increment_cgram_update_flag();
+                    self.signals_mut().increment_cgram_update_flag();
                     self.attract_scene_mut().set_intro_step_timer(6);
                     break_triforce_handle_poly(self);
                     return;
@@ -499,7 +495,7 @@ impl ZeldaState {
                 self.attract_scene_mut().decrement_intro_step_timer();
                 if self.game_state.ending.attract_scene.intro_step_timer() == 0 {
                     self.set_main_color_asset(0xd7, POLYHEDRAL_PALETTE[7]);
-                    self.increment_cgram_update_flag();
+                    self.signals_mut().increment_cgram_update_flag();
                     self.attract_scene_mut().increment_intro_step_index();
                 }
             }

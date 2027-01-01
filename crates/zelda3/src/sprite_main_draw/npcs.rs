@@ -139,17 +139,17 @@ impl ZeldaState {
         }
         self.sprite_mut(k).move_xy();
         self.oam_update().bat_crash_draw_hardcoded_garbage(k);
-        self.set_bg1_y_offset(0);
+        self.scroll_mut().set_bg1_y_offset(0);
         if self.sprite(k).delay_aux3.is_active() {
             if self.sprite(k).delay_aux3.remaining() == 1 {
-                self.set_ambient_sound_effect(5);
+                self.signals_mut().set_ambient_sound_effect(5);
             }
             let offs = if (self.sprite(k).delay_aux3.remaining() & 1) != 0 {
                 1u16
             } else {
                 (-1i16) as u16
             };
-            self.set_bg1_y_offset(offs);
+            self.scroll_mut().set_bg1_y_offset(offs);
         }
         if self.sprite(k).delay_main.expired() {
             let graphics = self.sprite(k).graphics.wrapping_add(1) & 3;
@@ -1104,7 +1104,7 @@ impl ZeldaState {
         self.game_state.inventory.items.set_mushroom(0);
         let dung_info = self.saved_room_flags(0x109) | 0x80;
         self.set_saved_room_flags(0x109, dung_info);
-        self.set_sound_effect_1(0);
+        self.signals_mut().set_sound_effect_1(0);
         self.hud_refresh_icon();
         self.sprite_show_message_unconditional(0x004b);
         self.sprite_sfx_queue_sfx1_with_pan(k, 0x0d);

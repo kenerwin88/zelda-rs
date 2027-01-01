@@ -231,7 +231,7 @@ impl ZeldaState {
                     }
                     let mut pt = Point16U { x: 0, y: 0 };
                     self.thieves_attic_draw_lightened_hole(0, 0, &mut pt);
-                    self.set_sound_effect_2(0x1b);
+                    self.signals_mut().set_sound_effect_2(0x1b);
                     return;
                 }
                 if let DungeonRole::ClosedDoor { slot: j } = role {
@@ -250,8 +250,8 @@ impl ZeldaState {
                     self.door_debris_mut().set_y_word(r14, door_y);
                     let direction = self.game_state.dungeon.doors.door_direction(j) & 3;
                     self.door_debris_mut().set_direction(r14, direction);
-                    self.set_sound_effect_2(0x1b);
-                    self.set_submodule(9);
+                    self.signals_mut().set_sound_effect_2(0x1b);
+                    self.frame_mut().set_submodule(9);
                     return;
                 }
                 if step != 2 {
@@ -288,26 +288,24 @@ impl ZeldaState {
             self.follower_link_state_mut().set_button_mask_b_y(0);
             self.follower_link_state_mut().clear_force_hold_sword_up();
             self.follower_link_state_mut().immobilize();
-            self.set_saved_module_for_menu(8);
-            self.set_main_module(21);
-            self.set_submodule(0);
-            self.set_subsubmodule(0);
+            self.frame_mut().set_saved_module_for_menu(8);
+            self.frame_mut().enter_module(21, 0);
+            self.frame_mut().set_subsubmodule(0);
         } else if self.game_state.world.location.dungeon_room_index() == 0x0d {
-            self.set_main_module(24);
-            self.set_submodule(0);
+            self.frame_mut().enter_module(24, 0);
             self.overworld_mut().map_ui.set_map_state(0);
             self.set_color_math_control(0x20);
         } else {
             if j >= 3 {
-                self.set_music_control(0xf1);
-                self.set_current_music_control(0xf1);
-                self.set_main_module(22);
+                self.signals_mut().set_music_control(0xf1);
+                self.signals_mut().set_current_music_control(0xf1);
+                self.frame_mut().set_main_module(22);
             } else {
-                self.set_main_module(19);
+                self.frame_mut().set_main_module(19);
             }
-            self.set_saved_module_for_menu(8);
-            self.set_submodule(0);
-            self.set_subsubmodule(0);
+            self.frame_mut().set_saved_module_for_menu(8);
+            self.frame_mut().set_submodule(0);
+            self.frame_mut().set_subsubmodule(0);
         }
     }
 

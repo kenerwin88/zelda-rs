@@ -39,8 +39,7 @@ fn bg3_vwf_glyph_runs_track_unaligned_glyphs_and_scroll() {
 #[test]
 fn dialogue_snapshot_exposes_only_nmi_published_vwf_metadata() {
     let mut state = ZeldaState::new();
-    state.set_main_module(14);
-    state.set_submodule(2);
+    state.frame_mut().enter_module(14, 2);
     state.set_vwf_tile_word_at_byte_offset(0, 0x0180);
     state.record_bg3_vwf_glyph_run(1, 0, 0, 6, 0);
     state.publish_bg3_vwf_glyph_runs();

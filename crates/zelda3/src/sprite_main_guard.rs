@@ -781,7 +781,7 @@ impl ZeldaState {
                 if self.game_state.inventory.save_progress.progress_indicator() == 2
                     && area_lo == 24
                 {
-                    self.set_music_control(12);
+                    self.signals_mut().set_music_control(12);
                 }
             }
         }

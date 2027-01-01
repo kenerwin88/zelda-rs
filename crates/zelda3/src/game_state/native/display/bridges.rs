@@ -536,21 +536,30 @@ impl<'a> NativeSpotlightHdmaBridgeMut<'a> {
     }
 }
 
-macro_rules! ppu_scroll_bridge_methods {
-    ($(fn $name:ident($($arg:ident: $ty:ty),*);)*) => {
-        $(
-            pub(crate) fn $name(&mut self, $($arg: $ty),*) {
-                self.state.$name($($arg),*);
-                self.sync();
-            }
-        )*
-    };
-}
-
 adopting_bridge!(NativePpuScrollCopyBridgeMut, state: PpuScrollCopyState);
 
 impl<'a> NativePpuScrollCopyBridgeMut<'a> {
-    ppu_scroll_bridge_methods! {
+    // Live scroll (copy2) is staged separately from the values published to the PPU.
+    pub(crate) fn set_bg1_live(&mut self, x: u16, y: u16) {
+        self.state.set_bg1_h_copy2(x);
+        self.state.set_bg1_v_copy2(y);
+        self.sync();
+    }
+
+    pub(crate) fn set_bg2_live(&mut self, x: u16, y: u16) {
+        self.state.set_bg2_h_copy2(x);
+        self.state.set_bg2_v_copy2(y);
+        self.sync();
+    }
+
+    pub(crate) fn set_bg3_live(&mut self, x: u16, y: u16) {
+        self.state.set_bg3_h_copy2(x);
+        self.state.set_bg3_v_copy2(y);
+        self.sync();
+    }
+
+    forward_synced! {
+        state;
         fn set_mapbak_tm(value: u8);
         fn set_mapbak_ts(value: u8);
         fn set_mapbak_tm_word(value: u16);

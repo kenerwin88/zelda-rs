@@ -268,7 +268,7 @@ impl ZeldaState {
             return;
         }
 
-        self.increment_frame_counter();
+        self.frame_mut().increment_frame_counter();
         self.oam_update().clear_oam_buffer();
         self.module_main_routing();
         self.nmi_prepare_sprites();
@@ -359,7 +359,7 @@ impl ZeldaState {
         self.display_update().set_bg_vram_load_mode(1);
         self.dungeon_flag_room_data_quadrants();
         if self.game_state.system_signals.sound_effect_2() == 0 {
-            self.set_sound_effect_2(14);
+            self.signals_mut().set_sound_effect_2(14);
         }
         loc & 0x7fff
     }
@@ -409,6 +409,9 @@ impl ZeldaState {
             start_offset,
             stop_offset,
         );
+        // The bus clears the native exit coordinates directly. Publish those words
+        // before reloading the other owners cleared through the backing image.
+        self.game_state.player.special_exit_position.write_to_ram(&mut self.ram);
         self.reload_direct_native_states_from_ram();
         self.sync_native_game_state_from_ram();
         self.initialize_palette_mirror_from_buffers();

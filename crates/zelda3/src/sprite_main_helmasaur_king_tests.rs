@@ -35,7 +35,7 @@ fn handle_movement_increments_subtype2_and_calls_move_xy() {
     // With frame_counter=0 and sprite_C=4 -> n = 3 iterations.
     let mut s = fresh_state();
     let k = 2;
-    s.set_frame_counter(0);
+    s.frame_mut().set_frame_counter(0);
     s.sprite_mut(k).set_c(4);
     // Subtype2 starts so that one increment lands on a multiple-of-16 boundary.
     s.sprite_mut(k).set_subtype2(14); // +3 -> 17, which has &15 == 1 (no sfx); but +2 -> 16 hits sfx
@@ -191,7 +191,7 @@ fn explode_mask_clears_other_sprites_and_iterates_seven_to_minus_one() {
 #[test]
 fn attempt_damage_skips_when_frame_counter_not_modulo_eight() {
     let mut s = fresh_state();
-    s.set_frame_counter(1); // 1 & 7 != 0 -> early return
+    s.frame_mut().set_frame_counter(1); // 1 & 7 != 0 -> early return
                             // Link and sprite coords don't matter; just verify no state changes.
     s.helmasaur_king_attempt_damage(2);
     // Nothing observable should change. Use repulsespark_timer as a canary

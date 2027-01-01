@@ -300,9 +300,8 @@ fn attract_low_work_area_clear_refreshes_native_state_before_reuse() {
 #[test]
 fn intro_fade_in_bg_start_skips_to_file_select_loader() {
     let mut state = ZeldaState::new();
-    state.set_main_module(0);
-    state.set_submodule(7);
-    state.set_subsubmodule(0xf3);
+    state.frame_mut().enter_module(0, 7);
+    state.frame_mut().set_subsubmodule(0xf3);
     state.set_countdown(0);
     state.follower_link_state_mut().set_filtered_joypad_h(0x10);
     state.set_indoor_flag(1);

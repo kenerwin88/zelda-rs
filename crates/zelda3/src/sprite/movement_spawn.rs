@@ -666,9 +666,9 @@ impl ZeldaState {
         self.clear_tile_interaction_shared_flag();
         self.messaging_state_mut().clear_module();
         let main_module = self.game_state.frame.main_module;
-        self.set_submodule(2);
-        self.set_saved_module_for_menu(main_module);
-        self.set_main_module(14);
+        self.frame_mut().set_submodule(2);
+        self.frame_mut().set_saved_module_for_menu(main_module);
+        self.frame_mut().set_main_module(14);
         self.sprite_nullify_hookshot_drag();
         self.follower_link_state_mut().set_speed_setting(0);
         self.link_cancel_dash();
@@ -687,9 +687,9 @@ impl ZeldaState {
         self.clear_tile_interaction_shared_flag();
         self.messaging_state_mut().clear_module();
         let main_module = self.game_state.frame.main_module;
-        self.set_submodule(2);
-        self.set_saved_module_for_menu(main_module);
-        self.set_main_module(14);
+        self.frame_mut().set_submodule(2);
+        self.frame_mut().set_saved_module_for_menu(main_module);
+        self.frame_mut().set_main_module(14);
     }
 
     pub(in crate::zelda_rtl) fn sprite_apply_conveyor(&mut self, k: usize, idx: usize) {

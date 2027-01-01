@@ -282,7 +282,7 @@ impl ZeldaState {
         } else {
             self.sprite(k).c
         };
-        self.set_sound_effect_1(0);
+        self.signals_mut().set_sound_effect_1(0);
         self.sprite_sfx_queue_sfx2_with_pan(
             k,
             THROWABLE_SCENERY_TRANSMUTE_TO_DEBRIS_THROWN_SPRITE_IMPACT_SFX[a as usize],
@@ -296,7 +296,7 @@ impl ZeldaState {
 
         self.sprite_spawn_poof_garnish(k);
 
-        self.set_sound_effect_2(0);
+        self.signals_mut().set_sound_effect_2(0);
         self.sprite_sfx_queue_sfx3_with_pan(k, 0x32);
 
         let mut sprite = self.sprite_mut(k);
@@ -595,7 +595,7 @@ impl ZeldaState {
             && self.game_state.inventory.save_progress.progress_indicator() == 2
             && self.game_state.world.region.overworld_area_low() == 0x18
         {
-            self.set_music_control(7);
+            self.signals_mut().set_music_control(7);
         }
 
         let drop_item = self.sprite(k).die_action;
@@ -931,7 +931,7 @@ impl ZeldaState {
                 && self.sprite_check_if_screen_is_clear()
             {
                 if self.sprite(k).sprite_type >= 0xd6 {
-                    self.set_music_control(0x13);
+                    self.signals_mut().set_music_control(0x13);
                 } else if self.sprite(k).sprite_type == 0x7a {
                     self.prepare_dungeon_exit_from_boss_fight();
                 } else {

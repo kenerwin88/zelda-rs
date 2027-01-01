@@ -489,7 +489,7 @@ impl ZeldaState {
                 garnish.set_x_low(x_low);
             }
             let sfx = self.game_state.display.calculate_sfx_pan_arbitrary(x_low) | 0x1f;
-            self.set_sound_effect_1(sfx);
+            self.signals_mut().set_sound_effect_1(sfx);
             let y = self.overlord_get_y(k).wrapping_add(16);
             let mut garnish = self.garnish_slot_view_mut(j);
             garnish.set_y_low(y as u8);

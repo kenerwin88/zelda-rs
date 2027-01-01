@@ -242,8 +242,8 @@ impl ZeldaState {
         self.follower_link_state_mut().clear_pit_data_index();
         self.follower_link_state_mut().clear_near_pit_state();
         self.follower_link_state_mut().set_speed_setting(0);
-        self.set_subsubmodule(0);
-        self.set_submodule(0);
+        self.frame_mut().set_subsubmodule(0);
+        self.frame_mut().set_submodule(0);
         self.follower_link_state_mut()
             .clear_sprite_damage_disable_timer();
         if self.game_state.sprites.follower_runtime.indicator() != 0
@@ -1900,7 +1900,7 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn dungeon_pit_do_damage(&mut self) {
-        self.set_submodule(20);
+        self.frame_mut().set_submodule(20);
         if self.game_state.inventory.player_resources.decrement_current_health_by(8) >= 0xa8 {
             self.game_state.inventory.player_resources.set_current_health(0);
         }

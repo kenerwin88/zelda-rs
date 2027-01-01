@@ -33,7 +33,7 @@ fn triforce_poly_step0_falls_through_once_like_c() {
     let mut state = ZeldaState::new();
     state.attract_scene_mut().set_intro_step_index(0);
     state.game_state.poly.poly_runtime_mut().set_config1(10);
-    state.set_subsubmodule(8);
+    state.frame_mut().set_subsubmodule(8);
     state.game_state.poly.poly_runtime_mut().set_angle_a(7);
     state.game_state.poly.poly_runtime_mut().set_angle_b(11);
 
@@ -183,8 +183,7 @@ fn outdoor_x_misc_bugfix_runs_slope_check_while_dashing_vertically() {
 #[test]
 fn cache_camera_properties_if_outdoors_snapshots_scroll_state() {
     let mut state = ZeldaState::new();
-    state.set_bg2_x(0x1111);
-    state.set_bg2_y(0x2222);
+    state.ppu_scroll_mut().set_bg2_live(0x1111, 0x2222);
     set_link_test_word(&mut state, LINK_Y_COORD, 0x3333);
     set_link_test_word(&mut state, LINK_X_COORD, 0x4444);
     state.room_bounds_mut().set_y_bound(0, 0x5555);
@@ -330,7 +329,7 @@ fn dungeon_map_floor_selection_respects_every_source_lower_bound() {
         state.game_state.inventory.save_progress.set_palace_index_x2(palace);
         state.set_dungeon_map_current_floor(0xa500 | u16::from(bottom));
         state.follower_link_state_mut().set_joypad1h_last(4);
-        state.set_bg2_y(0x240);
+        state.ppu_scroll_mut().set_bg2_v_copy2(0x240);
         state.dungeon_map_handle_movement_input();
         assert_eq!(
             state.game_state.dungeon_map_display.dungmap_cur_floor(),

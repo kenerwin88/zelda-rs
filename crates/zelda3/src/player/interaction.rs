@@ -258,7 +258,7 @@ impl ZeldaState {
             let screen =
                 u16::from(self.game_state.world.location.overworld_screen_index()) as usize;
             self.overworld_mut().event_info.set_event_bits(screen, 0x20);
-            self.set_sound_effect_2(27);
+            self.signals_mut().set_sound_effect_2(27);
             self.game_state.dungeon.doors.set_door_open_counter(80);
         }
         let x = x.wrapping_add(

@@ -88,7 +88,7 @@ impl ZeldaState {
             self.game_state.inventory.items.moon_pearl(),
         );
 
-        self.set_queued_music_control(xt);
+        self.signals_mut().set_queued_music_control(xt);
         self.decompress_animated_overworld_tiles(ow_anim_tiles);
         self.initialize_tilesets();
         self.overworld_load_screens_palette_set();
@@ -112,7 +112,7 @@ impl ZeldaState {
         if sc & 0x3f == 0 {
             self.decode_animated_sprite_tile_variable(0x1e);
         }
-        self.set_saved_module_for_menu(9);
+        self.frame_mut().set_saved_module_for_menu(9);
         self.sprite_begin_reload_all_overworld();
         self.sprite_finish_reload_all_overworld();
         if sc & 0x40 == 0 {
@@ -124,7 +124,7 @@ impl ZeldaState {
             } else {
                 5
             };
-        self.set_ambient_sound_effect(ambient_sound_effect);
+        self.signals_mut().set_ambient_sound_effect(ambient_sound_effect);
         if self.game_state.sprites.follower_runtime.indicator() == 6 {
             self.follower_state_mut().set_indicator(0);
         }
@@ -149,8 +149,8 @@ impl ZeldaState {
         self.dungeon_torch_mut().clear_lights_out_request();
         self.game_state.dungeon.room_load.set_header_collision(0);
         self.follower_link_state_mut().clear_lower_level_states();
-        self.increment_submodule();
-        self.increment_hud_update_flag();
+        self.frame_mut().increment_submodule();
+        self.signals_mut().increment_hud_update_flag();
         self.game_state.dungeon.savegame_state
             .clear_savegame_state_bits();
         self.load_ow_music_if_needed();
@@ -171,8 +171,8 @@ impl ZeldaState {
         } else {
             let exit = self.dungeon_exit(room);
             let dest = exit.destination;
-            self.set_bg1_bg2_v_live_and_copy(dest.scroll.y);
-            self.set_bg1_bg2_h_live_and_copy(dest.scroll.x);
+            self.ppu_scroll_mut().set_bg1_bg2_v_live_and_copy(dest.scroll.y);
+            self.ppu_scroll_mut().set_bg1_bg2_h_live_and_copy(dest.scroll.x);
             self.follower_link_state_mut().set_y(dest.player.y);
             self.follower_link_state_mut().set_x(dest.player.x);
             self.apply_destination_map_and_camera(&dest);
@@ -198,8 +198,8 @@ impl ZeldaState {
         self.memorized_tile_mut().clear_count();
         self.region_mut().save_spexit_area_index();
         self.save_spexit_tm_copy();
-        self.save_special_exit_bg2_live_scroll();
-        self.special_exit_position_mut().store_from_player();
+        self.ppu_scroll_mut().save_special_exit_bg2_live_scroll();
+        self.game_state.player.special_exit_position.store_from_player_ram(&self.ram);
         self.camera_mut().save_spexit_camera_coords();
         let overworld_screen = self.game_state.world.location.overworld_screen();
         self.overworld_mut().exit.set_special_exit_screen(overworld_screen);
@@ -240,10 +240,11 @@ impl ZeldaState {
 
     pub(super) fn overworld_enter_special_area_after_palettes(&mut self, room_bak: u8) {
         let j = (self.game_state.world.location.dungeon_room_index() & 0x3f) as usize;
-        self.set_overworld_offset_base_y(SPECIAL_EXIT_TOP_BOUNDS[j]);
-        self.set_overworld_offset_base_x(SPECIAL_EXIT_LEFT_EDGE_OF_MAP[j] >> 3);
-        self.set_overworld_offset_mask_y(0x03f0);
-        self.set_overworld_offset_mask_x(0x03f0 >> 3);
+        self.scroll_mut().configure_overworld_offsets(
+            SPECIAL_EXIT_LEFT_EDGE_OF_MAP[j],
+            SPECIAL_EXIT_TOP_BOUNDS[j],
+            0x03f0,
+        );
 
         let k = (self.game_state.world.location.dungeon_room_index() & 0x7f) as usize;
         self.room_bounds_mut().set_packed_bounds(
@@ -300,7 +301,7 @@ impl ZeldaState {
         if si != 0 && si != 0x40 && si != 0x5b {
             if si == 0x70 {
                 self.display_update().set_sub_screen_layers(1);
-                self.increment_cgram_update_flag();
+                self.signals_mut().increment_cgram_update_flag();
                 return;
             }
             let cv = if si == 3 || si == 5 || si == 7 {
@@ -308,7 +309,7 @@ impl ZeldaState {
             } else if si == 0x43 || si == 0x45 {
                 0x874a26
             } else {
-                self.increment_cgram_update_flag();
+                self.signals_mut().increment_cgram_update_flag();
                 return;
             };
             self.display_update().set_fixed_color_red(cv as u8);
@@ -316,11 +317,11 @@ impl ZeldaState {
             self.display_update().set_fixed_color_blue((cv >> 16) as u8);
         }
         if self.game_state.frame.submodule != 4 {
-            self.copy_bg2_live_to_bg1_live();
+            self.ppu_scroll_mut().copy_bg2_live_to_bg1_live();
             if (si & 0x3f) == 0x1b {
                 let bg2_hofs = self.game_state.display.ppu_scroll_copy.bg2_h_copy2();
                 let y = (bg2_hofs.wrapping_sub(0x0778) as i16) >> 1;
-                self.set_bg1_h_copy2(bg2_hofs.wrapping_sub(y as u16));
+                self.ppu_scroll_mut().set_bg1_h_copy2(bg2_hofs.wrapping_sub(y as u16));
 
                 let mut a = self.game_state.display.ppu_scroll_copy.bg1_v_copy2();
                 if a >= 0x06c0 {
@@ -330,9 +331,9 @@ impl ZeldaState {
                     } else {
                         0x06c0
                     };
-                    self.set_bg1_y(value);
+                    self.ppu_scroll_mut().set_bg1_v_copy2(value);
                 } else {
-                    self.set_bg1_y(((a & 0x00ff) >> 1) | 0x0600);
+                    self.ppu_scroll_mut().set_bg1_v_copy2(((a & 0x00ff) >> 1) | 0x0600);
                 }
             }
         } else if (si & 0x3f) == 0x1b {
@@ -341,11 +342,10 @@ impl ZeldaState {
             } else {
                 self.game_state.display.ppu_scroll_copy.bg2_h_copy2()
             };
-            self.set_bg1_x(value);
-            self.set_bg1_y(0x06c0);
+            self.ppu_scroll_mut().set_bg1_live(value, 0x06c0);
         }
         self.display_update().set_sub_screen_layers(1);
-        self.increment_cgram_update_flag();
+        self.signals_mut().increment_cgram_update_flag();
     }
 
     /// ROM: `Ancilla_TerminateWaterfallSplashes`
@@ -384,7 +384,7 @@ impl ZeldaState {
         self.prep_trans_aux_gfx();
         self.set_core_update_disable_flag(9);
         self.set_pending_nmi_subroutine(9);
-        self.increment_submodule();
+        self.frame_mut().increment_submodule();
     }
 
     /// The cheap prefix of `Overworld_LoadOverlays2`. Returns `true` when the
@@ -403,7 +403,7 @@ impl ZeldaState {
         self.overworld_mut().transition.save_previous_direction_bits();
 
         self.region_mut().clear_overlay_index_word();
-        self.clear_bg1_scroll_subpixels();
+        self.ppu_scroll_mut().clear_bg1_scroll_subpixels();
 
         let si = u16::from(self.game_state.world.location.overworld_screen_index());
         let mut xv;
@@ -413,7 +413,7 @@ impl ZeldaState {
             if room == 0x0180 {
                 if self.game_state.world.overworld.event_info.event_info(0x80) & 0x40 != 0 {
                     self.display_update().set_sub_screen_layers(0);
-                    self.increment_submodule();
+                    self.frame_mut().increment_submodule();
                     return true;
                 }
 
@@ -423,11 +423,11 @@ impl ZeldaState {
                 xv = 0x93;
             } else {
                 if room == 0x0182 || room == 0x0183 {
-                    self.set_ambient_sound_effect(1);
+                    self.signals_mut().set_ambient_sound_effect(1);
                 }
 
                 self.display_update().set_sub_screen_layers(0);
-                self.increment_submodule();
+                self.frame_mut().increment_submodule();
                 return true;
             }
         } else if (si & 0x3f) == 0 {
@@ -479,7 +479,7 @@ impl ZeldaState {
             .overworld_config_table()
             .music(self.game_state.world.location.overworld_screen_index() as usize)
             >> 4;
-        self.set_ambient_sound_effect(ambient_sound_effect);
+        self.signals_mut().set_ambient_sound_effect(ambient_sound_effect);
 
         if matches!(xv, 0x97 | 0x94 | 0x93 | 0x9d | 0x9e | 0x9f) {
             let _branch = match xv { 0x97 => 0x02b054, 0x94 => 0x02b058, 0x93 => 0x02b05c,
@@ -520,7 +520,7 @@ impl ZeldaState {
     pub(super) fn finish_overworld_load_overlays_suffix(&mut self) {
         if self.game_state.world.region.overlay_index() == 0x94 {
             let value = self.game_state.display.ppu_scroll_copy.bg1_v_copy2() | 0x0100;
-            self.set_bg1_y(value);
+            self.ppu_scroll_mut().set_bg1_v_copy2(value);
         }
 
         let overworld_screen = self.game_state.world.region.prev_screen_index_word();
@@ -545,13 +545,13 @@ impl ZeldaState {
         self.sprite_reload_all_overworld();
         self.follower_link_state_mut().clear_state_bits();
         self.follower_link_state_mut().clear_picking_throw_state();
-        self.set_ambient_sound_effect(5);
+        self.signals_mut().set_ambient_sound_effect(5);
         self.overworld_load_overlays2();
     }
 
     /// ROM: `PreOverworld_LoadOverlays`
     pub(in crate::zelda_rtl) fn pre_overworld_load_overlays(&mut self) {
-        self.set_ambient_sound_effect(5);
+        self.signals_mut().set_ambient_sound_effect(5);
         if self.prepare_overworld_load_overlays() {
             return;
         }
@@ -586,7 +586,7 @@ impl ZeldaState {
         self.set_overworld_map16_src_off(saved_offsets.0);
         self.set_pending_nmi_subroutine(4);
         self.set_core_update_disable_flag(4);
-        self.increment_submodule();
+        self.frame_mut().increment_submodule();
         self.set_screen_brightness(0);
     }
 
@@ -610,7 +610,7 @@ impl ZeldaState {
 
         self.set_pending_nmi_subroutine(4);
         self.set_core_update_disable_flag(4);
-        self.increment_submodule();
+        self.frame_mut().increment_submodule();
     }
 
     pub(in crate::zelda_rtl) fn lookup_in_ow_entrance_tab(&self, r0: u16, r2: u16) -> bool {

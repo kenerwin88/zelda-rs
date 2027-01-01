@@ -1138,7 +1138,7 @@ impl ZeldaState {
                 sprite.and_flags3(!0x40);
             } else {
                 if self.sprite(k).delay_main.remaining() == 64 {
-                    self.set_sound_effect_1(0x35);
+                    self.signals_mut().set_sound_effect_1(0x35);
                 } else if self.sprite(k).delay_main.remaining() < 64 {
                     let j = (((self.sprite(k).delay_main.remaining() >> 1) ^ k as u8) & 1) as usize;
                     self.sprite_mut(k).set_x_velocity(ARMOS_KNIGHT_CHARGE_X_VELOCITIES[j] as u8);
@@ -1226,7 +1226,7 @@ impl ZeldaState {
         } else {
             1
         };
-        self.set_bg1_y_offset(bg1_y);
+        self.scroll_mut().set_bg1_y_offset(bg1_y);
 
         match self.sprite(k).g {
             0 => {

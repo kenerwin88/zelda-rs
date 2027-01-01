@@ -8,21 +8,21 @@ impl ZeldaState {
         self.set_main_screen_layers(0x15);
         self.display_update().set_sub_screen_layers(0);
         self.set_indoor_flag(0);
-        self.set_music_control(0xf1);
+        self.signals_mut().set_music_control(0xf1);
         self.display_update().set_backdrop_color_black();
         self.follower_link_state_mut()
             .clear_link_state_block_for_ending();
         self.clear_live_save();
-        self.set_main_module(1);
-        self.set_restart_check_flag(1);
-        self.set_submodule(0);
+        self.frame_mut().set_main_module(1);
+        self.signals_mut().set_restart_check_flag(1);
+        self.frame_mut().set_submodule(0);
     }
 
     pub(in crate::zelda_rtl) fn load_triforce_sprite_palette(&mut self) {
         for (i, color) in POLYHEDRAL_PALETTE.iter().enumerate() {
             self.set_main_color_asset(0xd0 + i, *color);
         }
-        self.increment_cgram_update_flag();
+        self.signals_mut().increment_cgram_update_flag();
     }
 
     /// ROM: `Module00_Intro`
@@ -67,8 +67,8 @@ impl ZeldaState {
         }
         self.palette_fade_intro_one_step();
         if self.game_state.display.palette_filter.countdown() == 0 {
-            self.set_subsubmodule(42);
-            self.increment_submodule();
+            self.frame_mut().set_subsubmodule(42);
+            self.frame_mut().increment_submodule();
             self.intro_setup_sword_and_intro_flash();
         } else if self.game_state.display.palette_filter.countdown() == 13 {
             self.set_main_screen_layers(0x15);
@@ -86,9 +86,9 @@ impl ZeldaState {
         self.attract_scene_mut().clear_intro_did_run_step();
         self.deactivate_nmi_thread();
         self.intro_periodic_sword_and_intro_flash();
-        self.decrement_subsubmodule();
+        self.frame_mut().decrement_subsubmodule();
         if self.game_state.frame.subsubmodule == 0 {
-            self.increment_submodule();
+            self.frame_mut().increment_submodule();
             self.set_color_window_selection(2);
             self.set_color_math_control(0x22);
             self.set_countdown_word(31);
@@ -110,9 +110,9 @@ impl ZeldaState {
         {
             self.fade_music_and_reset_sram_mirror();
         } else {
-            self.decrement_subsubmodule();
+            self.frame_mut().decrement_subsubmodule();
             if self.game_state.frame.subsubmodule == 0 {
-                self.increment_submodule();
+                self.frame_mut().increment_submodule();
             }
         }
     }
@@ -122,11 +122,10 @@ impl ZeldaState {
         self.attract_scene_mut().clear_intro_did_run_step();
         self.deactivate_nmi_thread();
         self.intro_periodic_sword_and_intro_flash();
-        self.decrement_subsubmodule();
+        self.frame_mut().decrement_subsubmodule();
         if self.game_state.frame.subsubmodule == 0 {
-            self.increment_submodule();
-            self.set_main_module(20);
-            self.set_submodule(0);
+            self.frame_mut().increment_submodule();
+            self.frame_mut().enter_module(20, 0);
             self.follower_link_state_mut().set_x(0);
         }
     }
@@ -197,12 +196,12 @@ impl ZeldaState {
          // $0C:FEBB..FEC3: sword landing guard.
         if sword_y != 30 {
             if sword_y == 0xffbe {
-                self.set_sound_effect_1(1);
+                self.signals_mut().set_sound_effect_1(1);
             } else {
                 if sword_y == 14 {
                     self.intro_sword_mut().set_flash_rgb_channel_word(0);
                     self.attract_scene_mut().set_intro_palette_flash_count(0x20);
-                    self.set_sound_effect_1(0x2c);
+                    self.signals_mut().set_sound_effect_1(0x2c);
                 }
             }
              // $0C:FEDC..FEE1: advance Y.
@@ -298,10 +297,10 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn intro_init(&mut self) {
         self.intro_setup_screen();
         self.set_screen_brightness(15);
-        self.set_subsubmodule(0);
-        self.increment_cgram_update_flag();
-        self.increment_submodule();
-        self.set_sound_effect_2(10);
+        self.frame_mut().set_subsubmodule(0);
+        self.signals_mut().increment_cgram_update_flag();
+        self.frame_mut().increment_submodule();
+        self.signals_mut().set_sound_effect_2(10);
         self.intro_init_continue();
     }
 
@@ -346,7 +345,7 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn intro_init_continue(&mut self) {
         self.oam_update().intro_display_logo();
         let t = self.game_state.frame.subsubmodule;
-        self.increment_subsubmodule();
+        self.frame_mut().increment_subsubmodule();
         match t {
             0..=7 => self.intro_clear1kb_blocks_of_wram(),
             8 => self.intro_load_text_pointers_and_palettes(),
@@ -387,7 +386,7 @@ impl ZeldaState {
         self.set_darkening_or_lightening_screen_word(2);
         self.set_countdown_word(31);
         self.clear_mosaic_target_level();
-        self.increment_submodule();
+        self.frame_mut().increment_submodule();
     }
 
     pub(in crate::zelda_rtl) fn intro_initialize_triforce_poly_thread(&mut self) {
@@ -404,7 +403,7 @@ impl ZeldaState {
         self.game_state.ending.intro_actor_mut(4).set_init_phase(1);
         self.game_state.ending.intro_actor_mut(4).set_subtype(2);
         self.set_screen_brightness(15);
-        self.increment_submodule();
+        self.frame_mut().increment_submodule();
     }
 
     pub(in crate::zelda_rtl) fn intro_init_gfx_helper(&mut self) {
@@ -480,11 +479,11 @@ impl ZeldaState {
                 self.game_state.poly.poly_runtime_mut().add_angle_b(5);
                 self.game_state.poly.poly_runtime_mut().add_angle_a(3);
                 if self.game_state.poly.runtime.config1() < 225 {
-                    self.set_submodule(4);
+                    self.frame_mut().set_submodule(4);
                 }
 
                 if self.game_state.poly.runtime.config1() == 113 {
-                    self.set_music_control(1);
+                    self.signals_mut().set_music_control(1);
                 }
 
             }
@@ -520,10 +519,10 @@ impl ZeldaState {
                     self.display_update().set_sub_screen_layers(5);
                     self.set_color_window_selection(2);
                     self.set_color_math_control(0x31);
-                    self.set_subsubmodule(0);
-                    self.increment_cgram_update_flag();
+                    self.frame_mut().set_subsubmodule(0);
+                    self.signals_mut().increment_cgram_update_flag();
                     self.display_update().set_bg_vram_load_mode(3);
-                    self.increment_submodule();
+                    self.frame_mut().increment_submodule();
                 }
 
             }

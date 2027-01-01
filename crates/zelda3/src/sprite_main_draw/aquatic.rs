@@ -357,7 +357,7 @@ impl ZeldaState {
                 {
                     self.link_cancel_dash();
                     self.sprite_mut(k).set_delay_main(127);
-                    self.set_sound_effect_1(0x35);
+                    self.signals_mut().set_sound_effect_1(0x35);
                     self.sprite_mut(k).set_ai_state(APPROACH);
                     for j in (0..16usize).rev() {
                         if j != k && (self.sprite(j).deflection_bits & 0x80) == 0 {
@@ -375,7 +375,7 @@ impl ZeldaState {
                     let mut sprite = self.sprite_mut(k);
                     sprite.set_ai_state(SURFACE);
                     sprite.set_delay_main(127);
-                    self.set_bg1_x_offset(0);
+                    self.scroll_mut().set_bg1_x_offset(0);
                     self.sprite_mut(k).set_graphics(4);
                 } else {
                     let offs = if self.sprite(k).delay_main.remaining() & 1 != 0 {
@@ -383,7 +383,7 @@ impl ZeldaState {
                     } else {
                         1
                     };
-                    self.set_bg1_x_offset(offs);
+                    self.scroll_mut().set_bg1_x_offset(offs);
                     self.follower_link_state_mut().immobilize();
                 }
             }
@@ -671,18 +671,18 @@ impl ZeldaState {
                     let mut sprite = self.sprite_mut(k);
                     sprite.set_ai_state(LEAP);
                     sprite.set_delay_main(255);
-                    self.set_bg1_x_offset(0);
-                    self.set_ambient_sound_effect(5);
+                    self.scroll_mut().set_bg1_x_offset(0);
+                    self.signals_mut().set_ambient_sound_effect(5);
                     let mut sprite = self.sprite_mut(k);
                     sprite.set_z_velocity(48);
                     sprite.set_x_velocity(0);
                     self.catfish_spawn_plop(k);
                 } else if j < 0xc0 {
                     if j == 0xbf {
-                        self.set_ambient_sound_effect(7);
+                        self.signals_mut().set_ambient_sound_effect(7);
                     }
                     let offs = if j & 1 != 0 { (-1i16) as u16 } else { 1 };
-                    self.set_bg1_x_offset(offs);
+                    self.scroll_mut().set_bg1_x_offset(offs);
                     self.follower_link_state_mut().immobilize();
                 }
             }

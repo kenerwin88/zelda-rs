@@ -24,32 +24,12 @@ impl ZeldaState {
         &mut self.game_state.world.region
     }
 
-    pub(crate) fn select_overworld_song_bank(&mut self) {
-        self.game_state.system_signals.select_overworld_song_bank();
-    }
-
     pub(crate) fn set_overworld_screen(&mut self, value: u8) {
         self.world_location_mut().set_overworld_screen(value);
     }
 
     pub(crate) fn set_overworld_screen_word(&mut self, value: u16) {
         self.world_location_mut().set_overworld_screen_word(value);
-    }
-
-    pub(crate) fn set_overworld_offset_base_y(&mut self, value: u16) {
-        self.world_scroll_mut().set_overworld_offset_base_y(value);
-    }
-
-    pub(crate) fn set_overworld_offset_base_x(&mut self, value: u16) {
-        self.world_scroll_mut().set_overworld_offset_base_x(value);
-    }
-
-    pub(crate) fn set_overworld_offset_mask_y(&mut self, value: u16) {
-        self.world_scroll_mut().set_overworld_offset_mask_y(value);
-    }
-
-    pub(crate) fn set_overworld_offset_mask_x(&mut self, value: u16) {
-        self.world_scroll_mut().set_overworld_offset_mask_x(value);
     }
 
     pub(crate) fn set_fullsize_overworld_quadrants(&mut self) {

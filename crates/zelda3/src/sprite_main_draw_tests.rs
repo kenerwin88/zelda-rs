@@ -49,8 +49,8 @@ fn antfairy_cycles_graphics_at_six_and_zeroes_low_bit_subtype2() {
     // succeeds and the subtype/graphics side-effects are observable.
     s.oam_state_mut().set_current_pointer(0x800);
     s.oam_state_mut().set_current_extended_pointer(0xa20);
-    s.set_submodule(0);
-    s.clear_modal_pause_flag();
+    s.frame_mut().set_submodule(0);
+    s.frame_mut().clear_modal_pause_flag();
     s.sprite_mut(k).set_subtype2(0x10); // odd-mask passes -> ++subtype2 = 0x11 fails (& 1 == 1).
     s.sprite_mut(k).set_graphics(2);
     s.sprite_draw_antfairy(k);
@@ -312,8 +312,7 @@ fn thrown_item_gigantic_writes_oam_flags_from_table() {
     s.sprite_mut(k).set_c(7);
     // Force the prep helper to return None by setting BG2HOFS far away.
     // Then verify the OAM flags were written even though we early-return.
-    s.set_bg2_x(0x4000);
-    s.set_bg2_y(0x4000);
+    s.ppu_scroll_mut().set_bg2_live(0x4000, 0x4000);
     s.sprite_mut(k).set_x_low(0);
     s.sprite_mut(k).set_y_low(0);
     s.sprite_draw_thrown_item_gigantic(k);

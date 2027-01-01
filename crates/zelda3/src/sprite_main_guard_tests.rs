@@ -174,7 +174,7 @@ fn bolt_guard_trigger_chase_theme_does_nothing_at_cap() {
     let mut state = fresh_state();
     let k = 3;
     state.sprite_mut(k).set_g(16);
-    state.set_music_control(7);
+    state.signals_mut().set_music_control(7);
     state.bolt_guard_trigger_chase_theme(k);
     assert_eq!(state.sprite(k).g, 16);
     assert_eq!(state.game_state.system_signals.music_control(), 7);

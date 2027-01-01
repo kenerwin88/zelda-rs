@@ -528,7 +528,7 @@ impl ZeldaState {
             } else {
                 self.palette_load_sprite_environment_dungeon_with_cycle_scope();
             }
-            self.increment_cgram_update_flag();
+            self.signals_mut().increment_cgram_update_flag();
         }
 
         // Odd requests start a pair. Even requests finish it on the next call.
@@ -802,7 +802,7 @@ impl ZeldaState {
                 ) {
                     self.display_update().set_sub_screen_layers(1);
                 }
-                self.decrement_submodule();
+                self.frame_mut().decrement_submodule();
                 self.set_pending_nmi_subroutine(12);
                 self.set_core_update_disable_flag(12);
             }

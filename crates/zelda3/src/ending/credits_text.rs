@@ -13,7 +13,7 @@ impl ZeldaState {
         self.select_overworld_aux_palette_offset();
         self.set_hud_palette(1);
         self.palette_load_hud();
-        self.increment_cgram_update_flag();
+        self.signals_mut().increment_cgram_update_flag();
         self.game_state.inventory.save_progress.set_death_count_for_palace(4, 0);
         let palace_13 = self
             .game_state
@@ -55,29 +55,29 @@ impl ZeldaState {
         self.ending_scratch_mut().set_primary_word(0x6800);
         self.ending_scratch_mut().set_secondary_word(0);
         self.clear_ending_palace_death_count_digit_step();
-        self.set_bg2_y((-0x48i16) as u16);
-        self.set_bg2_x(0x90);
-        self.set_bg3_v_copy2(0);
-        self.set_bg3_h_copy2(0);
+        self.ppu_scroll_mut().set_bg2_v_copy2((-0x48i16) as u16);
+        self.ppu_scroll_mut().set_bg2_h_copy2(0x90);
+        self.ppu_scroll_mut().set_bg3_v_copy2(0);
+        self.ppu_scroll_mut().set_bg3_h_copy2(0);
         self.credits_add_next_attribution();
-        self.set_music_control(0x22);
+        self.signals_mut().set_music_control(0x22);
         self.set_color_window_selection(0);
         self.set_color_math_control(162);
         self.zelda_ppu_write(0x2108, 0x12);
         self.display_update().set_fixed_color_red(0x3f);
         self.display_update().set_fixed_color_green(0x5f);
         self.display_update().set_fixed_color_blue(0x9f);
-        self.set_subsubmodule(64);
+        self.frame_mut().set_subsubmodule(64);
         self.set_screen_brightness(0);
         self.hdma_setup(0, 0xebd53, 0x42, 0, BG2HOFS as u8, 0);
         self.set_hdma_enable_mask(0x80);
-        self.copy_live_to_ppu_copy();
+        self.ppu_scroll_mut().copy_live_to_ppu_copy();
     }
 
     pub(in crate::zelda_rtl) fn credits_fade_out_fixed_col(&mut self) {
-        self.decrement_subsubmodule();
+        self.frame_mut().decrement_subsubmodule();
         if self.game_state.frame.subsubmodule == 0 {
-            self.set_subsubmodule(16);
+            self.frame_mut().set_subsubmodule(16);
             if self.game_state.display.palette_filter.fixed_color_red() != 32 {
                 self.subtract_fixed_color_red(1);
             } else if self.game_state.display.palette_filter.fixed_color_green() != 64 {
@@ -99,7 +99,7 @@ impl ZeldaState {
                 .ppu_scroll_copy
                 .bg2_h_copy2()
                 .wrapping_add(1);
-            self.set_bg2_x(bg2);
+            self.ppu_scroll_mut().set_bg2_h_copy2(bg2);
             if bg2 == 0x0c00 {
                 self.zelda_ppu_write(0x2108, 0x13);
             }
@@ -109,9 +109,9 @@ impl ZeldaState {
                 .set_packed_bounds(a0, a0 >> 1, a1, a1 >> 1);
             if self.game_state.display.ppu_scroll_copy.bg3_v_copy2() == 3288 {
                 self.ending_scratch_mut().set_primary_word(0x80);
-                self.increment_submodule();
+                self.frame_mut().increment_submodule();
             } else {
-                self.add_bg3_v_copy2_signed(1);
+                self.ppu_scroll_mut().add_bg3_v_copy2_signed(1);
                 let bg3v = self.game_state.display.ppu_scroll_copy.bg3_v_copy2();
                 if bg3v & 7 == 0 {
                     self.ending_scratch_mut().set_secondary_word(bg3v >> 3);
@@ -119,7 +119,7 @@ impl ZeldaState {
                 }
             }
         }
-        self.copy_live_to_ppu_copy();
+        self.ppu_scroll_mut().copy_live_to_ppu_copy();
     }
 
     pub(in crate::zelda_rtl) fn credits_add_next_attribution(&mut self) {
@@ -254,7 +254,7 @@ impl ZeldaState {
         if self.game_state.frame.frame_counter & 15 == 0 {
             self.increment_screen_brightness();
             if self.game_state.display.screen_brightness == 15 {
-                self.increment_submodule();
+                self.frame_mut().increment_submodule();
             }
         }
         self.credits_animate_the_triangles();
@@ -265,7 +265,7 @@ impl ZeldaState {
             self.set_darkening_or_lightening_screen_word(0);
             self.set_countdown_word(0);
             self.set_mosaic_target_level_word(0x1f);
-            self.increment_submodule();
+            self.frame_mut().increment_submodule();
             self.ending_scratch_mut().set_primary_word(0x00c0);
             self.ending_scratch_mut().set_secondary_word(0);
         }
@@ -286,7 +286,7 @@ impl ZeldaState {
             self.credits_animate_the_triangles();
             return;
         }
-        self.increment_submodule();
+        self.frame_mut().increment_submodule();
         self.palette_filter_wish_ponds_inner();
     }
 
@@ -294,7 +294,7 @@ impl ZeldaState {
         if self.game_state.frame.frame_counter & 7 == 0 {
             self.palette_filter_sp5f();
             if self.game_state.display.palette_filter.countdown() == 0 {
-                self.increment_submodule();
+                self.frame_mut().increment_submodule();
             }
         }
         self.oam_update().credits_hang_forever();

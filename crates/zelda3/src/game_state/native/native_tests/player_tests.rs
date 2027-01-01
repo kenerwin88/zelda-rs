@@ -225,23 +225,16 @@ fn special_exit_position_state_loads_from_and_projects_to_ram() {
 }
 
 #[test]
-fn native_special_exit_position_bridge_dual_writes_changes_from_native_state() {
+fn special_exit_position_saves_and_restores_player_coordinates() {
     let mut ram = vec![0; WRAM_SIZE];
-    write_le_u16(&mut ram, LINK_X_COORD_SPEXIT, 0x0100);
-    write_le_u16(&mut ram, LINK_Y_COORD_SPEXIT, 0x0200);
     write_le_u16(&mut ram, LINK_X_COORD, 0x0300);
     write_le_u16(&mut ram, LINK_Y_COORD, 0x0400);
-
-    let mut position = SpecialExitPositionState::load_from_ram(&ram);
-    {
-        let mut bridge = NativeSpecialExitPositionBridgeMut::new(&mut position, &mut ram);
-        bridge.set_x(0x0500);
-        bridge.set_y(0x0600);
-        bridge.offset_position(0x0010, 0x0020);
-        bridge.store_from_player();
-        bridge.set_position(0x0700, 0x0800);
-        bridge.restore_player_position();
-    }
+    let mut position = SpecialExitPositionState::default();
+    position.store_from_player_ram(&ram);
+    assert_eq!((position.x(), position.y()), (0x0300, 0x0400));
+    position.set_position(0x0700, 0x0800);
+    position.write_to_ram(&mut ram);
+    position.restore_player_position_to_ram(&mut ram);
 
     assert_eq!(position.x(), 0x0700);
     assert_eq!(position.y(), 0x0800);

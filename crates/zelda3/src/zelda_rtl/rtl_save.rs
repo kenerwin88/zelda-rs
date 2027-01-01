@@ -84,27 +84,6 @@ impl ZeldaState {
     }
 
 
-    pub(crate) fn save_ambient_sound_effect_as_last(&mut self) {
-        self.game_state.system_signals
-            .save_ambient_sound_effect_as_last();
-    }
-
-    pub(crate) fn set_saved_module_for_menu(&mut self, value: u8) {
-        self.game_state.frame.set_saved_module_for_menu(value);
-    }
-
-    pub(crate) fn clear_saved_module_for_menu(&mut self) {
-        self.game_state.frame.clear_saved_module_for_menu();
-    }
-
-    pub(crate) fn save_main_module_for_menu(&mut self) {
-        self.game_state.frame.save_main_module_for_menu();
-    }
-
-    pub(crate) fn save_submodule_for_menu(&mut self) {
-        self.game_state.frame.save_submodule_for_menu();
-    }
-
     pub(crate) fn save_spexit_tm_copy(&mut self) {
         let layer_masks = self.game_state.display.layer_masks_word();
         self.world_transient_mut().save_spexit_tm_copy(layer_masks);

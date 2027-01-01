@@ -502,7 +502,7 @@ impl ZeldaState {
                     self.ancilla_sfx2_near(0x33);
 
                     self.follower_link_state_mut().set_speed_setting(0);
-                    self.set_submodule(21);
+                    self.frame_mut().set_submodule(21);
                     let prev_room = self.game_state.world.location.dungeon_room_index();
                     self.game_state.dungeon.room_tracking
                         .set_room_index_prev(prev_room);
@@ -1789,8 +1789,8 @@ impl ZeldaState {
             let stairs = self.game_state.player.tile_detection.inroom_staircase();
             if stairs & 0x77 != 0 {
                 let submodule = if stairs & 0x70 != 0 { 16 } else { 8 };
-                self.set_submodule(submodule);
-                self.set_main_module(7);
+                self.frame_mut().set_submodule(submodule);
+                self.frame_mut().set_main_module(7);
                 self.link_cancel_dash();
             } else {
                 if self

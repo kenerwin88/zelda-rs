@@ -62,12 +62,12 @@ impl ZeldaState {
         self.palette_load_hud();
         self.palette_load_link_armor_and_gloves();
         self.display_update().set_main_color_constant(0x1d, 0x3800);
-        self.increment_cgram_update_flag();
-        self.set_bg3_v_copy2_low(20);
+        self.signals_mut().increment_cgram_update_flag();
+        self.ppu_scroll_mut().set_bg3_v_copy2_low(20);
         self.attract_build_backgrounds();
         self.messaging_state_mut().clear_module();
         self.game_state.messaging.dialogue_message_index.set_value(0x112);
-        self.set_bg2_y(0);
+        self.ppu_scroll_mut().set_bg2_v_copy2(0);
         self.attract_scene_mut().set_legend_ctr(0x1010);
         self.attract_scene_mut().add_state(3);
 
@@ -83,7 +83,7 @@ impl ZeldaState {
         self.display_update().set_fixed_color_blue(0x85);
         self.set_color_window_selection(0x10);
         self.set_color_math_control(0xa3);
-        self.set_music_control(6);
+        self.signals_mut().set_music_control(6);
         self.attract_scene_mut().increment_legend_flag();
     }
 
@@ -112,10 +112,10 @@ impl ZeldaState {
         self.set_color_math_control(0x21);
         self.display_update().set_bg_mode(7);
         self.world_map_load_light_world_map();
-        self.set_mode7_center_y(0x00ed);
-        self.set_mode7_center_x(0x0100);
-        self.set_bg1_h_copy(0x0080);
-        self.set_bg1_v_copy(0x00c0);
+        self.ppu_scroll_mut().set_mode7_center_y(0x00ed);
+        self.ppu_scroll_mut().set_mode7_center_x(0x0100);
+        self.ppu_scroll_mut().set_bg1_h_copy(0x0080);
+        self.ppu_scroll_mut().set_bg1_v_copy(0x00c0);
         self.overworld_mut().map_zoom.set_timer(0xff);
         self.attract_control_map_zoom();
         self.attract_scene_mut().set_scene_timer(1);
@@ -253,18 +253,17 @@ impl ZeldaState {
 
     pub(super) fn death_func31_after_intro_memory(&mut self) {
         self.overworld_load_all_palettes();
-        self.set_bg3_v_copy2_low(0);
-        self.set_mode7_center_y(0);
-        self.set_mode7_center_x(0);
-        self.set_bg1_h_copy(0);
-        self.set_bg1_v_copy(0);
-        self.set_bg2_h_copy(0);
-        self.set_bg2_v_copy(0);
-        self.set_music_control(0xf1);
+        self.ppu_scroll_mut().set_bg3_v_copy2_low(0);
+        self.ppu_scroll_mut().set_mode7_center_y(0);
+        self.ppu_scroll_mut().set_mode7_center_x(0);
+        self.ppu_scroll_mut().set_bg1_h_copy(0);
+        self.ppu_scroll_mut().set_bg1_v_copy(0);
+        self.ppu_scroll_mut().set_bg2_h_copy(0);
+        self.ppu_scroll_mut().set_bg2_v_copy(0);
+        self.signals_mut().set_music_control(0xf1);
         self.attract_scene_mut().set_sequence(0);
-        self.set_main_module(0);
-        self.set_submodule(10);
-        self.set_subsubmodule(10);
+        self.frame_mut().enter_module(0, 10);
+        self.frame_mut().set_subsubmodule(10);
     }
 
     pub(super) fn attract_skip_to_file_select(&mut self) {
@@ -276,26 +275,25 @@ impl ZeldaState {
         self.zelda_ppu_write(0x2107, 0x13);
         self.zelda_ppu_write(0x2108, 0x03);
         self.attract_setup_conclusion_hdma();
-        self.set_mode7_center_y(0);
-        self.set_mode7_center_x(0);
-        self.set_bg1_h_copy(0);
-        self.set_bg1_v_copy(0);
-        self.set_bg3_v_copy2_low(0);
+        self.ppu_scroll_mut().set_mode7_center_y(0);
+        self.ppu_scroll_mut().set_mode7_center_x(0);
+        self.ppu_scroll_mut().set_bg1_h_copy(0);
+        self.ppu_scroll_mut().set_bg1_v_copy(0);
+        self.ppu_scroll_mut().set_bg3_v_copy2_low(0);
         self.fade_music_and_reset_sram_mirror();
     }
 
     pub(super) fn attract_prep_finish(&mut self) {
         self.attract_scene_mut().increment_state();
         self.set_screen_brightness(0);
-        self.set_bg3_v_copy2_low(0);
+        self.ppu_scroll_mut().set_bg3_v_copy2_low(0);
         let bg2_hofs = self.game_state.display.ppu_scroll_copy.bg2_h_copy() & 0x01ff;
         let bg2_vofs = self.game_state.display.ppu_scroll_copy.bg2_v_copy() & 0x01ff;
         let bg2_hofs2 = self.game_state.display.ppu_scroll_copy.bg2_h_copy2() & 0x01ff;
         let bg2_vofs2 = self.game_state.display.ppu_scroll_copy.bg2_v_copy2() & 0x01ff;
-        self.set_bg2_h_copy(bg2_hofs);
-        self.set_bg2_v_copy(bg2_vofs);
-        self.set_bg2_x(bg2_hofs2);
-        self.set_bg2_y(bg2_vofs2);
+        self.ppu_scroll_mut().set_bg2_h_copy(bg2_hofs);
+        self.ppu_scroll_mut().set_bg2_v_copy(bg2_vofs);
+        self.ppu_scroll_mut().set_bg2_live(bg2_hofs2, bg2_vofs2);
     }
 
     pub(super) fn attract_control_map_zoom(&mut self) {
@@ -401,8 +399,8 @@ impl ZeldaState {
                 .ppu_scroll_copy
                 .bg1_v_copy()
                 .wrapping_sub(1);
-            self.set_bg2_v_copy(bg2);
-            self.set_bg1_v_copy(bg1);
+            self.ppu_scroll_mut().set_bg2_v_copy(bg2);
+            self.ppu_scroll_mut().set_bg1_v_copy(bg1);
         }
 
         let bg2_vofs = self.game_state.display.ppu_scroll_copy.bg2_v_copy();
@@ -477,7 +475,7 @@ impl ZeldaState {
             & 4
             != 0
         {
-            self.set_sound_effect_2(0x2b);
+            self.signals_mut().set_sound_effect_2(0x2b);
         }
 
         match self.game_state.ending.attract_scene.scene_substep() {
@@ -562,7 +560,7 @@ impl ZeldaState {
         if self.game_state.ending.attract_scene.maiden_warp_step() == 0
             && self.game_state.ending.attract_scene.maiden_warp_timer_b() == 0x70
         {
-            self.set_sound_effect_2(0x27);
+            self.signals_mut().set_sound_effect_2(0x27);
         }
 
         if self.game_state.ending.attract_scene.maiden_warp_step() == 15 {
@@ -570,7 +568,7 @@ impl ZeldaState {
         } else {
             if self.game_state.ending.attract_scene.maiden_warp_step() == 6 {
                 self.attract_scene_mut().set_intro_palette_flash_count(0x90);
-                self.set_sound_effect_2(0x2b);
+                self.signals_mut().set_sound_effect_2(0x2b);
             }
             if self.game_state.ending.attract_scene.maiden_warp_timer_b() != 0 {
                 self.attract_scene_mut().decrement_maiden_warp_timer_b();
@@ -603,7 +601,7 @@ impl ZeldaState {
     pub(super) fn attract_maiden_warp_case3(&mut self) {
         if self.game_state.ending.attract_scene.maiden_warp_step() == 6 {
             self.attract_scene_mut().increment_fade_in_complete_flag();
-            self.set_sound_effect_1(51);
+            self.signals_mut().set_sound_effect_1(51);
         } else if self.game_state.ending.attract_scene.maiden_warp_step() == 0x40 {
             self.attract_scene_mut().set_maiden_warp_step(224);
             self.attract_scene_mut().increment_scene_substep();
@@ -686,7 +684,7 @@ impl ZeldaState {
                 if self.game_state.ending.attract_scene.soldier_anim_step() == 2 {
                     self.attract_scene_mut().set_soldier_anim_step(0xff);
                     if self.attract_vram_destination_high_is_clear() && step_ctr & 8 != 0 {
-                        self.set_sound_effect_2(4);
+                        self.signals_mut().set_sound_effect_2(4);
                     }
                 }
                 self.attract_scene_mut().increment_soldier_anim_step();
@@ -887,10 +885,10 @@ impl ZeldaState {
 
     pub(super) fn attract_dramatize_polka_dots(&mut self) {
         if self.game_state.frame.frame_counter & 3 == 0 {
-            self.add_bg1_v_copy_low(1);
-            self.add_bg1_h_copy_low(1);
-            self.add_bg2_v_copy_low(1);
-            self.subtract_bg2_h_copy_low(1);
+            self.ppu_scroll_mut().add_bg1_v_copy_low(1);
+            self.ppu_scroll_mut().add_bg1_h_copy_low(1);
+            self.ppu_scroll_mut().add_bg2_v_copy_low(1);
+            self.ppu_scroll_mut().subtract_bg2_h_copy_low(1);
         }
 
         if self.game_state.ending.attract_scene.legend_flag() != 0 {

@@ -87,7 +87,7 @@ fn player_layer_collision_helpers_preserve_unrelated_flags() {
 #[test]
 fn credits_scene_fade_advances_scratch_when_fade_not_complete() {
     let mut state = ZeldaState::new();
-    state.set_submodule(0);
+    state.frame_mut().set_submodule(0);
     state.set_screen_brightness(2);
     state.ending_scratch_mut().set_primary_word(0x0300);
 
@@ -101,7 +101,7 @@ fn credits_scene_fade_advances_scratch_when_fade_not_complete() {
 #[test]
 fn credits_scene_fade_holds_scratch_when_fade_completes() {
     let mut state = ZeldaState::new();
-    state.set_submodule(0);
+    state.frame_mut().set_submodule(0);
     state.set_screen_brightness(1);
     state.ending_scratch_mut().set_primary_word(0x0300);
 
@@ -315,8 +315,7 @@ fn link_initialize_applies_misc_bugfix_cleanup() {
     set_link_test_byte(&mut state, LINK_IS_NEAR_MOVEABLE_STATUE, 1);
     set_link_test_byte(&mut state, LINK_ON_CONVEYOR_BELT, 1);
     set_link_test_byte(&mut state, LINK_FLAG_MOVING, 1);
-    state.set_bg1_y_offset(0x1234);
-    state.set_bg1_x_offset(0x5678);
+    state.scroll_mut().set_bg1_offsets(0x5678, 0x1234);
     state.game_state.inventory.save_progress.set_dark_world_state(1);
 
     state.link_initialize();
@@ -600,8 +599,7 @@ fn tile_main_handler_shallow_water_sets_ripple_and_slosh_sound() {
 fn happiness_pond_payment_precedes_graphics_and_is_not_replayed() {
     for contribution in [5, 100] {
         let mut state = ZeldaState::new();
-        state.set_main_module(7);
-        state.set_submodule(0);
+        state.frame_mut().enter_module(7, 0);
         state.set_dungeon_room(21);
         state.follower_link_state_mut().set_position(0x80, 0x80);
         state.game_state.inventory.player_resources.set_rupees_goal(300);
@@ -646,15 +644,14 @@ fn ppu_write_helpers_route_to_ppu_registers() {
 #[test]
 fn configure_ppu_side_space_matches_module_cases() {
     let mut state = ZeldaState::new();
-    state.set_main_module(20);
+    state.frame_mut().set_main_module(20);
     state.configure_ppu_side_space();
     assert_eq!(state.ppu.extra_left_cur, PPU_SIDE_SPACE_LIMIT as u8);
     assert_eq!(state.ppu.extra_right_cur, PPU_SIDE_SPACE_LIMIT as u8);
     assert_eq!(state.ppu.extra_bottom_cur, 16);
 
-    state.set_main_module(7);
-    state.set_bg2_x(0x0110);
-    state.set_bg2_y(0x0108);
+    state.frame_mut().set_main_module(7);
+    state.ppu_scroll_mut().set_bg2_live(0x0110, 0x0108);
     state.room_bounds_mut().set_x_bound(0, 0x0100);
     state.room_bounds_mut().set_x_bound(2, 0x0140);
     state.room_bounds_mut().set_y_bound(2, 0x0120);

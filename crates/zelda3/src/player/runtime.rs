@@ -48,7 +48,7 @@ impl ZeldaState {
         } else {
             42
         };
-        self.set_submodule(submodule);
+        self.frame_mut().set_submodule(submodule);
     }
 
     /// Retained animation and LinkOam publish only their live store, including
@@ -120,8 +120,7 @@ impl ZeldaState {
         {
             self.follower_link_state_mut()
                 .clear_misc_bugfix_movement_state();
-            self.set_bg1_y_offset(0);
-            self.set_bg1_x_offset(0);
+            self.scroll_mut().set_bg1_offsets(0, 0);
 
             if !self.game_state.inventory.items.has_moon_pearl()
                 && self.game_state.inventory.save_progress.dark_world_state() != 0
@@ -224,7 +223,7 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn cache_camera_properties(&mut self) {
         let bg2_x = self.game_state.display.ppu_scroll_copy.bg2_h_copy2();
         let bg2_y = self.game_state.display.ppu_scroll_copy.bg2_v_copy2();
-        self.cache_bg2_live_scroll_from(bg2_x, bg2_y);
+        self.ppu_scroll_mut().cache_bg2_live_scroll_from(bg2_x, bg2_y);
         self.follower_link_state_mut().cache_current_position();
         let y_start = self.game_state.world.room_bounds.y_bound(0);
         let y_end = self.game_state.world.room_bounds.y_bound(2);
@@ -247,7 +246,7 @@ impl ZeldaState {
          // Bank/width setup, saved XY, pause and immobilization gate.
         self.follower_link_state_mut()
             .cache_previous_position_from_current_xy_order();
-        self.clear_modal_pause_flag();
+        self.frame_mut().clear_modal_pause_flag();
         if !self.game_state.player.follower_link.is_immobilized() {
              // JSR control handler.
             self.link_control_handler();
@@ -298,12 +297,11 @@ impl ZeldaState {
                 let new_dmg = if new_dmg == 0 || new_dmg >= 0xa8 {
                     let main_layers = self.game_state.display.main_screen_layers;
                     let sub_layers = self.game_state.display.sub_screen_layers;
-                    self.set_mapbak_tm(main_layers);
-                    self.set_mapbak_ts(sub_layers);
+                    self.ppu_scroll_mut().set_mapbak_tm(main_layers);
+                    self.ppu_scroll_mut().set_mapbak_ts(sub_layers);
                     let main_module = self.game_state.frame.main_module;
-                    self.set_saved_module_for_menu(main_module);
-                    self.set_main_module(18);
-                    self.set_submodule(1);
+                    self.frame_mut().set_saved_module_for_menu(main_module);
+                    self.frame_mut().enter_module(18, 1);
                     self.follower_link_state_mut().clear_blink_countdown();
                     self.game_state.inventory.player_resources.set_heart_filler(0);
                     0

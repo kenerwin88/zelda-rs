@@ -24,7 +24,7 @@ impl ZeldaState {
         );
         self.set_countdown(0);
         self.set_darkening_or_lightening_screen(2);
-        self.increment_subsubmodule();
+        self.frame_mut().increment_subsubmodule();
     }
 
     /// ROM: `Palette_AnimGetMasterSword`
@@ -48,7 +48,7 @@ impl ZeldaState {
             }
             self.set_countdown(0);
             self.set_darkening_or_lightening_screen(0);
-            self.set_submodule(0);
+            self.frame_mut().set_submodule(0);
         } else {
             self.display_update().palette_anim_get_master_sword3();
         }
@@ -136,9 +136,9 @@ impl ZeldaState {
                 return (0, false);
             }
 
-            self.set_sound_effect_2(0x1b);
+            self.signals_mut().set_sound_effect_2(0x1b);
         } else if data == 0x82 && self.game_state.enhanced_features.has(4096) {
-            self.set_sound_effect_2(0x1b);
+            self.signals_mut().set_sound_effect_2(0x1b);
         }
 
         self.adjust_secret_for_powder();
@@ -165,16 +165,16 @@ impl ZeldaState {
                 .overworld_peg_puzzle_progress();
             let idx = (word >> 1) as usize;
             if word != 0xffff && LW_TURTLE_ROCK_PEG_POSITIONS[idx] == pos {
-                self.set_sound_effect_1_word(0x2d00);
+                self.signals_mut().set_sound_effect_1_word(0x2d00);
                 let next = word.wrapping_add(2);
                 self.set_overworld_peg_puzzle_progress(next);
                 if next == 6 {
-                    self.set_sound_effect_1_word(0x1b00);
+                    self.signals_mut().set_sound_effect_1_word(0x1b00);
                     self.overworld_mut().event_info.set_event_bits(7, 0x20);
-                    self.set_submodule(47);
+                    self.frame_mut().set_submodule(47);
                 }
             } else {
-                self.set_sound_effect_1_word(0x003c);
+                self.signals_mut().set_sound_effect_1_word(0x003c);
                 self.set_overworld_peg_puzzle_progress(0xffff);
             }
         } else if self.game_state.world.location.overworld_screen_index() == 98 {
@@ -187,7 +187,7 @@ impl ZeldaState {
             self.set_overworld_peg_puzzle_progress(next);
             if next == 22 {
                 self.overworld_mut().event_info.set_event_bits(0x62, 0x20);
-                self.set_sound_effect_2(27);
+                self.signals_mut().set_sound_effect_2(27);
                 self.game_state.dungeon.doors.set_door_open_counter(0x50);
                 self.game_state.dungeon.object_tracking
                     .set_big_rock_starting_address(0x0d20);
@@ -199,7 +199,7 @@ impl ZeldaState {
     /// ROM: `GanonTowerEntrance_Func1`
     pub(in crate::zelda_rtl) fn ganon_tower_entrance_func1(&mut self) {
         if self.game_state.frame.subsubmodule == 0 {
-            self.set_sound_effect_1(0x2e);
+            self.signals_mut().set_sound_effect_1(0x2e);
             self.palette_anim_get_master_sword2();
         } else {
             self.palette_filter_blinding_white();
@@ -211,7 +211,7 @@ impl ZeldaState {
                 == 0xff
             {
                 self.set_countdown(0xff);
-                self.increment_subsubmodule();
+                self.frame_mut().increment_subsubmodule();
             } else {
                 self.display_update().palette_anim_get_master_sword3();
             }
@@ -245,7 +245,7 @@ impl ZeldaState {
 
         } else if matches!(fc, 3 | 36 | 88) {
             if fc == 36 {
-                self.set_sound_effect_1(54);
+                self.signals_mut().set_sound_effect_1(54);
             }
 
             for i in 1..8 {
@@ -268,7 +268,7 @@ impl ZeldaState {
             }
         }
 
-        self.increment_cgram_update_flag();
+        self.signals_mut().increment_cgram_update_flag();
         let mut yy = 32usize;
         if sc == 0x43 || sc == 0x45 {
             if self.game_state.world.overworld.event_info.event_info(0x43) & 0x20 != 0 {
@@ -317,7 +317,7 @@ impl ZeldaState {
 
             }
             _ => {
-                self.save_current_music_as_last();
+                self.signals_mut().save_current_music_as_last();
                 let _screen = self.game_state.world.location.overworld_screen_index();
 
                 if self.game_state.world.location.overworld_screen_index() != 0x80
@@ -329,17 +329,20 @@ impl ZeldaState {
                         .overworld_config_table()
                         .music(self.game_state.world.location.overworld_screen_index() as usize);
 
-                    self.set_ambient_sound_effect(if m >> 4 != 0 { m >> 4 } else { 5 });
+                    self.signals_mut().set_ambient_sound_effect(if m >> 4 != 0 {
+                        m >> 4
+                    } else {
+                        5
+                    });
                     if !self.zelda_is_playing_music_track(m & 0x0f) {
-                        self.set_music_control(m & 0x0f);
+                        self.signals_mut().set_music_control(m & 0x0f);
                     }
                 }
 
-                self.set_submodule(8);
-                self.set_subsubmodule(0);
+                self.frame_mut().set_submodule(8);
+                self.frame_mut().set_subsubmodule(0);
                 if self.game_state.frame.main_module == 11 {
-                    self.set_main_module(9);
-                    self.set_submodule(31);
+                    self.frame_mut().enter_module(9, 31);
                     self.overworld_mut().transition.set_countdown(12);
                 }
 
@@ -373,11 +376,11 @@ impl ZeldaState {
                         } else {
                             5
                         };
-                    self.set_music_control(music_control);
+                    self.signals_mut().set_music_control(music_control);
                 }
 
-                self.set_submodule(8);
-                self.set_subsubmodule(0);
+                self.frame_mut().set_submodule(8);
+                self.frame_mut().set_subsubmodule(0);
             }
         }
     }
@@ -401,7 +404,7 @@ impl ZeldaState {
                         .overworld_config_table()
                         .music(self.game_state.world.location.overworld_screen_index() as usize);
                     if !self.zelda_is_playing_music_track(music & 0x0f) {
-                        self.set_music_control(0xf1);
+                        self.signals_mut().set_music_control(0xf1);
                     }
                 }
 
@@ -415,7 +418,7 @@ impl ZeldaState {
             }
             _ => {
                 self.set_screen_brightness(0x80);
-                self.set_subsubmodule(0);
+                self.frame_mut().set_subsubmodule(0);
                 if u16::from(self.game_state.world.location.overworld_screen_index()) & 0x3f == 0 {
                     self.decode_animated_sprite_tile_variable(0x1e);
                 }
@@ -432,7 +435,7 @@ impl ZeldaState {
             self.display_update().set_sub_screen_layers(1);
             self.set_color_window_selection(0x82);
             self.set_color_math_control(0x20);
-            self.increment_submodule();
+            self.frame_mut().increment_submodule();
             return;
         }
 
@@ -443,7 +446,7 @@ impl ZeldaState {
             }
         }
 
-        self.increment_submodule();
+        self.frame_mut().increment_submodule();
     }
 
     /// ROM: `OverworldMosaicTransition_LoadSpriteGraphicsAndSetMosaic`
@@ -455,7 +458,7 @@ impl ZeldaState {
         self.set_countdown(countdown);
         self.clear_mosaic_target_level();
         self.set_darkening_or_lightening_screen(2);
-        self.increment_subsubmodule();
+        self.frame_mut().increment_subsubmodule();
     }
 
     /// ROM: `Overworld_SetSongList`
@@ -493,7 +496,7 @@ impl ZeldaState {
             .overworld_memorize_map16_change(0x0720, 0x0212);
         self.overworld_draw_map16(0x0720, 0x0212);
         self.display_update().set_bg_vram_load_mode(1);
-        self.set_submodule(0);
+        self.frame_mut().set_submodule(0);
     }
 
     /// ROM: `Overworld_CheckSpecialSwitchArea`
@@ -516,8 +519,8 @@ impl ZeldaState {
                     .expect("special switch exit must be cardinal") as u16;
                 self.overworld_mut().transition.set_screen_transition_word(trans);
                 self.overworld_mut().transition.set_direction_enum(trans as u8);
-                self.set_submodule(23);
-                self.set_main_module(11);
+                self.frame_mut().set_submodule(23);
+                self.frame_mut().set_main_module(11);
                 break;
             }
         }
@@ -546,8 +549,8 @@ impl ZeldaState {
                     .expect("special switch exit must be cardinal") as u16;
                 self.overworld_mut().transition.set_screen_transition_word(trans);
                 self.overworld_mut().transition.set_direction_enum(trans as u8);
-                self.set_submodule(36);
-                self.set_subsubmodule(0);
+                self.frame_mut().set_submodule(36);
+                self.frame_mut().set_subsubmodule(0);
                 self.set_dungeon_room_index(0);
                 return;
             }
@@ -685,7 +688,7 @@ impl ZeldaState {
         self.overworld_draw_map16_persist(0x0e3e, 0x0e1f);
         self.overworld_draw_map16_persist(0x0e40, 0x0e20);
         self.overworld_mut().event_info.set_event_bits(0x58, 0x20);
-        self.set_sound_effect_2(0x1b);
+        self.signals_mut().set_sound_effect_2(0x1b);
         self.display_update().set_bg_vram_load_mode(1);
     }
 
@@ -700,9 +703,9 @@ impl ZeldaState {
         self.overworld_draw_map16_persist(0x04bc, 0x0e45);
         self.overworld_draw_map16_persist(0x04be, 0x0e46);
         self.overworld_draw_map16_persist(0x04c0, 0x0e47);
-        self.set_ambient_sound_effect_word(0x3515);
+        self.signals_mut().set_ambient_sound_effect_word(0x3515);
         self.overworld_mut().event_info.set_event_bits(0x5b, 0x20);
-        self.set_sound_effect_2(3);
+        self.signals_mut().set_sound_effect_2(3);
         self.display_update().set_bg_vram_load_mode(1);
     }
 
@@ -723,7 +726,7 @@ impl ZeldaState {
         }
         self.overworld_mut().transition.set_countdown(36);
         self.overworld_mut().transition.clear_direction_bits();
-        self.increment_submodule();
+        self.frame_mut().increment_submodule();
     }
 
     /// ROM: `Module09_0C_OpenBigDoor`
@@ -732,8 +735,8 @@ impl ZeldaState {
             self.overworld_do_map_update32x32_conditional();
             return;
         }
-        self.set_submodule(0);
-        self.set_subsubmodule(0);
+        self.frame_mut().set_submodule(0);
+        self.frame_mut().set_subsubmodule(0);
         self.overworld_mut().transition.clear_direction_bits();
     }
 
@@ -746,7 +749,7 @@ impl ZeldaState {
         if self.overworld_mut().transition.decrement_countdown() != 0 {
             return;
         }
-        self.set_submodule(0);
+        self.frame_mut().set_submodule(0);
         let link_y = self.game_state.player.follower_link.y().wrapping_add(3);
         self.follower_link_state_mut().set_y(link_y);
         self.follower_link_state_mut().set_y_velocity(3);
@@ -762,7 +765,7 @@ impl ZeldaState {
         let link_y = self.game_state.player.follower_link.y().wrapping_sub(1);
         self.follower_link_state_mut().set_y(link_y);
         if self.overworld_mut().transition.decrement_countdown() == 0 {
-            self.set_submodule(0);
+            self.frame_mut().set_submodule(0);
         }
     }
 

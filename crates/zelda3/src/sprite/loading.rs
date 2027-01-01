@@ -266,7 +266,7 @@ impl ZeldaState {
         } else {
             0
         };
-        self.set_bg2_x(saved_bg2_h.wrapping_sub(extension));
+        self.ppu_scroll_mut().set_bg2_h_copy2(saved_bg2_h.wrapping_sub(extension));
         let columns = 22 + (extension >> 3);
         let mut in_bounds_proximity_checks = 0usize;
         for _ in 0..columns {
@@ -294,10 +294,10 @@ impl ZeldaState {
                 .ppu_scroll_copy
                 .bg2_h_copy2()
                 .wrapping_add(16);
-            self.set_bg2_x(bg2_h);
+            self.ppu_scroll_mut().set_bg2_h_copy2(bg2_h);
         }
         self.set_overworld_horizontal_scroll_delta_low(saved_scroll_delta);
-        self.set_bg2_x(saved_bg2_h);
+        self.ppu_scroll_mut().set_bg2_h_copy2(saved_bg2_h);
         in_bounds_proximity_checks
     }
 

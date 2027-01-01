@@ -756,7 +756,7 @@ impl ZeldaState {
         self.set_sp6r_indoors(EnvironmentPalette::MidnightBlue as u8);
         self.select_overworld_aux_palette_offset();
         self.palette_load_sprite_environment_dungeon();
-        self.increment_cgram_update_flag();
+        self.signals_mut().increment_cgram_update_flag();
         self.follower_link_state_mut().immobilize();
         self.ancilla_mut(k).set_y_subpixel(0);
         self.ancilla_mut(k).set_x_subpixel(0);
@@ -988,9 +988,9 @@ impl ZeldaState {
             weather_vane.set_work_byte_3(0);
         }
         self.ancilla_mut(k).set_g(128);
-        self.set_sound_effect_1(0);
-        self.set_music_control(0xf2);
-        self.set_ambient_sound_effect(0x17);
+        self.signals_mut().set_sound_effect_1(0);
+        self.signals_mut().set_music_control(0xf2);
+        self.signals_mut().set_ambient_sound_effect(0x17);
 
         self.overworld_mut().weather_vane.set_music_latch(0);
         self.overworld_mut().weather_vane.set_countdown(0x0280);

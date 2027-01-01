@@ -94,14 +94,6 @@ impl ZeldaState {
         self.game_state.sprites.follower_runtime.palette_swap_flag() != 0
     }
 
-    pub(crate) fn increment_cgram_update_flag(&mut self) -> u8 {
-        self.game_state.system_signals.increment_cgram_update_flag()
-    }
-
-    pub(crate) fn clear_cgram_update_flag(&mut self) {
-        self.game_state.system_signals.clear_cgram_update_flag();
-    }
-
     pub(crate) fn clear_aux_visible_subpalettes(&mut self) {
         self.palette_buffer_mut().clear_aux_visible_subpalettes();
     }

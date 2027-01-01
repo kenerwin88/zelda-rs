@@ -434,7 +434,7 @@ impl ZeldaState {
          // $FC87..FC8A
         if self.game_state.system_signals.sound_effect_1() == 0 {
              // $FC8C..FC8E
-            self.set_sound_effect_1(34);
+            self.signals_mut().set_sound_effect_1(34);
         } else {
              // $FC8A BNE taken
         }
@@ -559,7 +559,7 @@ impl ZeldaState {
         if j != 0 {
             self.follower_link_state_mut().clear_action_handler_timer();
             self.follower_link_state_mut().set_position_mode(32);
-            self.set_sound_effect_1(0);
+            self.signals_mut().set_sound_effect_1(0);
             if !sign8(self.game_state.inventory.items.sword_type())
                 && self.game_state.inventory.items.sword_type() >= 2
             {
@@ -602,7 +602,7 @@ impl ZeldaState {
                 j = j.wrapping_add(1);
                 self.sprite_mut(k).set_graphics(j);
                 if j == 11 {
-                    self.set_sound_effect_2(0x1b);
+                    self.signals_mut().set_sound_effect_2(0x1b);
                     self.dungeon_environment_mut()
                         .set_water_puzzle_state_changed(1);
                 }
@@ -680,11 +680,11 @@ impl ZeldaState {
                     if self.sprite(k).sprite_type == 6 {
                         self.dungeon_room_effects_mut()
                             .set_activate_bomb_trap_overlord(1);
-                        self.set_sound_effect_1(0x3c);
+                        self.signals_mut().set_sound_effect_1(0x3c);
                     } else {
                         self.dungeon_environment_mut()
                             .set_water_puzzle_state_changed(1);
-                        self.set_sound_effect_2(0x1b);
+                        self.signals_mut().set_sound_effect_2(0x1b);
                     }
                 }
                 self.sprite_mut(k).set_delay_main(DOWN_PULL_ANIMATION_DELAYS[usize::from(j - 2)]);
@@ -941,7 +941,7 @@ impl ZeldaState {
             let mut sprite = self.sprite_mut(k);
             sprite.set_ai_state(value);
             sprite.set_delay_main(128);
-            self.set_ambient_sound_effect(7);
+            self.signals_mut().set_ambient_sound_effect(7);
         }
 
         if dmg && self.game_state.player.follower_link.incapacitated_timer() == 0 {
@@ -983,8 +983,8 @@ impl ZeldaState {
     // -----------------------------------------------------------------------
     pub(super) fn desert_barrier_draw(&mut self, k: usize) {
         if self.sprite(k).delay_main.remaining() == 1 {
-            self.set_sound_effect_2(0x1b);
-            self.set_ambient_sound_effect(5);
+            self.signals_mut().set_sound_effect_2(0x1b);
+            self.signals_mut().set_ambient_sound_effect(5);
         }
 
         let x_step = (self.sprite(k).delay_main.remaining() >> 1) & 1;
@@ -1078,7 +1078,7 @@ impl ZeldaState {
                 let mut sprite = self.sprite_mut(k);
                 sprite.set_z_velocity(32);
                 sprite.set_y_velocity((-5i8) as u8);
-                self.set_sound_effect_2(27);
+                self.signals_mut().set_sound_effect_2(27);
                 self.sprite_mut(k).set_ai_state(FALL);
             }
             FALL => {
@@ -1168,7 +1168,7 @@ impl ZeldaState {
                 let mut sprite = self.sprite_mut(k);
                 sprite.set_z_velocity(32);
                 sprite.set_y_velocity((-5i8) as u8);
-                self.set_sound_effect_2(27);
+                self.signals_mut().set_sound_effect_2(27);
                 self.sprite_mut(k).set_ai_state(FALL);
             }
             FALL => {
@@ -1282,7 +1282,7 @@ impl ZeldaState {
             FALL => {
                 if self.sprite(k).z == 0 {
                     self.sprite_mut(k).add_ai_state(1);
-                    self.set_sound_effect_2(0x1b);
+                    self.signals_mut().set_sound_effect_2(0x1b);
                     self.sprite_mut(k).set_velocity_xy((-4i8) as u8, (-4i8) as u8);
                     let mut j = self.lumberjack_tree_spawn_leaves(k);
 
@@ -1416,7 +1416,7 @@ impl ZeldaState {
             if old == 11 {
                 self.dungeon_environment_mut()
                     .toggle_orange_blue_barrier_state();
-                self.set_submodule(22);
+                self.frame_mut().set_submodule(22);
                 self.sprite_sfx_queue_sfx3_with_pan(k, 0x25);
             }
 
@@ -1612,9 +1612,9 @@ impl ZeldaState {
                 let mobile = !self.game_state.player.follower_link.is_immobilized();
 
                 if armed && vulnerable && mobile {
-                    self.set_submodule(0x23);
+                    self.frame_mut().set_submodule(0x23);
                     self.follower_link_state_mut().set_whirlpool_trigger();
-                    self.set_subsubmodule(0);
+                    self.frame_mut().set_subsubmodule(0);
                     self.follower_link_state_mut().set_actual_velocity_xy(0, 0);
                     self.follower_link_state_mut().set_handler_state(20);
                     let screen_bits =
@@ -1675,9 +1675,9 @@ impl ZeldaState {
                 .wrapping_add(0x0f);
 
             if x < 0x51 && y < 0x12 {
-                self.set_submodule(35);
+                self.frame_mut().set_submodule(35);
                 self.follower_link_state_mut().set_whirlpool_trigger();
-                self.set_subsubmodule(0);
+                self.frame_mut().set_subsubmodule(0);
                 self.follower_link_state_mut().set_actual_velocity_xy(0, 0);
                 self.follower_link_state_mut().set_handler_state(20);
                 let screen_bits = self.game_state.world.location.overworld_screen_index() & 0x40;
@@ -1711,8 +1711,8 @@ impl ZeldaState {
 
             if hit {
                 if self.sprite(k).a == 0 {
-                    self.set_submodule(46);
-                    self.set_subsubmodule(0);
+                    self.frame_mut().set_submodule(46);
+                    self.frame_mut().set_subsubmodule(0);
                 }
 
             } else {

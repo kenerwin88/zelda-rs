@@ -264,7 +264,7 @@ impl ZeldaState {
                     slot.set_graphics(1);
                     slot.add_z(1);
                     if self.sprite(15).z == 22 {
-                        self.set_sound_effect_2(0x27);
+                        self.signals_mut().set_sound_effect_2(0x27);
                         let mut sprite = self.sprite_mut(k);
                         sprite.increment_ai_state();
                         sprite.set_delay_main(255);
@@ -282,7 +282,7 @@ impl ZeldaState {
                 } else if delay == 120 {
                     self.attract_scene_mut().set_intro_palette_flash_count(120);
                 } else if delay < 128 && (delay & 3) == 0 {
-                    self.set_sound_effect_2(0x2b);
+                    self.signals_mut().set_sound_effect_2(0x2b);
                     if self.sprite(k).subtype2 != 14 {
                         self.sprite_mut(k).add_subtype2(4);
                     }
@@ -301,7 +301,7 @@ impl ZeldaState {
                     sprite.add_ai_state(1);
                     sprite.set_delay_main(80);
                     sprite.set_subtype2(0);
-                    self.set_sound_effect_1(0x33);
+                    self.signals_mut().set_sound_effect_1(0x33);
                 }
             }
             PARTING_DIALOGUE => {
@@ -315,7 +315,7 @@ impl ZeldaState {
             }
             RETREAT => {
                 if self.sprite(k).delay_main.remaining() == 1 {
-                    self.set_sound_effect_2(0x28);
+                    self.signals_mut().set_sound_effect_2(0x28);
                 }
                 self.sprite_mut(k).set_y_velocity((-32i8) as u8);
                 self.sprite_update().move_axis(k, false);
@@ -687,7 +687,7 @@ impl ZeldaState {
                     sprite.set_ai_state(ATTACK);
                     sprite.set_delay_main(32);
                 } else if self.sprite(k).delay_main.remaining() == 64 {
-                    self.set_sound_effect_2(0x28);
+                    self.signals_mut().set_sound_effect_2(0x28);
                     self.game_state.scratch_counter.set(1);
                     loop {
                         let mut info = SpriteSpawnInfo::default();
@@ -719,7 +719,7 @@ impl ZeldaState {
                 } else {
                     if self.sprite(k).delay_main.remaining() == 1 {
                         self.sprite_spawn_phantom_ganon(k);
-                        self.set_music_control(0x1d);
+                        self.signals_mut().set_music_control(0x1d);
                     }
                     let mut sprite = self.sprite_mut(k);
                     sprite.set_hit_timer(0);
@@ -1487,7 +1487,7 @@ impl ZeldaState {
                 .y_low
                 .wrapping_sub(self.ancilla(j).z);
             self.game_state.sprites.garnish_runtime.set_repulsespark_y_lo(spark_y);
-            self.set_sound_effect_1(5);
+            self.signals_mut().set_sound_effect_1(5);
         }
     }
 
@@ -1878,7 +1878,7 @@ impl ZeldaState {
             ERUPT => {
                 if self.sprite(k).delay_main.expired() {
                     self.lanmola_spawn_shrapnel(k);
-                    self.set_ambient_sound_effect(0x13);
+                    self.signals_mut().set_ambient_sound_effect(0x13);
                     let value =
                         SPRITE_54_LANMOLAS_RAND_B[usize::from(self.get_random_number() & 7)];
                     self.sprite_mut(k).set_b(value);

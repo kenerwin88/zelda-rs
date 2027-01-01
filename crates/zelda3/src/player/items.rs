@@ -555,9 +555,9 @@ impl ZeldaState {
             self.game_state.inventory.items.set_bottle(btidx, 2);
             self.follower_link_state_mut().clear_item_in_hand();
             let main_module = self.game_state.frame.main_module;
-            self.set_submodule(4);
-            self.set_saved_module_for_menu(main_module);
-            self.set_main_module(14);
+            self.frame_mut().set_submodule(4);
+            self.frame_mut().set_saved_module_for_menu(main_module);
+            self.frame_mut().set_main_module(14);
             self.set_heart_refill_countdown(7);
             self.hud_rebuild();
         } else if bottle == 4 {
@@ -568,9 +568,9 @@ impl ZeldaState {
             self.game_state.inventory.items.set_bottle(btidx, 2);
             self.follower_link_state_mut().clear_item_in_hand();
             let main_module = self.game_state.frame.main_module;
-            self.set_submodule(8);
-            self.set_saved_module_for_menu(main_module);
-            self.set_main_module(14);
+            self.frame_mut().set_submodule(8);
+            self.frame_mut().set_saved_module_for_menu(main_module);
+            self.frame_mut().set_main_module(14);
             self.set_heart_refill_countdown(7);
             self.hud_rebuild();
         } else if bottle == 5 {
@@ -584,9 +584,9 @@ impl ZeldaState {
             self.game_state.inventory.items.set_bottle(btidx, 2);
             self.follower_link_state_mut().clear_item_in_hand();
             let main_module = self.game_state.frame.main_module;
-            self.set_submodule(9);
-            self.set_saved_module_for_menu(main_module);
-            self.set_main_module(14);
+            self.frame_mut().set_submodule(9);
+            self.frame_mut().set_saved_module_for_menu(main_module);
+            self.frame_mut().set_main_module(14);
             self.set_heart_refill_countdown(7);
             self.hud_rebuild();
         } else if bottle == 6 {
@@ -609,18 +609,18 @@ impl ZeldaState {
 
     pub(super) fn link_perform_desert_prayer(&mut self) {
         let main_module = self.game_state.frame.main_module;
-        self.set_submodule(5);
-        self.set_saved_module_for_menu(main_module);
-        self.set_main_module(14);
-        self.set_modal_pause_flag(1);
+        self.frame_mut().set_submodule(5);
+        self.frame_mut().set_saved_module_for_menu(main_module);
+        self.frame_mut().set_main_module(14);
+        self.frame_mut().set_modal_pause_flag(1);
         self.follower_link_state_mut().set_y_button_action_timer(22);
         self.follower_link_state_mut().set_y_button_action_step(0);
         self.follower_link_state_mut().set_state_bits(2);
         self.follower_link_state_mut().set_direction_lock_bits(1);
         self.follower_link_state_mut().clear_animation_step();
         self.follower_link_state_mut().clear_direction_flags(0x0f);
-        self.set_ambient_sound_effect(17);
-        self.set_music_control(242);
+        self.signals_mut().set_ambient_sound_effect(17);
+        self.signals_mut().set_music_control(242);
     }
 
     pub(in crate::zelda_rtl) fn link_item_lamp(&mut self) {
@@ -809,7 +809,7 @@ impl ZeldaState {
             let y = self.game_state.player.follower_link.y();
             let x = self.game_state.player.follower_link.x();
             if screen == 0x18 && (0x760..0x7e0).contains(&y) && (0x1cf..0x230).contains(&x) {
-                self.set_submodule(45);
+                self.frame_mut().set_submodule(45);
                 self.ancilla_add_exploding_weather_vane(55, 0);
             }
         } else {
@@ -1008,7 +1008,7 @@ impl ZeldaState {
     }
 
     pub(super) fn update_medallion(&mut self, spell: Medallion) {
-        self.increment_modal_pause_flag();
+        self.frame_mut().increment_modal_pause_flag();
         if spell == Medallion::Quake {
             self.follower_link_state_mut().clear_actual_velocity_xy();
         }
@@ -1161,11 +1161,11 @@ impl ZeldaState {
             let x = self.game_state.player.follower_link.x();
             self.overworld_mut().bird_travel_destinations.set_destination(15, x, y);
         }
-        self.set_submodule(35);
+        self.frame_mut().set_submodule(35);
         self.follower_link_state_mut()
             .clear_pull_for_rupees_sprite_need();
         self.follower_link_state_mut().set_whirlpool_trigger();
-        self.set_subsubmodule(0);
+        self.frame_mut().set_subsubmodule(0);
         self.follower_link_state_mut().clear_actual_velocity_xy();
         self.follower_link_state_mut().set_handler_state(20);
     }
@@ -1698,11 +1698,11 @@ impl ZeldaState {
     }
 
     fn start_mirror_transition(&mut self, submodule: u8) {
-        self.set_submodule(submodule);
+        self.frame_mut().set_submodule(submodule);
         self.follower_link_state_mut()
             .clear_pull_for_rupees_sprite_need();
         self.follower_link_state_mut().set_whirlpool_trigger();
-        self.set_subsubmodule(0);
+        self.frame_mut().set_subsubmodule(0);
         self.follower_link_state_mut().clear_actual_velocity_xy();
         self.follower_link_state_mut().set_handler_state(20);
     }

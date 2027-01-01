@@ -75,6 +75,12 @@ impl FrameState {
     }
 
     #[track_caller]
+    pub(crate) fn enter_module(&mut self, module: u8, submodule: u8) {
+        self.set_main_module(module);
+        self.set_submodule(submodule);
+    }
+
+    #[track_caller]
     pub(crate) fn set_main_module(&mut self, value: u8) {
         crate::types::ww_check(0x10, 1, "set_main_module", u32::from(value));
         self.main_module = value;

@@ -12,7 +12,7 @@ impl ZeldaState {
         if (room == 7 || (room == 23 && !self.zelda_is_playing_music_track(17)))
             && self.game_state.inventory.player_resources.pendant_flags() & 1 == 0
         {
-            self.set_music_control(0xf1);
+            self.signals_mut().set_music_control(0xf1);
         }
         let staircase_move_counter =
             if self.game_state.dungeon.stair_movement.staircase_index() & 4 != 0 {
@@ -60,7 +60,7 @@ impl ZeldaState {
         self.dungeon_reset_torch_background_and_player_inner();
         self.game_state.dungeon.stair_movement
             .set_staircase_move_counter(0x38);
-        self.increment_subsubmodule();
+        self.frame_mut().increment_subsubmodule();
         self.dungeon_set_boss_music_unorthodox();
     }
 
@@ -82,7 +82,7 @@ impl ZeldaState {
                 return;
             }
         }
-        self.set_music_control(x);
+        self.signals_mut().set_music_control(x);
     }
 
     /// ROM: `Module07_0E_SpiralStairs`
@@ -160,7 +160,7 @@ impl ZeldaState {
             .y()
             .wrapping_add(y_delta);
         self.follower_link_state_mut().set_y(y);
-        self.copy_bg2_live_to_bg1_live();
+        self.ppu_scroll_mut().copy_bg2_live_to_bg1_live();
         self.dungeon_adjust_for_room_layout();
         let mut ts = SPIRAL_SUBSCREEN_LAYER_BY_BG2
             [self.game_state.dungeon.room_load.bg2_properties() as usize];
@@ -206,7 +206,7 @@ impl ZeldaState {
                 };
             self.game_state.dungeon.stair_movement
                 .set_staircase_move_counter(staircase_move_counter);
-            self.increment_subsubmodule();
+            self.frame_mut().increment_subsubmodule();
         }
     }
 
@@ -222,7 +222,7 @@ impl ZeldaState {
             .staircase_move_counter()
             == 0
         {
-            self.increment_subsubmodule();
+            self.frame_mut().increment_subsubmodule();
             self.overworld_mut().map_ui.set_map_state(0);
         }
     }
@@ -235,7 +235,7 @@ impl ZeldaState {
             self.or_sub_screen_layers(0x10);
             self.follower_link_state_mut().set_lower_level_state(3);
         }
-        self.increment_subsubmodule();
+        self.frame_mut().increment_subsubmodule();
     }
 
     /// ROM: `Module07_0E_13_SetRoomAndLayerAndCache`
@@ -382,7 +382,7 @@ impl ZeldaState {
              // $8BE0: taken BEQ.
         }
          // $8BFF store; $8C02..$8C04 SEP and RTS.
-        self.set_music_control(x);
+        self.signals_mut().set_music_control(x);
     }
 
     /// ROM: `Dungeon_DetectStaircase`
@@ -504,7 +504,7 @@ impl ZeldaState {
             .set_current_staircase_plane(plane);
         self.game_state.dungeon.stair_movement
             .set_staircase_lower_level_status(lower_level_status);
-        self.set_subsubmodule(0);
+        self.frame_mut().set_subsubmodule(0);
         self.follower_link_state_mut().clear_defense_flags();
         self.follower_link_state_mut()
             .set_spin_attack_delay_timer(0);
@@ -513,7 +513,7 @@ impl ZeldaState {
         self.follower_link_state_mut().clear_direction_lock_bits(1);
 
         if head == NativeTile::SPIRAL_STAIR_HEAD {
-            self.set_submodule(6);
+            self.frame_mut().set_submodule(6);
             let sound_effect_1 = if self
                 .game_state
                 .dungeon
@@ -526,10 +526,10 @@ impl ZeldaState {
                 24
             };
              // Sound store and RTS.
-            self.set_sound_effect_1(sound_effect_1);
+            self.signals_mut().set_sound_effect_1(sound_effect_1);
         } else if let Some(descending) = straight {
             let submodule = if descending { 19 } else { 18 };
-            self.set_submodule(submodule);
+            self.frame_mut().set_submodule(submodule);
             // The source's LinkResetPushTimer is semantically inlined here.
 
             self.follower_link_state_mut().set_push_fatigue_timer(7);
@@ -538,7 +538,7 @@ impl ZeldaState {
              // Straight tests and wall-stair JSL.
             self.used_for_straight_inter_room_staircase();
              // LDX/STX submodule and RTS after the call.
-            self.set_submodule(14);
+            self.frame_mut().set_submodule(14);
         }
     }
 
@@ -610,7 +610,7 @@ impl ZeldaState {
     pub(super) fn module07_07_00_handle_music_and_reset_room(&mut self) {
         let room = self.game_state.world.location.dungeon_room();
         if room == 0x10 || room == 7 || room == 0x17 {
-            self.set_music_control(0xf1);
+            self.signals_mut().set_music_control(0xf1);
         }
         self.reset_transition_props_and_advance_reset_interface();
     }
@@ -630,7 +630,7 @@ impl ZeldaState {
         self.set_main_screen_layers(tm);
         self.display_update().set_sub_screen_layers(ts);
         self.water_flood_build_one_quadrant_for_vram();
-        self.increment_subsubmodule();
+        self.frame_mut().increment_subsubmodule();
     }
 
     /// ROM: `Module07_07_0F_FallingFadeIn`
@@ -671,8 +671,8 @@ impl ZeldaState {
         if self.game_state.frame.submodule != 0 {
             return;
         }
-        self.set_submodule(7);
-        self.set_subsubmodule(17);
+        self.frame_mut().set_submodule(7);
+        self.frame_mut().set_subsubmodule(17);
         self.set_chr_halfslot_request(1);
         self.graphics_load_chr_half_slot();
     }
@@ -695,7 +695,7 @@ impl ZeldaState {
                 if entrance_music != 3
                     || self.game_state.inventory.save_progress.progress_indicator() >= 2
                 {
-                    self.set_music_control(0xf1);
+                    self.signals_mut().set_music_control(0xf1);
                 }
                 self.reset_transition_props_and_advance_reset_interface();
             }
@@ -711,7 +711,7 @@ impl ZeldaState {
                     self.game_state.display.screen_brightness.wrapping_add(1) & 0x0f;
                 self.set_screen_brightness(screen_brightness);
                 if self.game_state.display.screen_brightness == 15 {
-                    self.increment_subsubmodule();
+                    self.frame_mut().increment_subsubmodule();
                 }
                 self.module11_dungeon_falling_entrance_land();
             }
@@ -726,13 +726,13 @@ impl ZeldaState {
         if self.game_state.frame.submodule != 0 {
             return;
         }
-        self.set_main_module(7);
+        self.frame_mut().set_main_module(7);
         self.game_state.dungeon.room_runtime.skip_room_tags_once();
         self.dungeon_play_blip_and_cache_quadrant_visits();
         self.reset_then_cache_room_entry_properties();
         let queued_music_control = self.game_state.system_signals.queued_music_control();
-        self.set_music_control(queued_music_control);
-        self.save_current_music_as_last();
+        self.signals_mut().set_music_control(queued_music_control);
+        self.signals_mut().save_current_music_as_last();
     }
 
     /// ROM: `Module11_02_LoadEntrance`
@@ -784,7 +784,7 @@ impl ZeldaState {
             [self.game_state.world.palette_theme.main_tile_theme_index() as usize];
         self.decompress_animated_dungeon_tiles(animated as usize);
         self.dungeon_load_attribute_table();
-        self.set_subsubmodule(3);
+        self.frame_mut().set_subsubmodule(3);
         self.game_state.world.palette_theme
             .set_misc_sprites_graphics_index(10);
         self.initialize_tilesets();
@@ -804,7 +804,7 @@ impl ZeldaState {
         self.set_hdma_enable_mask(0x80);
         self.hud_refill_logic();
         self.module_pre_dungeon_set_ambient_sfx();
-        self.set_submodule(7);
+        self.frame_mut().set_submodule(7);
         let _ = self.dungeon_load_song_bank_if_needed();
     }
 
@@ -845,7 +845,7 @@ impl ZeldaState {
     pub(super) fn module07_0f_00_init_spotlight(&mut self) {
         self.pacing.reset_spotlight_phase();
         self.spotlight_open();
-        self.increment_subsubmodule();
+        self.frame_mut().increment_subsubmodule();
     }
 
     /// ROM: `Module07_0F_01_OperateSpotlight`
@@ -858,10 +858,10 @@ impl ZeldaState {
         if self.game_state.frame.submodule == 0 {
             self.clear_window_layer_masks();
             self.clear_window_main_sub_masks();
-            self.set_subsubmodule(0);
+            self.frame_mut().set_subsubmodule(0);
             let queued_music_control = self.game_state.system_signals.queued_music_control();
             if queued_music_control != 0xff {
-                self.set_music_control(queued_music_control);
+                self.signals_mut().set_music_control(queued_music_control);
             }
         }
     }
@@ -928,9 +928,9 @@ impl ZeldaState {
         }
         self.game_state.dungeon.stair_movement
             .set_staircase_move_counter(v1);
-        self.set_sound_effect_1(sfx);
+        self.signals_mut().set_sound_effect_1(sfx);
         self.follower_link_state_mut().set_speed_modifier(1);
-        self.increment_subsubmodule();
+        self.frame_mut().increment_subsubmodule();
     }
 
     /// ROM: `Module07_10_01_ClimbStairs`
@@ -957,9 +957,9 @@ impl ZeldaState {
                 self.follower_link_state_mut().toggle_lower_level_state();
             }
         }
-        self.set_subsubmodule(0);
+        self.frame_mut().set_subsubmodule(0);
         self.overworld_mut().transition.clear_screen_transition();
-        self.set_submodule(0);
+        self.frame_mut().set_submodule(0);
         self.set_and_save_visited_quadrant_flags();
     }
 
@@ -1011,9 +1011,9 @@ impl ZeldaState {
         }
         self.game_state.dungeon.stair_movement
             .set_staircase_move_counter(v1);
-        self.set_sound_effect_1(sfx);
+        self.signals_mut().set_sound_effect_1(sfx);
         self.follower_link_state_mut().set_speed_modifier(1);
-        self.increment_subsubmodule();
+        self.frame_mut().increment_subsubmodule();
     }
 
     /// ROM: `Module07_08_01_ClimbStairs`
@@ -1040,9 +1040,9 @@ impl ZeldaState {
                 self.follower_link_state_mut().mark_lower_level();
             }
         }
-        self.set_subsubmodule(0);
+        self.frame_mut().set_subsubmodule(0);
         self.overworld_mut().transition.clear_screen_transition();
-        self.set_submodule(0);
+        self.frame_mut().set_submodule(0);
         self.set_and_save_visited_quadrant_flags();
     }
 
@@ -1121,10 +1121,10 @@ impl ZeldaState {
         } else {
             22
         };
-        self.set_sound_effect_1(sound_effect_1);
+        self.signals_mut().set_sound_effect_1(sound_effect_1);
         let room = self.game_state.world.location.dungeon_room();
         if room == 48 || room == 64 {
-            self.set_music_control(0xf1);
+            self.signals_mut().set_music_control(0xf1);
         }
         self.reset_transition_props_and_advance_reset_interface();
     }
@@ -1140,7 +1140,7 @@ impl ZeldaState {
         {
             self.apply_palette_filter_bounce();
             if self.game_state.display.palette_filter.countdown() == 23 {
-                self.increment_subsubmodule();
+                self.frame_mut().increment_subsubmodule();
             }
         }
     }
@@ -1154,7 +1154,7 @@ impl ZeldaState {
         self.dungeon_load_custom_tile_attr();
         self.dungeon_adjust_for_room_layout();
         self.follower_initialize();
-        self.increment_subsubmodule();
+        self.frame_mut().increment_subsubmodule();
     }
 
     /// ROM: `Module07_11_03_FilterAndLoadBGChars`
@@ -1163,7 +1163,7 @@ impl ZeldaState {
         self.prep_trans_aux_gfx();
         self.set_pending_nmi_subroutine(9);
         self.set_core_update_disable_flag(9);
-        self.increment_subsubmodule();
+        self.frame_mut().increment_subsubmodule();
     }
 
     /// ROM: `Module07_11_04_FilterDoBGAndResetSprites`
@@ -1179,7 +1179,7 @@ impl ZeldaState {
     /// ROM: `Module07_11_09_LoadSpriteGraphics`
     pub(super) fn module07_11_09_load_sprite_graphics(&mut self) {
         self.apply_palette_filter_bounce();
-        self.decrement_subsubmodule();
+        self.frame_mut().decrement_subsubmodule();
         self.load_new_sprite_gfx_set();
         self.dungeon_handle_translucency_and_palette();
     }
@@ -1196,8 +1196,8 @@ impl ZeldaState {
             .bg2_v_copy2()
             .wrapping_add(DUNGEON_TRANSITION_SCROLL_DELTAS[i] as i16 as u16)
             & !3;
-        self.set_bg1_y(y);
-        self.set_bg2_y(y);
+        self.ppu_scroll_mut().set_bg1_v_copy2(y);
+        self.ppu_scroll_mut().set_bg2_v_copy2(y);
         if (y & 0x01fc)
             == self
                 .game_state
@@ -1217,7 +1217,7 @@ impl ZeldaState {
             self.follower_link_state_mut().set_y(link_y);
             self.follower_link_state_mut().set_visibility_status(0);
             self.follower_state_mut().set_appearance_none_flag(0);
-            self.increment_subsubmodule();
+            self.frame_mut().increment_subsubmodule();
         }
     }
 
@@ -1238,12 +1238,12 @@ impl ZeldaState {
             self.game_state.dungeon.stair_movement.decrement_current_floor();
             self.game_state.dungeon.stair_movement
                 .set_staircase_move_counter(0x32);
-            self.set_sound_effect_1(25);
+            self.signals_mut().set_sound_effect_1(25);
         } else {
             self.game_state.dungeon.stair_movement.increment_current_floor();
             self.game_state.dungeon.stair_movement
                 .set_staircase_move_counter(0x3c);
-            self.set_sound_effect_1(23);
+            self.signals_mut().set_sound_effect_1(23);
         }
 
         let mut r0 = 0u8;
@@ -1311,12 +1311,12 @@ impl ZeldaState {
                 .darkening_or_lightening_screen()
                 == 0
         {
-            self.increment_subsubmodule();
+            self.frame_mut().increment_subsubmodule();
             let room = self.game_state.world.location.dungeon_room();
             if room == 48 {
-                self.set_music_control(0x1c);
+                self.signals_mut().set_music_control(0x1c);
             } else if room == 64 {
-                self.set_music_control(0x10);
+                self.signals_mut().set_music_control(0x10);
             }
         }
         self.apply_grayscale_fixed_incremental();
@@ -1331,7 +1331,7 @@ impl ZeldaState {
             .staircase_move_counter()
             == 0
         {
-            self.increment_subsubmodule();
+            self.frame_mut().increment_subsubmodule();
         } else {
             self.apply_grayscale_fixed_incremental();
         }
@@ -1349,15 +1349,15 @@ impl ZeldaState {
     /// ROM: `Module07_14_00_ScrollCamera`
     pub(super) fn module07_14_00_scroll_camera(&mut self) {
         for _ in 0..2 {
-            self.step_bg2_h_copy2_toward_cached();
-            self.step_bg2_v_copy2_toward_cached();
+            self.ppu_scroll_mut().step_bg2_h_copy2_toward_cached();
+            self.ppu_scroll_mut().step_bg2_v_copy2_toward_cached();
         }
         if self.game_state.display.ppu_scroll_copy.bg2_h_copy2()
             == self.game_state.display.ppu_scroll_copy.bg2_h_copy2_cached()
             && self.game_state.display.ppu_scroll_copy.bg2_v_copy2()
                 == self.game_state.display.ppu_scroll_copy.bg2_v_copy2_cached()
         {
-            self.increment_subsubmodule();
+            self.frame_mut().increment_subsubmodule();
         }
         if !self.game_state.dungeon.torch.dungeon_dark_with_lantern() {
             self.mirror_bg1_bg2_offs();

@@ -464,7 +464,7 @@ impl ZeldaState {
         self.skull_woods_fire_scratch_mut()
             .set_outer_position(0x0098, 0x0100);
         self.set_special_entrance_trigger(2);
-        self.set_subsubmodule(0);
+        self.frame_mut().set_subsubmodule(0);
         self.scratch_word_mut().clear_module_transition_counter();
         let value = self.game_state.player.follower_link.lower_level_state();
         self.ancilla_mut(0).set_floor(value);
@@ -553,7 +553,7 @@ impl ZeldaState {
             self.ancilla_mut(k).set_s_player(value);
             if self.sprite(sprite).sprite_type == 0x65 {
                 if self.sprite(sprite).a == 1 {
-                    self.set_sound_effect_2(0x2d);
+                    self.signals_mut().set_sound_effect_2(0x2d);
                     self.sprite_mut(sprite).set_delay_aux2(0x80);
                     self.sprite_mut(0).set_delay_aux4(128);
                     if self.game_state.archery_game.hit_counter() < 9 {

@@ -205,6 +205,8 @@ impl ZeldaState {
         copy player.swim_acceleration;
         copy sprites.dual_layer_tile_cache;
         take world.room_bounds;
+        copy world.scroll;
+        copy player.special_exit_position;
         copy world.camera_boundaries;
         take world.overworld.config_table;
         copy display.hud_inventory_order;
@@ -321,6 +323,8 @@ impl ZeldaState {
             .or_else(|| self.game_state.system_signals.owned_byte(address))
             .or_else(|| self.game_state.inventory.owned_byte(address))
             .or_else(|| self.game_state.world.room_bounds.owned_byte(address))
+            .or_else(|| self.game_state.world.scroll.owned_byte(address))
+            .or_else(|| self.game_state.player.special_exit_position.owned_byte(address))
             .unwrap_or_else(|| self.ram[address])
     }
 
@@ -354,6 +358,8 @@ impl ZeldaState {
                 .write_owned_byte(address, value)
             && !self.game_state.inventory.write_owned_byte(address, value)
             && !self.game_state.world.room_bounds.write_owned_byte(address, value)
+            && !self.game_state.world.scroll.write_owned_byte(address, value)
+            && !self.game_state.player.special_exit_position.write_owned_byte(address, value)
         {
             self.game_state.player.follower_link.import_position_byte(address, value);
             self.ram[address] = value;
@@ -541,7 +547,7 @@ mod tests {
     fn mode_gated_publishers_use_frame_owner_with_poisoned_backing() {
         for module in [0, 7] {
             let mut state = ZeldaState::new();
-            state.set_main_module(module);
+            state.frame_mut().set_main_module(module);
             state.ram[0x10] = 0xa5;
             state.ram[0..2].fill(0x55);
             state.save_load_scratch_mut().set_source_offset(0x1234);

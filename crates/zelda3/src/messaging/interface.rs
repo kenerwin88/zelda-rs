@@ -44,10 +44,10 @@ impl ZeldaState {
         let bg1_v = scroll.bg1_v_copy2();
         let x_off = self.game_state.world.scroll.bg1_x_offset();
         let y_off = self.game_state.world.scroll.bg1_y_offset();
-        self.set_bg2_h_copy(bg2_h.wrapping_add(x_off));
-        self.set_bg2_v_copy(bg2_v.wrapping_add(y_off));
-        self.set_bg1_h_copy(bg1_h.wrapping_add(x_off));
-        self.set_bg1_v_copy(bg1_v.wrapping_add(y_off));
+        self.ppu_scroll_mut().set_bg2_h_copy(bg2_h.wrapping_add(x_off));
+        self.ppu_scroll_mut().set_bg2_v_copy(bg2_v.wrapping_add(y_off));
+        self.ppu_scroll_mut().set_bg1_h_copy(bg1_h.wrapping_add(x_off));
+        self.ppu_scroll_mut().set_bg1_v_copy(bg1_v.wrapping_add(y_off));
         self.replay_trace_ram_watch("module0e-after-scroll-copy");
     }
 
@@ -141,20 +141,20 @@ impl ZeldaState {
     /// ROM: `Module0E_09_BluePotion`
     pub(in crate::zelda_rtl) fn module0e_09_blue_potion(&mut self) {
         if self.hud_refill_health() {
-            self.set_submodule(8);
+            self.frame_mut().set_submodule(8);
         }
         if self.game_state.inventory.hud_refill_magic_power() {
-            self.set_submodule(4);
+            self.frame_mut().set_submodule(4);
         }
     }
 
     pub(super) fn finish_potion_refill(&mut self) {
         self.follower_link_state_mut()
             .clear_button_mask_b_y_bits(0x40);
-        self.increment_hud_update_flag();
-        self.set_submodule(0);
+        self.signals_mut().increment_hud_update_flag();
+        self.frame_mut().set_submodule(0);
         let saved_module = self.game_state.frame.saved_module_for_menu;
-        self.set_main_module(saved_module);
+        self.frame_mut().set_main_module(saved_module);
     }
 
     /// ROM: `Module0E_0B_SaveMenu`
@@ -163,20 +163,19 @@ impl ZeldaState {
             self.overworld_dw_death_mountain_palette_animation();
         }
         self.render_text();
-        self.clear_hud_update_flag();
+        self.signals_mut().clear_hud_update_flag();
         self.clear_core_update_disable_flag();
         if self.game_state.frame.subsubmodule < 3 {
-            self.increment_subsubmodule();
+            self.frame_mut().increment_subsubmodule();
         } else {
             self.clear_bg_vram_load_mode();
         }
         if self.game_state.frame.submodule == 0 {
-            self.set_subsubmodule(0);
+            self.frame_mut().set_subsubmodule(0);
             self.display_update().set_bg_vram_load_mode(1);
             if self.game_state.messaging.multiselect_choice().value() != 0 {
-                self.set_ambient_sound_effect(15);
-                self.set_main_module(23);
-                self.set_submodule(1);
+                self.signals_mut().set_ambient_sound_effect(15);
+                self.frame_mut().enter_module(23, 1);
                 self.game_state.dungeon.object_tracking
                     .clear_changeable_object_index(0);
                 self.game_state.dungeon.object_tracking
@@ -204,7 +203,7 @@ impl ZeldaState {
         let choice = self.game_state.messaging.multiselect_choice().value();
         self.game_state.inventory.save_progress
             .set_which_starting_point(LOCATION_MENU_START_POSITIONS[choice as usize]);
-        self.set_subsubmodule(0);
+        self.frame_mut().set_subsubmodule(0);
         self.load_dungeon_room_rebuild_hud();
         self.game_state.inventory.save_progress.set_which_starting_point(bak);
     }
@@ -232,7 +231,7 @@ impl ZeldaState {
         self.set_spotlight_window_radius_byte(0x26);
         self.set_spotlight_window_state_byte(0);
         self.desert_prayer_build_complete_iris_hdma_table();
-        self.increment_subsubmodule();
+        self.frame_mut().increment_subsubmodule();
     }
 
     /// ROM: `DesertPrayer_BuildIrisHDMATable`
@@ -363,17 +362,17 @@ impl ZeldaState {
             if self.game_state.display.spotlight_hdma.window_radius_byte() >= 0xc0 {
                 self.messaging_state_mut()
                     .xor_message_or_sprite_state_cache(1);
-                self.set_music_control(0xf3);
-                self.set_ambient_sound_effect(0);
-                self.clear_modal_pause_flag();
+                self.signals_mut().set_music_control(0xf3);
+                self.signals_mut().set_ambient_sound_effect(0);
+                self.frame_mut().clear_modal_pause_flag();
                 self.follower_link_state_mut().set_y_button_action_step(0);
                 self.follower_link_state_mut().set_button_mask_b_y(0);
                 self.follower_link_state_mut().clear_state_bits();
                 self.follower_link_state_mut().clear_direction_lock_bits(1);
-                self.set_subsubmodule(0);
-                self.set_submodule(0);
+                self.frame_mut().set_subsubmodule(0);
+                self.frame_mut().set_submodule(0);
                 let saved_module = self.game_state.frame.saved_module_for_menu;
-                self.set_main_module(saved_module);
+                self.frame_mut().set_main_module(saved_module);
                 self.clear_window_layer_masks();
                 self.display_update().iris_spotlight_reset_table();
                 return;

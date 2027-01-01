@@ -3,16 +3,6 @@
 use super::*;
 
 impl ZeldaState {
-    pub(crate) fn resident_song_bank_is_dungeon(&self) -> bool {
-        self.game_state
-            .system_signals
-            .resident_song_bank_is_dungeon()
-    }
-
-    pub(crate) fn select_dungeon_song_bank(&mut self) {
-        self.game_state.system_signals.select_dungeon_song_bank();
-    }
-
     pub(crate) fn set_dungeon_room(&mut self, value: u16) {
         self.world_location_mut().set_dungeon_room(value);
     }

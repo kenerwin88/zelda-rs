@@ -16,10 +16,12 @@ hardware slowdown. Keep behavior changes separate from mechanical cleanup.
   Some older docs still refer to absent tools such as
   `scripts/full_parity.py` or the removed `audio-oracle` feature.
 
-## Required verification for every improvement
+## Required verification for each batch
 
-Run `./scripts/verify_fidelity.sh` from the repo root after **each improvement**,
-before committing or reporting completion. Rerun after further changes.
+Group related refactors into substantial batches, typically 5–10 changes
+when they fit together. Run focused tests while iterating. Run
+`./scripts/verify_fidelity.sh` once from the repo root on the combined result
+before committing or reporting completion. Rerun if code changes afterward.
 `--quick` is for iteration only. Neither CI nor `.githooks/pre-commit` runs
 this full gate. The hook's standalone smoke defaults to just 500 frames.
 

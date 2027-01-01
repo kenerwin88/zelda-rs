@@ -269,7 +269,7 @@ impl ZeldaState {
                     self.sprite_mut(k).increment_ai_state();
                     self.sprite_show_message_unconditional(0x1c);
                     self.sprite_mut(k).stop_moving();
-                    self.set_music_control(25);
+                    self.signals_mut().set_music_control(25);
                 }
                 let graphics = self.game_state.frame.frame_counter >> 3 & 1;
                 self.sprite_mut(k).set_graphics(graphics);
@@ -294,7 +294,7 @@ impl ZeldaState {
                 self.dungeon_flag_room_data_quadrants();
                 self.sprite_become_follower(k);
                 self.sprite_mut(k).clear();
-                self.set_music_control(16);
+                self.signals_mut().set_music_control(16);
             }
             _ => {}
         }
@@ -460,7 +460,7 @@ impl ZeldaState {
                 // Uncle_DeclareCurfew $05:DE9A-DEAF (290).
 
                 self.sprite_show_message_unconditional(0x0d);
-                self.set_music_control(3);
+                self.signals_mut().set_music_control(3);
                 let mut sprite = self.sprite_mut(k);
                 sprite.set_graphics(1);
                 sprite.increment_ai_state();

@@ -129,7 +129,7 @@ fn unmarked_vwf_click_candidate_expires_when_the_glyph_completes() {
 #[test]
 fn vwf_click_candidate_samples_the_gameplay_latch_before_the_audio_queue() {
     let mut state = ZeldaState::new();
-    state.set_sound_effect_2(12);
+    state.signals_mut().set_sound_effect_2(12);
 
     state.zelda_prepare_vwf_glyph_tone_boundary_marker();
 
@@ -258,7 +258,7 @@ fn msu_open_saves_active_resume_info_to_alt_slot_like_c() {
     state.msu_player_open(5, false);
 
     assert_eq!(
-        state.msu_resume_info(MsuResumeSlot::Alternate),
+        state.game_state.system_signals.msu_resume_info(MsuResumeSlot::Alternate),
         resume_info(0x1234_5678, 5)
     );
     assert_eq!(state.audio.msu_player.state, MSU_STATE_IDLE);
@@ -583,7 +583,7 @@ fn modern_audio_consumes_typed_engine_commands_instead_of_apui_bytes() {
 #[test]
 fn gameplay_sound_latch_becomes_a_typed_nmi_command() {
     let mut state = ZeldaState::new();
-    state.set_sound_effect_1(0x4a);
+    state.signals_mut().set_sound_effect_1(0x4a);
     state.interrupt_nmi_audio_parts();
     state.zelda_push_apu_state();
     let mut audio = [0i16; 32];
@@ -1002,15 +1002,14 @@ fn spiral_stair_sound_reaches_the_spc_clock_only_after_nmi_sampling() {
     let mut state = ZeldaState::new();
     state.set_assets(&assets).unwrap();
     assert!(state.audio.modern.driver_clock.is_some());
-    state.set_main_module(7);
-    state.set_submodule(0x0e);
-    state.set_subsubmodule(0x11);
+    state.frame_mut().enter_module(7, 0x0e);
+    state.frame_mut().set_subsubmodule(0x11);
     state.game_state.write_to_ram(&mut state.ram);
     state.ram[0xa0] = 1;
     state.sync_native_game_state_from_ram();
     state.game_state.dungeon.stair_movement.set_staircase_index(0x30);
     let mut control = state.clone();
-    state.set_sound_effect_1(0x17);
+    state.signals_mut().set_sound_effect_1(0x17);
     let mut samples = [0i16; 1068];
     state.zelda_push_apu_state();
     control.zelda_push_apu_state();

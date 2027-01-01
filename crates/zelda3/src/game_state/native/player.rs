@@ -82,9 +82,9 @@ impl SpecialExitPositionState {
         }
     }
 
-    pub(crate) fn write_to_ram<R: RamTarget + ?Sized>(&self, ram: &mut R) {
-        ram.write_word(LINK_X_COORD_SPEXIT, self.x);
-        ram.write_word(LINK_Y_COORD_SPEXIT, self.y);
+    coordinate_words! {
+        LINK_X_COORD_SPEXIT => x,
+        LINK_Y_COORD_SPEXIT => y,
     }
 
     pub(crate) fn x(&self) -> u16 {
@@ -1809,27 +1809,6 @@ fn axis_word(values: [u16; SWIM_AXIS_COUNT], offset: usize) -> u16 {
     swim_axis_index(offset)
         .and_then(|axis| values.get(axis).copied())
         .unwrap_or(0)
-}
-
-adopting_bridge!(NativeSpecialExitPositionBridgeMut, state: SpecialExitPositionState);
-
-impl<'a> NativeSpecialExitPositionBridgeMut<'a> {
-    forward_synced! {
-        state;
-        fn set_x(value: u16);
-        fn set_y(value: u16);
-        fn set_position(x: u16, y: u16);
-        fn offset_position(x_delta: u16, y_delta: u16);
-    }
-
-    pub(crate) fn store_from_player(&mut self) {
-        self.state.store_from_player_ram(self.ram);
-        self.sync();
-    }
-
-    pub(crate) fn restore_player_position(&mut self) {
-        self.state.restore_player_position_to_ram(self.ram);
-    }
 }
 
 // State-v2 audit: cartridge fields (including targeted/mode-gated writes)

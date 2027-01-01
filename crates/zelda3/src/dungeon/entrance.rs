@@ -9,11 +9,11 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn dungeon_load_entrance(&mut self) {
         self.set_indoor_flag(1);
         if self.game_state.system_signals.game_over_check_flag() != 0 {
-            self.clear_game_over_check_flag();
+            self.signals_mut().clear_game_over_check_flag();
         } else {
             self.region_mut().save_exit_area_index();
             self.save_exit_tm_copy();
-            self.save_exit_bg2_live_scroll();
+            self.ppu_scroll_mut().save_exit_bg2_live_scroll();
             self.follower_link_state_mut()
                 .store_overworld_exit_position_from_current();
             let overworld_screen = self.game_state.world.location.overworld_screen();
@@ -38,9 +38,8 @@ impl ZeldaState {
             self.set_overworld_screen(0);
             self.region_mut().clear_overlay_index_word();
         }
-        self.set_bg1_y_offset(0);
-        self.set_bg1_x_offset(0);
-        self.clear_game_over_check_flag();
+        self.scroll_mut().set_bg1_offsets(0, 0);
+        self.signals_mut().clear_game_over_check_flag();
 
         let (i, starting) = if self.game_state.sprites.follower_runtime.indicator_word() == 4
             || self.game_state.system_signals.restart_check_flag() != 0
@@ -72,16 +71,16 @@ impl ZeldaState {
         self.game_state.dungeon.room_tracking.set_room_index2_word(room);
 
         let scroll_y = self.asset_u16(assets.scroll_y, i);
-        self.set_bg1_y(scroll_y);
-        self.set_bg2_y(scroll_y);
-        self.set_bg1_v_copy(scroll_y);
-        self.set_bg2_v_copy(scroll_y);
+        self.ppu_scroll_mut().set_bg1_v_copy2(scroll_y);
+        self.ppu_scroll_mut().set_bg2_v_copy2(scroll_y);
+        self.ppu_scroll_mut().set_bg1_v_copy(scroll_y);
+        self.ppu_scroll_mut().set_bg2_v_copy(scroll_y);
 
         let scroll_x = self.asset_u16(assets.scroll_x, i);
-        self.set_bg1_h_copy(scroll_x);
-        self.set_bg2_h_copy(scroll_x);
-        self.set_bg1_x(scroll_x);
-        self.set_bg2_x(scroll_x);
+        self.ppu_scroll_mut().set_bg1_h_copy(scroll_x);
+        self.ppu_scroll_mut().set_bg2_h_copy(scroll_x);
+        self.ppu_scroll_mut().set_bg1_h_copy2(scroll_x);
+        self.ppu_scroll_mut().set_bg2_h_copy2(scroll_x);
 
         if self
             .game_state
@@ -147,11 +146,11 @@ impl ZeldaState {
             self.follower_link_state_mut().set_facing(2);
             self.follower_link_state_mut().clear_doorway_state();
             let queued_music_control = self.asset_u8(45, i);
-            self.set_queued_music_control(queued_music_control);
+            self.signals_mut().set_queued_music_control(queued_music_control);
             if i == 0 && self.game_state.inventory.save_progress.progress_indicator() == 0 {
-                self.set_queued_music_control(0xff);
+                self.signals_mut().set_queued_music_control(0xff);
             }
-            self.clear_restart_check_flag();
+            self.signals_mut().clear_restart_check_flag();
         } else {
             self.game_state.dungeon.object_tracking
                 .set_big_rock_starting_address(0);
@@ -161,11 +160,11 @@ impl ZeldaState {
             self.follower_link_state_mut()
                 .set_doorway_state(doorway_state);
             let queued_music_control = self.zelda_get_entrance_music_track(i as i32);
-            self.set_queued_music_control(queued_music_control);
+            self.signals_mut().set_queued_music_control(queued_music_control);
             if self.game_state.system_signals.queued_music_control() == 3
                 && self.game_state.inventory.save_progress.progress_indicator() >= 2
             {
-                self.set_queued_music_control(18);
+                self.signals_mut().set_queued_music_control(18);
             }
             if room >= 0x100 {
                 self.game_state.dungeon.stair_movement.set_current_floor(0);
@@ -251,8 +250,8 @@ impl ZeldaState {
 
     /// ROM: `Module_PreDungeon`
     pub(in crate::zelda_rtl) fn module_pre_dungeon(&mut self) {
-        self.set_ambient_sound_effect(5);
-        self.set_sound_effect_1(0);
+        self.signals_mut().set_ambient_sound_effect(5);
+        self.signals_mut().set_sound_effect_1(0);
 
         self.set_dungeon_room(0);
         self.game_state.dungeon.room_tracking
@@ -346,9 +345,8 @@ impl ZeldaState {
             self.link_tuck_into_bed();
         }
 
-        self.set_saved_module_for_menu(7);
-        self.set_main_module(7);
-        self.set_submodule(15);
+        self.frame_mut().set_saved_module_for_menu(7);
+        self.frame_mut().enter_module(7, 15);
         let _ = self.dungeon_load_song_bank_if_needed();
         self.module_pre_dungeon_set_ambient_sfx();
         self.pacing.arm_area_transition_hold();
@@ -370,9 +368,9 @@ impl ZeldaState {
 
     pub(super) fn reset_then_cache_room_entry_properties(&mut self) {
         self.overworld_mut().map_ui.set_map_state(0);
-        self.set_subsubmodule(0);
+        self.frame_mut().set_subsubmodule(0);
         self.overworld_mut().transition.clear_screen_transition();
-        self.set_submodule(0);
+        self.frame_mut().set_submodule(0);
         self.dungeon_environment_mut()
             .clear_water_puzzle_state_changed();
         self.dungeon_environment_mut()
@@ -382,12 +380,12 @@ impl ZeldaState {
 
     pub(super) fn module_pre_dungeon_set_ambient_sfx(&mut self) {
         if self.game_state.inventory.save_progress.progress_indicator() < 2 {
-            self.set_ambient_sound_effect(5);
+            self.signals_mut().set_ambient_sound_effect(5);
             if (self.game_state.dungeon.stair_movement.current_floor() as i8) >= 0
                 && self.game_state.world.location.dungeon_room() != 2
                 && self.game_state.world.location.dungeon_room() != 18
             {
-                self.set_ambient_sound_effect(3);
+                self.signals_mut().set_ambient_sound_effect(3);
             }
         }
     }

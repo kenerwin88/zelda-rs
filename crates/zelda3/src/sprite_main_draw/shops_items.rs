@@ -714,7 +714,7 @@ impl ZeldaState {
             } else {
                 self.follower_link_state_mut().clear_action_handler_timer();
                 self.follower_link_state_mut().set_position_mode(32);
-                self.set_sound_effect_1(0);
+                self.signals_mut().set_sound_effect_1(0);
                 self.sprite_show_message_unconditional(0x00b7);
             }
         } else {
@@ -735,7 +735,7 @@ impl ZeldaState {
             } else {
                 self.follower_link_state_mut().clear_action_handler_timer();
                 self.follower_link_state_mut().set_position_mode(32);
-                self.set_sound_effect_1(0);
+                self.signals_mut().set_sound_effect_1(0);
                 self.follower_link_state_mut().set_button_b_frames(1);
                 self.follower_link_state_mut()
                     .set_spin_attack_delay_timer(0);

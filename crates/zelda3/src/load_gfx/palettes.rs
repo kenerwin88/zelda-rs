@@ -29,10 +29,9 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn world_map_setup_hdma(&mut self) {
-        self.set_bg1_x(0x0080);
-        self.set_bg1_y(0x00c8);
-        self.set_mode7_center_y(0x01c9);
-        self.set_mode7_center_x(0x0100);
+        self.ppu_scroll_mut().set_bg1_live(0x0080, 0x00c8);
+        self.ppu_scroll_mut().set_mode7_center_y(0x01c9);
+        self.ppu_scroll_mut().set_mode7_center_x(0x0100);
         self.set_bg12_window_selection(0);
         self.set_bg34_window_selection(0);
         self.set_object_color_window_selection(0);
@@ -46,8 +45,8 @@ impl ZeldaState {
             self.overworld_mut().map_zoom.set_timer(12);
             self.overworld_mut().map_ui.set_map_flags(1);
             let y = self.game_state.player.special_exit_position.map_zoom_y();
-            self.set_bg1_y(y);
-            self.set_mode7_center_y(y.wrapping_add(0x100));
+            self.ppu_scroll_mut().set_bg1_v_copy2(y);
+            self.ppu_scroll_mut().set_mode7_center_y(y.wrapping_add(0x100));
             let t0 = self
                 .game_state
                 .player
@@ -64,7 +63,7 @@ impl ZeldaState {
             } else {
                 t1
             };
-            self.set_bg1_x(t2.wrapping_add(0x80) & !1);
+            self.ppu_scroll_mut().set_bg1_h_copy2(t2.wrapping_add(0x80) & !1);
             self.overworld_map_setup_hdma();
             self.set_hdma_enable_mask(0xc0);
         } else {
@@ -137,7 +136,7 @@ impl ZeldaState {
         self.load_gear_palette_from_asset(83, shield_index * 4, 0x1b8, 3);
 
         self.load_gear_palette_from_asset(81, armor as usize * 15, 0x1e2, 14);
-        self.increment_cgram_update_flag();
+        self.signals_mut().increment_cgram_update_flag();
     }
 
     /// ROM: `Palette_UpdateGlovesColor`
@@ -148,7 +147,7 @@ impl ZeldaState {
             self.set_aux_color_asset(0xfd, color);
             self.set_main_color_asset(0xfd, color);
         }
-        self.increment_cgram_update_flag();
+        self.signals_mut().increment_cgram_update_flag();
     }
 
     pub(in crate::zelda_rtl) fn palette_load_for_file_select(&mut self) {
@@ -254,7 +253,7 @@ impl ZeldaState {
         }
         self.set_countdown_word(0);
         self.set_darkening_or_lightening_screen_word(2);
-        self.increment_cgram_update_flag();
+        self.signals_mut().increment_cgram_update_flag();
     }
 
     pub(in crate::zelda_rtl) fn palette_filter_history(&mut self) {
@@ -292,21 +291,21 @@ impl ZeldaState {
         } else {
             self.set_countdown_word(countdown);
         }
-        self.increment_cgram_update_flag();
+        self.signals_mut().increment_cgram_update_flag();
     }
 
     pub(in crate::zelda_rtl) fn palette_fade_intro_one_step(&mut self) {
         self.palette_filter_restore_additive(0x100, 0x1a0);
         self.palette_filter_restore_additive(0x0c0, 0x100);
         self.decrement_countdown();
-        self.increment_cgram_update_flag();
+        self.signals_mut().increment_cgram_update_flag();
     }
 
     pub(in crate::zelda_rtl) fn palette_fade_intro2(&mut self) {
         self.palette_filter_restore_additive(0x40, 0xc0);
         self.palette_filter_restore_additive(0x40, 0xc0);
         self.decrement_countdown();
-        self.increment_cgram_update_flag();
+        self.signals_mut().increment_cgram_update_flag();
     }
 
     /// ROM: `PaletteFilter_RestoreAdditive`
@@ -356,7 +355,7 @@ impl ZeldaState {
             0x100,
             PaletteSliceSource::MirrorBank(Bank::Aux),
         );
-        self.increment_cgram_update_flag();
+        self.signals_mut().increment_cgram_update_flag();
         self.palette_restore_coldata();
     }
 
@@ -514,7 +513,7 @@ impl ZeldaState {
             0
         };
         self.load_gear_palette_from_asset(82, sword_index * 3, 0x1b2, 2);
-        self.increment_cgram_update_flag();
+        self.signals_mut().increment_cgram_update_flag();
     }
 
     /// ROM: `Palette_Load_Shield`
@@ -526,7 +525,7 @@ impl ZeldaState {
             0
         };
         self.load_gear_palette_from_asset(83, shield_index * 4, 0x1b8, 3);
-        self.increment_cgram_update_flag();
+        self.signals_mut().increment_cgram_update_flag();
     }
 
     /// ROM: `Palette_Load_SpriteMain`

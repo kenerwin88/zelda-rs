@@ -597,7 +597,7 @@ impl ZeldaState {
     pub(super) fn blind_spawn_laser(&mut self, k: usize) {
         if let Some((j, info)) = self.spawn_sprite_dynamically(k, 0xce) {
             let sfx = self.sprite_calculate_sfx_pan(k) | 0x26;
-            self.set_sound_effect_2(sfx);
+            self.signals_mut().set_sound_effect_2(sfx);
             self.sprite_update().set_spawned_coordinates(j, &info);
             let i = self.sprite(k).head_direction;
             let i_idx = i as usize;

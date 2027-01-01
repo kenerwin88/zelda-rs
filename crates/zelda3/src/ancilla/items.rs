@@ -402,7 +402,7 @@ impl ZeldaState {
                  // BRL drawing.
             } else {
                  // INC modal pause, step tests, possible BRL C515.
-                self.increment_modal_pause_flag();
+                self.frame_mut().increment_modal_pause_flag();
 
                 if self.ancilla(k).step != 0 && self.ancilla(k).step != 3 {
                      // DEC/LDA aux timer : BPL.
@@ -497,8 +497,8 @@ impl ZeldaState {
 
     fn ancilla22_item_receipt_label_a(&mut self, k: usize) {
         if self.ancilla(k).item_to_link == 1 && self.ancilla(k).step == 0 {
-            self.set_ambient_sound_effect(5);
-            self.set_music_control(2);
+            self.signals_mut().set_ambient_sound_effect(5);
+            self.signals_mut().set_music_control(2);
         }
         let handler_state = if self.game_state.player.follower_link.is_in_deep_water() {
             4
@@ -521,7 +521,7 @@ impl ZeldaState {
         if a == 23 && self.game_state.inventory.player_resources.heart_pieces() == 0 {
             self.link_receive_item(0x26, 0);
             self.ancilla_mut(k).clear();
-            self.clear_modal_pause_flag();
+            self.frame_mut().clear_modal_pause_flag();
             return;
         }
 
@@ -552,7 +552,7 @@ impl ZeldaState {
         let value = 0;
 
         self.ancilla_mut(k).set_ancilla_type(value);
-        self.clear_modal_pause_flag();
+        self.frame_mut().clear_modal_pause_flag();
         let a = self.ancilla(k).item_to_link;
         if self.ancilla(k).step == 3 && a != 0x10 && a != 0x26 && a != 0x0f && a != 0x20
         {
@@ -616,7 +616,7 @@ impl ZeldaState {
         if msg != -1 {
             self.game_state.messaging.dialogue_message_index.set_value(msg as u16);
             if msg == 0x70 {
-                self.set_ambient_sound_effect(9);
+                self.signals_mut().set_ambient_sound_effect(9);
             }
              // JSL Main_ShowTextMessage.
             self.main_show_text_message();
@@ -638,7 +638,7 @@ impl ZeldaState {
              // System-bank APUI00 read : BNE.
             if self.zelda_read_apui00_for_song_end_poll() == 0 {
                  // Music store : BRL crystal continuation.
-                self.set_music_control(0x1a);
+                self.signals_mut().set_music_control(0x1a);
                 self.item_receipt_transmute_to_rising_crystal(k);
                 return;
             }
@@ -728,8 +728,8 @@ impl ZeldaState {
                 let i = (self.game_state.inventory.save_progress.palace_index_x2() >> 1) as usize;
                 self.game_state.inventory.player_resources
                     .add_crystal_flags(ANCILLA_RISING_CRYSTAL_DUNGEON_CRYSTAL_PENDANT_BIT[i]);
-                self.set_submodule(0x18);
-                self.set_subsubmodule(0);
+                self.frame_mut().set_submodule(0x18);
+                self.frame_mut().set_subsubmodule(0);
                 self.clear_aux_visible_subpalettes();
                 self.set_countdown_word(0);
                 self.set_darkening_or_lightening_screen_word(0);
@@ -778,7 +778,7 @@ impl ZeldaState {
             if countdown != 0 {
                 if countdown == 1 {
                     if self.ancilla(k).item_to_link == 0x20 {
-                        self.set_ambient_sound_effect(0x0f);
+                        self.signals_mut().set_ambient_sound_effect(0x0f);
                         self.decode_animated_sprite_tile_variable(0x28);
                     } else {
                         self.decode_animated_sprite_tile_variable(0x23);
@@ -795,7 +795,7 @@ impl ZeldaState {
                 self.set_sp6r_indoors(EnvironmentPalette::MidnightBlue as u8);
                 self.select_overworld_aux_palette_offset();
                 self.palette_load_sprite_environment_dungeon();
-                self.increment_cgram_update_flag();
+                self.signals_mut().increment_cgram_update_flag();
             }
         } else if self.ancilla(k).g() != 0 {
             self.ancilla_mut(k).subtract_g(1);
@@ -1228,7 +1228,7 @@ impl ZeldaState {
             );
             if self.game_state.oam.entry_y(oam) == 0xf0 {
                 self.ancilla_mut(k).set_step(3);
-                self.increment_submodule();
+                self.frame_mut().increment_submodule();
                 let main_screen_layers = self.game_state.display.ppu_scroll_copy.mapbak_tm();
                 self.set_main_screen_layers(main_screen_layers);
             }

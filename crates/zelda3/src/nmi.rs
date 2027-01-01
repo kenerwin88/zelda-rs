@@ -176,22 +176,22 @@ impl ZeldaState {
         let music_control = self.game_state.system_signals.music_control();
         if music_control != 0 && !self.zelda_is_playing_music_track_with_bug(music_control) {
             self.retain_accepted_music_request();
-            self.set_last_music_control(music_control);
+            self.signals_mut().set_last_music_control(music_control);
             self.zelda_play_msu_audio_track(music_control);
             if music_control < 0xf2 {
-                self.set_current_music_control(music_control);
+                self.signals_mut().set_current_music_control(music_control);
             }
-            self.set_music_control(0);
+            self.signals_mut().set_music_control(0);
         }
 
         let ambient_sound_effect = self.game_state.system_signals.ambient_sound_effect();
         if ambient_sound_effect != 0 {
-            self.save_ambient_sound_effect_as_last();
+            self.signals_mut().save_ambient_sound_effect_as_last();
             self.zelda_emit_audio_command(EngineAudioCommand::from_sfx_port_value(
                 AudioSfxBank::Ambient,
                 ambient_sound_effect,
             ));
-            self.clear_ambient_sound_effect();
+            self.signals_mut().clear_ambient_sound_effect();
         } else if self.zelda_audio_command_acknowledged(EngineAudioCommand::from_sfx_port_value(
             AudioSfxBank::Ambient,
             self.game_state.system_signals.last_ambient_sound_effect(),
@@ -209,8 +209,8 @@ impl ZeldaState {
             AudioSfxBank::Effect2,
             self.game_state.system_signals.sound_effect_2(),
         ));
-        self.clear_sound_effect_1();
-        self.clear_sound_effect_2();
+        self.signals_mut().clear_sound_effect_1();
+        self.signals_mut().clear_sound_effect_2();
     }
 
     pub(super) fn nmi_do_updates(&mut self) {
@@ -236,8 +236,8 @@ impl ZeldaState {
             self.commit_palette_provenance_cgram();
         }
 
-        self.clear_hud_update_flag();
-        self.clear_cgram_update_flag();
+        self.signals_mut().clear_hud_update_flag();
+        self.signals_mut().clear_cgram_update_flag();
 
         let oam_buf = self.sprite_oam_shadow_buffer().to_vec();
         self.complete_oam_dma_from_source(&oam_buf);

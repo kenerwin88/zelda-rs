@@ -102,7 +102,7 @@ impl ZeldaState {
                     self.lanmola_segment_motion_mut(1).set_z_offset(0);
                     self.sprite_mut(k).set_delay_aux1(5);
                     self.sprite_initialize_secondary_item_minigame(1);
-                    self.set_music_control(14);
+                    self.signals_mut().set_music_control(14);
                 } else {
                     self.sprite_show_message_unconditional(0x189);
                     self.sprite_mut(k).set_ai_state(OFFER_GAME);
@@ -137,7 +137,7 @@ impl ZeldaState {
                 {
                     return;
                 }
-                self.set_music_control(9);
+                self.signals_mut().set_music_control(9);
                 self.sprite_mut(k).increment_ai_state();
                 self.game_state.minigame.clear_is_archer_or_shovel_game();
                 self.game_state.messaging.dialogue_message_index.set_value(0x18a);

@@ -506,7 +506,7 @@ impl ZeldaState {
             let mut sprite = self.sprite_mut(k);
             sprite.set_delay_main(255);
             sprite.set_ai_state(255);
-            self.set_sound_effect_2(0x22);
+            self.signals_mut().set_sound_effect_2(0x22);
             return;
         }
         self.trinexx_wag_tail(k);
@@ -651,7 +651,7 @@ impl ZeldaState {
                     self.sprite_mut(k).set_ai_state(LUNGE);
                     self.sprite_apply_speed_towards_link(k, 48);
                     self.sprite_mut(k).set_delay_main(64);
-                    self.set_sound_effect_2(0x26);
+                    self.signals_mut().set_sound_effect_2(0x26);
                 }
             }
             LUNGE => {
@@ -1133,7 +1133,7 @@ impl ZeldaState {
             let j = VITREOUS_MINION_ACTIVATION_SLOTS[(rand & 15) as usize] as usize;
             if self.sprite(j).ai_state == 0 {
                 self.sprite_mut(j).set_ai_state(1);
-                self.set_sound_effect_1(0x15);
+                self.signals_mut().set_sound_effect_1(0x15);
 
             } else {
                 self.sprite_mut(k).decrement_subtype2();
@@ -1262,7 +1262,7 @@ impl ZeldaState {
                             sprite.set_ai_state(BOUNCE);
                             sprite.set_delay_main(64);
                             sprite.set_ignore_projectile(0);
-                            self.set_sound_effect_1(0x35);
+                            self.signals_mut().set_sound_effect_1(0x35);
                             return;
                         }
                     }
@@ -1319,7 +1319,7 @@ impl ZeldaState {
         let j = self.sprite_spawn_dynamically(k, 0xbf, &mut info);
         if j >= 0 {
             let j = j as usize;
-            self.set_sound_effect_2(0x26);
+            self.signals_mut().set_sound_effect_2(0x26);
             self.sprite_update().set_spawned_coordinates(j, &info);
             let i = self.get_random_number() & 7;
             self.sprite_mut(j).set_a(i);
