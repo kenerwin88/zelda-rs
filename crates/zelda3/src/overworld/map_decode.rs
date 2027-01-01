@@ -48,10 +48,6 @@ impl ZeldaState {
         self.game_state.world.overworld.map16.active_load.dst_off
     }
 
-    pub(super) fn overworld_map16_y_unit(&self) -> u16 {
-        self.game_state.world.overworld.map16.active_load.y_unit
-    }
-
     pub(super) fn set_overworld_map16_src_off(&mut self, src_off: u16) {
         let mut state = self.game_state.world.overworld.map16.active_load;
         state.src_off = src_off;
@@ -72,7 +68,11 @@ impl ZeldaState {
 
     pub(in crate::zelda_rtl) fn buffer_and_build_map16_stripes_x(&mut self, dst: usize) -> usize {
         let direction = self.screen_transition_direction_bits();
-        self.buffer_map16_stripe(usize::from((direction >> 1) & 1), 0x80, self.overworld_map16_y_unit());
+        self.buffer_map16_stripe(
+            usize::from((direction >> 1) & 1),
+            0x80,
+            self.game_state.world.overworld_map16_y_unit(),
+        );
 
         let column = self.overworld_map16_dst_off();
         let base = (column & 15) * 2 + if column >= 16 { 0x400 } else { 0 };
@@ -101,7 +101,7 @@ impl ZeldaState {
         for half in 0..2 {
             // The two rows share a single address and occupy 64 tile words.
             let output = dst + half * 65;
-            self.write_overworld_vram_word(output, self.map8_row_address(half));
+            self.write_overworld_vram_word(output, self.game_state.world.map8_row_address(half));
             for tile in 0..16 {
                 let [tl, tr, bl, br] = self.stripe_tile(half, tile);
                 let top = output + 1 + tile * 2;
@@ -129,11 +129,6 @@ impl ZeldaState {
         self.map8_quarters(map16)
     }
 
-    fn map8_row_address(&self, half: usize) -> u16 {
-        let row = self.overworld_map16_y_unit();
-        (row & 15) * 64 + if row >= 16 { 0x800 } else { 0 } + half as u16 * 0x400
-    }
-
     fn advance_stripe(&mut self, direction: ScrollDirection) {
         let step = direction.step();
         let stride = if direction.horizontal() { 2 } else { 0x80 };
@@ -141,7 +136,13 @@ impl ZeldaState {
         if direction.horizontal() {
             self.set_overworld_map16_dst_off(self.overworld_map16_dst_off().wrapping_add_signed(step) & 31);
         } else {
-            self.set_overworld_map16_y_unit(self.overworld_map16_y_unit().wrapping_add_signed(step) & 31);
+            self.set_overworld_map16_y_unit(
+                self.game_state
+                    .world
+                    .overworld_map16_y_unit()
+                    .wrapping_add_signed(step)
+                    & 31,
+            );
         }
     }
 
@@ -252,7 +253,11 @@ impl ZeldaState {
                 );
             } else {
                 self.set_overworld_map16_y_unit(
-                    self.overworld_map16_y_unit().wrapping_add(9) & 31,
+                    self.game_state
+                        .world
+                        .overworld_map16_y_unit()
+                        .wrapping_add(9)
+                        & 31,
                 );
                 self.set_overworld_map16_src_off(
                     self.overworld_map16_src_off().wrapping_sub(0xb80),
@@ -437,7 +442,9 @@ impl ZeldaState {
 
             for half in 0..2 {
                 let header = WORD_7F4000_OVERWORLD + row * 4 + half * 2;
-                self.write_vram_upload_absolute_word(header, self.map8_row_address(half) | upload_base);
+                let row_address = self.game_state.world.map8_row_address(half) | upload_base;
+                self.display_update()
+                    .write_vram_upload_absolute_word(header, row_address);
                 for tile in 0..16 {
                     let [tl, tr, bl, br] = self.stripe_tile(half, tile);
                     // Unlike the VRAM stripe, aliased attributes use byte offsets.
@@ -486,18 +493,22 @@ impl ZeldaState {
             if pos < 0x8000 {
                 self.dungeon_room_tilemaps_mut()
                     .set_bg2_tile_by_byte_pos(pos, 0x0da4);
-                self.overworld_memorize_map16_change(pos, 0x0da4);
+                self.memorized_tiles_update()
+                    .overworld_memorize_map16_change(pos, 0x0da4);
                 self.dungeon_room_tilemaps_mut()
                     .set_bg2_tile_by_byte_pos(pos.wrapping_add(2), 0x0da6);
-                self.overworld_memorize_map16_change(pos.wrapping_add(2), 0x0da6);
+                self.memorized_tiles_update()
+                    .overworld_memorize_map16_change(pos.wrapping_add(2), 0x0da6);
             } else {
                 pos &= 0x1fff;
                 self.dungeon_room_tilemaps_mut()
                     .set_bg2_tile_by_byte_pos(pos, 0x0db4);
-                self.overworld_memorize_map16_change(pos, 0x0db4);
+                self.memorized_tiles_update()
+                    .overworld_memorize_map16_change(pos, 0x0db4);
                 self.dungeon_room_tilemaps_mut()
                     .set_bg2_tile_by_byte_pos(pos.wrapping_add(2), 0x0db5);
-                self.overworld_memorize_map16_change(pos.wrapping_add(2), 0x0db5);
+                self.memorized_tiles_update()
+                    .overworld_memorize_map16_change(pos.wrapping_add(2), 0x0db5);
             }
             self.set_ow_entrance_value(0);
         }
@@ -535,10 +546,21 @@ fn overworld_stripe_offsets_wrap_only_on_the_active_axis() {
         state.advance_stripe(dir);
         assert_eq!(state.overworld_map16_src_off(), src);
         assert_eq!(state.overworld_map16_dst_off(), col);
-        assert_eq!(state.overworld_map16_y_unit(), row);
+        assert_eq!(state.game_state.world.overworld_map16_y_unit(), row);
     }
     assert!(!North.can_scroll(0x7e) && North.can_scroll(0x80));
     assert!(South.can_scroll(0x17fe) && !South.can_scroll(0x1800));
     assert!(!West.can_scroll(0x180) && West.can_scroll(0x182));
     assert!(East.can_scroll(0x1de) && !East.can_scroll(0x1e0));
+}
+
+impl crate::game_state::WorldState {
+    pub(super) fn overworld_map16_y_unit(&self) -> u16 {
+        self.overworld.map16.active_load.y_unit
+    }
+
+    fn map8_row_address(&self, half: usize) -> u16 {
+        let row = self.overworld_map16_y_unit();
+        (row & 15) * 64 + if row >= 16 { 0x800 } else { 0 } + half as u16 * 0x400
+    }
 }

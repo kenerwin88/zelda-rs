@@ -110,7 +110,7 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn link_initialize(&mut self) {
         self.follower_link_state_mut()
             .initialize_link_action_state();
-        self.link_reset_swimming_state();
+        self.player_update().reset_swimming_state();
         self.follower_link_state_mut().finish_initialization();
 
         if self
@@ -141,7 +141,7 @@ impl ZeldaState {
         self.game_state.minigame.clear_is_archer_or_shovel_game();
         self.follower_state_mut().clear_event_flags();
         self.tile_detect_position_mut().clear_tile_type_low();
-        self.link_reset_swimming_state();
+        self.player_update().reset_swimming_state();
         self.link_reset_properties_b();
     }
 
@@ -171,17 +171,11 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn link_reset_swimming_state_marked(&mut self) {
-        self.link_reset_swimming_state();
-    }
-
-    pub(in crate::zelda_rtl) fn link_reset_swimming_state(&mut self) {
-        self.follower_link_state_mut().reset_swim_stroke_state();
-        self.reset_all_acceleration();
-
+        self.player_update().reset_swimming_state();
     }
 
     pub(in crate::zelda_rtl) fn link_reset_state_after_damaging_pit(&mut self) {
-        self.link_reset_swimming_state();
+        self.player_update().reset_swimming_state();
         let has_moon_pearl = self.game_state.inventory.items.has_moon_pearl();
         self.follower_link_state_mut().reset_after_damaging_pit(has_moon_pearl);
     }
@@ -190,7 +184,7 @@ impl ZeldaState {
         let has_moon_pearl = self.game_state.inventory.items.has_moon_pearl();
         self.follower_link_state_mut()
             .recache_bunny_state(has_moon_pearl);
-        self.link_reset_swimming_state();
+        self.player_update().reset_swimming_state();
         self.follower_link_state_mut().set_handler_state(2);
         if self.game_state.inventory.items.has_moon_pearl() {
             self.follower_link_state_mut().clear_handler_state();
@@ -200,7 +194,7 @@ impl ZeldaState {
 
     pub(in crate::zelda_rtl) fn link_set_to_deep_water(&mut self) {
         self.follower_link_state_mut().enter_deep_water();
-        self.link_reset_swimming_state();
+        self.player_update().reset_swimming_state();
     }
 
     pub(super) fn link_splash_upon_landing(&mut self) {
@@ -218,7 +212,7 @@ impl ZeldaState {
             {
                 self.ancilla_add_splash(21, 0);
             }
-            self.link_force_unequip_cape_quietly();
+            self.player_update().force_unequip_cape_quietly();
             let has_moon_pearl = self.game_state.inventory.items.has_moon_pearl();
             self.follower_link_state_mut().land_after_splash(has_moon_pearl);
         } else {
@@ -236,7 +230,8 @@ impl ZeldaState {
         let y_end = self.game_state.world.room_bounds.y_bound(2);
         let x_start = self.game_state.world.room_bounds.x_bound(0);
         let x_end = self.game_state.world.room_bounds.x_bound(2);
-        self.set_cached_room_bounds(y_start, y_end, x_start, x_end);
+        self.world_update()
+            .set_cached_room_bounds(y_start, y_end, x_start, x_end);
         self.cache_scroll_targets();
         self.cache_camera_scroll();
         self.cache_quadrant_fullsize_state();
@@ -386,9 +381,9 @@ impl ZeldaState {
         self.follower_link_state_mut().clear_z_high();
         if self.game_state.player.follower_link.electrocute_on_touch() != 0 {
             if self.game_state.player.follower_link.is_cape_active() {
-                self.link_force_unequip_cape_quietly();
+                self.player_update().force_unequip_cape_quietly();
             }
-            self.link_reset_sword_and_item_usage();
+            self.player_update().reset_sword_and_item_usage();
             self.follower_link_state_mut()
                 .set_sprite_damage_disable_timer(1);
             self.follower_link_state_mut().clear_action_handler_timer();
@@ -525,7 +520,7 @@ impl ZeldaState {
             return;
         }
 
-        self.reset_all_acceleration();
+        self.player_update().reset_all_acceleration();
         self.link_handle_y_item_marked();
         let mut dir = (self
             .game_state
@@ -577,7 +572,7 @@ impl ZeldaState {
             self.follower_link_state_mut().clear_direction_lock_bits(1);
             self.follower_link_state_mut().set_z_low(0);
             if self.game_state.player.follower_link.electrocute_on_touch() != 0 {
-                self.link_reset_sword_and_item_usage();
+                self.player_update().reset_sword_and_item_usage();
                 self.follower_link_state_mut()
                     .set_sprite_damage_disable_timer(1);
                 self.follower_link_state_mut().clear_action_handler_timer();
@@ -724,17 +719,6 @@ impl ZeldaState {
         }
     }
 
-    pub(in crate::zelda_rtl) fn ether_tablet_start_cutscene(&mut self) {
-        self.follower_link_state_mut()
-            .set_button_b_frames_word(0x00c0);
-        self.follower_link_state_mut()
-            .set_spin_attack_delay_timer(0);
-        self.follower_link_state_mut().set_handler_state(25);
-        self.follower_link_state_mut()
-            .set_sprite_damage_disable_timer(1);
-        self.follower_link_state_mut().set_menu_block_flag(1);
-    }
-
     pub(in crate::zelda_rtl) fn bombos_tablet_start_cutscene(&mut self) {
         self.follower_link_state_mut()
             .set_button_b_frames_word(0x00e0);
@@ -767,7 +751,7 @@ impl ZeldaState {
         self.follower_link_state_mut().set_actual_z_velocity(0xff);
         self.follower_link_state_mut().set_recoil_timer(0);
 
-        let tossed = self.link_handle_toss();
+        let tossed = self.player_update().handle_toss();
 
         if !tossed {
             self.link_handle_a_press_marked();
@@ -850,7 +834,7 @@ impl ZeldaState {
                 return;
             }
 
-            self.reset_all_acceleration();
+            self.player_update().reset_all_acceleration();
 
             let mut dir = (self
                 .game_state
@@ -1037,5 +1021,23 @@ impl ZeldaState {
                 self.adjust_quadrant_and_camera_down();
             }
         }
+    }
+}
+
+impl crate::zelda_rtl::PlayerUpdate<'_> {
+    pub(in crate::zelda_rtl) fn reset_swimming_state(&mut self) {
+        self.follower_link_state_mut().reset_swim_stroke_state();
+        self.reset_all_acceleration();
+    }
+
+    pub(in crate::zelda_rtl) fn ether_tablet_start_cutscene(&mut self) {
+        self.follower_link_state_mut()
+            .set_button_b_frames_word(0x00c0);
+        self.follower_link_state_mut()
+            .set_spin_attack_delay_timer(0);
+        self.follower_link_state_mut().set_handler_state(25);
+        self.follower_link_state_mut()
+            .set_sprite_damage_disable_timer(1);
+        self.follower_link_state_mut().set_menu_block_flag(1);
     }
 }

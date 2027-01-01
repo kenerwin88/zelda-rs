@@ -231,9 +231,10 @@ impl ZeldaState {
         }
         self.dungeon_room_tilemaps_mut()
             .set_bg2_tile_by_byte_pos(pos, tile);
-        self.overworld_memorize_map16_change_for_smash(pos, tile);
+        self.memorized_tiles_update()
+            .overworld_memorize_map16_change_for_smash(pos, tile);
         self.overworld_draw_map16(pos, tile);
-        self.set_bg_vram_load_mode(1);
+        self.display_update().set_bg_vram_load_mode(1);
         self.map16_quadrant_attr(a, x, y)
     }
 
@@ -268,16 +269,6 @@ impl ZeldaState {
         );
         self.overworld_do_map_update32x32_b();
         self.map16_quadrant_attr(a, x, y)
-    }
-
-    pub(in crate::zelda_rtl) fn overworld_memorize_map16_change_for_smash(&mut self, pos: u16, value: u16) {
-        if value == 0x0dc5 || value == 0x0dc9 {
-            return;
-        }
-        let x = self.game_state.memorized_tiles.count() as usize;
-        self.memorized_tile_mut().set_entry_value(x, value);
-        self.memorized_tile_mut().set_entry_addr(x, pos);
-        self.memorized_tile_mut().set_count((x + 2) as u16);
     }
 
     fn map16_quadrant_attr(&self, map16: u16, x: u16, y: u16) -> u8 {
@@ -332,7 +323,7 @@ impl ZeldaState {
                 .follower_link
                 .has_grabbing_wall_state()
         {
-            let new_press = self.link_check_new_a_press();
+            let new_press = self.player_update().check_new_a_press();
 
             if !new_press {
                 self.follower_link_state_mut().set_y_button_action_flags(0);
@@ -369,7 +360,7 @@ impl ZeldaState {
                     if !attempt_action {
 
                         if self.game_state.player.follower_link.button_b_frames() != 0 {
-                            self.link_reset_sword_and_item_usage();
+                            self.player_update().reset_sword_and_item_usage();
                         }
 
                         if self
@@ -380,7 +371,7 @@ impl ZeldaState {
                         {
                             self.follower_link_state_mut().clear_item_in_hand();
                             self.follower_link_state_mut().clear_position_mode();
-                            self.link_reset_boomerang_y_stuff();
+                            self.player_update().reset_boomerang_y_stuff();
 
                             self.game_state.minigame.clear_flag_boomerang_in_place();
                             if self.ancilla(0).ancilla_type == 5 {
@@ -411,8 +402,8 @@ impl ZeldaState {
             .set_cached_tile_action_index(action_index);
         match self.game_state.player.follower_link.tile_action_index() {
             1 => self.link_a_press_lift_carry_throw(),
-            3 => self.link_a_press_pull_object(),
-            6 => self.link_a_press_statue_drag(),
+            3 => self.player_update().a_press_pull_object(),
+            6 => self.player_update().a_press_statue_drag(),
             _ => {}
         }
     }
@@ -422,34 +413,14 @@ impl ZeldaState {
             0 => self.link_perform_desert_prayer(),
             1 => self.link_perform_throw(),
             2 => self.link_perform_dash(),
-            3 => self.link_perform_grab(),
+            3 => self.player_update().perform_grab(),
             4 => self.link_perform_read(),
             5 => self.link_perform_open_chest(),
-            6 => self.link_perform_statue_drag(),
+            6 => self.player_update().perform_statue_drag(),
             7 => self.link_perform_rupee_pull(),
             // C Link_APress_PerformBasic asserts for action slots outside 0..=7.
             _ => panic!("Link_APress_PerformBasic action {}", action_x2 >> 1),
         }
-    }
-
-    pub(super) fn link_check_new_a_press(&mut self) -> bool {
-        // $07:B5C0..B5D5: complete predicate, separate from the 9BAA caller.
-
-        if self.game_state.player.follower_link.y_button_action_flags() & 0x80 != 0 {
-            return false;
-        }
-
-        if self.game_state.player.follower_link.incapacitated_timer() != 0 {
-            return false;
-        }
-
-        if self.game_state.player.follower_link.filtered_joypad_l() & 0x80 == 0 {
-            return false;
-        }
-
-        self.follower_link_state_mut()
-            .add_y_button_action_flag_bits(0x80);
-        true
     }
 
     pub(in crate::zelda_rtl) fn link_perform_dash(&mut self) {
@@ -490,20 +461,6 @@ impl ZeldaState {
             self.follower_link_state_mut().set_speed_setting(0);
             self.follower_state_mut().set_reacquire_timer(64);
         }
-    }
-
-    pub(super) fn link_perform_grab(&mut self) {
-        if self.game_state.player.follower_link.button_mask_b_y() & 0x80 != 0
-            && self.game_state.player.follower_link.button_b_frames() >= 9
-        {
-            return;
-        }
-        self.follower_link_state_mut().set_grabbing_wall(1);
-        self.follower_link_state_mut().set_direction_lock_bits(1);
-        self.follower_link_state_mut().clear_animation_step();
-        self.follower_link_state_mut().set_y_button_action_step(0);
-        self.follower_link_state_mut().set_y_button_action_timer(0);
-        self.follower_link_state_mut().clear_item_action_step_var();
     }
 
     pub(super) fn link_perform_read(&mut self) {
@@ -547,15 +504,6 @@ impl ZeldaState {
         }
 
         self.link_receive_item(item, chest_position);
-    }
-
-    pub(super) fn link_perform_statue_drag(&mut self) {
-        self.follower_link_state_mut().set_grabbing_wall(2);
-        self.follower_link_state_mut().set_direction_lock_bits(1);
-        self.follower_link_state_mut().clear_animation_step();
-        self.follower_link_state_mut().set_y_button_action_step(0);
-        self.follower_link_state_mut().set_y_button_action_timer(0);
-        self.follower_link_state_mut().clear_item_action_step_var();
     }
 
     pub(super) fn link_perform_rupee_pull(&mut self) {
@@ -701,91 +649,12 @@ impl ZeldaState {
         self.follower_link_state_mut().clear_direction_lock_bits(1);
     }
 
-    pub(super) fn link_a_press_pull_object(&mut self) {
-        self.follower_link_state_mut().clear_direction_flags(0x0f);
-        let facing = self.game_state.player.follower_link.facing_index();
-        if LINK_A_PRESS_PULL_OBJECT_GRAB_WALL_DIRS[facing]
-            & self.game_state.player.follower_link.joypad1h_last()
-            == 0
-        {
-            self.follower_link_state_mut().clear_item_action_step_var();
-            let step = self.game_state.player.follower_link.item_action_step_var() as usize;
-            self.follower_link_state_mut()
-                .set_y_button_action_step(LINK_A_PRESS_PULL_OBJECT_GRAB_WALL_ANIM_STEPS[step]);
-            self.follower_link_state_mut()
-                .set_y_button_action_timer(LINK_A_PRESS_PULL_OBJECT_GRAB_WALL_ANIM_TIMER[step]);
-        } else {
-            self.follower_link_state_mut()
-                .decrement_y_button_action_timer();
-            if (self.game_state.player.follower_link.y_button_action_timer() as i8) < 0 {
-                let step = self
-                    .follower_link_state_mut()
-                    .advance_item_action_step_var_wrapping_7_to_1()
-                    as usize;
-                self.follower_link_state_mut()
-                    .set_y_button_action_step(LINK_A_PRESS_PULL_OBJECT_GRAB_WALL_ANIM_STEPS[step]);
-                self.follower_link_state_mut()
-                    .set_y_button_action_timer(LINK_A_PRESS_PULL_OBJECT_GRAB_WALL_ANIM_TIMER[step]);
-            }
-        }
-        if self.game_state.player.follower_link.joypad1l_last() & 0x80 == 0 {
-            self.follower_link_state_mut().clear_item_action_step_var();
-            self.follower_link_state_mut().set_y_button_action_step(0);
-            self.follower_link_state_mut().clear_grabbing_wall();
-            self.follower_link_state_mut().set_y_button_action_flags(0);
-            self.follower_link_state_mut().clear_direction_lock_bits(1);
-        }
-    }
-
-    pub(super) fn link_a_press_statue_drag(&mut self) {
-        self.follower_link_state_mut().set_speed_setting(20);
-        let j = self.game_state.player.follower_link.joypad1h_last()
-            & LINK_A_PRESS_STATUE_DRAG_GRAB_WALL_DIRS
-                [self.game_state.player.follower_link.facing_index()];
-        if j == 0 {
-            self.follower_link_state_mut()
-                .clear_movement_velocity_and_direction();
-            self.follower_link_state_mut().clear_animation_step();
-            self.follower_link_state_mut().clear_item_action_step_var();
-        } else {
-            self.follower_link_state_mut().set_direction(j);
-            self.follower_link_state_mut()
-                .decrement_y_button_action_timer();
-            if (self.game_state.player.follower_link.y_button_action_timer() as i8) >= 0 {
-                if self.game_state.player.follower_link.joypad1l_last() & 0x80 == 0 {
-                    self.link_a_press_statue_drag_release();
-                }
-                return;
-            }
-            self.follower_link_state_mut()
-                .advance_item_action_step_var_wrapping_7_to_1();
-        }
-        let step = self.game_state.player.follower_link.item_action_step_var() as usize;
-        self.follower_link_state_mut()
-            .set_y_button_action_step(LINK_A_PRESS_STATUE_DRAG_GRAB_WALL_ANIM_STEPS[step]);
-        self.follower_link_state_mut()
-            .set_y_button_action_timer(LINK_A_PRESS_STATUE_DRAG_GRAB_WALL_ANIM_TIMER[step]);
-        if self.game_state.player.follower_link.joypad1l_last() & 0x80 == 0 {
-            self.link_a_press_statue_drag_release();
-        }
-    }
-
-    fn link_a_press_statue_drag_release(&mut self) {
-        self.follower_link_state_mut().set_speed_setting(0);
-        self.follower_link_state_mut().clear_near_moveable_statue();
-        self.follower_link_state_mut().clear_item_action_step_var();
-        self.follower_link_state_mut().set_y_button_action_step(0);
-        self.follower_link_state_mut().clear_grabbing_wall();
-        self.follower_link_state_mut().set_y_button_action_flags(0);
-        self.follower_link_state_mut().clear_direction_lock_bits(1);
-    }
-
     pub(super) fn gravestone_move(&mut self, k: usize) {
         if self.game_state.frame.submodule != 0 {
             return;
         }
         self.ancilla_mut(k).set_y_velocity((-8i8) as u8);
-        self.ancilla_move_y(k);
+        self.sprite_update().ancilla_move_y(k);
 
         self.gravestone_act_as_barrier(k);
         let y_target = self.ancilla(k).ab_word();
@@ -893,8 +762,8 @@ impl ZeldaState {
                     || self.game_state.player.follower_link.actual_x_velocity() == 0
                 {
                     if !self.ancilla_check_tile_collision_class2(k) {
-                        self.ancilla_move_y(k);
-                        self.ancilla_move_x(k);
+                        self.sprite_update().ancilla_move_y(k);
+                        self.sprite_update().ancilla_move_x(k);
                         let movement_ticks = self.ancilla_mut(k).advance_a();
                         if !self
                             .game_state
@@ -931,8 +800,8 @@ impl ZeldaState {
         }
 
         self.ancilla_mut(k).add_z_velocity((-2i8) as u8);
-        self.ancilla_move_y(k);
-        self.ancilla_move_x(k);
+        self.sprite_update().ancilla_move_y(k);
+        self.sprite_update().ancilla_move_x(k);
         self.ancilla_move_z(k);
         let z = self.ancilla(k).z;
         if z != 0 && z < 252 {
@@ -1001,14 +870,6 @@ impl ZeldaState {
 
     }
 
-    /// Slot 1 has priority. Zero in the object table means the slot is free.
-    pub(super) fn reserve_moving_block_slot(&mut self, block: u8) -> Option<usize> {
-        let objects = &mut self.game_state.dungeon.object_tracking;
-        let slot = [1, 0].into_iter().find(|&i| objects.changeable_object_index(i) == 0)?;
-        objects.set_changeable_object_index(slot, block.wrapping_add(1));
-        Some(slot)
-    }
-
     /// A blocked attempt releases its slot for the next candidate in this frame.
     pub(super) fn try_start_push_block(&mut self, slot: usize, block: u8) -> bool {
         let object = usize::from(block);
@@ -1047,7 +908,7 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn sprite_dungeon_draw_single_push_block(&mut self, mut j: usize) {
          // PHY, allocation size, JSL allocator.
         j >>= 1;
-        self.oam_allocate_from_region_b(4);
+        self.oam_update().allocate(OamRegion::B, 4);
          // PLY, relative coordinates, animation table and BNE.
         let y = self
             .game_state
@@ -1080,7 +941,7 @@ impl ZeldaState {
             | self.game_state.player.follower_link.ancilla_pickup_flag())
             == 0
         {
-            self.link_reset_sword_and_item_usage();
+            self.player_update().reset_sword_and_item_usage();
             self.follower_link_state_mut().set_y_button_action_flags(0);
             let mut i = 15i8;
             while self.sprite(i as usize).state != 0 {
@@ -1221,6 +1082,157 @@ impl ZeldaState {
     }
 }
 
+impl crate::game_state::DungeonState {
+    /// Slot 1 has priority. Zero in the object table means the slot is free.
+    pub(super) fn reserve_moving_block_slot(&mut self, block: u8) -> Option<usize> {
+        let objects = &mut self.object_tracking;
+        let slot = [1, 0]
+            .into_iter()
+            .find(|&i| objects.changeable_object_index(i) == 0)?;
+        objects.set_changeable_object_index(slot, block.wrapping_add(1));
+        Some(slot)
+    }
+}
+
+impl crate::zelda_rtl::MemorizedTileUpdate<'_> {
+    pub(in crate::zelda_rtl) fn overworld_memorize_map16_change_for_smash(
+        &mut self,
+        pos: u16,
+        value: u16,
+    ) {
+        if value == 0x0dc5 || value == 0x0dc9 {
+            return;
+        }
+        let x = self.state.count() as usize;
+        self.memorized_tile_mut().set_entry_value(x, value);
+        self.memorized_tile_mut().set_entry_addr(x, pos);
+        self.memorized_tile_mut().set_count((x + 2) as u16);
+    }
+}
+
+impl crate::zelda_rtl::PlayerUpdate<'_> {
+    pub(super) fn check_new_a_press(&mut self) -> bool {
+        // $07:B5C0..B5D5: complete predicate, separate from the 9BAA caller.
+
+        if self.state.follower_link.y_button_action_flags() & 0x80 != 0 {
+            return false;
+        }
+
+        if self.state.follower_link.incapacitated_timer() != 0 {
+            return false;
+        }
+
+        if self.state.follower_link.filtered_joypad_l() & 0x80 == 0 {
+            return false;
+        }
+
+        self.follower_link_state_mut()
+            .add_y_button_action_flag_bits(0x80);
+        true
+    }
+
+    pub(super) fn perform_grab(&mut self) {
+        if self.state.follower_link.button_mask_b_y() & 0x80 != 0
+            && self.state.follower_link.button_b_frames() >= 9
+        {
+            return;
+        }
+        self.follower_link_state_mut().set_grabbing_wall(1);
+        self.follower_link_state_mut().set_direction_lock_bits(1);
+        self.follower_link_state_mut().clear_animation_step();
+        self.follower_link_state_mut().set_y_button_action_step(0);
+        self.follower_link_state_mut().set_y_button_action_timer(0);
+        self.follower_link_state_mut().clear_item_action_step_var();
+    }
+
+    pub(super) fn perform_statue_drag(&mut self) {
+        self.follower_link_state_mut().set_grabbing_wall(2);
+        self.follower_link_state_mut().set_direction_lock_bits(1);
+        self.follower_link_state_mut().clear_animation_step();
+        self.follower_link_state_mut().set_y_button_action_step(0);
+        self.follower_link_state_mut().set_y_button_action_timer(0);
+        self.follower_link_state_mut().clear_item_action_step_var();
+    }
+
+    pub(super) fn a_press_pull_object(&mut self) {
+        self.follower_link_state_mut().clear_direction_flags(0x0f);
+        let facing = self.state.follower_link.facing_index();
+        if LINK_A_PRESS_PULL_OBJECT_GRAB_WALL_DIRS[facing]
+            & self.state.follower_link.joypad1h_last()
+            == 0
+        {
+            self.follower_link_state_mut().clear_item_action_step_var();
+            let step = self.state.follower_link.item_action_step_var() as usize;
+            self.follower_link_state_mut()
+                .set_y_button_action_step(LINK_A_PRESS_PULL_OBJECT_GRAB_WALL_ANIM_STEPS[step]);
+            self.follower_link_state_mut()
+                .set_y_button_action_timer(LINK_A_PRESS_PULL_OBJECT_GRAB_WALL_ANIM_TIMER[step]);
+        } else {
+            self.follower_link_state_mut()
+                .decrement_y_button_action_timer();
+            if (self.state.follower_link.y_button_action_timer() as i8) < 0 {
+                let step = self
+                    .follower_link_state_mut()
+                    .advance_item_action_step_var_wrapping_7_to_1()
+                    as usize;
+                self.follower_link_state_mut()
+                    .set_y_button_action_step(LINK_A_PRESS_PULL_OBJECT_GRAB_WALL_ANIM_STEPS[step]);
+                self.follower_link_state_mut()
+                    .set_y_button_action_timer(LINK_A_PRESS_PULL_OBJECT_GRAB_WALL_ANIM_TIMER[step]);
+            }
+        }
+        if self.state.follower_link.joypad1l_last() & 0x80 == 0 {
+            self.follower_link_state_mut().clear_item_action_step_var();
+            self.follower_link_state_mut().set_y_button_action_step(0);
+            self.follower_link_state_mut().clear_grabbing_wall();
+            self.follower_link_state_mut().set_y_button_action_flags(0);
+            self.follower_link_state_mut().clear_direction_lock_bits(1);
+        }
+    }
+
+    pub(super) fn a_press_statue_drag(&mut self) {
+        self.follower_link_state_mut().set_speed_setting(20);
+        let j = self.state.follower_link.joypad1h_last()
+            & LINK_A_PRESS_STATUE_DRAG_GRAB_WALL_DIRS[self.state.follower_link.facing_index()];
+        if j == 0 {
+            self.follower_link_state_mut()
+                .clear_movement_velocity_and_direction();
+            self.follower_link_state_mut().clear_animation_step();
+            self.follower_link_state_mut().clear_item_action_step_var();
+        } else {
+            self.follower_link_state_mut().set_direction(j);
+            self.follower_link_state_mut()
+                .decrement_y_button_action_timer();
+            if (self.state.follower_link.y_button_action_timer() as i8) >= 0 {
+                if self.state.follower_link.joypad1l_last() & 0x80 == 0 {
+                    self.a_press_statue_drag_release();
+                }
+                return;
+            }
+            self.follower_link_state_mut()
+                .advance_item_action_step_var_wrapping_7_to_1();
+        }
+        let step = self.state.follower_link.item_action_step_var() as usize;
+        self.follower_link_state_mut()
+            .set_y_button_action_step(LINK_A_PRESS_STATUE_DRAG_GRAB_WALL_ANIM_STEPS[step]);
+        self.follower_link_state_mut()
+            .set_y_button_action_timer(LINK_A_PRESS_STATUE_DRAG_GRAB_WALL_ANIM_TIMER[step]);
+        if self.state.follower_link.joypad1l_last() & 0x80 == 0 {
+            self.a_press_statue_drag_release();
+        }
+    }
+
+    fn a_press_statue_drag_release(&mut self) {
+        self.follower_link_state_mut().set_speed_setting(0);
+        self.follower_link_state_mut().clear_near_moveable_statue();
+        self.follower_link_state_mut().clear_item_action_step_var();
+        self.follower_link_state_mut().set_y_button_action_step(0);
+        self.follower_link_state_mut().clear_grabbing_wall();
+        self.follower_link_state_mut().set_y_button_action_flags(0);
+        self.follower_link_state_mut().clear_direction_lock_bits(1);
+    }
+}
+
 #[cfg(test)]
 mod push_block_tests {
     use super::*;
@@ -1228,13 +1240,22 @@ mod push_block_tests {
     #[test]
     fn moving_blocks_reserve_in_reverse_order_and_reuse_released_slots() {
         let mut state = ZeldaState::new();
-        assert_eq!(state.reserve_moving_block_slot(0), Some(1));
-        assert_eq!(state.reserve_moving_block_slot(15), Some(0));
-        assert_eq!(state.reserve_moving_block_slot(7), None);
+        assert_eq!(
+            state.game_state.dungeon.reserve_moving_block_slot(0),
+            Some(1)
+        );
+        assert_eq!(
+            state.game_state.dungeon.reserve_moving_block_slot(15),
+            Some(0)
+        );
+        assert_eq!(state.game_state.dungeon.reserve_moving_block_slot(7), None);
         let objects = &mut state.game_state.dungeon.object_tracking;
         assert_eq!(objects.changeable_object_index(1), 1);
         assert_eq!(objects.changeable_object_index(0), 16);
         objects.clear_changeable_object_index(0);
-        assert_eq!(state.reserve_moving_block_slot(7), Some(0));
+        assert_eq!(
+            state.game_state.dungeon.reserve_moving_block_slot(7),
+            Some(0)
+        );
     }
 }

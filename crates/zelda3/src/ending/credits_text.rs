@@ -46,12 +46,12 @@ impl ZeldaState {
 
         self.save_game_file();
 
-        self.set_aux_color_constant(38, 0);
-        self.set_main_color_constant(38, 0);
-        self.set_aux_color_constant(0, 0);
-        self.set_main_color_constant(0, 0);
+        self.display_update().set_aux_color_constant(38, 0);
+        self.display_update().set_main_color_constant(38, 0);
+        self.display_update().set_aux_color_constant(0, 0);
+        self.display_update().set_main_color_constant(0, 0);
         self.set_main_screen_layers(0x16);
-        self.set_sub_screen_layers(0);
+        self.display_update().set_sub_screen_layers(0);
         self.ending_scratch_mut().set_primary_word(0x6800);
         self.ending_scratch_mut().set_secondary_word(0);
         self.clear_ending_palace_death_count_digit_step();
@@ -64,9 +64,9 @@ impl ZeldaState {
         self.set_color_window_selection(0);
         self.set_color_math_control(162);
         self.zelda_ppu_write(0x2108, 0x12);
-        self.set_fixed_color_red(0x3f);
-        self.set_fixed_color_green(0x5f);
-        self.set_fixed_color_blue(0x9f);
+        self.display_update().set_fixed_color_red(0x3f);
+        self.display_update().set_fixed_color_green(0x5f);
+        self.display_update().set_fixed_color_blue(0x9f);
         self.set_subsubmodule(64);
         self.set_screen_brightness(0);
         self.hdma_setup(0, 0xebd53, 0x42, 0, BG2HOFS as u8, 0);
@@ -126,10 +126,13 @@ impl ZeldaState {
         let mut dst = self.game_state.display.current_vram_upload_data_address();
         let mut r16 = self.game_state.dungeon.scratch_word.primary_word();
 
-        self.write_vram_upload_absolute_word(dst, r16.swap_bytes());
-        self.write_vram_upload_absolute_word(dst + 2, 0x3e40);
+        self.display_update()
+            .write_vram_upload_absolute_word(dst, r16.swap_bytes());
+        self.display_update()
+            .write_vram_upload_absolute_word(dst + 2, 0x3e40);
         let blank_tile = self.ending_asset_u16(76, 159);
-        self.write_vram_upload_absolute_word(dst + 4, blank_tile);
+        self.display_update()
+            .write_vram_upload_absolute_word(dst + 4, blank_tile);
         dst += 6;
 
         let r18 = self.game_state.dungeon.scratch_word.secondary_word() as usize;
@@ -142,17 +145,19 @@ impl ZeldaState {
             if text[text_off] != 0xff {
                 let addr_delta = text[text_off] as u16;
                 let n = text[text_off + 1];
-                self.write_vram_upload_absolute_word(
+                self.display_update().write_vram_upload_absolute_word(
                     dst,
                     r16.wrapping_add(addr_delta).swap_bytes(),
                 );
-                self.write_vram_upload_absolute_word(dst + 2, (n as u16).swap_bytes());
+                self.display_update()
+                    .write_vram_upload_absolute_word(dst + 2, (n as u16).swap_bytes());
                 dst += 4;
                 let count = ((n.wrapping_add(1)) >> 1) as usize;
                 for q in 0..count {
                     let ch = text[text_off + 2 + q] as usize;
                     let tile = self.ending_asset_u16(76, ch);
-                    self.write_vram_upload_absolute_word(dst, tile);
+                    self.display_update()
+                        .write_vram_upload_absolute_word(dst, tile);
                     dst += 2;
                 }
             }
@@ -165,18 +170,23 @@ impl ZeldaState {
             ) {
                 let t = CREDITS_ADD_NEXT_ATTRIBUTION_DIGIT_CHARS[credits.digit_tile_base_index()];
                 self.set_ending_death_count_digit_tile_base(t);
-                self.write_vram_upload_absolute_word(dst, r16.wrapping_add(0x19).swap_bytes());
-                self.write_vram_upload_absolute_word(dst + 2, 0x0500);
+                self.display_update()
+                    .write_vram_upload_absolute_word(dst, r16.wrapping_add(0x19).swap_bytes());
+                self.display_update()
+                    .write_vram_upload_absolute_word(dst + 2, 0x0500);
                 let progress = &self.game_state.inventory.save_progress;
                 let mut deaths = CREDITS_DEATH_COUNT_ORDER[which_idx].count(progress);
                 if deaths >= 1000 {
                     deaths = 999;
                 }
-                self.write_vram_upload_absolute_word(dst + 8, t.wrapping_add(deaths % 10));
+                self.display_update()
+                    .write_vram_upload_absolute_word(dst + 8, t.wrapping_add(deaths % 10));
                 deaths /= 10;
-                self.write_vram_upload_absolute_word(dst + 6, t.wrapping_add(deaths % 10));
+                self.display_update()
+                    .write_vram_upload_absolute_word(dst + 6, t.wrapping_add(deaths % 10));
                 deaths /= 10;
-                self.write_vram_upload_absolute_word(dst + 4, t.wrapping_add(deaths));
+                self.display_update()
+                    .write_vram_upload_absolute_word(dst + 4, t.wrapping_add(deaths));
                 dst += 10;
                 self.advance_ending_palace_death_count_digit_step();
             }
@@ -188,9 +198,10 @@ impl ZeldaState {
         }
         self.ending_scratch_mut().set_primary_word(r16);
         let upload_base = self.game_state.display.vram_upload_buffer_base();
-        self.set_vram_upload_cursor((dst - upload_base) as u16);
+        self.display_update()
+            .set_vram_upload_cursor((dst - upload_base) as u16);
         self.write_vram_upload_absolute_byte(dst, 0xff);
-        self.set_bg_vram_load_mode(1);
+        self.display_update().set_bg_vram_load_mode(1);
     }
 
     pub(super) fn credits_ending_sequence_text_payload(&self) -> Vec<u16> {
@@ -220,18 +231,23 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn credits_add_ending_sequence_text(&mut self) {
         let payload = self.credits_ending_sequence_text_payload();
         let base = self.game_state.display.vram_upload_buffer_base();
-        self.write_vram_upload_absolute_word(base, 0x0060);
-        self.write_vram_upload_absolute_word(base + 2, 0xfe47);
+        self.display_update()
+            .write_vram_upload_absolute_word(base, 0x0060);
+        self.display_update()
+            .write_vram_upload_absolute_word(base + 2, 0xfe47);
         let blank_tile = self.ending_asset_u16(76, 159);
-        self.write_vram_upload_absolute_word(base + 4, blank_tile);
+        self.display_update()
+            .write_vram_upload_absolute_word(base + 4, blank_tile);
         let dst = base + 6;
         for (index, &word) in payload.iter().enumerate() {
-            self.write_vram_upload_absolute_word(dst + index * 2, word);
+            self.display_update()
+                .write_vram_upload_absolute_word(dst + index * 2, word);
         }
         let end = dst + payload.len() * 2;
-        self.set_vram_upload_cursor((end - base) as u16);
+        self.display_update()
+            .set_vram_upload_cursor((end - base) as u16);
         self.write_vram_upload_absolute_byte(end, 0xff);
-        self.set_bg_vram_load_mode(1);
+        self.display_update().set_bg_vram_load_mode(1);
     }
 
     pub(in crate::zelda_rtl) fn credits_brighten_triangles(&mut self) {
@@ -281,29 +297,34 @@ impl ZeldaState {
                 self.increment_submodule();
             }
         }
-        self.credits_hang_forever();
-    }
-
-    pub(in crate::zelda_rtl) fn credits_hang_forever(&mut self) {
-        self.set_oam_plain(0, 0xa0, 0xb8, 0x00, 0x3b, 2);
-        self.set_oam_plain(1, 0xb0, 0xb8, 0x02, 0x3b, 2);
-        self.set_oam_plain(2, 0xc0, 0xb8, 0x04, 0x3b, 2);
-        self.set_oam_plain(3, 0xd0, 0xb8, 0x06, 0x3b, 2);
+        self.oam_update().credits_hang_forever();
     }
 
     pub(in crate::zelda_rtl) fn crystal_cutscene_initialize_polyhedral(&mut self) {
         // $1E:CDD9..CE02, straight-line.
 
-        self.poly_runtime_mut().set_config1(156);
-        self.poly_runtime_mut().set_color_mode(1);
+        self.game_state.poly.poly_runtime_mut().set_config1(156);
+        self.game_state.poly.poly_runtime_mut().set_color_mode(1);
         self.activate_nmi_thread();
         self.mark_poly_thread_go();
-        self.poly_runtime_mut().set_base_x(32);
-        self.poly_runtime_mut().set_base_y(32);
-        self.poly_runtime_mut().set_shape_depth_bias_low(32);
-        self.poly_runtime_mut().set_model(0);
-        self.poly_runtime_mut().set_angle_a(16);
-        self.set_sub_screen_layers(0);
+        self.game_state.poly.poly_runtime_mut().set_base_x(32);
+        self.game_state.poly.poly_runtime_mut().set_base_y(32);
+        self.game_state
+            .poly
+            .poly_runtime_mut()
+            .set_shape_depth_bias_low(32);
+        self.game_state.poly.poly_runtime_mut().set_model(0);
+        self.game_state.poly.poly_runtime_mut().set_angle_a(16);
+        self.display_update().set_sub_screen_layers(0);
         self.set_main_screen_layers(0x16);
+    }
+}
+
+impl crate::zelda_rtl::OamUpdate<'_> {
+    pub(in crate::zelda_rtl) fn credits_hang_forever(&mut self) {
+        self.set_oam_plain(0, 0xa0, 0xb8, 0x00, 0x3b, 2);
+        self.set_oam_plain(1, 0xb0, 0xb8, 0x02, 0x3b, 2);
+        self.set_oam_plain(2, 0xc0, 0xb8, 0x04, 0x3b, 2);
+        self.set_oam_plain(3, 0xd0, 0xb8, 0x06, 0x3b, 2);
     }
 }

@@ -348,7 +348,10 @@ impl ZeldaState {
             let x_low = home.x_low();
             let y_low = home.y_low();
             // ROM $1E:B96B
-            let pt = self.sprite_project_speed_towards_location(k, x, y, 4);
+            let pt = self
+                .game_state
+                .sprites
+                .project_speed_towards_location(k, x, y, 4);
 
             let mut sprite = self.sprite_mut(k);
             sprite.set_velocity_yx(pt.y, pt.x);
@@ -712,9 +715,11 @@ impl ZeldaState {
                 r6_spr_xsize: 0,
                 r7_spr_ysize: 0,
             };
-            self.player_setup_action_hit_box(&mut hb);
+            self.game_state.player.player_setup_action_hit_box(&mut hb);
 
-            self.terrorpin_set_up_hammer_hit_box(k, &mut hb);
+            self.game_state
+                .sprites
+                .terrorpin_set_up_hammer_hit_box(k, &mut hb);
 
             let overlap = self.check_if_hit_boxes_overlap(&hb);
 
@@ -736,17 +741,6 @@ impl ZeldaState {
         }
 
         self.sprite_mut(k).set_head_direction(0);
-    }
-
-    pub(in crate::zelda_rtl) fn terrorpin_set_up_hammer_hit_box(&self, k: usize, hb: &mut SpriteHitBox) {
-        let x = self.sprite(k).x().wrapping_sub(16);
-        let y = self.sprite(k).y().wrapping_sub(16);
-        hb.r4_spr_xlo = x as u8;
-        hb.r10_spr_xhi = (x >> 8) as u8;
-        hb.r5_spr_ylo = y as u8;
-        hb.r11_spr_yhi = (y >> 8) as u8;
-        hb.r6_spr_xsize = 48;
-        hb.r7_spr_ysize = 48;
     }
 
     pub(in crate::zelda_rtl) fn sprite_8_b_gibdo(&mut self, k: usize) {
@@ -821,5 +815,22 @@ impl ZeldaState {
             }
             _ => {}
         }
+    }
+}
+
+impl crate::game_state::SpriteState {
+    pub(in crate::zelda_rtl) fn terrorpin_set_up_hammer_hit_box(
+        &self,
+        k: usize,
+        hb: &mut SpriteHitBox,
+    ) {
+        let x = self.sprite_slots.slot(k).x().wrapping_sub(16);
+        let y = self.sprite_slots.slot(k).y().wrapping_sub(16);
+        hb.r4_spr_xlo = x as u8;
+        hb.r10_spr_xhi = (x >> 8) as u8;
+        hb.r5_spr_ylo = y as u8;
+        hb.r11_spr_yhi = (y >> 8) as u8;
+        hb.r6_spr_xsize = 48;
+        hb.r7_spr_ysize = 48;
     }
 }

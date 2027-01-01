@@ -285,12 +285,12 @@ fn sprite_find_empty_bottle_locates_value_two() {
     state.game_state.inventory.items.set_bottle(1, 1);
     state.game_state.inventory.items.set_bottle(2, 2);
     state.game_state.inventory.items.set_bottle(3, 2);
-    assert_eq!(state.sprite_find_empty_bottle(), 2);
+    assert_eq!(state.game_state.inventory.sprite_find_empty_bottle(), 2);
 
     // None empty → returns -1.
     state.game_state.inventory.items.set_bottle(2, 1);
     state.game_state.inventory.items.set_bottle(3, 1);
-    assert_eq!(state.sprite_find_empty_bottle(), -1);
+    assert_eq!(state.game_state.inventory.sprite_find_empty_bottle(), -1);
 }
 
 #[test]

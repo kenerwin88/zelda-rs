@@ -178,7 +178,7 @@ fn room_tag_switch_probes_require_a_uniform_cell() {
         let mut state = ZeldaState::new();
         state.set_indoor_flag(1);
         state.follower_link_state_mut().set_position(0x100, 0x100);
-        let p = state.room_tag_get_tilemap_coords() as usize;
+        let p = state.game_state.player.room_tag_get_tilemap_coords() as usize;
         let mut map = state.dungeon_bg2_attributes_mut();
         map.set_bg2_attr(p, word[0]);
         map.set_bg2_attr(p + 1, word[1]);

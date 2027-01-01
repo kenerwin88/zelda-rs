@@ -184,7 +184,7 @@ impl ZeldaState {
             r6_spr_xsize: 0,
             r7_spr_ysize: 0,
         };
-        self.sprite_setup_hit_box(j, &mut hb);
+        self.game_state.sprites.setup_hit_box(j, &mut hb);
         if !self.check_if_hit_boxes_overlap(&hb) || self.sprite(j).sprite_type == 0x11 {
             return;
         }
@@ -194,7 +194,10 @@ impl ZeldaState {
             .sprite(j).y()
             .wrapping_sub(self.sprite(j).z as u16);
         // ROM $05:BEC3
-        let pt = self.sprite_project_speed_towards_location(k, target_x, target_y, 32);
+        let pt = self
+            .game_state
+            .sprites
+            .project_speed_towards_location(k, target_x, target_y, 32);
         let mut sprite = self.sprite_mut(j);
         sprite.set_y_recoil(pt.y);
         sprite.set_x_recoil(pt.x);
@@ -262,7 +265,8 @@ impl ZeldaState {
 
     pub(super) fn probe(&mut self, k: usize) {
         if let Some(oam_position) = self.probe_until_after_oam_coordinates(k) {
-            self.complete_probe_after_oam_coordinates(k, oam_position);
+            self.sprite_update()
+                .complete_probe_after_oam_coordinates(k, oam_position);
         }
     }
 
@@ -273,11 +277,9 @@ impl ZeldaState {
         // $05:C15D..C21C: inline movement and control, ending at the
         // coordinate child's return. The C21D suffix is retired on resume.
 
-        self.sprite_add_xy(
-            k,
-            self.sprite(k).x_velocity as i8 as i32,
-            self.sprite(k).y_velocity as i8 as i32,
-        );
+        let dx = self.sprite(k).x_velocity as i8 as i32;
+        let dy = self.sprite(k).y_velocity as i8 as i32;
+        self.sprite_update().move_by(k, dx, dy);
 
         let parent = self.sprite(k).c.wrapping_sub(1) as usize;
         let is_close = if self.sprite(parent).sprite_type == 0xce {
@@ -346,15 +348,6 @@ impl ZeldaState {
         }
     }
 
-    pub(super) fn complete_probe_after_oam_coordinates(&mut self, k: usize, (x, y): (u16, u16)) {
-        // $05:C21D..C226, disjoint from the movement/preparation prefix.
-
-        if (x | y) >= 256 {
-            self.sprite_mut(k).clear();
-        }
-
-    }
-
     pub(super) fn probe_check_tile_solidity(&mut self, k: usize) -> bool {
 
         let x = self.game_state.sprites.workspace.current_sprite_x();
@@ -369,10 +362,6 @@ impl ZeldaState {
 
         self.sprite_workspace_mut().set_tile(tile);
         tile.sprite_probe() != EntityCollision::Passable
-    }
-
-    pub(super) fn guard_set_glance_to12(&mut self, k: usize) {
-        self.sprite_mut(k).set_delay_aux1(12);
     }
 
     // ------------------------------------------------------------------
@@ -497,36 +486,22 @@ impl ZeldaState {
     }
 
     fn guard_main_animation(&mut self, k: usize) -> (u8, u8) {
-        let saved = self.guard_main_prepare_animation_pose(k);
+        let saved = self.sprite_update().guard_main_prepare_animation_pose(k);
         self.guard_handle_all_animation(k);
         saved
     }
 
-    pub(super) fn guard_main_prepare_animation_pose(&mut self, k: usize) -> (u8, u8) {
-        // C227-C232 saves the pose (156), C234-C23D overrides it (140)
-        // or BEQ is taken (6), and C240 calls the animation (46).
-
-        let bak1 = self.sprite(k).graphics;
-        let bak2 = self.sprite(k).direction.raw();
-
-        if self.sprite(k).delay_aux1.is_active() {
-            let mut sprite = self.sprite_mut(k);
-            sprite.set_direction(SOLDIER_DIRECTION_LOCK_SETTINGS[(bak2 as usize) & 3]);
-            sprite.set_graphics(SOLDIER_GRAPHICS_BY_DIRECTION[(bak2 as usize) & 3]);
-        }
-        (bak1, bak2)
-    }
-
     pub(super) fn guard_main_after_animation(&mut self, k: usize, bak1: u8, bak2: u8) {
-        self.guard_main_restore_animation_pose(k, bak1, bak2);
+        self.sprite_update()
+            .guard_main_restore_animation_pose(k, bak1, bak2);
 
         if self.sprite(k).state == 5 {
              // C252-C259 or C226 return.
             if self.game_state.frame.submodule == 0 {
                 self.sprite_mut(k).increment_subtype2();
-                self.guard_tick_and_update_body(k);
+                self.sprite_update().guard_tick_and_update_body(k);
                 self.sprite_mut(k).increment_subtype2();
-                self.guard_tick_and_update_body(k);
+                self.sprite_update().guard_tick_and_update_body(k);
             }
             return;
         }
@@ -539,15 +514,6 @@ impl ZeldaState {
         self.guard_main_after_parry(k);
     }
 
-    pub(super) fn guard_main_restore_animation_pose(&mut self, k: usize, bak1: u8, bak2: u8) {
-         // C243-C250 restores pose and tests state.
-        {
-            let mut sprite = self.sprite_mut(k);
-            sprite.set_direction(bak2);
-            sprite.set_graphics(bak1);
-        }
-    }
-
     fn guard_main_after_parry(&mut self, k: usize) {
         if self.guard_main_after_parry_until_ai(k) {
             self.guard_main_ai(k);
@@ -558,7 +524,7 @@ impl ZeldaState {
         if !self.guard_main_after_parry_through_collision(k) {
             return false;
         }
-        self.guard_main_after_collision_before_ai(k);
+        self.sprite_update().guard_main_after_collision_before_ai(k);
         true
     }
 
@@ -569,12 +535,14 @@ impl ZeldaState {
         if (dmg_link || alert) && self.sprite(k).ai_state < guard_state::ALERT {
             self.sprite_mut(k).set_ai_state(guard_state::ALERT);
 
-            self.guard_set_timer_and_assert_tile_hit_box(k, 0x20);
+            self.sprite_update()
+                .guard_set_timer_and_assert_tile_hit_box(k, 0x20);
         } else {
             if self.sprite(k).f >= 4 {
                 self.sprite_mut(k).set_ai_state(guard_state::CHASE);
 
-                self.guard_set_timer_and_assert_tile_hit_box(k, 0x80);
+                self.sprite_update()
+                    .guard_set_timer_and_assert_tile_hit_box(k, 0x80);
             }
         }
 
@@ -593,13 +561,6 @@ impl ZeldaState {
                 self.sprite_mut(k).move_xy();
         }
         true
-    }
-
-    fn guard_main_after_collision_before_ai(&mut self, k: usize) {
-        if self.sprite(k).ai_state != guard_state::CHASE {
-            self.sprite_mut(k).set_g(0);
-        }
-
     }
 
     fn guard_main_ai(&mut self, k: usize) {
@@ -661,7 +622,8 @@ impl ZeldaState {
         self.sprite_mut(k).set_head_direction(direction);
         if self.sprite(k).delay_main.expired() {
             self.sprite_mut(k).set_ai_state(guard_state::CHASE);
-            self.guard_set_timer_and_assert_tile_hit_box(k, 255);
+            self.sprite_update()
+                .guard_set_timer_and_assert_tile_hit_box(k, 255);
         }
     }
 
@@ -675,18 +637,12 @@ impl ZeldaState {
         self.sprite_mut(k)
             .set_anim_clock(SOLDIER_REACQUIRE_ANIM_CLOCK_BY_DIRECTION[direction]);
         self.sprite_mut(k).stop_moving_y_first();
-        self.guard_start_looking_around(k);
-    }
-
-    fn guard_start_looking_around(&mut self, k: usize) {
-        let mut sprite = self.sprite_mut(k);
-        sprite.set_ai_state(guard_state::LOOK_AROUND);
-        sprite.set_delay_main(160);
+        self.sprite_update().guard_start_looking_around(k);
     }
 
     pub(super) fn guard_on_patrol(&mut self, k: usize) {
         if self.guard_patrol_prefix(k) {
-            self.guard_patrol_after_delay_load(k);
+            self.sprite_update().guard_patrol_after_delay_load(k);
         } else {
             self.guard_shoot_probe_and_stuff(k);
         }
@@ -699,36 +655,6 @@ impl ZeldaState {
         self.sprite_guard_send_out_probe(k);
 
         (self.sprite(k).subtype & 7) < 5
-    }
-
-    pub(super) fn guard_patrol_after_delay_load(&mut self, k: usize) {
-        // $05:C412..C453: disjoint resumed suffix; C454 is a separate child.
-
-        assert_eq!(self.sprite(k).ai_state, guard_state::PATROL);
-        if self.sprite(k).delay_main.expired() {
-            self.sprite_mut(k).stop_moving_y_first();
-
-            self.guard_start_looking_around(k);
-            return;
-        }
-
-        if (self.sprite(k).subtype2 & 1) == 0 {
-            self.sprite_mut(k).increment_delay_main();
-        }
-
-        if (self.sprite(k).wall_collision & 0xf) != 0 {
-            self.sprite_mut(k).xor_direction(1);
-            self.guard_set_glance_to12(k);
-        }
-
-        let dir = self.sprite(k).direction.index() & 3;
-        let mut sprite = self.sprite_mut(k);
-        sprite.set_velocity_xy(
-            SOLDIER_X_VELOCITY_BY_DIRECTION[dir] as u8,
-            SOLDIER_Y_VELOCITY_BY_DIRECTION[dir] as u8,
-        );
-        sprite.set_head_direction(dir as u8);
-        self.guard_tick_and_update_body(k);
     }
 
     // ------------------------------------------------------------------
@@ -770,38 +696,7 @@ impl ZeldaState {
         );
         sprite.set_direction(dir);
         sprite.set_head_direction(dir);
-        self.guard_tick_and_update_body(k);
-    }
-
-    // ------------------------------------------------------------------
-    // Guard_TickAndUpdateBody — sprite_main.c:4743
-    // ------------------------------------------------------------------
-    //
-    pub(super) fn guard_tick_and_update_body(&mut self, k: usize) {
-        // $05:C454..C46F: complete tick/graphics fallthrough. Raw graphics
-        // recomputation entries do not retire the increment or this body again.
-
-        self.sprite_mut(k).increment_subtype2();
-        self.guard_update_body_graphics(k);
-    }
-
-    pub(super) fn guard_update_body_graphics(&mut self, k: usize) {
-        let sprite = self.sprite(k);
-        let t =
-            (sprite.direction.index()).wrapping_mul(4) + ((sprite.subtype2 as usize >> 3) & 3);
-        self.sprite_mut(k)
-            .set_graphics(SOLDIER_ANIMATION_GRAPHICS[t & 31]);
-    }
-
-    // ------------------------------------------------------------------
-    // Guard_SetTimerAndAssertTileHitBox — sprite_main.c:4749
-    // ------------------------------------------------------------------
-    //
-    pub(super) fn guard_set_timer_and_assert_tile_hit_box(&mut self, k: usize, a: u8) {
-        let mut sprite = self.sprite_mut(k);
-        sprite.set_delay_main(a);
-        sprite.set_subtype(0);
-        sprite.masked_or_flags(0x0f, 0x60);
+        self.sprite_update().guard_tick_and_update_body(k);
     }
 
     // ------------------------------------------------------------------
@@ -1017,7 +912,7 @@ impl ZeldaState {
         let Some((j, info)) = self.spawn_sprite_dynamically(k, 0xec) else {
             return;
         };
-        self.sprite_set_spawned_coordinates(j, &info);
+        self.sprite_update().set_spawned_coordinates(j, &info);
         let mut foliage = self.sprite_mut(j);
         foliage.set_state(6);
         foliage.set_delay_main(32);
@@ -1045,28 +940,8 @@ impl ZeldaState {
         self.guard_apply_speed_in_direction(k);
 
         self.sprite_mut(k).increment_subtype2();
-        self.guard_tick_and_update_body(k);
+        self.sprite_update().guard_tick_and_update_body(k);
 
-    }
-
-    // ------------------------------------------------------------------
-    pub(super) fn soldier_throwing_agitated_step(&mut self, k: usize) {
-        self.sprite_mut(k).increment_subtype2();
-        if (self.sprite(k).subtype2 & 0x0f) == 0 {
-            self.sprite_mut(k).increment_a();
-            if self.sprite(k).a == 2 {
-                self.sprite_mut(k).set_a(0);
-            }
-        }
-
-        let sprite = self.sprite(k);
-        let base = usize::from(sprite.direction.raw() & 3) * 4
-            + usize::from(sprite.a)
-            + if sprite.sprite_type == 0x48 {  16 }
-                else {  0 };
-
-        self.sprite_mut(k)
-            .set_graphics(SOLDIER_ANIMATION_GRAPHICS[base & 31]);
     }
 
     // ------------------------------------------------------------------
@@ -1103,7 +978,7 @@ impl ZeldaState {
             return;
         }
 
-        self.soldier_move_if_clear(k);
+        self.sprite_update().soldier_move_if_clear(k);
         // ROM $05:CE53 -> $05:B88D -> $06:E496
 
         self.sprite_check_tile_collision(k);
@@ -1184,7 +1059,10 @@ impl ZeldaState {
                         .follower_link
                         .y()
                         .wrapping_add(SOLDIER_THROWING_ATTACK_Y_VELOCITIES[j] as i16 as u16);
-                    let pt = self.sprite_project_speed_towards_location(k, x, y, 24);
+                    let pt = self
+                        .game_state
+                        .sprites
+                        .project_speed_towards_location(k, x, y, 24);
 
                     {
                         let mut sprite = self.sprite_mut(k);
@@ -1200,7 +1078,7 @@ impl ZeldaState {
                 }
 
                 self.sprite_mut(k).increment_subtype2();
-                self.soldier_throwing_agitated_step(k);
+                self.sprite_update().soldier_throwing_agitated_step(k);
 
             }
             THROW => {
@@ -1257,7 +1135,7 @@ impl ZeldaState {
 
         if (self.sprite(k).wall_collision & 0x0f) != 0 {
             self.sprite_mut(k).xor_direction(1);
-            self.guard_set_glance_to12(k);
+            self.sprite_update().guard_set_glance_to12(k);
         }
 
         let j = usize::from(self.sprite(k).direction.raw() & 3);
@@ -1267,13 +1145,7 @@ impl ZeldaState {
             SOLDIER_Y_VELOCITY_BY_DIRECTION[j] as u8,
         );
         sprite.set_head_direction(j as u8);
-        self.soldier_throwing_agitated_step(k);
-    }
-
-    pub(super) fn soldier_move_if_clear(&mut self, k: usize) {
-        if self.sprite(k).wall_collision == 0 {
-            self.sprite_mut(k).move_xy();
-        }
+        self.sprite_update().soldier_throwing_agitated_step(k);
     }
 
     pub(super) fn archer_scanning(&mut self, k: usize) {
@@ -1302,3 +1174,138 @@ impl ZeldaState {
 #[cfg(test)]
 #[path = "sprite_main_guard_tests.rs"]
 mod tests;
+
+impl crate::zelda_rtl::SpriteUpdate<'_> {
+    pub(super) fn complete_probe_after_oam_coordinates(&mut self, k: usize, (x, y): (u16, u16)) {
+        // $05:C21D..C226, disjoint from the movement/preparation prefix.
+
+        if (x | y) >= 256 {
+            self.sprite_mut(k).clear();
+        }
+    }
+
+    pub(super) fn guard_set_glance_to12(&mut self, k: usize) {
+        self.sprite_mut(k).set_delay_aux1(12);
+    }
+
+    pub(super) fn guard_main_prepare_animation_pose(&mut self, k: usize) -> (u8, u8) {
+        // C227-C232 saves the pose (156), C234-C23D overrides it (140)
+        // or BEQ is taken (6), and C240 calls the animation (46).
+
+        let bak1 = self.sprite(k).graphics;
+        let bak2 = self.sprite(k).direction.raw();
+
+        if self.sprite(k).delay_aux1.is_active() {
+            let mut sprite = self.sprite_mut(k);
+            sprite.set_direction(SOLDIER_DIRECTION_LOCK_SETTINGS[(bak2 as usize) & 3]);
+            sprite.set_graphics(SOLDIER_GRAPHICS_BY_DIRECTION[(bak2 as usize) & 3]);
+        }
+        (bak1, bak2)
+    }
+
+    pub(super) fn guard_main_restore_animation_pose(&mut self, k: usize, bak1: u8, bak2: u8) {
+        // C243-C250 restores pose and tests state.
+        {
+            let mut sprite = self.sprite_mut(k);
+            sprite.set_direction(bak2);
+            sprite.set_graphics(bak1);
+        }
+    }
+
+    fn guard_main_after_collision_before_ai(&mut self, k: usize) {
+        if self.sprite(k).ai_state != guard_state::CHASE {
+            self.sprite_mut(k).set_g(0);
+        }
+    }
+
+    fn guard_start_looking_around(&mut self, k: usize) {
+        let mut sprite = self.sprite_mut(k);
+        sprite.set_ai_state(guard_state::LOOK_AROUND);
+        sprite.set_delay_main(160);
+    }
+
+    pub(super) fn guard_patrol_after_delay_load(&mut self, k: usize) {
+        // $05:C412..C453: disjoint resumed suffix; C454 is a separate child.
+
+        assert_eq!(self.sprite(k).ai_state, guard_state::PATROL);
+        if self.sprite(k).delay_main.expired() {
+            self.sprite_mut(k).stop_moving_y_first();
+
+            self.guard_start_looking_around(k);
+            return;
+        }
+
+        if (self.sprite(k).subtype2 & 1) == 0 {
+            self.sprite_mut(k).increment_delay_main();
+        }
+
+        if (self.sprite(k).wall_collision & 0xf) != 0 {
+            self.sprite_mut(k).xor_direction(1);
+            self.guard_set_glance_to12(k);
+        }
+
+        let dir = self.sprite(k).direction.index() & 3;
+        let mut sprite = self.sprite_mut(k);
+        sprite.set_velocity_xy(
+            SOLDIER_X_VELOCITY_BY_DIRECTION[dir] as u8,
+            SOLDIER_Y_VELOCITY_BY_DIRECTION[dir] as u8,
+        );
+        sprite.set_head_direction(dir as u8);
+        self.guard_tick_and_update_body(k);
+    }
+
+    // ------------------------------------------------------------------
+    // Guard_TickAndUpdateBody — sprite_main.c:4743
+    // ------------------------------------------------------------------
+    //
+    pub(super) fn guard_tick_and_update_body(&mut self, k: usize) {
+        // $05:C454..C46F: complete tick/graphics fallthrough. Raw graphics
+        // recomputation entries do not retire the increment or this body again.
+
+        self.sprite_mut(k).increment_subtype2();
+        self.guard_update_body_graphics(k);
+    }
+
+    pub(super) fn guard_update_body_graphics(&mut self, k: usize) {
+        let sprite = self.sprite(k);
+        let t = (sprite.direction.index()).wrapping_mul(4) + ((sprite.subtype2 as usize >> 3) & 3);
+        self.sprite_mut(k)
+            .set_graphics(SOLDIER_ANIMATION_GRAPHICS[t & 31]);
+    }
+
+    // ------------------------------------------------------------------
+    // Guard_SetTimerAndAssertTileHitBox — sprite_main.c:4749
+    // ------------------------------------------------------------------
+    //
+    pub(super) fn guard_set_timer_and_assert_tile_hit_box(&mut self, k: usize, a: u8) {
+        let mut sprite = self.sprite_mut(k);
+        sprite.set_delay_main(a);
+        sprite.set_subtype(0);
+        sprite.masked_or_flags(0x0f, 0x60);
+    }
+
+    // ------------------------------------------------------------------
+    pub(super) fn soldier_throwing_agitated_step(&mut self, k: usize) {
+        self.sprite_mut(k).increment_subtype2();
+        if (self.sprite(k).subtype2 & 0x0f) == 0 {
+            self.sprite_mut(k).increment_a();
+            if self.sprite(k).a == 2 {
+                self.sprite_mut(k).set_a(0);
+            }
+        }
+
+        let sprite = self.sprite(k);
+        let base = usize::from(sprite.direction.raw() & 3) * 4
+            + usize::from(sprite.a)
+            + if sprite.sprite_type == 0x48 { 16 } else { 0 };
+
+        self.sprite_mut(k)
+            .set_graphics(SOLDIER_ANIMATION_GRAPHICS[base & 31]);
+    }
+
+    pub(super) fn soldier_move_if_clear(&mut self, k: usize) {
+        if self.sprite(k).wall_collision == 0 {
+            self.sprite_mut(k).move_xy();
+        }
+    }
+}

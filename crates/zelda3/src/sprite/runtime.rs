@@ -16,7 +16,7 @@ impl ZeldaState {
             self.follower_link_state_mut().set_drag_player_x(0);
             self.follower_link_state_mut().set_drag_player_y(0);
         }
-        self.oam_reset_region_bases();
+        self.oam_update().reset_region_bases();
         self.replay_trace_ram_watch("sprite-after-oam-reset");
         self.garnish_execute_upper_slots();
         self.replay_trace_ram_watch("sprite-after-garnish-upper");
@@ -84,32 +84,8 @@ impl ZeldaState {
         }
     }
 
-    pub(in crate::zelda_rtl) fn oam_allocate_from_region_a(&mut self, num: u8) -> u16 {
-        self.oam_get_buffer_position(num, 0)
-    }
-
-    pub(in crate::zelda_rtl) fn oam_allocate_from_region_b(&mut self, num: u8) -> u16 {
-        self.oam_get_buffer_position(num, 2)
-    }
-
-    pub(in crate::zelda_rtl) fn oam_allocate_from_region_c(&mut self, num: u8) -> u16 {
-        self.oam_get_buffer_position(num, 4)
-    }
-
-    pub(in crate::zelda_rtl) fn oam_allocate_from_region_d(&mut self, num: u8) -> u16 {
-        self.oam_get_buffer_position(num, 6)
-    }
-
-    pub(in crate::zelda_rtl) fn oam_allocate_from_region_e(&mut self, num: u8) -> u16 {
-        self.oam_get_buffer_position(num, 8)
-    }
-
-    pub(in crate::zelda_rtl) fn oam_allocate_from_region_f(&mut self, num: u8) -> u16 {
-        self.oam_get_buffer_position(num, 10)
-    }
-
     pub(in crate::zelda_rtl) fn sprite_timers_and_oam(&mut self, k: usize) {
-        self.sprite_get16_bit_coords(k);
+        self.sprite_update().load_coordinates(k);
         self.allocate_sprite_oam(k);
         if self.game_state.frame.submodule == 0 && self.game_state.frame.modal_pause_flag == 0 {
             self.sprite_mut(k).tick_delays_before_hit();
@@ -122,15 +98,8 @@ impl ZeldaState {
 
     fn allocate_sprite_oam(&mut self, k: usize) {
         let num = ((self.sprite(k).flags2 & 0x1f).wrapping_add(1)).wrapping_mul(4);
-        if self.game_state.oam.has_sprite_sorting() {
-            if self.sprite(k).floor != 0 {
-                self.oam_allocate_from_region_f(num);
-            } else {
-                self.oam_allocate_from_region_d(num);
-            }
-        } else {
-            self.oam_allocate_from_region_a(num);
-        }
+        let region = self.game_state.oam.region_for_floor(|| self.sprite(k).floor);
+        self.oam_update().allocate(region, num);
     }
 
     fn tick_sprite_hit(&mut self, k: usize) {
@@ -149,16 +118,7 @@ impl ZeldaState {
                 _ => {}
             }
         }
-        self.update_sprite_hit_flash(k);
-    }
-
-    fn update_sprite_hit_flash(&mut self, k: usize) {
-        // Read the full timer again after damage, including the high bit.
-        let timer = self.sprite(k).hit_timer.remaining();
-        if self.sprite(k).incoming_damage < 251 {
-            self.sprite_mut(k).set_object_priority((timer << 1) & 0x0e);
-        }
-        self.sprite_mut(k).set_hit_timer(timer.wrapping_sub(1));
+        self.sprite_update().update_sprite_hit_flash(k);
     }
 
     fn apply_sprite_floor_priority(&mut self, k: usize) {
@@ -171,12 +131,15 @@ impl ZeldaState {
         self.sprite_mut(k).set_object_priority(value);
     }
 
-    pub(in crate::zelda_rtl) fn oam_get_buffer_position(&mut self, num: u8, y: u8) -> u16 {
-        let region = (y >> 1) as usize;
-        let mut pstart = self.game_state.oam.region_base_word(region);
+}
+
+impl crate::zelda_rtl::OamUpdate<'_> {
+    pub(in crate::zelda_rtl) fn allocate(&mut self, region: OamRegion, num: u8) -> u16 {
+        let region = region as usize;
+        let mut pstart = self.state.region_base_word(region);
         let p = pstart.wrapping_add(num as u16);
         if p >= OAM_GET_BUFFER_POSITION_LIMITS[region] {
-            let alloc = self.game_state.oam.region_alloc_counter(region);
+            let alloc = self.state.region_alloc_counter(region);
             let j = alloc & 7;
             self.oam_state_mut()
                 .set_region_alloc_counter(region, alloc.wrapping_add(1));
@@ -189,5 +152,30 @@ impl ZeldaState {
             .set_current_extended_pointer(0x0a20 + (pstart >> 2));
         self.oam_state_mut().set_current_pointer(oam);
         oam
+    }
+}
+
+impl crate::zelda_rtl::SpriteUpdate<'_> {
+    fn update_sprite_hit_flash(&mut self, k: usize) {
+        // Read the full timer again after damage, including the high bit.
+        let timer = self.sprite(k).hit_timer.remaining();
+        if self.sprite(k).incoming_damage < 251 {
+            self.sprite_mut(k).set_object_priority((timer << 1) & 0x0e);
+        }
+        self.sprite_mut(k).set_hit_timer(timer.wrapping_sub(1));
+    }
+}
+
+impl crate::game_state::OamState {
+    // Unsorted effects can supply a blast index that isn't a live actor slot.
+    // Only resolve the floor when the sorting mode actually uses it.
+    pub(in crate::zelda_rtl) fn region_for_floor(&self, floor: impl FnOnce() -> u8) -> OamRegion {
+        if !self.has_sprite_sorting() {
+            OamRegion::A
+        } else if floor() == 0 {
+            OamRegion::D
+        } else {
+            OamRegion::F
+        }
     }
 }

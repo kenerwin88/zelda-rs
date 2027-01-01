@@ -217,7 +217,7 @@ impl ZeldaState {
             ts = 3;
         }
         self.set_main_screen_layers(tm);
-        self.set_sub_screen_layers(ts as u8);
+        self.display_update().set_sub_screen_layers(ts as u8);
         self.hud_restore_torch_background();
         self.dungeon_reset_torch_background_and_player_inner();
     }
@@ -263,7 +263,7 @@ impl ZeldaState {
         self.clear_agahnim_palette_settings(12);
         self.dungeon_load_entrance();
 
-        self.load_pre_dungeon_keys();
+        self.game_state.inventory.load_pre_dungeon_keys();
         self.hud_rebuild();
         self.dungeon_torch_mut().clear_lit_torches();
         self.dungeon_torch_mut().clear_dungeon_dark_with_lantern();
@@ -309,9 +309,9 @@ impl ZeldaState {
         self.set_color_math_control(color_math_control);
         self.dungeon_room_effects_mut()
             .set_fixed_color_plusminus(DUNGEON_LIT_TORCH_COLOR_PLUS[torch]);
-        self.dungeon_approach_fixed_color_variable(
-            self.game_state.dungeon.room_effects.fixed_color_plusminus(),
-        );
+        let color_delta = self.game_state.dungeon.room_effects.fixed_color_plusminus();
+        self.display_update()
+            .dungeon_approach_fixed_color_variable(color_delta);
         self.set_countdown(0x1f);
         self.clear_mosaic_target_level();
         self.set_darkening_or_lightening_screen(2);
@@ -327,7 +327,7 @@ impl ZeldaState {
             self.set_super_bomb_indicator_timer(0);
             self.hud_remove_super_bomb_indicator();
         }
-        self.set_bg_mode(9);
+        self.display_update().set_bg_mode(9);
         self.follower_initialize();
 
         self.sprite_reset_all();
@@ -339,9 +339,9 @@ impl ZeldaState {
         if self.game_state.inventory.save_progress.progress_indicator() == 0
             && self.game_state.inventory.save_progress.progress_flags() & 0x10 == 0
         {
-            self.set_fixed_color_red(0x30);
-            self.set_fixed_color_green(0x50);
-            self.set_fixed_color_blue(0x80);
+            self.display_update().set_fixed_color_red(0x30);
+            self.display_update().set_fixed_color_green(0x50);
+            self.display_update().set_fixed_color_blue(0x80);
             self.dungeon_torch_mut().clear_lights_out_requests();
             self.link_tuck_into_bed();
         }

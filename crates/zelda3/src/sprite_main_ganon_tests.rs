@@ -24,11 +24,20 @@ fn attempt_trident_catch_matches_8x8_window() {
     s.sprite_workspace_mut().set_current_sprite_x(0x100);
     s.sprite_workspace_mut().set_current_sprite_y(0x80);
     // Same coords -> 4 + (0) wraps into window — bool true.
-    assert!(s.ganon_attempt_trident_catch(0x100, 0x80));
+    assert!(s
+        .game_state
+        .sprites
+        .ganon_attempt_trident_catch(0x100, 0x80));
     // 7-unit X delta should still land within (uint16)(dx + 4) < 8 -> 4+(-7)=-3 wraps high -> false.
-    assert!(!s.ganon_attempt_trident_catch(0x107, 0x80));
+    assert!(!s
+        .game_state
+        .sprites
+        .ganon_attempt_trident_catch(0x107, 0x80));
     // 3-unit positive delta -> (uint16)(0x100-0x103+4) = 1 < 8 -> true.
-    assert!(s.ganon_attempt_trident_catch(0x103, 0x80));
+    assert!(s
+        .game_state
+        .sprites
+        .ganon_attempt_trident_catch(0x103, 0x80));
 }
 
 #[test]
@@ -37,7 +46,7 @@ fn enable_invincibility_only_triggers_on_hit_timer_26() {
     let k = 2;
     // Hit timer must be exactly 26 in its low 7 bits.
     s.sprite_mut(k).set_hit_timer(26);
-    s.ganon_enable_invincibility(k);
+    s.sprite_update().ganon_enable_invincibility(k);
     assert_eq!(s.sprite(k).hit_timer.remaining(), 0);
     assert_eq!(s.sprite(k).ai_state, 19);
     assert_eq!(s.sprite(k).delay_main.remaining(), 127);
@@ -45,7 +54,7 @@ fn enable_invincibility_only_triggers_on_hit_timer_26() {
 
     let mut s2 = fresh_state();
     s2.sprite_mut(k).set_hit_timer(27);
-    s2.ganon_enable_invincibility(k);
+    s2.sprite_update().ganon_enable_invincibility(k);
     // Nothing should change.
     assert_eq!(s2.sprite(k).hit_timer.remaining(), 27);
     assert_eq!(s2.sprite(k).ai_state, 0);
@@ -54,7 +63,7 @@ fn enable_invincibility_only_triggers_on_hit_timer_26() {
     let mut s3 = fresh_state();
     // Top bit set + low 7 bits == 26 -> still triggers.
     s3.sprite_mut(k).set_hit_timer(26 | 0x80);
-    s3.ganon_enable_invincibility(k);
+    s3.sprite_update().ganon_enable_invincibility(k);
     assert_eq!(s3.sprite(k).hit_timer.remaining(), 0);
 }
 
@@ -89,12 +98,12 @@ fn handle_animation_idle_writes_g_and_gfx_per_direction() {
     let mut s = fresh_state();
     let k = 3;
     s.sprite_mut(k).set_direction(0);
-    s.ganon_handle_animation_idle(k);
+    s.sprite_update().ganon_handle_animation_idle(k);
     assert_eq!(s.sprite(k).g, 9);
     assert_eq!(s.sprite(k).graphics, 2);
 
     s.sprite_mut(k).set_direction(1);
-    s.ganon_handle_animation_idle(k);
+    s.sprite_update().ganon_handle_animation_idle(k);
     assert_eq!(s.sprite(k).g, 10);
     assert_eq!(s.sprite(k).graphics, 10);
 }
@@ -105,15 +114,15 @@ fn shake_head_indexes_table_by_delay_main_shift3() {
     let k = 1;
     // delay_main 24 -> idx 3 -> GANON_SHAKE_HEAD_DIRECTIONS[3] = 1.
     s.sprite_mut(k).set_delay_main(24);
-    s.ganon_shake_head(k);
+    s.sprite_update().ganon_shake_head(k);
     assert_eq!(s.sprite(k).head_direction, 1);
     // delay_main 0 -> idx 0 -> 0.
     s.sprite_mut(k).set_delay_main(0);
-    s.ganon_shake_head(k);
+    s.sprite_update().ganon_shake_head(k);
     assert_eq!(s.sprite(k).head_direction, 0);
     // delay_main 32 -> idx 4 -> 2.
     s.sprite_mut(k).set_delay_main(32);
-    s.ganon_shake_head(k);
+    s.sprite_update().ganon_shake_head(k);
     assert_eq!(s.sprite(k).head_direction, 2);
 }
 

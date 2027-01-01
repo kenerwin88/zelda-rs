@@ -55,20 +55,6 @@ impl ZeldaState {
         self.display_core_mut().set_sprite_dma_body_pointer(value);
     }
 
-    pub(crate) fn alt_sprite_slot_mut(&mut self, slot: usize) -> NativeCachedSpriteBridgeMut<'_> {
-        NativeCachedSpriteBridgeMut::new(
-            &mut self.game_state.sprites.cached_sprites,
-            &mut self.game_state.sprites.sprite_slots,
-            &mut self.game_state.sprites.system,
-            &mut self.ram,
-            slot,
-        )
-    }
-
-    pub(crate) fn tagalong_slot(&self, slot: usize) -> TagalongSlotRead<'_> {
-        TagalongSlotRead::new(&self.game_state.sprites.tagalong_trail, slot)
-    }
-
     pub(crate) fn tagalong_slot_mut(&mut self, slot: usize) -> NativeTagalongSlotBridgeMut<'_> {
         NativeTagalongSlotBridgeMut::new(
             &mut self.game_state.sprites.tagalong_trail,
@@ -258,7 +244,7 @@ impl ZeldaState {
         self.follower_link_state_mut().clear_auxiliary_state();
         self.follower_link_state_mut().clear_given_damage();
         self.follower_link_state_mut().clear_transforming();
-        self.link_force_unequip_cape_quietly();
+        self.player_update().force_unequip_cape_quietly();
         self.follower_link_state_mut()
             .increment_sprite_damage_disable_timer();
         if (self
@@ -330,13 +316,6 @@ impl ZeldaState {
         }
     }
 
-    pub(super) fn link_state_tree_pull_reset_to_normal(&mut self) {
-        self.follower_link_state_mut().set_facing(0);
-        self.follower_link_state_mut().clear_state_bits();
-        self.follower_link_state_mut().clear_direction_lock();
-        self.follower_link_state_mut().clear_handler_state();
-    }
-
     pub(super) fn link_state_tree_pull_tail(&mut self) {
         self.link_move_position();
         self.link_handle_cardinal_collision();
@@ -363,5 +342,20 @@ impl ZeldaState {
     pub(super) fn set_player_layer_collision_flags(&mut self, value: u8) {
         self.tile_detect_position_mut()
             .set_layer_collision_flags(value);
+    }
+}
+
+impl crate::game_state::SpriteState {
+    pub(crate) fn tagalong_slot(&self, slot: usize) -> TagalongSlotRead<'_> {
+        TagalongSlotRead::new(&self.tagalong_trail, slot)
+    }
+}
+
+impl crate::zelda_rtl::PlayerUpdate<'_> {
+    pub(super) fn state_tree_pull_reset_to_normal(&mut self) {
+        self.follower_link_state_mut().set_facing(0);
+        self.follower_link_state_mut().clear_state_bits();
+        self.follower_link_state_mut().clear_direction_lock();
+        self.follower_link_state_mut().clear_handler_state();
     }
 }

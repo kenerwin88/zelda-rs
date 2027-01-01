@@ -612,41 +612,20 @@ impl ZeldaState {
             && !(main == 14 && (sub == 1 || sub == 2))
     }
 
-    pub(super) fn follower_validate_message_freedom(&self) -> bool {
-        // $07:F46F checks handler 0, 4, 17 before the complete item/action OR chain.
-
-        let handler = self.game_state.player.follower_link.handler_state();
-        let allowed = self
-            .game_state
-            .player
-            .follower_link
-            .can_open_follower_message();
-        let _guard = match handler {
-            0 => 62,
-            4 => 94,
-            17 => 120,
-            _ => {
-                return false;
-            }
-        };
-
-        allowed
-    }
-
     pub(super) fn follower_move_towards_link(&mut self) {
         loop {
             let k = 9;
             let j = self.game_state.sprites.follower_runtime.tail_write_index() as usize;
-            let x = self.tagalong_x(j);
-            let y = self.tagalong_y(j);
+            let x = self.game_state.sprites.tagalong_x(j);
+            let y = self.game_state.sprites.tagalong_y(j);
             self.ancilla_mut(k).set_xy(x, y);
 
             let pt = self.ancilla_project_speed_towards_player(k, 24);
             let mut ancilla = self.ancilla_mut(k);
             ancilla.set_x_velocity(pt.x);
             ancilla.set_y_velocity(pt.y);
-            self.ancilla_move_y(k);
-            self.ancilla_move_x(k);
+            self.sprite_update().ancilla_move_y(k);
+            self.sprite_update().ancilla_move_x(k);
 
             let x = self.ancilla(k).x();
             let y = self.ancilla(k).y();
@@ -664,16 +643,6 @@ impl ZeldaState {
             follower.set_position(x, y);
             follower.set_layer_bits(layer_bits);
         }
-    }
-
-    pub(super) fn follower_check_blind_trigger(&self) -> bool {
-        let k = self.game_state.sprites.follower_runtime.data_index() as usize;
-        let mut x = self.tagalong_x(k);
-        let mut y = self.tagalong_y(k);
-        let z = self.tagalong_slot(k).z_signed() as i16 as u16;
-        y = y.wrapping_add(z).wrapping_add(12);
-        x = x.wrapping_add(8);
-        abs16(0x1568u16.wrapping_sub(y)) < 24 && abs16(0x1980u16.wrapping_sub(x)) < 24
     }
 
     pub(super) fn follower_initialize(&mut self) {
@@ -760,7 +729,7 @@ impl ZeldaState {
         {
             let timer = self.tick_shared_message_timer();
             if sign16(timer) {
-                if !self.follower_validate_message_freedom() {
+                if !self.game_state.player.follower_validate_message_freedom() {
                     self.clear_shared_message_timer();
                 } else {
                     let j = j as usize;
@@ -823,6 +792,8 @@ impl ZeldaState {
                 .follower_runtime
                 .hookshot_interlock_is_clear()
             && self
+                .game_state
+                .sprites
                 .tagalong_slot(self.game_state.sprites.follower_runtime.data_index() as usize)
                 .z_signed()
                 <= 0
@@ -851,8 +822,8 @@ impl ZeldaState {
         self.follower_state_mut().set_dropped(128);
         self.follower_state_mut().set_reacquire_timer_low(64);
         let k = self.game_state.sprites.follower_runtime.data_index() as usize;
-        let y = self.tagalong_y(k);
-        let x = self.tagalong_x(k);
+        let y = self.game_state.sprites.tagalong_y(k);
+        let x = self.game_state.sprites.tagalong_x(k);
         let floor = self.game_state.player.follower_link.floor();
         let indoor = self.game_state.world.location.indoor_flag();
         self.follower_state_mut().set_saved_y(y);
@@ -986,12 +957,12 @@ impl ZeldaState {
         if self.game_state.sprites.follower_runtime.indicator() == 6
             && self.game_state.world.location.dungeon_room() == 0x0ac
             && self.saved_room_flags(101) & 0x100 != 0
-            && self.follower_check_blind_trigger()
+            && self.game_state.sprites.follower_check_blind_trigger()
         {
              // $A206-A239, excluding the spawn callee.
             let k = self.game_state.sprites.follower_runtime.data_index() as usize;
-            let x = self.tagalong_x(k);
-            let y = self.tagalong_y(k);
+            let x = self.game_state.sprites.tagalong_x(k);
+            let y = self.game_state.sprites.tagalong_y(k);
             self.follower_state_mut().set_indicator(0);
             self.blind_spawn_from_maiden(x, y);
             self.dungeon_environment_mut()
@@ -1019,7 +990,7 @@ impl ZeldaState {
             {
                  // $A24C-A251 set interlock/BRA.
                 self.follower_state_mut().set_hookshot_interlock();
-                self.advance_follower_tail();
+                self.sprite_update().advance_follower_tail();
                  // $A2AE BRL draw.
                 self.tagalong_draw();
                 return;
@@ -1027,7 +998,7 @@ impl ZeldaState {
         } else {
              // Taken BNE; $A253 CPY/BEQ.
             if self.game_state.player.follower_link.is_hookshot() {
-                self.advance_follower_tail();
+                self.sprite_update().advance_follower_tail();
 
                 self.tagalong_draw();
                 return;
@@ -1040,7 +1011,7 @@ impl ZeldaState {
                 .hookshot_release_tail_index()
                 != self.game_state.sprites.follower_runtime.data_index()
             {
-                self.advance_follower_data_index();
+                self.sprite_update().advance_follower_data_index();
 
                 self.tagalong_draw();
                 return;
@@ -1049,12 +1020,12 @@ impl ZeldaState {
             self.follower_state_mut().clear_hookshot_interlock();
         }
         let k = self.game_state.sprites.follower_runtime.data_index() as usize;
-        let _z = self.tagalong_slot(k).z();
+        let _z = self.game_state.sprites.tagalong_slot(k).z();
 
-        if self.tagalong_slot(k).is_above_ground() {
+        if self.game_state.sprites.tagalong_slot(k).is_above_ground() {
              // $A26C-A272 tail-index comparison.
             if self.game_state.sprites.follower_runtime.tail_write_index() != k as u8 {
-                self.advance_follower_data_index();
+                self.sprite_update().advance_follower_data_index();
 
                 self.tagalong_draw();
                 return;
@@ -1069,35 +1040,10 @@ impl ZeldaState {
         }
          // $A28B-A28F velocity test.
         if self.game_state.player.follower_link.is_moving() {
-            self.advance_follower_tail();
+            self.sprite_update().advance_follower_tail();
         }
          // $A2AE BRL draw.
         self.tagalong_draw();
-    }
-
-    fn advance_follower_tail(&mut self) {
-         // $A291-A297 subtract lag/BPL.
-        let mut t = self
-            .game_state
-            .sprites
-            .follower_runtime
-            .tail_write_index()
-            .wrapping_sub(15);
-        if sign8(t) {
-             // CLC/ADC #20.
-            t = t.wrapping_add(20);
-        }
-         // $A29C CMP/BNE.
-        if t == self.game_state.sprites.follower_runtime.data_index() {
-            self.advance_follower_data_index();
-        }
-    }
-
-    fn advance_follower_data_index(&mut self) {
-        // $A2A1-A2AB LDX/INX/CPX/BNE, optional LDX #0, STX.
-        let _wraps = self.game_state.sprites.follower_runtime.data_index().wrapping_add(1) == 20;
-
-        self.follower_state_mut().advance_data_index_wrapping_at_20();
     }
 
     pub(super) fn follower_not_following(&mut self) {
@@ -1121,7 +1067,12 @@ impl ZeldaState {
         } else {
             if self.game_state.sprites.follower_runtime.indicator() == 13
                 && self.game_state.world.location.indoor_flag() == 0
-                && self.hud_state().super_bomb_indicator_timer() == 0
+                && self
+                    .game_state
+                    .display
+                    .hud_state()
+                    .super_bomb_indicator_timer()
+                    == 0
             {
                 if self.ancilla_add_super_bomb_explosion(0x3a, 0).is_some() {
                     self.follower_state_mut().set_dropped(0);
@@ -1154,7 +1105,7 @@ impl ZeldaState {
             return;
         } else if self.game_state.sprites.follower_runtime.indicator() == 4 {
             let k = self.game_state.sprites.follower_runtime.data_index() as usize;
-            if self.tagalong_slot(k).is_above_ground()
+            if self.game_state.sprites.tagalong_slot(k).is_above_ground()
                 && self.game_state.sprites.follower_runtime.tail_write_index()
                     != self.game_state.sprites.follower_runtime.data_index()
             {
@@ -1230,8 +1181,8 @@ impl ZeldaState {
         self.follower_state_mut().set_indicator(indicator);
         self.follower_state_mut().set_reacquire_timer_low(64);
         let k = self.game_state.sprites.follower_runtime.data_index() as usize;
-        let y = self.tagalong_y(k);
-        let x = self.tagalong_x(k);
+        let y = self.game_state.sprites.tagalong_y(k);
+        let x = self.game_state.sprites.tagalong_x(k);
         let floor = self.game_state.player.follower_link.floor();
         self.follower_state_mut().set_saved_y(y);
         self.follower_state_mut().set_saved_x(x);
@@ -1367,7 +1318,7 @@ impl ZeldaState {
             let hit = if same {
                 
 
-                self.follower_check_for_trigger(info)
+                self.game_state.player.follower_check_for_trigger(info)
             } else {
                  false
             };
@@ -1416,7 +1367,7 @@ impl ZeldaState {
         }
          // A90D-A915 after BEQ.
         let current_follower =
-            self.tagalong_slot(self.game_state.sprites.follower_runtime.data_index() as usize);
+            self.game_state.sprites.tagalong_slot(self.game_state.sprites.follower_runtime.data_index() as usize);
          // A917-A91D, or A915 taken.
  // A91F-A932 priority selection.
         let priority = if current_follower.z() != 0 && !self.game_state.world.location.is_indoors()
@@ -1440,23 +1391,10 @@ impl ZeldaState {
         // A933-A955 publishes priority, selects the ring-buffer slot,
         // loads its coordinates and branches into animation.
 
-        let x = self.tagalong_x(k);
-        let y = self.tagalong_y(k);
-        let a = self.tagalong_slot(k).layer_bits();
+        let x = self.game_state.sprites.tagalong_x(k);
+        let y = self.game_state.sprites.tagalong_y(k);
+        let a = self.game_state.sprites.tagalong_slot(k).layer_bits();
         self.follower_animate_movement_preserved(a, x, y);
-    }
-
-    #[rustfmt::skip]
-    fn set_oam_follower_at(&mut self, oam: usize, x: u16, y: u16, charnum: u8, flags: u8, mut big: u8) {
-        let visible = x.wrapping_add(0x80) < 0x180 && {
-            big |= ((x >> 8) & 1) as u8;
-            y.wrapping_add(0x10) < 0x100
-        };
-        self.oam_state_mut().set_entry_x(oam, x as u8);
-        self.oam_state_mut().set_entry_y(oam, if visible { y as u8 } else { 0xf0 });
-        self.oam_state_mut().set_entry_char_flags(oam, u16::from_le_bytes([charnum, flags]));
-        self.oam_state_mut()
-            .set_extended_byte((oam - OAM_BUF_TAGALONG) / 4, big);
     }
 
     pub(super) fn follower_animate_movement_preserved(&mut self, ain: u8, xin: u16, yin: u16) {
@@ -1553,7 +1491,7 @@ impl ZeldaState {
         if !skip_first_sprites {
              // AA92-AAF9; coordinate callees below.
             sk_index += self.game_state.sprites.follower_runtime.draw_anim_frame() as usize * 4;
-            self.set_oam_follower_at(
+            self.oam_update().set_oam_follower_at(
                 oam,
                 scrollx,
                 scrolly.wrapping_add(16),
@@ -1561,7 +1499,7 @@ impl ZeldaState {
                 TAGALONG_DRAW_SPR_INFO0[sk_index + 1],
                 0,
             );
-            self.set_oam_follower_at(
+            self.oam_update().set_oam_follower_at(
                 oam + 4,
                 scrollx.wrapping_add(8),
                 scrolly.wrapping_add(16),
@@ -1585,9 +1523,17 @@ impl ZeldaState {
                 .enhanced_features
                 .has(FEATURES0_MISC_BUG_FIXES_TAGALONG)
             {
-                self.hud_state().super_bomb_indicator_timer() <= 1
+                self.game_state
+                    .display
+                    .hud_state()
+                    .super_bomb_indicator_timer()
+                    <= 1
             } else {
-                self.hud_state().super_bomb_indicator_timer() == 1
+                self.game_state
+                    .display
+                    .hud_state()
+                    .super_bomb_indicator_timer()
+                    == 1
             };
             if colorful {
                 pal = self.game_state.frame.frame_counter & 7;
@@ -1598,7 +1544,7 @@ impl ZeldaState {
             [frame + (TAGALONG_DRAW_OFFS[usize::from(indicator)] >> 3) as usize];
         let sprf = TAGALONG_DMA_AND_FLAGS[frame];
         if !matches!(indicator, 12 | 13) {
-            self.set_oam_follower_at(
+            self.oam_update().set_oam_follower_at(
                 oam,
                 scrollx.wrapping_add(sprd.x1 as i16 as u16),
                 scrolly.wrapping_add(sprd.y1 as i16 as u16),
@@ -1609,7 +1555,7 @@ impl ZeldaState {
             oam += 4;
             self.set_sprite_dma_head_pointer(sprf.dma6);
         }
-        self.set_oam_follower_at(
+        self.oam_update().set_oam_follower_at(
             oam,
             scrollx.wrapping_add(sprd.x2 as i16 as u16),
             scrolly.wrapping_add(sprd.y2 as i16 as u16).wrapping_add(8),
@@ -1618,39 +1564,6 @@ impl ZeldaState {
             2,
         );
         self.set_sprite_dma_body_pointer(sprf.dma7);
-    }
-
-    pub(super) fn follower_check_for_trigger(&self, info: &TagalongMessageInfo) -> bool {
-        let link = self.game_state.player.follower_link;
-        let mut x = link
-            .x()
-            .wrapping_add(12)
-            .wrapping_sub(info.x.wrapping_add(8));
-        let mut y = link
-            .y()
-            .wrapping_add(12)
-            .wrapping_sub(info.y.wrapping_add(8));
-        if sign16(y) {
-            y = 0u16.wrapping_sub(y);
-        }
-
-        if y >= 28 {
-              return false;
-        }
-
-        if sign16(x) {
-            x = 0u16.wrapping_sub(x);
-        }
-
-        x < 24
-    }
-
-    pub(super) fn follower_disable(&mut self) {
-        if self.game_state.sprites.follower_runtime.indicator() == 9
-            || self.game_state.sprites.follower_runtime.indicator() == 10
-        {
-            self.follower_state_mut().set_indicator(0);
-        }
     }
 
     pub(super) fn blind_spawn_from_maiden(&mut self, x: u16, y: u16) {
@@ -1680,12 +1593,12 @@ impl ZeldaState {
 
     pub(super) fn kiki_spawn_handler_monke(&mut self, k: usize) -> Option<usize> {
         let j = self.tagalong_sprite_spawn_dynamically(0xb6)?;
-        let layer = self.tagalong_slot(k).direction();
+        let layer = self.game_state.sprites.tagalong_slot(k).direction();
         let mut monke = self.sprite_mut(j);
         monke.set_head_direction(layer);
         monke.set_direction(layer);
-        let x = self.tagalong_x(k);
-        let y = self.tagalong_y(k);
+        let x = self.game_state.sprites.tagalong_x(k);
+        let y = self.game_state.sprites.tagalong_y(k);
         self.tagalong_sprite_set_x(j, x.wrapping_add(2));
         self.tagalong_sprite_set_y(j, y.wrapping_add(2));
         let floor = self.game_state.player.follower_link.floor();
@@ -1713,14 +1626,6 @@ impl ZeldaState {
         self.follower_state_mut().set_indicator(0);
     }
 
-    fn tagalong_x(&self, k: usize) -> u16 {
-        self.tagalong_slot(k).x()
-    }
-
-    fn tagalong_y(&self, k: usize) -> u16 {
-        self.tagalong_slot(k).y()
-    }
-
     /// ROM: `Tagalong_Main_ShowTextMessage`
     fn tagalong_main_show_text_message(&mut self) {
         if self.game_state.frame.main_module != 14 {
@@ -1743,8 +1648,8 @@ impl ZeldaState {
         explosion.set_work_byte_3(6);
         explosion.set_item_to_link(1);
         let j = self.game_state.sprites.follower_runtime.data_index_word() as usize;
-        let y = self.tagalong_y(j);
-        let x = self.tagalong_x(j);
+        let y = self.game_state.sprites.tagalong_y(j);
+        let x = self.game_state.sprites.tagalong_x(j);
         self.ancilla_set_xy(k, x.wrapping_add(8), y.wrapping_add(16));
         Some(k)
     }
@@ -1800,12 +1705,12 @@ impl ZeldaState {
     /// ROM: `OldMan_RevertToSprite`
     fn old_man_revert_to_sprite_with_unconditional_cleanup(&mut self, k: usize) {
         if let Some(j) = self.tagalong_sprite_spawn_dynamically(0xad) {
-            let layer = self.tagalong_slot(k).direction();
+            let layer = self.game_state.sprites.tagalong_slot(k).direction();
             let mut old_man = self.sprite_mut(j);
             old_man.set_direction(layer);
             old_man.set_head_direction(layer);
-            self.tagalong_sprite_set_y(j, self.tagalong_y(k).wrapping_add(2));
-            self.tagalong_sprite_set_x(j, self.tagalong_x(k).wrapping_add(2));
+            self.tagalong_sprite_set_y(j, self.game_state.sprites.tagalong_y(k).wrapping_add(2));
+            self.tagalong_sprite_set_x(j, self.game_state.sprites.tagalong_x(k).wrapping_add(2));
             let floor = self.game_state.player.follower_link.floor();
             let mut old_man = self.sprite_mut(j);
             old_man.set_floor(floor);
@@ -1819,5 +1724,116 @@ impl ZeldaState {
 
 }
 
-impl ZeldaState {
+impl crate::game_state::PlayerState {
+    pub(super) fn follower_validate_message_freedom(&self) -> bool {
+        // $07:F46F checks handler 0, 4, 17 before the complete item/action OR chain.
+
+        let handler = self.follower_link.handler_state();
+        let allowed = self.follower_link.can_open_follower_message();
+        let _guard = match handler {
+            0 => 62,
+            4 => 94,
+            17 => 120,
+            _ => {
+                return false;
+            }
+        };
+
+        allowed
+    }
+
+    pub(super) fn follower_check_for_trigger(&self, info: &TagalongMessageInfo) -> bool {
+        let link = self.follower_link;
+        let mut x = link
+            .x()
+            .wrapping_add(12)
+            .wrapping_sub(info.x.wrapping_add(8));
+        let mut y = link
+            .y()
+            .wrapping_add(12)
+            .wrapping_sub(info.y.wrapping_add(8));
+        if sign16(y) {
+            y = 0u16.wrapping_sub(y);
+        }
+
+        if y >= 28 {
+            return false;
+        }
+
+        if sign16(x) {
+            x = 0u16.wrapping_sub(x);
+        }
+
+        x < 24
+    }
+}
+
+impl crate::game_state::SpriteState {
+    pub(super) fn follower_check_blind_trigger(&self) -> bool {
+        let k = self.follower_runtime.data_index() as usize;
+        let mut x = self.tagalong_x(k);
+        let mut y = self.tagalong_y(k);
+        let z = self.tagalong_slot(k).z_signed() as i16 as u16;
+        y = y.wrapping_add(z).wrapping_add(12);
+        x = x.wrapping_add(8);
+        abs16(0x1568u16.wrapping_sub(y)) < 24 && abs16(0x1980u16.wrapping_sub(x)) < 24
+    }
+
+    fn tagalong_x(&self, k: usize) -> u16 {
+        self.tagalong_slot(k).x()
+    }
+
+    fn tagalong_y(&self, k: usize) -> u16 {
+        self.tagalong_slot(k).y()
+    }
+}
+
+impl crate::zelda_rtl::OamUpdate<'_> {
+    #[rustfmt::skip]
+    fn set_oam_follower_at(&mut self, oam: usize, x: u16, y: u16, charnum: u8, flags: u8, mut big: u8) {
+        let visible = x.wrapping_add(0x80) < 0x180 && {
+            big |= ((x >> 8) & 1) as u8;
+            y.wrapping_add(0x10) < 0x100
+        };
+        self.oam_state_mut().set_entry_x(oam, x as u8);
+        self.oam_state_mut().set_entry_y(oam, if visible { y as u8 } else { 0xf0 });
+        self.oam_state_mut().set_entry_char_flags(oam, u16::from_le_bytes([charnum, flags]));
+        self.oam_state_mut()
+            .set_extended_byte((oam - OAM_BUF_TAGALONG) / 4, big);
+    }
+}
+
+impl crate::zelda_rtl::SpriteUpdate<'_> {
+    fn advance_follower_tail(&mut self) {
+        // $A291-A297 subtract lag/BPL.
+        let mut t = self
+            .state
+            .follower_runtime
+            .tail_write_index()
+            .wrapping_sub(15);
+        if sign8(t) {
+            // CLC/ADC #20.
+            t = t.wrapping_add(20);
+        }
+        // $A29C CMP/BNE.
+        if t == self.state.follower_runtime.data_index() {
+            self.advance_follower_data_index();
+        }
+    }
+
+    fn advance_follower_data_index(&mut self) {
+        // $A2A1-A2AB LDX/INX/CPX/BNE, optional LDX #0, STX.
+        let _wraps = self.state.follower_runtime.data_index().wrapping_add(1) == 20;
+
+        self.follower_state_mut()
+            .advance_data_index_wrapping_at_20();
+    }
+
+    pub(super) fn follower_disable(&mut self) {
+        if self.state.follower_runtime.indicator() == 9
+            || self.state.follower_runtime.indicator() == 10
+        {
+            self.follower_state_mut().set_indicator(0);
+        }
+    }
 }

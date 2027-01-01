@@ -145,7 +145,7 @@ impl ZeldaState {
         }
 
         if self.game_state.player.follower_link.facing() == 2 {
-            self.oam_allocate_from_region_b(4);
+            self.oam_update().allocate(OamRegion::B, 4);
         }
         let frame = self.ancilla(k).item_to_link as usize;
         if frame >= DASH_DUST_MOTIVE_MOTIVE_DASH_DUST_DRAW_CHAR.len() {
@@ -183,7 +183,9 @@ impl ZeldaState {
                 );
                 oam += 4;
             }
-            oam = self.ancilla_allocate_oam_from_custom_region(oam);
+            oam = self
+                .oam_update()
+                .ancilla_allocate_oam_from_custom_region(oam);
             t += 1;
         }
     }
@@ -226,7 +228,9 @@ impl ZeldaState {
                 (tile.flags & 0xc0) | self.game_state.oam.priority_high(),
                 0,
             );
-            oam = self.ancilla_allocate_oam_from_custom_region(oam + 4);
+            oam = self
+                .oam_update()
+                .ancilla_allocate_oam_from_custom_region(oam + 4);
         }
     }
 
@@ -234,9 +238,9 @@ impl ZeldaState {
         let (mut x, mut y) = self.ancilla_prep_oam_coord(k);
 
         if self.game_state.player.follower_link.opening_pose() == 0 {
-            self.oam_allocate_from_region_b(0x10);
+            self.oam_update().allocate(OamRegion::B, 0x10);
         } else {
-            self.oam_allocate_from_region_a(0x10);
+            self.oam_update().allocate(OamRegion::A, 0x10);
         }
 
         let mut oam = self.game_state.oam.current_pointer_usize();
@@ -291,8 +295,8 @@ impl ZeldaState {
         }
 
          // The two movement JSRs.
-        self.ancilla_move_y(k);
-        self.ancilla_move_x(k);
+        self.sprite_update().ancilla_move_y(k);
+        self.sprite_update().ancilla_move_x(k);
 
         if self.ancilla(k).y() <= self.game_state.player.follower_link.y().wrapping_sub(24) {
             self.ancilla_mut(k).clear();
@@ -348,7 +352,7 @@ impl ZeldaState {
 
     pub(super) fn ancilla24_gravestone(&mut self, k: usize) {
         let (mut x, mut y) = self.ancilla_prep_adjusted_oam_coord(k);
-        self.oam_allocate_from_region_b(16);
+        self.oam_update().allocate(OamRegion::B, 16);
         let mut oam = self.game_state.oam.current_pointer_usize();
         for i in 0..4 {
             self.ancilla_set_oam_marked(
@@ -582,7 +586,7 @@ impl ZeldaState {
                 return;
             }
         }
-        self.oam_allocate_from_region_c(0x10);
+        self.oam_update().allocate(OamRegion::C, 0x10);
         let (x, y) = self.ancilla_prep_oam_coord(k);
         let mut oam = self.game_state.oam.current_pointer_usize();
 
@@ -661,8 +665,8 @@ impl ZeldaState {
                 ancilla.set_z_velocity(debris.z_velocity);
             }
 
-            self.ancilla_move_y(k);
-            self.ancilla_move_x(k);
+            self.sprite_update().ancilla_move_y(k);
+            self.sprite_update().ancilla_move_x(k);
             self.ancilla_move_z(k);
 
             let landed_z = self.ancilla(k).z;
@@ -724,7 +728,7 @@ impl ZeldaState {
                 self.ancilla_mut(k).tick_z_velocity();
                 self.ancilla_move_z(k);
             }
-            self.ancilla_move_x(k);
+            self.sprite_update().ancilla_move_x(k);
 
             if self.ancilla(k).l() != 0 {
                 let x = self.ancilla(k).x();
@@ -842,7 +846,8 @@ impl ZeldaState {
     }
 
     fn draw_duck(&mut self, k: usize, j: u8) {
-        self.set_flag_travel_bird(TRAVEL_BIRD_DMA_TILE_OFFSETS[j as usize]);
+        self.display_update()
+            .set_flag_travel_bird(TRAVEL_BIRD_DMA_TILE_OFFSETS[j as usize]);
 
         let (x, y) = self.ancilla_prep_oam_coord(k);
 
@@ -981,10 +986,10 @@ impl ZeldaState {
     }
 
     fn ancilla38_cutscene_duck_after_stuff(&mut self, k: usize) {
-        self.ancilla_move_x(k);
+        self.sprite_update().ancilla_move_x(k);
         self.ancilla_move_z(k);
         let value = TRAVEL_BIRD_DMA_TILE_OFFSETS[self.ancilla(k).k() as usize + 1];
-        self.set_travel_bird_tile_offset(value);
+        self.display_update().set_travel_bird_tile_offset(value);
         let (x, y) = self.ancilla_prep_oam_coord(k);
         let oam = self.game_state.oam.current_pointer_usize();
         self.ancilla_set_oam(
@@ -1030,8 +1035,8 @@ impl ZeldaState {
                     self.ancilla_mut(k).clear();
                     return;
                 }
-                self.ancilla_move_y(k);
-                self.ancilla_move_x(k);
+                self.sprite_update().ancilla_move_y(k);
+                self.sprite_update().ancilla_move_x(k);
             }
         }
         let (x, y) = self.ancilla_prep_oam_coord(k);
@@ -1045,7 +1050,7 @@ impl ZeldaState {
             .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_h_copy2());
 
         if self.ancilla(k).step == 2 {
-            self.ancilla_allocate_oam_from_region_b_or_e(8);
+            self.oam_update().ancilla_allocate_oam_from_region_b_or_e(8);
         }
 
         let mut oam = self.game_state.oam.current_pointer_usize();
@@ -1063,7 +1068,9 @@ impl ZeldaState {
             );
             flags = 0x40;
             x = (x & 0xff00) | (r8 & 0x00ff);
-            oam = self.hit_stars_update_oam_buffer_position(oam + 4);
+            oam = self
+                .oam_update()
+                .hit_stars_update_oam_buffer_position(oam + 4);
         }
     }
 
@@ -1096,12 +1103,14 @@ impl ZeldaState {
                 4 | self.game_state.oam.priority_high(),
                 0,
             );
-            oam = self.ancilla_allocate_oam_from_custom_region(oam + 4);
+            oam = self
+                .oam_update()
+                .ancilla_allocate_oam_from_custom_region(oam + 4);
         }
     }
 
     pub(super) fn ancilla41_waterfall_splash(&mut self, k: usize) {
-        if !self.ancilla_check_for_entrance_trigger(
+        if !self.game_state.player.ancilla_check_for_entrance_trigger(
             if self.game_state.world.location.is_indoors() {
                 0
             } else {
@@ -1162,7 +1171,7 @@ impl ZeldaState {
     }
 
     pub(super) fn ancilla3_d_item_splash(&mut self, k: usize) {
-        self.ancilla_allocate_oam_from_region_a_or_d_or_f(k, 8);
+        self.allocate_ancilla_oam(k, 8);
         if self.game_state.frame.submodule == 0 && self.ancilla(k).timer.expired() {
             let mut splash = self.ancilla_mut(k);
             splash.set_timer(6);
@@ -1199,8 +1208,8 @@ impl ZeldaState {
                     }
                     return;
                 }
-                self.ancilla_move_x(k);
-                self.ancilla_move_y(k);
+                self.sprite_update().ancilla_move_x(k);
+                self.sprite_update().ancilla_move_y(k);
             }
         }
 
@@ -1229,7 +1238,9 @@ impl ZeldaState {
                 0x24 | flags,
                 2,
             );
-            oam = self.ancilla_allocate_oam_from_custom_region(oam + 4);
+            oam = self
+                .oam_update()
+                .ancilla_allocate_oam_from_custom_region(oam + 4);
             x = x8;
             flags = 0x40;
         }
@@ -1277,7 +1288,7 @@ impl ZeldaState {
             let yy = self.ancilla(k).y_velocity.wrapping_sub(1);
             let value = if yy < 0xf0 { 0xf0 } else { yy };
             self.ancilla_mut(k).set_y_velocity(value);
-            self.ancilla_move_y(k);
+            self.sprite_update().ancilla_move_y(k);
             let x = self.ancilla(k).x();
             let y = self.ancilla(k).y();
             let bg2vofs = self.game_state.display.ppu_scroll_copy.bg2_v_copy();
@@ -1306,7 +1317,7 @@ impl ZeldaState {
                 let value = self.game_state.effects.tower_seal.ring_radius();
                 self.ancilla_mut(k).set_x_low(value);
                 self.ancilla_mut(k).set_x_high(0);
-                self.ancilla_move_x(k);
+                self.sprite_update().ancilla_move_x(k);
                 let radius = self.ancilla(k).x_low;
                 self.tower_seal_scratch_mut().set_ring_radius(radius);
                 self.ancilla_mut(k).set_x_low(bak0);
@@ -1335,7 +1346,7 @@ impl ZeldaState {
                     let value = self.game_state.effects.tower_seal.ring_radius();
                     self.ancilla_mut(k).set_x_low(value);
                     self.ancilla_mut(k).set_x_high(0);
-                    self.ancilla_move_x(k);
+                    self.sprite_update().ancilla_move_x(k);
                     let radius = self.ancilla(k).x_low;
                     self.tower_seal_scratch_mut().set_ring_radius(radius);
                     self.ancilla_mut(k).set_x_low(bak0);
@@ -1460,25 +1471,6 @@ impl ZeldaState {
         oam
     }
 
-    pub(super) fn ancilla_check_for_entrance_trigger(&self, what: usize) -> bool {
-        abs16(
-            self.game_state
-                .player
-                .follower_link
-                .y()
-                .wrapping_add(12)
-                .wrapping_sub(ANCILLA_CHECK_FOR_ENTRANCE_TRIGGER_ENTRANCE_TRIGGER_BASE_Y[what]),
-        ) < ANCILLA_CHECK_FOR_ENTRANCE_TRIGGER_ENTRANCE_TRIGGER_SIZE_Y[what]
-            && abs16(
-                self.game_state
-                    .player
-                    .follower_link
-                    .x()
-                    .wrapping_add(8)
-                    .wrapping_sub(ANCILLA_CHECK_FOR_ENTRANCE_TRIGGER_ENTRANCE_TRIGGER_BASE_X[what]),
-            ) < ANCILLA_CHECK_FOR_ENTRANCE_TRIGGER_ENTRANCE_TRIGGER_SIZE_X[what]
-    }
-
     /// ROM: `GameOverText_Draw`
     pub(in crate::zelda_rtl) fn game_over_text_draw(&mut self) {
         self.oam_state_mut().set_current_pointer(0x0800);
@@ -1587,4 +1579,21 @@ impl ZeldaState {
             .shared_byte(crate::game_state::constants::DOOR_DEBRIS_DIRECTION + slot)
     }
 
+}
+
+impl crate::game_state::PlayerState {
+    pub(super) fn ancilla_check_for_entrance_trigger(&self, what: usize) -> bool {
+        abs16(
+            self.follower_link
+                .y()
+                .wrapping_add(12)
+                .wrapping_sub(ANCILLA_CHECK_FOR_ENTRANCE_TRIGGER_ENTRANCE_TRIGGER_BASE_Y[what]),
+        ) < ANCILLA_CHECK_FOR_ENTRANCE_TRIGGER_ENTRANCE_TRIGGER_SIZE_Y[what]
+            && abs16(
+                self.follower_link
+                    .x()
+                    .wrapping_add(8)
+                    .wrapping_sub(ANCILLA_CHECK_FOR_ENTRANCE_TRIGGER_ENTRANCE_TRIGGER_BASE_X[what]),
+            ) < ANCILLA_CHECK_FOR_ENTRANCE_TRIGGER_ENTRANCE_TRIGGER_SIZE_X[what]
+    }
 }

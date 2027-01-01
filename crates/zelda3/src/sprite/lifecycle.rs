@@ -7,13 +7,6 @@ impl ZeldaState {
         self.sprite_death_draw_poof(k);
     }
 
-    pub(in crate::zelda_rtl) fn sprite_get16_bit_coords(&mut self, k: usize) {
-        let x = self.sprite(k).x();
-        let y = self.sprite(k).y();
-        self.sprite_workspace_mut().set_current_sprite_x(x);
-        self.sprite_workspace_mut().set_current_sprite_y(y);
-    }
-
     pub(in crate::zelda_rtl) fn sprite_inactive_sprite(&mut self, k: usize) {
         if self.game_state.world.location.is_outdoors() {
             self.sprite_mut(k).set_n_word(0xffff);
@@ -188,7 +181,7 @@ impl ZeldaState {
         }
 
         if self.sprite(k).delay_aux2.is_active() {
-            self.oam_allocate_from_region_c(12);
+            self.oam_update().allocate(OamRegion::C, 12);
         }
 
         if self.sprite(k).e != 0 {
@@ -247,7 +240,7 @@ impl ZeldaState {
         for i in (0..=n).rev() {
             let j = (base + i).min(SPRITE_DRAW_NUMBERED_ABSORBABLE_CHARS.len() - 1);
 
-            self.set_oam_helper0_at(
+            self.oam_update().set_oam_helper0_at(
                 oam,
                 x.wrapping_add(SPRITE_DRAW_NUMBERED_ABSORBABLE_X_OFFSETS[j] as u16),
                 y.wrapping_add(SPRITE_DRAW_NUMBERED_ABSORBABLE_Y_OFFSETS[j] as u16),
@@ -294,7 +287,7 @@ impl ZeldaState {
             k,
             THROWABLE_SCENERY_TRANSMUTE_TO_DEBRIS_THROWN_SPRITE_IMPACT_SFX[a as usize],
         );
-        self.sprite_schedule_for_breakage(k);
+        self.sprite_update().schedule_for_breakage(k);
     }
 
     pub(in crate::zelda_rtl) fn sprite_func18(&mut self, k: usize, new_type: u8) {
@@ -364,43 +357,8 @@ impl ZeldaState {
         }
         let damage_type = self.game_state.sprite_battle.damage_type_determiner();
 
-        let dmg = self.sprite_calculated_damage(k, damage_type);
+        let dmg = self.game_state.sprites.calculated_damage(k, damage_type);
         self.sprite_give_damage(k, dmg, a);
-    }
-
-    fn sprite_calculated_damage(&self, k: usize, damage_type: u8) -> u8 {
-        let damage_type = usize::from(damage_type);
-        let enemy_damage_index = self.sprite(k).sprite_type as usize * 16 + damage_type;
-        SPRITE_APPLY_CALCULATED_DAMAGE_ENEMY_CONTACT_DAMAGE_BY_TYPE[(damage_type * 8)
-            | self
-                .game_state
-                .sprites
-                .enemy_damage_subclasses
-                .entry(enemy_damage_index) as usize]
-    }
-
-    /// The carry `Sprite_Func15(k, a)` ($06:ED25) returns with on the paths
-    /// that leave the sprite's incoming damage clear, for `a` 0 or 7 (taken
-    /// before the call). `$06:ED0B ADC #$04` adds it into the repulse spark's
-    /// x without `CLC`. The magic-powder transformations (damage $F9/$FA) are
-    /// not modeled and count as clear.
-    pub(super) fn sprite_func15_carry_out(&self, k: usize, a: u8) -> bool {
-        let sprite = self.sprite(k);
-        let ty = sprite.sprite_type;
-        if sprite.flags3 & 0x40 != 0 {
-            return false; // `CPY #8` with a < 8.
-        }
-        if ty >= 0xd8 {
-            return true; // `CMP #$D8 : BCC`.
-        }
-        match self.sprite_calculated_damage(k, a) {
-            // `CMP #$0A` on the damage class, or the stun table's
-            // `CPY #$09` / `CPY #$53` / `CPY #$18` on the sprite type.
-            0 => sprite.flags & 4 != 0 && (ty == 9 || ty >= 0x18),
-            // `LDA $0DD0,X : CMP #$0B : BEQ` into the clearing tail.
-            dmg if dmg >= 0xfe && sprite.state == 11 => true,
-            _ => false,
-        }
     }
 
     pub(in crate::zelda_rtl) fn sprite_give_damage(&mut self, k: usize, dmg: u8, r0_hit_timer: u8) {
@@ -466,7 +424,7 @@ impl ZeldaState {
         if self.sprite(k).sprite_type == 0x1b {
             self.sprite_sfx_queue_sfx2_with_pan(k, 5);
 
-            self.sprite_schedule_for_breakage(k);
+            self.sprite_update().schedule_for_breakage(k);
 
             self.sprite_place_weapon_tink(k);
 
@@ -504,36 +462,9 @@ impl ZeldaState {
         self.sprite_mut(k).set_f(value);
     }
 
-    pub(in crate::zelda_rtl) fn sprite_schedule_for_breakage(&mut self, k: usize) {
-        let mut sprite = self.sprite_mut(k);
-        sprite.set_delay_main(31);
-        sprite.set_state(6);
-        sprite.add_flags2(4);
-    }
-
-    pub(in crate::zelda_rtl) fn sprite_bounce_off_wall(&mut self, k: usize) {
-        // $06:D9C0..D9D4, M8/X8; called inversion bodies are excluded.
-
-        if (self.sprite(k).wall_collision & 3) != 0 {
-            self.sprite_mut(k).negate_x_velocity();
-        }
-
-        if (self.sprite(k).wall_collision & 12) != 0 {
-            self.sprite_mut(k).negate_y_velocity();
-        }
-
-    }
-
     pub(in crate::zelda_rtl) fn sprite_apply_speed_towards_link(&mut self, k: usize, vel: u8) {
         let pt = self.sprite_project_speed_towards_link(k, vel);
         self.sprite_mut(k).set_velocity(pt);
-    }
-
-    pub(in crate::zelda_rtl) fn sprite_set_spawned_coordinates(&mut self, k: usize, info: &SpriteSpawnInfo) {
-        let mut sprite = self.sprite_mut(k);
-        sprite.set_x(info.r0_x);
-        sprite.set_y(info.r2_y);
-        sprite.set_z(info.r4_z);
     }
 
     pub(in crate::zelda_rtl) fn sprite_explode_spawn_ea(&mut self, k: usize) {
@@ -545,7 +476,7 @@ impl ZeldaState {
             return;
         }
         let j = j as usize;
-        self.sprite_set_spawned_coordinates(j, &info);
+        self.sprite_update().set_spawned_coordinates(j, &info);
         self.sprite_mut(j).set_z_velocity(32);
         let floor = self.game_state.player.follower_link.lower_level_state();
         let mut slot = self.sprite_mut(j);
@@ -890,7 +821,7 @@ impl ZeldaState {
         let base_x = scratch_position.x_low();
         let base_y = scratch_position.y_low();
         for _ in 0..4 {
-            self.set_oam_plain_at(
+            self.oam_update().set_oam_plain_at(
                 oam,
                 base_x.wrapping_add(SPRITE_MODULE_POOF_X_OFFSETS[j] as u8),
                 base_y.wrapping_add(SPRITE_MODULE_POOF_Y_OFFSETS[j] as u8),
@@ -910,7 +841,7 @@ impl ZeldaState {
 
         if self.sprite(k).ai_state != 0 {
             if self.sprite(k).a == 6 {
-                self.oam_allocate_from_region_c(8);
+                self.oam_update().allocate(OamRegion::C, 8);
             }
 
             self.sprite_mut(k).xor_flags3(16);
@@ -1075,7 +1006,11 @@ impl ZeldaState {
                 let Some((x, y, _flags)) = self.sprite_prep_oam_coord_or_double_ret(k) else {
                     return;
                 };
-                self.sprite_draw_distress_custom(x, y.wrapping_sub(8), delay.wrapping_add(20));
+                self.oam_update().sprite_draw_distress_custom(
+                    x,
+                    y.wrapping_sub(8),
+                    delay.wrapping_add(20),
+                );
                 return;
             }
             self.sprite_mut(k).set_delay_main(63);
@@ -1192,7 +1127,7 @@ impl ZeldaState {
 
         self.carried_sprite_check_for_throw(k);
 
-        self.sprite_get16_bit_coords(k);
+        self.sprite_update().load_coordinates(k);
 
         if self.sprite(k).draw_work_byte_4 != 11 {
             self.sprite_active_main_jsr(k);
@@ -1413,7 +1348,7 @@ impl ZeldaState {
 
                     if j >= 0 {
                         let j = j as usize;
-                        self.sprite_set_spawned_coordinates(j, &info);
+                        self.sprite_update().set_spawned_coordinates(j, &info);
 
                         self.sprite_func22(j);
 
@@ -1538,7 +1473,7 @@ impl ZeldaState {
             return;
         }
         let j = j as usize;
-        self.sprite_set_spawned_coordinates(j, &info);
+        self.sprite_update().set_spawned_coordinates(j, &info);
         let mut slot = self.sprite_mut(j);
         slot.set_ai_state(2);
         slot.set_delay_main(48);
@@ -1656,5 +1591,77 @@ impl ZeldaState {
         self.game_state.dungeon.savegame_state
             .set_savegame_state_bits(bits);
         self.sprite_manually_set_death_flag_uw(k);
+    }
+}
+
+impl crate::game_state::SpriteState {
+    fn calculated_damage(&self, k: usize, damage_type: u8) -> u8 {
+        let damage_type = usize::from(damage_type);
+        let enemy_damage_index = self.sprite_slots.slot(k).sprite_type as usize * 16 + damage_type;
+        SPRITE_APPLY_CALCULATED_DAMAGE_ENEMY_CONTACT_DAMAGE_BY_TYPE
+            [(damage_type * 8) | self.enemy_damage_subclasses.entry(enemy_damage_index) as usize]
+    }
+
+    /// The carry `Sprite_Func15(k, a)` ($06:ED25) returns with on the paths
+    /// that leave the sprite's incoming damage clear, for `a` 0 or 7 (taken
+    /// before the call). `$06:ED0B ADC #$04` adds it into the repulse spark's
+    /// x without `CLC`. The magic-powder transformations (damage $F9/$FA) are
+    /// not modeled and count as clear.
+    pub(super) fn sprite_func15_carry_out(&self, k: usize, a: u8) -> bool {
+        let sprite = self.sprite_slots.slot(k);
+        let ty = sprite.sprite_type;
+        if sprite.flags3 & 0x40 != 0 {
+            return false; // `CPY #8` with a < 8.
+        }
+        if ty >= 0xd8 {
+            return true; // `CMP #$D8 : BCC`.
+        }
+        match self.calculated_damage(k, a) {
+            // `CMP #$0A` on the damage class, or the stun table's
+            // `CPY #$09` / `CPY #$53` / `CPY #$18` on the sprite type.
+            0 => sprite.flags & 4 != 0 && (ty == 9 || ty >= 0x18),
+            // `LDA $0DD0,X : CMP #$0B : BEQ` into the clearing tail.
+            dmg if dmg >= 0xfe && sprite.state == 11 => true,
+            _ => false,
+        }
+    }
+}
+
+impl crate::zelda_rtl::SpriteUpdate<'_> {
+    pub(in crate::zelda_rtl) fn load_coordinates(&mut self, k: usize) {
+        let x = self.sprite(k).x();
+        let y = self.sprite(k).y();
+        self.sprite_workspace_mut().set_current_sprite_x(x);
+        self.sprite_workspace_mut().set_current_sprite_y(y);
+    }
+
+    pub(in crate::zelda_rtl) fn schedule_for_breakage(&mut self, k: usize) {
+        let mut sprite = self.sprite_mut(k);
+        sprite.set_delay_main(31);
+        sprite.set_state(6);
+        sprite.add_flags2(4);
+    }
+
+    pub(in crate::zelda_rtl) fn bounce_off_wall(&mut self, k: usize) {
+        // $06:D9C0..D9D4, M8/X8; called inversion bodies are excluded.
+
+        if (self.sprite(k).wall_collision & 3) != 0 {
+            self.sprite_mut(k).negate_x_velocity();
+        }
+
+        if (self.sprite(k).wall_collision & 12) != 0 {
+            self.sprite_mut(k).negate_y_velocity();
+        }
+    }
+
+    pub(in crate::zelda_rtl) fn set_spawned_coordinates(
+        &mut self,
+        k: usize,
+        info: &SpriteSpawnInfo,
+    ) {
+        let mut sprite = self.sprite_mut(k);
+        sprite.set_x(info.r0_x);
+        sprite.set_y(info.r2_y);
+        sprite.set_z(info.r4_z);
     }
 }

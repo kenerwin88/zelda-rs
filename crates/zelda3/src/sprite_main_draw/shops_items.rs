@@ -104,7 +104,7 @@ impl ZeldaState {
         if self.sprite(k).delay_main.is_active() {
             return;
         }
-        if !self.potion_cauldron_check_bottles() {
+        if !self.game_state.inventory.potion_cauldron_check_bottles() {
             if self.sprite_show_message_on_contact(k, 0x4f) & 0x100 != 0 {
                 self.potion_cauldron_go_beep(k);
             }
@@ -120,7 +120,7 @@ impl ZeldaState {
             self.potion_cauldron_go_beep(k);
             return;
         }
-        if self.sprite_find_empty_bottle() < 0 {
+        if self.game_state.inventory.sprite_find_empty_bottle() < 0 {
             self.sprite_show_message_unconditional(0x50);
             self.potion_cauldron_go_beep(k);
             return;
@@ -254,7 +254,7 @@ impl ZeldaState {
         self.sprite_mut(k).set_ignore_projectile(projectile_flag);
         if self.sprite(k).g == 0 {
             self.decode_animated_sprite_tile_variable(3);
-            self.sprite_get16_bit_coords(k);
+            self.sprite_update().load_coordinates(k);
             self.sprite_mut(k).set_g(1);
         }
 
@@ -548,8 +548,8 @@ impl ZeldaState {
                 self.faerie_handle_movement(k);
             }
             CHECK_BOTTLE_CHOICE => {
-                if self.multiselect_choice().value() == 0 {
-                    let j = self.sprite_find_empty_bottle();
+                if self.game_state.messaging.multiselect_choice().value() == 0 {
+                    let j = self.game_state.inventory.sprite_find_empty_bottle();
                     if j >= 0 {
                         self.game_state.inventory.items.set_bottle(j as usize, 6);
                         self.hud_refresh_icon();
@@ -592,7 +592,7 @@ impl ZeldaState {
 
         if self.sprite(k).delay_aux3.expired() {
             self.sprite_check_tile_collision2(k);
-            self.sprite_bounce_off_wall(k);
+            self.sprite_update().bounce_off_wall(k);
         }
         self.sprite_absorbable_after_collision(k);
     }
@@ -832,7 +832,7 @@ impl ZeldaState {
         let resources = &self.game_state.inventory.player_resources;
         let upgrade = resources.bomb_upgrade_level() as usize;
         if resources.bombs() != MAX_BOMBS_FOR_LEVEL_DRAW[upgrade] {
-            if !self.shop_item_handle_cost(100) {
+            if !self.game_state.inventory.shop_item_handle_cost(100) {
                 self.sprite_show_message_unconditional(0x017c);
                 self.shop_item_play_beep(k);
             } else {
@@ -866,7 +866,7 @@ impl ZeldaState {
         }
         self.sprite_behave_as_barrier(k);
         if self.shop_item_check_for_a_press(k) {
-            if !self.shop_item_handle_cost(100) {
+            if !self.game_state.inventory.shop_item_handle_cost(100) {
                 self.sprite_show_message_unconditional(0x017c);
                 self.shop_item_play_beep(k);
             } else {
@@ -885,7 +885,7 @@ impl ZeldaState {
 
     // -----------------------------------------------------------------------
     pub(super) fn sprite_bomb_shop_huff(&mut self, k: usize) {
-        self.oam_allocate_from_region_c(4);
+        self.oam_update().allocate(OamRegion::C, 4);
         // ROM $1E:E220
         self.sprite_draw_single_small(k);
         if self.sprite_return_if_inactive(k) {
@@ -997,7 +997,9 @@ impl ZeldaState {
                 }
             }
             CHECK_PAYMENT => {
-                if self.multiselect_choice().value() == 0 && self.shop_item_handle_cost(30) {
+                if self.game_state.messaging.multiselect_choice().value() == 0
+                    && self.game_state.inventory.shop_item_handle_cost(30)
+                {
                     self.game_state.minigame.set_credits(2);
                     self.sprite_show_message_unconditional(0x0164);
                     self.sprite_mut(k).set_ai_state(IN_GAME);
@@ -1077,7 +1079,9 @@ impl ZeldaState {
                 }
             }
             CHECK_PAYMENT => {
-                if self.multiselect_choice().value() == 0 && self.shop_item_handle_cost(20) {
+                if self.game_state.messaging.multiselect_choice().value() == 0
+                    && self.game_state.inventory.shop_item_handle_cost(20)
+                {
                     self.game_state.minigame.set_credits(1);
                     self.sprite_show_message_unconditional(0x017f);
                     self.sprite_mut(k).set_ai_state(IN_GAME);
@@ -1120,7 +1124,9 @@ impl ZeldaState {
                 }
             }
             CHECK_PAYMENT => {
-                if self.multiselect_choice().value() == 0 && self.shop_item_handle_cost(100) {
+                if self.game_state.messaging.multiselect_choice().value() == 0
+                    && self.game_state.inventory.shop_item_handle_cost(100)
+                {
                     self.game_state.minigame.set_credits(1);
                     self.sprite_show_message_unconditional(0x017f);
                     self.sprite_mut(k).set_ai_state(IN_GAME);
@@ -1230,7 +1236,7 @@ impl ZeldaState {
                 self.sprite_mut(k).set_a(0);
                 self.sprite_apply_speed_towards_link(k, 8);
                 self.sprite_mut(k).move_xy();
-                self.sprite_get16_bit_coords(k);
+                self.sprite_update().load_coordinates(k);
                 let x = self
                     .game_state
                     .player
@@ -1329,7 +1335,7 @@ impl ZeldaState {
                         "Sprite_BigFairy expected Sprite_SpawnDynamically to succeed"
                     );
                     let j = j as usize;
-                    self.sprite_set_spawned_coordinates(j, &info);
+                    self.sprite_update().set_spawned_coordinates(j, &info);
                     self.sprite_mut(j).set_head_direction(1);
                     let value = self
                         .sprite(j)
@@ -1445,7 +1451,7 @@ impl ZeldaState {
                 ARCHERY_GAME_DRAW_PRIZE_CHARS[i]
             };
             let flags = ARCHERY_GAME_DRAW_PRIZE_FLAGS[i] & if charnum < 0x7c { 0xff } else { 0xfe };
-            self.set_oam_plain_at(
+            self.oam_update().set_oam_plain_at(
                 oam,
                 info_x.wrapping_add(ARCHERY_GAME_DRAW_PRIZE_X_OFFSETS[i] as i16 as u16) as u8,
                 info_y.wrapping_add(ARCHERY_GAME_DRAW_PRIZE_Y_OFFSETS[i] as i16 as u16) as u8,
@@ -1455,7 +1461,9 @@ impl ZeldaState {
             );
             oam += 4;
         }
-        self.sprite_draw_distress_custom(info_x, info_y, self.game_state.frame.frame_counter);
+        let frame_counter = self.game_state.frame.frame_counter;
+        self.oam_update()
+            .sprite_draw_distress_custom(info_x, info_y, frame_counter);
     }
 
     pub(in crate::zelda_rtl) fn archery_game_guy_draw(&mut self, k: usize) {
@@ -1465,7 +1473,7 @@ impl ZeldaState {
         let g = usize::from(self.sprite(k).graphics);
         for i in (0..3).rev() {
             let j = g * 3 + i;
-            self.set_oam_plain_at(
+            self.oam_update().set_oam_plain_at(
                 oam,
                 info.x
                     .wrapping_add(ARCHERY_GAME_GUY_DRAW_X_OFFSETS[j] as i16 as u16)

@@ -145,7 +145,8 @@ impl ZeldaState {
             as usize];
         self.follower_link_state_mut()
             .set_lower_level_state(lower_level_state);
-        self.spiral_stairs_make_nearby_walls_high_priority_exiting();
+        self.dungeon_update()
+            .spiral_stairs_make_nearby_walls_high_priority_exiting();
         self.follower_link_state_mut().set_lower_level_state(bak);
         let y_delta = if self.game_state.dungeon.stair_movement.staircase_index() & 4 != 0 {
             (-48i16) as u16
@@ -172,7 +173,7 @@ impl ZeldaState {
             ts = 3;
         }
         self.set_main_screen_layers(tm);
-        self.set_sub_screen_layers(ts as u8);
+        self.display_update().set_sub_screen_layers(ts as u8);
         if self.game_state.dungeon.stair_movement.staircase_index() & 4 != 0 {
             self.game_state.dungeon.stair_movement.decrement_current_floor();
         } else {
@@ -627,7 +628,7 @@ impl ZeldaState {
             ts = 0;
         }
         self.set_main_screen_layers(tm);
-        self.set_sub_screen_layers(ts);
+        self.display_update().set_sub_screen_layers(ts);
         self.water_flood_build_one_quadrant_for_vram();
         self.increment_subsubmodule();
     }
@@ -807,31 +808,6 @@ impl ZeldaState {
         let _ = self.dungeon_load_song_bank_if_needed();
     }
 
-    fn set_spiral_stair_wall_priority(&mut self, pos: u16, high: bool) {
-        let mask = if high { 0x2000 } else { 0xdfff };
-        for i in 0..5usize {
-            for y in 0..4usize {
-                let index = (pos as usize + i + y * 64) as u16;
-                // C reads/writes `dung_bg2[index]` flat; for `index >= 0x1000`
-                // (a lower-level staircase wall) that spills into the contiguous
-                // BG1 span. `bg2_tile`/`set_bg2_tile` would read 0 and drop the
-                // OOB write, so the priority clear became a no-op and the wall
-                // stayed high-priority. Route through the spill-aware path.
-                let value = self
-                    .game_state
-                    .dungeon
-                    .room_tilemaps
-                    .room_tilemap_word(crate::game_state::constants::DUNG_BG2, index);
-                let value = if high { value | mask } else { value & mask };
-                self.dungeon_room_tilemaps_mut().set_room_tilemap_word(
-                    crate::game_state::constants::DUNG_BG2,
-                    index,
-                    value,
-                );
-            }
-        }
-    }
-
     /// ROM: `SpiralStairs_MakeNearbyWallsHighPriority_Entering`
     pub(super) fn spiral_stairs_make_nearby_walls_high_priority_entering(&mut self) {
         let index = (self.game_state.dungeon.stair_movement.staircase_index() & 3) as usize;
@@ -843,7 +819,8 @@ impl ZeldaState {
             .wrapping_sub(4);
         self.game_state.dungeon.stair_movement
             .set_staircase_tilemap_pos_x2(pos.wrapping_mul(2));
-        self.set_spiral_stair_wall_priority(pos, true);
+        self.dungeon_update()
+            .set_spiral_stair_wall_priority(pos, true);
         let dma_ptr = self.dungeon_prep_overlay_dma_next_prep(0, pos.wrapping_mul(2));
         self.dungeon_prep_overlay_dma_next_prep(dma_ptr, pos.wrapping_mul(2).wrapping_add(8));
         self.request_nmi_copy_packets();
@@ -857,40 +834,11 @@ impl ZeldaState {
             .stair_movement
             .staircase_tilemap_pos_x2()
             >> 1;
-        self.set_spiral_stair_wall_priority(pos, false);
+        self.dungeon_update()
+            .set_spiral_stair_wall_priority(pos, false);
         let dma_ptr = self.dungeon_prep_overlay_dma_next_prep(0, pos.wrapping_mul(2));
         self.dungeon_prep_overlay_dma_next_prep(dma_ptr, pos.wrapping_mul(2).wrapping_add(8));
         self.request_nmi_copy_packets();
-    }
-
-    /// ROM: `SpiralStairs_MakeNearbyWallsHighPriority_Exiting`
-    pub(super) fn spiral_stairs_make_nearby_walls_high_priority_exiting(&mut self) {
-        if self.game_state.dungeon.stair_movement.staircase_index() & 4 != 0 {
-            return;
-        }
-
-        let lf = self
-            .game_state
-            .dungeon
-            .stair_movement
-            .staircase_tilemap_pos_x2()
-            .wrapping_add(8)
-            & 0x007f;
-        let mut x = 0usize;
-        let mut p;
-        loop {
-            p = self.game_state.dungeon.stair_lists.inter_staircase_pos(x);
-            if (p.wrapping_mul(2) & 0x007f) == lf {
-                break;
-            }
-
-            x += 1;
-        }
-
-        p = p.wrapping_sub(4);
-        self.game_state.dungeon.stair_movement
-            .set_staircase_tilemap_pos_x2(p.wrapping_mul(2));
-        self.set_spiral_stair_wall_priority(p, true);
     }
 
     /// ROM: `Module07_0F_00_InitSpotlight`
@@ -1283,7 +1231,7 @@ impl ZeldaState {
             ts = 0;
         }
         self.set_main_screen_layers(tm);
-        self.set_sub_screen_layers(ts as u8);
+        self.display_update().set_sub_screen_layers(ts as u8);
 
         self.follower_link_state_mut().set_speed_modifier(1);
         if self.game_state.dungeon.stair_movement.staircase_index() & 4 != 0 {
@@ -1520,3 +1468,58 @@ impl ZeldaState {
     }
 }
 
+impl crate::zelda_rtl::DungeonUpdate<'_> {
+    fn set_spiral_stair_wall_priority(&mut self, pos: u16, high: bool) {
+        let mask = if high { 0x2000 } else { 0xdfff };
+        for i in 0..5usize {
+            for y in 0..4usize {
+                let index = (pos as usize + i + y * 64) as u16;
+                // C reads/writes `dung_bg2[index]` flat; for `index >= 0x1000`
+                // (a lower-level staircase wall) that spills into the contiguous
+                // BG1 span. `bg2_tile`/`set_bg2_tile` would read 0 and drop the
+                // OOB write, so the priority clear became a no-op and the wall
+                // stayed high-priority. Route through the spill-aware path.
+                let value = self
+                    .state
+                    .room_tilemaps
+                    .room_tilemap_word(crate::game_state::constants::DUNG_BG2, index);
+                let value = if high { value | mask } else { value & mask };
+                self.dungeon_room_tilemaps_mut().set_room_tilemap_word(
+                    crate::game_state::constants::DUNG_BG2,
+                    index,
+                    value,
+                );
+            }
+        }
+    }
+
+    /// ROM: `SpiralStairs_MakeNearbyWallsHighPriority_Exiting`
+    pub(super) fn spiral_stairs_make_nearby_walls_high_priority_exiting(&mut self) {
+        if self.state.stair_movement.staircase_index() & 4 != 0 {
+            return;
+        }
+
+        let lf = self
+            .state
+            .stair_movement
+            .staircase_tilemap_pos_x2()
+            .wrapping_add(8)
+            & 0x007f;
+        let mut x = 0usize;
+        let mut p;
+        loop {
+            p = self.state.stair_lists.inter_staircase_pos(x);
+            if (p.wrapping_mul(2) & 0x007f) == lf {
+                break;
+            }
+
+            x += 1;
+        }
+
+        p = p.wrapping_sub(4);
+        self.state
+            .stair_movement
+            .set_staircase_tilemap_pos_x2(p.wrapping_mul(2));
+        self.set_spiral_stair_wall_priority(p, true);
+    }
+}

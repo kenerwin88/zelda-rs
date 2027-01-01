@@ -54,19 +54,9 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn sprite_initialize_mirror_portal(&mut self) {
-        self.sprite_remove_mirror_portals();
+        self.sprite_update().remove_mirror_portals();
         let j = self.allocate_sprite(0x6c, 15, None).unwrap_or(0);
         self.sprite_finish_mirror_portal(j);
-    }
-
-    fn sprite_remove_mirror_portals(&mut self) {
-        for k in (0..=15usize).rev() {
-            if self.sprite(k).state != 0
-                && self.sprite(k).sprite_type == 0x6c
-            {
-                self.sprite_mut(k).clear();
-            }
-        }
     }
 
     fn sprite_finish_mirror_portal(&mut self, ju: usize) {
@@ -479,7 +469,10 @@ impl ZeldaState {
             self.overlord_slot_view_mut(k).set_gen1(0);
             self.overlord_slot_view_mut(k).set_gen3(0);
         } else {
-            let k = self.overworld_alloc_sprite(sprite_to_spawn);
+            let k = self
+                .game_state
+                .sprites
+                .overworld_alloc_sprite(sprite_to_spawn);
             if k < 0 {
                 return;
             }
@@ -1028,8 +1021,9 @@ impl ZeldaState {
         let value = self.game_state.world.location.indoor_flag();
         self.sprite_system_mut().set_alt_sprites_flag(value);
         for k in (0..16usize).rev() {
-            self.dungeon_cache_trans_sprite_fields(k, None, self.dungeon_cache_last_field(k));
-
+            let last_field = self.game_state.sprites.dungeon_cache_last_field(k);
+            self.sprite_update()
+                .dungeon_cache_trans_sprite_fields(k, None, last_field);
         }
 
     }
@@ -1044,11 +1038,14 @@ impl ZeldaState {
         self.sprite_system_mut().set_alt_sprites_flag(indoor_flag);
         for k in (usize::from(target_slot)..16).rev() {
             if k == usize::from(target_slot) {
-                assert!(through <= self.dungeon_cache_last_field(k));
-                self.dungeon_cache_trans_sprite_fields(k, None, through);
+                assert!(through <= self.game_state.sprites.dungeon_cache_last_field(k));
+                self.sprite_update()
+                    .dungeon_cache_trans_sprite_fields(k, None, through);
                 return;
             }
-            self.dungeon_cache_trans_sprite_fields(k, None, self.dungeon_cache_last_field(k));
+            let last_field = self.game_state.sprites.dungeon_cache_last_field(k);
+            self.sprite_update()
+                .dungeon_cache_trans_sprite_fields(k, None, last_field);
         }
         unreachable!("cache checkpoint slot is outside the 16-slot C loop");
     }
@@ -1060,23 +1057,48 @@ impl ZeldaState {
     ) {
         assert!(self.game_state.world.location.is_indoors());
         let target_slot = usize::from(target_slot);
-        assert!(completed <= self.dungeon_cache_last_field(target_slot));
-        self.dungeon_cache_trans_sprite_fields(
+        assert!(
+            completed
+                <= self
+                    .game_state
+                    .sprites
+                    .dungeon_cache_last_field(target_slot)
+        );
+        let last_field = self
+            .game_state
+            .sprites
+            .dungeon_cache_last_field(target_slot);
+        self.sprite_update().dungeon_cache_trans_sprite_fields(
             target_slot,
             Some(completed),
-            self.dungeon_cache_last_field(target_slot),
+            last_field,
         );
         for k in (0..target_slot).rev() {
-            self.dungeon_cache_trans_sprite_fields(k, None, self.dungeon_cache_last_field(k));
+            let last_field = self.game_state.sprites.dungeon_cache_last_field(k);
+            self.sprite_update()
+                .dungeon_cache_trans_sprite_fields(k, None, last_field);
         }
     }
 
+}
+
+impl crate::game_state::SpriteState {
     fn dungeon_cache_last_field(&self, k: usize) -> CachedSpriteCacheField {
-        let slot = self.sprite(k);
+        let slot = self.sprite_slots.slot(k);
         if slot.pause != 0 || matches!(slot.state, 4 | 10) {
             CachedSpriteCacheField::YHigh
         } else {
             CachedSpriteCacheField::IgnoreProjectile
+        }
+    }
+}
+
+impl crate::zelda_rtl::SpriteUpdate<'_> {
+    fn remove_mirror_portals(&mut self) {
+        for k in (0..=15usize).rev() {
+            if self.sprite(k).state != 0 && self.sprite(k).sprite_type == 0x6c {
+                self.sprite_mut(k).clear();
+            }
         }
     }
 

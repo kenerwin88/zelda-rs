@@ -189,13 +189,6 @@ impl ZeldaState {
             .clear_event_bits(screen, mask);
     }
 
-    pub(crate) fn overworld_config_table(&self) -> OverworldConfigTableRead<'_> {
-        OverworldConfigTableRead::new(
-            &self.game_state.world.overworld.config_table,
-            usize::from(self.game_state.world.location.overworld_screen_index()),
-        )
-    }
-
     pub(crate) fn copy_overworld_music_primary(&mut self, data: &[u8]) {
         self.game_state.world.overworld.config_table.copy_music_primary(data);
     }
@@ -357,4 +350,13 @@ impl ZeldaState {
         self.overworld_map16_mut().sync_from_ram();
     }
 
+}
+
+impl crate::game_state::WorldState {
+    pub(crate) fn overworld_config_table(&self) -> OverworldConfigTableRead<'_> {
+        OverworldConfigTableRead::new(
+            &self.overworld.config_table,
+            usize::from(self.location.overworld_screen_index()),
+        )
+    }
 }

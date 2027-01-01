@@ -169,7 +169,7 @@ fn reset_all_acceleration_clears_swim_accel_pairs() {
         .game_state.player.swim_acceleration
         .set_acceleration_direction(0, 0xffff);
 
-    state.reset_all_acceleration();
+    state.player_update().reset_all_acceleration();
 
     for offset in [0, 2] {
         assert_eq!(

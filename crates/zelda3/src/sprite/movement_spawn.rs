@@ -265,76 +265,22 @@ impl ZeldaState {
         }
     }
 
-    pub(in crate::zelda_rtl) fn sprite_prep_load_palette(&mut self, k: usize) {
-        let flags3 = sprite_init_value(
-            SPRITE_INIT_FLAGS3_TABLE,
-            self.sprite(k).sprite_type,
-        );
-        let mut sprite = self.sprite_mut(k);
-        sprite.set_flags3(flags3);
-        sprite.set_oam_flags(flags3 & 0x0f);
-    }
-
     pub(in crate::zelda_rtl) fn ancilla_spawn_falling_prize(&mut self, item: u8) -> i32 {
         self.ancilla_add_falling_prize(0x29, item, 4)
     }
 
-    pub(in crate::zelda_rtl) fn sprite_add_xy(&mut self, k: usize, xv: i32, yv: i32) {
-        let next_x = self.sprite(k).x().wrapping_add(xv as i16 as u16);
-        self.sprite_mut(k).set_x(next_x);
-        let next_y = self.sprite(k).y().wrapping_add(yv as i16 as u16);
-        self.sprite_mut(k).set_y(next_y);
-    }
-
     pub(in crate::zelda_rtl) fn sprite_fall_adjust_position(&mut self, k: usize) {
-        self.sprite_add_xy(
-            k,
-            self.game_state.dungeon.moving_floor.floor_x_velocity() as i16 as i32,
-            self.game_state.dungeon.moving_floor.floor_y_velocity() as i16 as i32,
-        );
-    }
-
-    pub(in crate::zelda_rtl) fn sprite_is_right_of_location(&self, k: usize, x: u16) -> PairU8 {
-        let xv = x.wrapping_sub(self.sprite(k).x());
-
-        PairU8 {
-            a: u8::from((xv as i16).is_negative()),
-            b: xv as u8,
-        }
-    }
-
-    pub(in crate::zelda_rtl) fn sprite_is_below_location(&self, k: usize, y: u16) -> PairU8 {
-        let yv = y.wrapping_sub(self.sprite(k).y());
-
-        PairU8 {
-            a: u8::from((yv as i16).is_negative()),
-            b: yv as u8,
-        }
+        let dx = self.game_state.dungeon.moving_floor.floor_x_velocity() as i16 as i32;
+        let dy = self.game_state.dungeon.moving_floor.floor_y_velocity() as i16 as i32;
+        self.sprite_update().move_by(k, dx, dy);
     }
 
     pub(in crate::zelda_rtl) fn sprite_direction_to_face_location(&mut self, k: usize, x: u16, y: u16) -> u8 {
-        let below = self.sprite_is_below_location(k, y);
-        let right = self.sprite_is_right_of_location(k, x);
-        self.facing_from_offsets(right, below)
-    }
-
-    fn facing_from_offsets(&mut self, right: PairU8, below: PairU8) -> u8 {
-        const RIGHT: u8 = 0;
-        const LEFT: u8 = 1;
-        const DOWN: u8 = 2;
-        const UP: u8 = 3;
-
-        // Compare low-byte magnitudes, but take the sign from the full difference.
-        let dx = (right.b as i8).unsigned_abs();
-        let dy = (below.b as i8).unsigned_abs();
-        self.game_state.scratch_counter.set(dy);
-        if dx >= dy {
-            if right.a == 0 { RIGHT } else { LEFT }
-        } else if below.a == 0 {
-            DOWN
-        } else {
-            UP
-        }
+        let below = self.game_state.sprites.is_below_location(k, y);
+        let right = self.game_state.sprites.is_right_of_location(k, x);
+        self.game_state
+            .scratch_counter
+            .facing_from_offsets(right, below)
     }
 
     pub(in crate::zelda_rtl) fn sprite_is_right_of_link(&self, k: usize) -> PairU8 {
@@ -382,29 +328,6 @@ impl ZeldaState {
         project_speed_from_differences(vel, below, right)
     }
 
-    pub(in crate::zelda_rtl) fn sprite_project_speed_towards_location(
-        &self,
-        k: usize,
-        x: u16,
-        y: u16,
-        vel: u8,
-    ) -> ProjectSpeedRet {
-        if vel == 0 {
-            return ProjectSpeedRet::ZERO;
-        }
-        let below = self.sprite_is_below_location(k, y);
-        let right = self.sprite_is_right_of_location(k, x);
-        project_speed_from_differences(vel, below, right)
-    }
-
-    pub(in crate::zelda_rtl) fn sprite_move_axis(&mut self, k: usize, horizontal: bool) {
-        if horizontal {
-            self.sprite_mut(k).move_x();
-        } else {
-            self.sprite_mut(k).move_y();
-        }
-    }
-
     // ----- Common sprite-AI helpers (round-3 agent) -----
     // Direct 1:1 ports of the small Sprite_* helpers that are widely shared by
     // sprite-AI handlers. Bodies preserved verbatim modulo Rust-isms.
@@ -412,29 +335,6 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn alloc_overlord(&self) -> i32 {
         let mut i = 7i32;
         while i >= 0 && self.overlord_slot_view(i as usize).overlord_type() != 0 {
-            i -= 1;
-        }
-        i
-    }
-
-    pub(in crate::zelda_rtl) fn overworld_alloc_sprite(&self, type_: u8) -> i32 {
-        let mut i = if type_ == 0x58 {
-            4
-        } else if type_ == 0xd0 {
-            5
-        } else if type_ == 0xeb || type_ == 0x53 || type_ == 0xf3 {
-            14
-        } else {
-            13
-        };
-        while i >= 0 {
-            let k = i as usize;
-            if self.sprite(k).state == 0
-                || (self.sprite(k).sprite_type == 0x41
-                    && self.sprite(k).c != 0)
-            {
-                break;
-            }
             i -= 1;
         }
         i
@@ -504,8 +404,8 @@ impl ZeldaState {
                 r6_spr_xsize: 0,
                 r7_spr_ysize: 0,
             };
-            self.link_setup_hit_box_conditional(&mut hb);
-            self.sprite_setup_hit_box(k, &mut hb);
+            self.game_state.player.setup_hit_box_conditional(&mut hb);
+            self.game_state.sprites.setup_hit_box(k, &mut hb);
             if self.check_if_hit_boxes_overlap(&hb) {
                 let v = (k as u8).wrapping_add(1);
                 self.sprite_workspace_mut().set_pickup_slot_cache(v);
@@ -555,8 +455,16 @@ impl ZeldaState {
 
         let below = self.sprite_is_below_link(k);
         let right = self.sprite_is_right_of_link(k);
-        let offset = PointU8 { x: right.b, y: below.b };
-        (self.facing_from_offsets(right, below), offset)
+        let offset = PointU8 {
+            x: right.b,
+            y: below.b,
+        };
+        (
+            self.game_state
+                .scratch_counter
+                .facing_from_offsets(right, below),
+            offset,
+        )
     }
 
     pub(in crate::zelda_rtl) fn sprite_spawn_dynamically(
@@ -949,3 +857,109 @@ impl ZeldaState {
     // -----------------------------------------------------------------
 }
 
+impl crate::game_state::ScratchCounterState {
+    fn facing_from_offsets(&mut self, right: PairU8, below: PairU8) -> u8 {
+        const RIGHT: u8 = 0;
+        const LEFT: u8 = 1;
+        const DOWN: u8 = 2;
+        const UP: u8 = 3;
+
+        // Compare low-byte magnitudes, but take the sign from the full difference.
+        let dx = (right.b as i8).unsigned_abs();
+        let dy = (below.b as i8).unsigned_abs();
+        self.set(dy);
+        if dx >= dy {
+            if right.a == 0 {
+                RIGHT
+            } else {
+                LEFT
+            }
+        } else if below.a == 0 {
+            DOWN
+        } else {
+            UP
+        }
+    }
+}
+
+impl crate::game_state::SpriteState {
+    pub(in crate::zelda_rtl) fn is_right_of_location(&self, k: usize, x: u16) -> PairU8 {
+        let xv = x.wrapping_sub(self.sprite_slots.slot(k).x());
+
+        PairU8 {
+            a: u8::from((xv as i16).is_negative()),
+            b: xv as u8,
+        }
+    }
+
+    pub(in crate::zelda_rtl) fn is_below_location(&self, k: usize, y: u16) -> PairU8 {
+        let yv = y.wrapping_sub(self.sprite_slots.slot(k).y());
+
+        PairU8 {
+            a: u8::from((yv as i16).is_negative()),
+            b: yv as u8,
+        }
+    }
+
+    pub(in crate::zelda_rtl) fn project_speed_towards_location(
+        &self,
+        k: usize,
+        x: u16,
+        y: u16,
+        vel: u8,
+    ) -> ProjectSpeedRet {
+        if vel == 0 {
+            return ProjectSpeedRet::ZERO;
+        }
+        let below = self.is_below_location(k, y);
+        let right = self.is_right_of_location(k, x);
+        project_speed_from_differences(vel, below, right)
+    }
+
+    pub(in crate::zelda_rtl) fn overworld_alloc_sprite(&self, type_: u8) -> i32 {
+        let mut i = if type_ == 0x58 {
+            4
+        } else if type_ == 0xd0 {
+            5
+        } else if type_ == 0xeb || type_ == 0x53 || type_ == 0xf3 {
+            14
+        } else {
+            13
+        };
+        while i >= 0 {
+            let k = i as usize;
+            if self.sprite_slots.slot(k).state == 0
+                || (self.sprite_slots.slot(k).sprite_type == 0x41
+                    && self.sprite_slots.slot(k).c != 0)
+            {
+                break;
+            }
+            i -= 1;
+        }
+        i
+    }
+}
+
+impl crate::zelda_rtl::SpriteUpdate<'_> {
+    pub(in crate::zelda_rtl) fn prep_load_palette(&mut self, k: usize) {
+        let flags3 = sprite_init_value(SPRITE_INIT_FLAGS3_TABLE, self.sprite(k).sprite_type);
+        let mut sprite = self.sprite_mut(k);
+        sprite.set_flags3(flags3);
+        sprite.set_oam_flags(flags3 & 0x0f);
+    }
+
+    pub(in crate::zelda_rtl) fn move_by(&mut self, k: usize, xv: i32, yv: i32) {
+        let next_x = self.sprite(k).x().wrapping_add(xv as i16 as u16);
+        self.sprite_mut(k).set_x(next_x);
+        let next_y = self.sprite(k).y().wrapping_add(yv as i16 as u16);
+        self.sprite_mut(k).set_y(next_y);
+    }
+
+    pub(in crate::zelda_rtl) fn move_axis(&mut self, k: usize, horizontal: bool) {
+        if horizontal {
+            self.sprite_mut(k).move_x();
+        } else {
+            self.sprite_mut(k).move_y();
+        }
+    }
+}

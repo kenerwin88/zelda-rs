@@ -261,22 +261,6 @@ const RED_BARI_SPLIT_X_OFFSETS: [i8; 2] = [0, 8];
 const RED_BARI_SPLIT_X_VELOCITIES: [i8; 2] = [-32, 32];
 
 impl ZeldaState {
-    pub(super) fn trinexx_restore_xy(&mut self, k: usize) {
-        let x_low = self.sprite(k).a;
-        self.sprite_mut(k).set_x_low(x_low);
-        let y = ((self.sprite(k).g as u16) << 8)
-            .wrapping_add(self.sprite(k).c as u16)
-            .wrapping_add(12);
-        self.sprite_mut(k).set_y(y);
-    }
-
-    pub(super) fn trinexx_cache_position(&mut self, k: usize) {
-        let mut sprite = self.sprite_mut(k);
-        sprite.set_a(sprite.view().x_low);
-        sprite.set_b(sprite.view().x_high);
-        sprite.set_c(sprite.view().y_low);
-        sprite.set_g(sprite.view().y_high);
-    }
 
     pub(super) fn sprite_trinexx_final_phase(&mut self, k: usize) {
         if self.trinexx_final_phase_prefix(k) {
@@ -321,7 +305,7 @@ impl ZeldaState {
                 self.sprite_mut(k).set_delay_main(12);
                 if self.sprite(k).anim_clock == 0 {
                     self.sprite_mut(k).set_hit_timer(255);
-                    self.sprite_schedule_boss_for_death(k);
+                    self.sprite_update().schedule_boss_for_death(k);
                 } else {
                     self.sprite_mut(k).decrement_anim_clock();
                     self.sprite_make_boss_explosion(k);
@@ -356,9 +340,11 @@ impl ZeldaState {
 
         match self.sprite(k).ai_state {
             FOLLOW_PATH => {
-                self.trinexx_final_phase_case0_until_tile_collision(k);
+                self.sprite_update()
+                    .trinexx_final_phase_case0_until_tile_collision(k);
                 let hit = self.sprite_check_tile_collision(k) != 0;
-                self.trinexx_final_phase_case0_after_tile_collision(k, hit);
+                self.sprite_update()
+                    .trinexx_final_phase_case0_after_tile_collision(k, hit);
             }
             CHASE_LINK => {
                 if (self.game_state.frame.frame_counter & 1) == 0 {
@@ -368,30 +354,6 @@ impl ZeldaState {
             }
             _ => {}
         }
-    }
-
-    fn trinexx_final_phase_case0_until_tile_collision(&mut self, k: usize) {
-        self.sprite_mut(k).decrement_a();
-        if self.sprite(k).a == 0 {
-            let mut sprite = self.sprite_mut(k);
-            sprite.set_ai_state(1);
-            sprite.set_delay_main(192);
-        }
-        self.sprite_get16_bit_coords(k);
-    }
-
-    fn trinexx_final_phase_case0_after_tile_collision(&mut self, k: usize, hit: bool) {
-        if hit {
-            let direction = (self.sprite(k).direction.raw().wrapping_add(1)) & 3;
-            let mut sprite = self.sprite_mut(k);
-            sprite.set_direction(direction);
-            sprite.set_delay_aux1(8);
-        }
-        let j2 = (self.sprite(k).direction.raw() & 3) as usize;
-        self.sprite_mut(k).set_velocity_xy(
-            TRINEXX_FINAL_PHASE_X_VELOCITIES[j2] as u8,
-            TRINEXX_FINAL_PHASE_Y_VELOCITIES[j2] as u8,
-        );
     }
 
     pub(super) fn sprite_trinexx_check_damage_to_flashing_segment(&mut self, k: usize) {
@@ -491,7 +453,7 @@ impl ZeldaState {
             return;
         }
         self.set_main_screen_layers(0x17);
-        self.set_sub_screen_layers(0);
+        self.display_update().set_sub_screen_layers(0);
         self.sprite_draw_trinexx_rock_head_and_body(k);
         if self.sprite_return_if_inactive(k) {
             return;
@@ -521,8 +483,8 @@ impl ZeldaState {
                         .set_header_collision_2_mirror(1);
                 }
                 self.sprite_mut(k).set_y_velocity((-8i8) as u8);
-                self.sprite_move_axis(k, false);
-                self.trinexx_cache_position(k);
+                self.sprite_update().move_axis(k, false);
+                self.sprite_update().trinexx_cache_position(k);
                 let next_c = self.sprite(k).y_low.wrapping_sub(12);
                 self.sprite_mut(k).set_c(next_c);
                 self.overlord_slot_view_mut(7).add_x_low(2);
@@ -619,7 +581,10 @@ impl ZeldaState {
                     } else {
                         8
                     };
-                    let pt = self.sprite_project_speed_towards_location(k, x, y, speed);
+                    let pt = self
+                        .game_state
+                        .sprites
+                        .project_speed_towards_location(k, x, y, speed);
                     let mut sprite = self.sprite_mut(k);
                     sprite.set_velocity(pt);
 
@@ -636,7 +601,7 @@ impl ZeldaState {
                         .set_floor_x_velocity(floor_x_vel);
                     self.game_state.dungeon.room_load
                         .set_header_collision_2_mirror(1);
-                    self.trinexx_cache_position(k);
+                    self.sprite_update().trinexx_cache_position(k);
                     let next_c = self.sprite(k).y_low.wrapping_sub(12);
                     self.sprite_mut(k).set_c(next_c);
                     if self
@@ -692,7 +657,7 @@ impl ZeldaState {
             LUNGE => {
                 self.sprite_mut(k).move_xy();
                 if self.sprite(k).delay_main.expired() {
-                    self.trinexx_restore_xy(k);
+                    self.sprite_update().trinexx_restore_xy(k);
                     let mut sprite = self.sprite_mut(k);
                     sprite.set_ai_state(CHOOSE_ATTACK);
                     sprite.set_delay_main(48);
@@ -751,26 +716,9 @@ impl ZeldaState {
     }
 
     pub(super) fn sprite_sidenexx(&mut self, k: usize) {
-        self.sidenexx_before_head_draw(k);
+        self.sprite_update().sidenexx_before_head_draw(k);
         self.trinexx_head_draw(k);
         self.sidenexx_after_head_draw(k);
-    }
-
-    fn sidenexx_before_head_draw(&mut self, k: usize) {
-        let idx = self.sprite(k).sprite_type.wrapping_sub(0xcc) as usize;
-        let xx = ((self.sprite(0).b as u16) << 8) | self.sprite(0).a as u16;
-        let xx = xx.wrapping_add_signed(i16::from(TRINEXX_SIDE_HEAD_X_OFFSETS[idx]));
-        let mut sprite = self.sprite_mut(k);
-        sprite.set_a(xx as u8);
-        sprite.set_b((xx >> 8) as u8);
-
-        let yy = (((self.sprite(0).g as u16) << 8)
-            | self.sprite(0).c as u16)
-            .wrapping_sub(0x20);
-        let mut sprite = self.sprite_mut(k);
-        sprite.set_c(yy as u8);
-        sprite.set_g((yy >> 8) as u8);
-        sprite.or_object_priority_bits(0x30);
     }
 
     pub(super) fn sidenexx_after_head_draw(&mut self, k: usize) {
@@ -968,7 +916,7 @@ impl ZeldaState {
         sprite.set_x_high(sprite.view().b);
         sprite.set_y_low(sprite.view().c);
         sprite.set_y_high(sprite.view().g);
-        self.sprite_get16_bit_coords(k);
+        self.sprite_update().load_coordinates(k);
 
         let Some((info_x, info_y, info_flags)) = self.sprite_prep_oam_coord_or_double_ret(k) else {
             return;
@@ -1034,7 +982,8 @@ impl ZeldaState {
                 let y = info_y.wrapping_add(u16::from(y_delta)) as u8;
                 self.sprite_workspace_mut().set_current_sprite_x_low(x);
                 self.sprite_workspace_mut().set_current_sprite_y_low(y);
-                self.set_oam_plain_at(oam, x, y, 8, info_flags, 2);
+                self.oam_update()
+                    .set_oam_plain_at(oam, x, y, 8, info_flags, 2);
                 oam += 4;
             }
         }
@@ -1052,7 +1001,7 @@ impl ZeldaState {
             return;
         }
         if self.trinexx_breath_until_tile_collision(k) {
-            self.trinexx_breath_after_tile_collision(k);
+            self.sprite_update().trinexx_breath_after_tile_collision(k);
         }
     }
 
@@ -1062,7 +1011,7 @@ impl ZeldaState {
             return;
         }
         if self.trinexx_breath_until_tile_collision(k) {
-            self.trinexx_breath_after_tile_collision(k);
+            self.sprite_update().trinexx_breath_after_tile_collision(k);
         }
     }
 
@@ -1094,15 +1043,6 @@ impl ZeldaState {
         }
         self.sprite_cc_cd_common_until_tile_collision(k);
         true
-    }
-
-    /// The pending `BEQ`/`STZ $0DD0,X` after `Sprite_CheckTileCollision`
-    /// returned ($1D:BD5F): the wall-collision byte it published is
-    /// re-read from the sprite slot.
-    pub(super) fn trinexx_breath_after_tile_collision(&mut self, k: usize) {
-        if self.sprite(k).wall_collision != 0 {
-            self.sprite_mut(k).clear();
-        }
     }
 
     fn sprite_cc_cd_common_until_tile_collision(&mut self, k: usize) {
@@ -1380,7 +1320,7 @@ impl ZeldaState {
         if j >= 0 {
             let j = j as usize;
             self.set_sound_effect_2(0x26);
-            self.sprite_set_spawned_coordinates(j, &info);
+            self.sprite_update().set_spawned_coordinates(j, &info);
             let i = self.get_random_number() & 7;
             self.sprite_mut(j).set_a(i);
             let t_full =
@@ -1459,7 +1399,10 @@ impl ZeldaState {
                     let y = ((self.sprite(k).subtype as u16) << 8)
                         | self.sprite(k).anim_clock as u16;
                     // ROM $1D:E84A, $1D:E7F9
-                    let pt = self.sprite_project_speed_towards_location(k, x, y, 16);
+                    let pt = self
+                        .game_state
+                        .sprites
+                        .project_speed_towards_location(k, x, y, 16);
 
                     let mut actor = self.sprite_mut(k);
                     actor.set_velocity(pt);
@@ -1489,7 +1432,10 @@ impl ZeldaState {
                     let y = ((self.sprite(k).direction.raw() as u16) << 8)
                         | self.sprite(k).c as u16;
                     // ROM $1D:E84A, $1D:E7F9
-                    let pt = self.sprite_project_speed_towards_location(k, x, y, 16);
+                    let pt = self
+                        .game_state
+                        .sprites
+                        .project_speed_towards_location(k, x, y, 16);
 
                     let mut actor = self.sprite_mut(k);
                     actor.set_velocity(pt);
@@ -1546,7 +1492,7 @@ impl ZeldaState {
             let j = self.sprite_spawn_dynamically(k, 0xa4, &mut info);
             if j >= 0 {
                 let j = j as usize;
-                self.sprite_set_spawned_coordinates(j, &info);
+                self.sprite_update().set_spawned_coordinates(j, &info);
                 let mut slot = self.sprite_mut(j);
                 slot.set_ai_state(1);
                 slot.set_graphics(1);
@@ -1570,7 +1516,7 @@ impl ZeldaState {
             let j = self.sprite_spawn_dynamically(k, 0x23, &mut info);
             if j >= 0 {
                 let j = j as usize;
-                self.sprite_set_spawned_coordinates(j, &info);
+                self.sprite_update().set_spawned_coordinates(j, &info);
                 let mut slot = self.sprite_mut(j);
                 slot.set_flags3(0x33);
                 slot.set_oam_flags(3);
@@ -1598,7 +1544,7 @@ impl ZeldaState {
                 let j = self.sprite_spawn_dynamically(k, 0xcd, &mut info);
                 if j >= 0 {
                     let j = j as usize;
-                    self.sprite_set_spawned_coordinates(j, &info);
+                    self.sprite_update().set_spawned_coordinates(j, &info);
                     self.sprite_mut(j)
                         .set_c(if i != 0 { 1 } else { (-2i8) as u8 });
                     self.sprite_sfx_queue_sfx3_with_pan(k, 0x19);
@@ -1617,7 +1563,7 @@ impl ZeldaState {
                 self.sprite_spawn_dynamically(k, self.sprite(k).sprite_type, &mut info);
             if j >= 0 {
                 let j = j as usize;
-                self.sprite_set_spawned_coordinates(j, &info);
+                self.sprite_update().set_spawned_coordinates(j, &info);
                 self.sprite_sfx_queue_sfx2_with_pan(k, 0x2a);
                 let mut slot = self.sprite_mut(j);
                 slot.set_ignore_projectile(1);
@@ -1724,7 +1670,7 @@ impl ZeldaState {
                     sprite.set_z(0);
                     sprite.set_z_velocity(0);
                     sprite.set_delay_main(64);
-                    self.yellow_stalfos_animate(k);
+                    self.sprite_update().yellow_stalfos_animate(k);
                 }
             }
             FACE_LINK => {
@@ -1771,7 +1717,7 @@ impl ZeldaState {
                 if self.sprite(k).delay_main.expired() {
                     self.sprite_mut(k).increment_ai_state();
                 }
-                self.yellow_stalfos_animate(k);
+                self.sprite_update().yellow_stalfos_animate(k);
             }
             RISE => {
                 let mut sprite = self.sprite_mut(k);
@@ -1804,16 +1750,9 @@ impl ZeldaState {
         }
     }
 
-    pub(super) fn yellow_stalfos_animate(&mut self, k: usize) {
-        let d = self.sprite(k).direction.index();
-        let mut sprite = self.sprite_mut(k);
-        sprite.set_graphics(YELLOW_STALFOS_IDLE_GRAPHICS_BY_DIRECTION[d]);
-        sprite.clear_flags3_bits(0x40);
-    }
-
     pub(super) fn yellow_stalfos_emancipate_head(&mut self, k: usize) {
         if let Some((j, info)) = self.spawn_sprite_dynamically(k, 2) {
-            self.sprite_set_spawned_coordinates(j, &info);
+            self.sprite_update().set_spawned_coordinates(j, &info);
             self.sprite_mut(j).set_z(13);
             self.sprite_apply_speed_towards_link(j, 16);
             let mut slot = self.sprite_mut(j);
@@ -1860,7 +1799,8 @@ impl ZeldaState {
         let charnum = YELLOW_STALFOS_HEAD_CHARS[j];
         let flags = YELLOW_STALFOS_HEAD_FLAGS[j] | info.flags;
         let oam = self.game_state.oam.current_pointer_usize();
-        self.set_oam_helper0_at(oam, x, y, charnum, flags, 2);
+        self.oam_update()
+            .set_oam_helper0_at(oam, x, y, charnum, flags, 2);
     }
 
     pub(super) fn sprite_evil_barrier(&mut self, k: usize) {
@@ -1930,3 +1870,77 @@ impl ZeldaState {
 #[cfg(test)]
 #[path = "sprite_main_small_bosses_tests.rs"]
 mod tests;
+
+impl crate::zelda_rtl::SpriteUpdate<'_> {
+    pub(super) fn trinexx_restore_xy(&mut self, k: usize) {
+        let x_low = self.sprite(k).a;
+        self.sprite_mut(k).set_x_low(x_low);
+        let y = ((self.sprite(k).g as u16) << 8)
+            .wrapping_add(self.sprite(k).c as u16)
+            .wrapping_add(12);
+        self.sprite_mut(k).set_y(y);
+    }
+
+    pub(super) fn trinexx_cache_position(&mut self, k: usize) {
+        let mut sprite = self.sprite_mut(k);
+        sprite.set_a(sprite.view().x_low);
+        sprite.set_b(sprite.view().x_high);
+        sprite.set_c(sprite.view().y_low);
+        sprite.set_g(sprite.view().y_high);
+    }
+
+    fn trinexx_final_phase_case0_until_tile_collision(&mut self, k: usize) {
+        self.sprite_mut(k).decrement_a();
+        if self.sprite(k).a == 0 {
+            let mut sprite = self.sprite_mut(k);
+            sprite.set_ai_state(1);
+            sprite.set_delay_main(192);
+        }
+        self.load_coordinates(k);
+    }
+
+    fn trinexx_final_phase_case0_after_tile_collision(&mut self, k: usize, hit: bool) {
+        if hit {
+            let direction = (self.sprite(k).direction.raw().wrapping_add(1)) & 3;
+            let mut sprite = self.sprite_mut(k);
+            sprite.set_direction(direction);
+            sprite.set_delay_aux1(8);
+        }
+        let j2 = (self.sprite(k).direction.raw() & 3) as usize;
+        self.sprite_mut(k).set_velocity_xy(
+            TRINEXX_FINAL_PHASE_X_VELOCITIES[j2] as u8,
+            TRINEXX_FINAL_PHASE_Y_VELOCITIES[j2] as u8,
+        );
+    }
+
+    fn sidenexx_before_head_draw(&mut self, k: usize) {
+        let idx = self.sprite(k).sprite_type.wrapping_sub(0xcc) as usize;
+        let xx = ((self.sprite(0).b as u16) << 8) | self.sprite(0).a as u16;
+        let xx = xx.wrapping_add_signed(i16::from(TRINEXX_SIDE_HEAD_X_OFFSETS[idx]));
+        let mut sprite = self.sprite_mut(k);
+        sprite.set_a(xx as u8);
+        sprite.set_b((xx >> 8) as u8);
+
+        let yy = (((self.sprite(0).g as u16) << 8) | self.sprite(0).c as u16).wrapping_sub(0x20);
+        let mut sprite = self.sprite_mut(k);
+        sprite.set_c(yy as u8);
+        sprite.set_g((yy >> 8) as u8);
+        sprite.or_object_priority_bits(0x30);
+    }
+
+    /// The pending `BEQ`/`STZ $0DD0,X` after `Sprite_CheckTileCollision`
+    /// returned ($1D:BD5F): the wall-collision byte it published is
+    /// re-read from the sprite slot.
+    pub(super) fn trinexx_breath_after_tile_collision(&mut self, k: usize) {
+        if self.sprite(k).wall_collision != 0 {
+            self.sprite_mut(k).clear();
+        }
+    }
+
+    pub(super) fn yellow_stalfos_animate(&mut self, k: usize) {
+        let d = self.sprite(k).direction.index();
+        let mut sprite = self.sprite_mut(k);
+        sprite.set_graphics(YELLOW_STALFOS_IDLE_GRAPHICS_BY_DIRECTION[d]);
+        sprite.clear_flags3_bits(0x40);
+    }
+}

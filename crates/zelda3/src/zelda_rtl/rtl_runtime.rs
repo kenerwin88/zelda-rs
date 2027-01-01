@@ -266,7 +266,7 @@ impl ZeldaState {
         }
 
         self.increment_frame_counter();
-        self.clear_oam_buffer();
+        self.oam_update().clear_oam_buffer();
         self.module_main_routing();
         self.nmi_prepare_sprites();
         self.clear_nmi_update_latch();
@@ -343,32 +343,22 @@ impl ZeldaState {
         for (i, &tile_pos) in positions.iter().enumerate() {
             let base = dst + i * 6;
             let addr = self.dungeon_map_vram_addr(tile_pos);
-            self.write_vram_upload_absolute_word(base, addr);
-            self.write_vram_upload_absolute_word(base + 2, 0x0100);
-            self.write_vram_upload_absolute_word(base + 4, src[i]);
+            self.display_update()
+                .write_vram_upload_absolute_word(base, addr);
+            self.display_update()
+                .write_vram_upload_absolute_word(base + 2, 0x0100);
+            self.display_update()
+                .write_vram_upload_absolute_word(base + 4, src[i]);
         }
-        self.write_vram_upload_absolute_word(dst + 24, 0xffff);
+        self.display_update()
+            .write_vram_upload_absolute_word(dst + 24, 0xffff);
         self.advance_vram_upload_cursor_by(24);
-        self.set_bg_vram_load_mode(1);
+        self.display_update().set_bg_vram_load_mode(1);
         self.dungeon_flag_room_data_quadrants();
         if self.game_state.system_signals.sound_effect_2() == 0 {
             self.set_sound_effect_2(14);
         }
         loc & 0x7fff
-    }
-
-    pub(super) fn set_backdrop_color_black(&mut self) {
-        self.set_fixed_color_red(0x20);
-        self.set_fixed_color_green(0x40);
-        self.set_fixed_color_blue(0x80);
-    }
-
-    pub(super) fn write_intro_x(&mut self, k: usize, value: i16) {
-        self.intro_actor_mut(k).set_x(value);
-    }
-
-    pub(super) fn write_intro_y(&mut self, k: usize, value: i16) {
-        self.intro_actor_mut(k).set_y(value);
     }
 
     pub(super) fn rom_byte_snes(&self, addr: u32) -> Option<u8> {
@@ -429,3 +419,20 @@ impl Default for ZeldaState {
     }
 }
 
+impl crate::game_state::EndingState {
+    pub(super) fn write_intro_x(&mut self, k: usize, value: i16) {
+        self.intro_actor_mut(k).set_x(value);
+    }
+
+    pub(super) fn write_intro_y(&mut self, k: usize, value: i16) {
+        self.intro_actor_mut(k).set_y(value);
+    }
+}
+
+impl crate::zelda_rtl::DisplayUpdate<'_> {
+    pub(super) fn set_backdrop_color_black(&mut self) {
+        self.set_fixed_color_red(0x20);
+        self.set_fixed_color_green(0x40);
+        self.set_fixed_color_blue(0x80);
+    }
+}

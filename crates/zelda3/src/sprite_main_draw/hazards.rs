@@ -26,7 +26,7 @@ impl ZeldaState {
         // Mimic the C — write only oam.x/oam.y/oam.charnum/oam.flags. We
         // use set_oam_helper0_at to get the OAM-low/high split, then patch
         // the flags afterwards to match the C bit ops.
-        self.set_oam_helper0_at(
+        self.oam_update().set_oam_helper0_at(
             oam,
             x,
             y,
@@ -93,7 +93,7 @@ impl ZeldaState {
                     let mut sprite = self.sprite_mut(k);
                     sprite.set_ai_state(4);
                     sprite.set_delay_main(80);
-                    self.sprite_prep_load_palette(k);
+                    self.sprite_update().prep_load_palette(k);
                 } else {
                     if self.sprite(k).delay_main.remaining() == 15 {
                         self.beamos_fire_laser(k);
@@ -152,11 +152,11 @@ impl ZeldaState {
 
         let info = PrepOamCoordsRet { x, y, r4: 0, flags };
         let spr_offs = if self.sprite(k).direction.raw() < 0x20 {
-            self.oam_allocate_from_region_b(12);
+            self.oam_update().allocate(OamRegion::B, 12);
 
             1
         } else {
-            self.oam_allocate_from_region_c(12);
+            self.oam_update().allocate(OamRegion::C, 12);
 
             0
         };
@@ -164,7 +164,7 @@ impl ZeldaState {
         let mut oam = self.game_state.oam.current_pointer_usize() + spr_offs * 4;
         for i in (0..2).rev() {
 
-            self.set_oam_helper0_at(
+            self.oam_update().set_oam_helper0_at(
                 oam,
                 info.x,
                 info.y.wrapping_add(BEAMOS_DRAW_Y_OFFSETS[i] as i16 as u16),
@@ -197,7 +197,8 @@ impl ZeldaState {
             let y = history
                 .y()
                 .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_v_copy2());
-            self.set_oam_helper0_at(oam, x, y, 0x5c, info.flags, 0);
+            self.oam_update()
+                .set_oam_helper0_at(oam, x, y, 0x5c, info.flags, 0);
             oam += 4;
         }
     }
@@ -248,7 +249,7 @@ impl ZeldaState {
         let j = self.sprite_spawn_dynamically(k, 0x61, &mut info);
         if j >= 0 {
             let j = j as usize;
-            self.sprite_set_spawned_coordinates(j, &info);
+            self.sprite_update().set_spawned_coordinates(j, &info);
             let mut slot = self.sprite_mut(j);
             slot.set_delay_main(16);
             slot.set_flags2(3);
@@ -273,7 +274,7 @@ impl ZeldaState {
 
         let mut oam = self.game_state.oam.current_pointer_usize();
         for i in (0..4).rev() {
-            self.set_oam_helper0_at(
+            self.oam_update().set_oam_helper0_at(
                 oam,
                 info_x.wrapping_add(SPRITE_BEAMOS_LASER_HIT_X_OFFSETS[i] as i16 as u16),
                 info_y.wrapping_add(SPRITE_BEAMOS_LASER_HIT_Y_OFFSETS[i] as i16 as u16),
@@ -289,7 +290,7 @@ impl ZeldaState {
 
     // -----------------------------------------------------------------------
     pub(super) fn landmine_draw(&mut self, k: usize) {
-        self.oam_allocate_from_region_b(8);
+        self.oam_update().allocate(OamRegion::B, 8);
         if self.game_state.sprites.system.chr_halfslot_state() >= 3 {
             return;
         }
@@ -344,7 +345,7 @@ impl ZeldaState {
             } else {
                 SPIKE_ROLLER_DRAW_CHARS[j]
             };
-            self.set_oam_helper0_at(
+            self.oam_update().set_oam_helper0_at(
                 oam,
                 x.wrapping_add(SPIKE_ROLLER_DRAW_X_OFFSETS[j] as u16),
                 y.wrapping_add(SPIKE_ROLLER_DRAW_Y_OFFSETS[j] as u16),
@@ -392,7 +393,7 @@ impl ZeldaState {
             self.follower_link_state_mut()
                 .set_actual_velocity_xy(x_velocity, y_velocity);
             self.follower_link_state_mut().set_incapacitated_timer(20);
-            self.link_reset_swimming_state();
+            self.player_update().reset_swimming_state();
 
             self.sprite_sfx_queue_sfx3_with_pan(k, 0x32);
         }
@@ -433,7 +434,10 @@ impl ZeldaState {
             if dx < 32 && dy < 32 {
                 self.sprite_mut(j).set_f(15);
                 // ROM $1E:AA2B
-                let pt = self.sprite_project_speed_towards_location(k, x, y, 0x40);
+                let pt = self
+                    .game_state
+                    .sprites
+                    .project_speed_towards_location(k, x, y, 0x40);
 
                 let mut slot = self.sprite_mut(j);
                 slot.set_y_recoil(pt.y);
@@ -512,8 +516,8 @@ impl ZeldaState {
             r6_spr_xsize: 0,
             r7_spr_ysize: 0,
         };
-        self.player_setup_action_hit_box(&mut hb);
-        self.sprite_setup_hit_box(k, &mut hb);
+        self.game_state.player.player_setup_action_hit_box(&mut hb);
+        self.game_state.sprites.setup_hit_box(k, &mut hb);
         self.check_if_hit_boxes_overlap(&hb)
     }
 
@@ -606,7 +610,7 @@ impl ZeldaState {
         let mut oam = self.game_state.oam.current_pointer_usize();
         let g = self.sprite(k).graphics as usize;
         for i in (0..2).rev() {
-            self.set_oam_helper0_at(
+            self.oam_update().set_oam_helper0_at(
                 oam,
                 x.wrapping_add(FIREBAT_DRAW_X_OFFSETS[i] as i16 as u16),
                 y,
@@ -771,7 +775,7 @@ impl ZeldaState {
             let m = (i + 1) as i16;
             let xo = i16::from(sinval) * m / 4;
             let yo = i16::from(cosval) * m / 4;
-            self.set_oam_plain_at(
+            self.oam_update().set_oam_plain_at(
                 oam,
                 x.wrapping_add(xo as u16) as u8,
                 y.wrapping_add(yo as u16) as u8,

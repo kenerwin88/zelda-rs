@@ -56,7 +56,7 @@ impl ZeldaState {
             self.messaging_state_mut()
                 .initialize_msgbox_byte(i as u8, byte);
         }
-        self.text_init_vwf_state();
+        self.messaging_update().text_init_vwf_state();
 
         let link_y = self.game_state.player.follower_link.y();
         let scroll_y = self.game_state.display.ppu_scroll_copy.bg2_v_copy2();
@@ -69,18 +69,11 @@ impl ZeldaState {
         self.text_load_character_buffer();
 
         // Clear the VWF message render buffer (0x000..0x7e0 = 1008 words).
-        self.fill_messaging_render_buffer_word_range(0, 0x7e0 / 2, 0);
+        self.messaging_update()
+            .fill_messaging_render_buffer_word_range(0, 0x7e0 / 2, 0);
         self.messaging_state_mut().clear_dialogue_msg_read_pos();
         self.set_pending_nmi_subroutine(2);
         self.set_core_update_disable_flag(2);
-    }
-
-    /// ROM: `Text_InitVwfState`
-    pub(in crate::zelda_rtl) fn text_init_vwf_state(&mut self) {
-        self.set_vwf_current_line(0);
-        self.clear_vwf_next_line_request();
-        self.clear_vwf_glyph_cursor();
-        self.set_vwf_line_render_offset(0);
     }
 
     /// ROM: `Text_LoadCharacterBuffer`
@@ -217,13 +210,13 @@ impl ZeldaState {
             d = self.render_text_draw_border_row(d, 6);
         }
         self.render_text_draw_border_row(d, 12);
-        self.set_bg_vram_load_mode(1);
+        self.display_update().set_bg_vram_load_mode(1);
         self.messaging_state_mut().set_text_render_state(2);
     }
 
     /// ROM: `RenderText_Draw_BorderIncremental`
     pub(in crate::zelda_rtl) fn render_text_draw_border_incremental(&mut self) {
-        self.set_bg_vram_load_mode(1);
+        self.display_update().set_bg_vram_load_mode(1);
         let mut a = self.game_state.messaging.runtime.text_incremental_state();
         let d = 0x1002;
         if a != 0 {
@@ -313,10 +306,14 @@ impl ZeldaState {
             TEXT_CMD_SCROLL_SPD => self.messaging_state_mut().set_dialogue_scroll_speed(param),
             TEXT_CMD_SCROLL => return self.start_dialogue_scroll_group(),
             TEXT_CMD_1 | TEXT_CMD_2 | TEXT_CMD_3 => {
-                self.set_vwf_current_line(VWF_ROW_POSITIONS[usize::from(cmd - TEXT_CMD_1)]);
+                self.messaging_update()
+                    .set_vwf_current_line(VWF_ROW_POSITIONS[usize::from(cmd - TEXT_CMD_1)]);
                 self.request_vwf_next_line(1);
             }
-            TEXT_CMD_WAIT => return self.step_dialogue_wait(param),
+            TEXT_CMD_WAIT => {
+                let skip = self.game_state.player.follower_link.joypad1l_last() & 0x80 != 0;
+                return self.game_state.messaging.step_dialogue_wait(param, skip);
+            }
             TEXT_CMD_SOUND => self.set_sound_effect_2(param),
             TEXT_CMD_SPEED => {
                 let runtime = &mut self.game_state.messaging.runtime;
@@ -368,34 +365,11 @@ impl ZeldaState {
         DialogueStep::Advance
     }
 
-    fn step_dialogue_wait(&mut self, duration: u8) -> DialogueStep {
-        let skip = self.game_state.player.follower_link.joypad1l_last() & 0x80 != 0;
-        let runtime = &mut self.game_state.messaging.runtime;
-        let remaining = runtime.text_wait_countdown;
-        if skip || remaining == 1 {
-            // Skipping a long wait clears only the low byte.
-            runtime.text_wait_countdown &= 0xff00;
-            return DialogueStep::Advance;
-        }
-        let frames = if remaining == 0 {
-            TEXT_WAIT_DURATIONS[usize::from(duration)]
-        } else {
-            remaining
-        };
-        runtime.text_wait_countdown = frames - 1;
-        DialogueStep::Stay
-    }
-
-    // The tick that reaches zero still blocks input. Only the following tick
-    // accepts a press. The cue or initial item selection happens at one.
     fn tick_prompt_delay(&mut self, on_one: fn(&mut Self)) -> bool {
-        let remaining = &mut self.game_state.messaging.runtime.text_wait_countdown2;
-        if *remaining == 0 {
-            return false;
-        }
-        *remaining -= 1;
-        if *remaining == 1 {
-            on_one(self);
+        match self.game_state.messaging.tick_prompt_delay() {
+            PromptDelay::Ready => return false,
+            PromptDelay::Cue => on_one(self),
+            PromptDelay::Waiting => {}
         }
         true
     }
@@ -427,11 +401,15 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn render_text_draw_finish(&mut self) {
         self.render_text_draw_border_initialize();
         let top_left = self.game_state.messaging.runtime.text_msgbox_topleft_copy();
-        self.write_vram_upload_buffer_word(0, top_left.swap_bytes());
-        self.write_vram_upload_buffer_word(2, 0x2e42);
-        self.write_vram_upload_buffer_word(4, 0x387f);
-        self.write_vram_upload_buffer_word(6, 0xffff);
-        self.set_bg_vram_load_mode(1);
+        self.display_update()
+            .write_vram_upload_buffer_word(0, top_left.swap_bytes());
+        self.display_update()
+            .write_vram_upload_buffer_word(2, 0x2e42);
+        self.display_update()
+            .write_vram_upload_buffer_word(4, 0x387f);
+        self.display_update()
+            .write_vram_upload_buffer_word(6, 0xffff);
+        self.display_update().set_bg_vram_load_mode(1);
         self.messaging_state_mut().clear_module();
         self.set_submodule(0);
         let saved_module = self.game_state.frame.saved_module_for_menu;
@@ -446,9 +424,10 @@ impl ZeldaState {
         self.game_state.messaging.runtime.vwf_line_speed_cur = speed;
         if self.game_state.messaging.vwf_render.next_line_requested() != 0 {
             let line = (self.game_state.messaging.vwf_render.current_line() >> 1) as usize;
-            self.set_vwf_line_render_offset(VWF_RENDER_CHARACTER_RENDER_POS[line]);
+            self.messaging_update()
+                .set_vwf_line_render_offset(VWF_RENDER_CHARACTER_RENDER_POS[line]);
             self.set_vwf_glyph_cursor(VWF_RENDER_CHARACTER_LINE_POSITIONS[line]);
-            self.clear_vwf_next_line_request();
+            self.messaging_update().clear_vwf_next_line_request();
         }
         let Some(dialogue_font) = self.asset_memblk(95, self.dialogue_font_blk_index) else {
             return;
@@ -509,7 +488,7 @@ impl ZeldaState {
     /// ROM: `RenderText_FindYItem_Previous`
     pub(in crate::zelda_rtl) fn render_text_find_y_button_item_previous(&mut self) {
         loop {
-            let mut x = self.multiselect_choice().value();
+            let mut x = self.game_state.messaging.multiselect_choice().value();
             if (x as i8) < 0 {
                 self.game_state.messaging.multiselect_choice.set_value(31);
                 x = 31;
@@ -528,7 +507,7 @@ impl ZeldaState {
     /// ROM: `RenderText_FindYItem_Next`
     pub(in crate::zelda_rtl) fn render_text_find_y_button_item_next(&mut self) {
         loop {
-            let mut x = self.multiselect_choice().value();
+            let mut x = self.game_state.messaging.multiselect_choice().value();
             if x >= 32 {
                 self.game_state.messaging.multiselect_choice.set_value(0);
                 x = 0;
@@ -546,7 +525,7 @@ impl ZeldaState {
 
     /// ROM: `RenderText_DrawSelectedYItem`
     pub(in crate::zelda_rtl) fn render_text_draw_selected_y_button_item(&mut self) {
-        let item = self.multiselect_choice().value();
+        let item = self.game_state.messaging.multiselect_choice().value();
         let variant = if item == 3 || item == 32 {
             1
         } else {
@@ -582,7 +561,7 @@ impl ZeldaState {
             } else {
                 1
             };
-            if self.multiselect_choice().value() == t {
+            if self.game_state.messaging.multiselect_choice().value() == t {
                 return;
             }
             self.game_state.messaging.multiselect_choice.set_value(t);
@@ -591,7 +570,7 @@ impl ZeldaState {
                 .set_value(message_base + u16::from(t));
             self.text_load_character_buffer();
             self.reset_choice_text_cursors();
-            self.text_init_vwf_state();
+            self.messaging_update().text_init_vwf_state();
         }
     }
 
@@ -606,7 +585,7 @@ impl ZeldaState {
             self.set_sound_effect_1(43);
             self.messaging_state_mut().set_text_render_state(4);
         } else if y & 12 != 0 {
-            let mut choice = self.multiselect_choice().value();
+            let mut choice = self.game_state.messaging.multiselect_choice().value();
             choice = if y & 8 != 0 {
                 if choice == 0 {
                     2
@@ -624,7 +603,7 @@ impl ZeldaState {
                 .set_value(u16::from(choice) + 6);
             self.text_load_character_buffer();
             self.reset_choice_text_cursors();
-            self.text_init_vwf_state();
+            self.messaging_update().text_init_vwf_state();
         }
     }
 
@@ -640,7 +619,7 @@ impl ZeldaState {
             self.messaging_state_mut().set_text_render_state(4);
         } else if y & 12 != 0 {
             let t = if y & 8 != 0 { 0 } else { 1 };
-            if self.multiselect_choice().value() == t {
+            if self.game_state.messaging.multiselect_choice().value() == t {
                 return;
             }
             self.game_state.messaging.multiselect_choice.set_value(t);
@@ -649,7 +628,7 @@ impl ZeldaState {
                 .set_value(u16::from(t) + 9);
             self.text_load_character_buffer();
             self.reset_choice_text_cursors();
-            self.text_init_vwf_state();
+            self.messaging_update().text_init_vwf_state();
         }
     }
 
@@ -662,24 +641,27 @@ impl ZeldaState {
                         .messaging
                         .render_buffer
                         .word_at_byte_offset(i + (j + 1) * 2);
-                    self.set_messaging_render_buffer_word_at_byte_offset(i + j * 2, value);
+                    self.messaging_update()
+                        .set_messaging_render_buffer_word_at_byte_offset(i + j * 2, value);
                 }
                 let value = self
                     .game_state
                     .messaging
                     .render_buffer
                     .word_at_byte_offset(i + 168 * 2);
-                self.set_messaging_render_buffer_word_at_byte_offset(i + 7 * 2, value);
+                self.messaging_update()
+                    .set_messaging_render_buffer_word_at_byte_offset(i + 7 * 2, value);
             }
             for column in (0..21).rev() {
-                self.set_messaging_render_buffer_word_at_byte_offset(0x69e + column * 16, 0);
+                self.messaging_update()
+                    .set_messaging_render_buffer_word_at_byte_offset(0x69e + column * 16, 0);
             }
             self.scroll_bg3_vwf_glyph_runs_up_one_pixel();
             let source_bank_offset = self
                 .game_state.messaging.dialogue_source_offset
                 .increment_bank_offset_low_nibble();
             if source_bank_offset & 0x0f == 0 {
-                self.set_vwf_current_line(4);
+                self.messaging_update().set_vwf_current_line(4);
                 self.request_vwf_next_line(1);
                 return true;
             }
@@ -698,21 +680,27 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn render_text_draw_border_row(&mut self, mut d: usize, y: usize) -> usize {
         let y = y >> 1;
         let top_left = self.game_state.messaging.runtime.text_msgbox_topleft_copy();
-        self.write_vram_upload_absolute_word(d, top_left.swap_bytes());
+        self.display_update()
+            .write_vram_upload_absolute_word(d, top_left.swap_bytes());
         d += 2;
         self.messaging_state_mut()
             .set_text_msgbox_topleft_copy(top_left.wrapping_add(0x20));
-        self.write_vram_upload_absolute_word(d, 0x2f00);
+        self.display_update()
+            .write_vram_upload_absolute_word(d, 0x2f00);
         d += 2;
-        self.write_vram_upload_absolute_word(d, TEXT_BORDER_TILES[y]);
+        self.display_update()
+            .write_vram_upload_absolute_word(d, TEXT_BORDER_TILES[y]);
         d += 2;
         for _ in 0..22 {
-            self.write_vram_upload_absolute_word(d, TEXT_BORDER_TILES[y + 1]);
+            self.display_update()
+                .write_vram_upload_absolute_word(d, TEXT_BORDER_TILES[y + 1]);
             d += 2;
         }
-        self.write_vram_upload_absolute_word(d, TEXT_BORDER_TILES[y + 2]);
+        self.display_update()
+            .write_vram_upload_absolute_word(d, TEXT_BORDER_TILES[y + 2]);
         d += 2;
-        self.write_vram_upload_absolute_word(d, 0xffff);
+        self.display_update()
+            .write_vram_upload_absolute_word(d, 0xffff);
         d
     }
 
@@ -743,11 +731,13 @@ impl ZeldaState {
         let mut s = 0usize; // offset into VWF_TILE_BUFFER
         for _ in 0..6 {
             let row_top_left = self.game_state.messaging.runtime.text_msgbox_topleft_copy();
-            self.write_vram_upload_absolute_word(d, row_top_left.swap_bytes());
+            self.display_update()
+                .write_vram_upload_absolute_word(d, row_top_left.swap_bytes());
             d += 2;
             self.messaging_state_mut()
                 .set_text_msgbox_topleft_copy(row_top_left.wrapping_add(0x20));
-            self.write_vram_upload_absolute_word(d, 0x2900);
+            self.display_update()
+                .write_vram_upload_absolute_word(d, 0x2900);
             d += 2;
             for _ in 0..21 {
                 let tile = self
@@ -755,13 +745,15 @@ impl ZeldaState {
                     .messaging
                     .vwf_render
                     .tile_word_at_byte_offset(s);
-                self.write_vram_upload_absolute_word(d, tile);
+                self.display_update()
+                    .write_vram_upload_absolute_word(d, tile);
                 d += 2;
                 s += 2;
             }
         }
-        self.write_vram_upload_absolute_word(d, 0xffff);
-        self.set_bg_vram_load_mode(1);
+        self.display_update()
+            .write_vram_upload_absolute_word(d, 0xffff);
+        self.display_update().set_bg_vram_load_mode(1);
     }
 
     /// ROM: `Text_GenerateMessagePointers`
@@ -816,7 +808,7 @@ impl ZeldaState {
         let flags = DEATH_SPR_FLAGS
             [self.game_state.player.follower_link.lower_level_state() as usize & 1]
             | 2;
-        self.set_oam_plain(0x74, x, y, 0xaa, flags, 2);
+        self.oam_update().set_oam_plain(0x74, x, y, 0xaa, flags, 2);
     }
 
     /// ROM: `Death_PrepFaint`
@@ -884,7 +876,7 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn world_map_load_light_world_map(&mut self) {
         self.world_map_fill_tilemap_with_ef();
         self.set_main_screen_layers(0x11);
-        self.set_sub_screen_layers(0);
+        self.display_update().set_sub_screen_layers(0);
         self.transfer_mode7_characters();
         self.world_map_setup_hdma();
         self.load_overworld_map_palette();
@@ -924,7 +916,6 @@ impl ZeldaState {
         }
     }
 }
-
 
 fn dialogue_pointers<const N: usize>(message_len: impl Fn(usize) -> usize) -> [u32; N] {
     let mut address = 0x1c8000u32;
@@ -1001,4 +992,78 @@ fn dialogue_glyph_crosses_a_tile_boundary_without_mixing_planes() {
     assert_eq!(buffer.word(1), 0x0002);
     assert_eq!(buffer.word(9), 0xabcd);
     assert_eq!(buffer.word(2), 0x1234); // Incomplete font row.
+}
+
+impl crate::zelda_rtl::MessagingUpdate<'_> {
+    /// ROM: `Text_InitVwfState`
+    pub(in crate::zelda_rtl) fn text_init_vwf_state(&mut self) {
+        self.set_vwf_current_line(0);
+        self.clear_vwf_next_line_request();
+        self.clear_vwf_glyph_cursor();
+        self.set_vwf_line_render_offset(0);
+    }
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum PromptDelay {
+    Ready,
+    Waiting,
+    Cue,
+}
+
+impl crate::game_state::MessagingState {
+    fn step_dialogue_wait(&mut self, duration: u8, skip: bool) -> DialogueStep {
+        let runtime = &mut self.runtime;
+        let remaining = runtime.text_wait_countdown;
+        if skip || remaining == 1 {
+            // Skipping a long wait clears only the low byte.
+            runtime.text_wait_countdown &= 0xff00;
+            return DialogueStep::Advance;
+        }
+        let frames = if remaining == 0 {
+            TEXT_WAIT_DURATIONS[usize::from(duration)]
+        } else {
+            remaining
+        };
+        runtime.text_wait_countdown = frames - 1;
+        DialogueStep::Stay
+    }
+
+    // The tick that reaches zero still blocks input. The following tick accepts a press.
+    fn tick_prompt_delay(&mut self) -> PromptDelay {
+        let remaining = &mut self.runtime.text_wait_countdown2;
+        if *remaining == 0 {
+            return PromptDelay::Ready;
+        }
+        *remaining -= 1;
+        if *remaining == 1 {
+            PromptDelay::Cue
+        } else {
+            PromptDelay::Waiting
+        }
+    }
+}
+
+#[cfg(test)]
+mod delay_tests {
+    use super::*;
+    use crate::game_state::MessagingState;
+
+    #[test]
+    fn cue_and_input_are_two_ticks_apart() {
+        let mut text = MessagingState::default();
+        text.runtime.text_wait_countdown2 = 2;
+        assert_eq!(text.tick_prompt_delay(), PromptDelay::Cue);
+        assert_eq!(text.tick_prompt_delay(), PromptDelay::Waiting);
+        assert_eq!(text.tick_prompt_delay(), PromptDelay::Ready);
+    }
+
+    #[test]
+    fn skipping_a_long_wait_preserves_the_high_byte() {
+        let mut text = MessagingState::default();
+        assert!(text.step_dialogue_wait(15, false) == DialogueStep::Stay);
+        assert_eq!(text.runtime.text_wait_countdown, 499);
+        assert!(text.step_dialogue_wait(15, true) == DialogueStep::Advance);
+        assert_eq!(text.runtime.text_wait_countdown, 0x100);
+    }
 }

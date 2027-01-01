@@ -908,7 +908,7 @@ impl ZeldaState {
             }
             0x12 => {
                 if self.game_state.dungeon.savegame_state.savegame_state_bits() & 0x1000 == 0 {
-                    let dst = dsto | self.room_plane_offset();
+                    let dst = dsto | self.game_state.dungeon.room_plane_offset();
                     let src = 0x1dd6;
                     for i in 0..3 {
                         let col = i * 2;
@@ -1061,7 +1061,7 @@ impl ZeldaState {
                 self.draw_big_gray_segment(ObjectRecord::liftable(2), src, dsto);
             }
             0x31 => {
-                let loc = (dsto * 2) | 0x8000 | self.room_plane_tilemap_bit();
+                let loc = (dsto * 2) | 0x8000 | self.game_state.dungeon.room_plane_tilemap_bit();
                 let chest = self
                     .game_state.dungeon.room_items
                     .append_chest_location_and_sync_big_key_count(loc);
@@ -1245,7 +1245,7 @@ impl ZeldaState {
             }
             0x1e => self.room_draw_rightwards2x2(src, dsto),
             0x1f => {
-                let plane = self.room_plane_offset();
+                let plane = self.game_state.dungeon.room_plane_offset();
                 self.dungeon_room_parser_mut()
                     .append_star_switch_tile(dsto | plane);
                 self.room_draw_rightwards2x2(src, dsto);
@@ -1277,7 +1277,7 @@ impl ZeldaState {
     ) -> bool {
         match idx {
             0x2d => {
-                let plane = self.room_plane_offset();
+                let plane = self.game_state.dungeon.room_plane_offset();
                 let next = self
                     .game_state.dungeon.stair_lists
                     .append_interroom_staircase(DungeonStairList::InterRoomUpNorth, dsto | plane);
@@ -1300,7 +1300,7 @@ impl ZeldaState {
                 self.room_draw_4x4_by_jump(0x1088, dsto);
             }
             0x2e | 0x2f => {
-                let plane = self.room_plane_offset();
+                let plane = self.game_state.dungeon.room_plane_offset();
                 let next = self
                     .game_state.dungeon.stair_lists
                     .append_interroom_staircase(DungeonStairList::InterRoomSouthDown, dsto | plane);
@@ -1431,7 +1431,7 @@ impl ZeldaState {
                 }
             }
             0x38 => {
-                let plane = self.room_plane_offset();
+                let plane = self.game_state.dungeon.room_plane_offset();
                 // $01:A4B4..A4F4: actual plane branch and list stores.
 
                 let next = self.game_state.dungeon.stair_lists.append_interroom_staircase(
@@ -1461,7 +1461,7 @@ impl ZeldaState {
                 self.room_write_bg2(dsto + 4, right);
             }
             0x39 => {
-                let plane = self.room_plane_offset();
+                let plane = self.game_state.dungeon.room_plane_offset();
                 let next = self.game_state.dungeon.stair_lists.append_interroom_staircase(
                     DungeonStairList::WallDownNorthSpiral,
                     dsto.wrapping_sub(0x40) | plane,
@@ -1482,7 +1482,7 @@ impl ZeldaState {
                 self.room_write_bg2(dsto + 4, right);
             }
             0x3a => {
-                let plane = self.room_plane_offset();
+                let plane = self.game_state.dungeon.room_plane_offset();
                 let next = self.game_state.dungeon.stair_lists.append_interroom_staircase(
                     DungeonStairList::WallUpNorthSpiralBg1,
                     dsto.wrapping_sub(0x40) | plane,
@@ -1507,7 +1507,7 @@ impl ZeldaState {
                 self.room_write_bg1(dsto + 4, right);
             }
             0x3b => {
-                let plane = self.room_plane_offset();
+                let plane = self.game_state.dungeon.room_plane_offset();
                 // $01:A584..A5D1: plane branch, list stores, child, edge flags.
 
                 let next = self.game_state.dungeon.stair_lists.append_interroom_staircase(
@@ -1558,7 +1558,7 @@ impl ZeldaState {
                 self.room_draw_1x3_rightwards(src, dsto, 6);
             }
             0x3f => {
-                let mut dst = dsto | self.room_plane_offset();
+                let mut dst = dsto | self.game_state.dungeon.room_plane_offset();
                 let mut s = src;
                 for _ in 0..8 {
                     for y in 0..7 {

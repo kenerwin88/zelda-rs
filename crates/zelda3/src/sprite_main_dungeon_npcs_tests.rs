@@ -50,7 +50,7 @@ fn uncle_departure_releases_sprite_and_retains_equipment_dma() {
     ]);
     s.follower_link_state_mut().set_shield_dma_graphics_index(0);
     s.follower_link_state_mut().immobilize();
-    s.oam_reset_region_bases();
+    s.oam_update().reset_region_bases();
     let oam = 0x800 + usize::from(s.game_state.oam.region_base_word(1));
 
     s.sprite_uncle(k);
@@ -327,9 +327,12 @@ fn thief_without_loot_reads_the_original_four_aliases() {
     last.set_sprite_type(0x12);
     last.set_delay_main(0x78);
     last.set_delay_aux2(0x56);
-    assert_eq!(state.thief_target_position(0xff), (0x1234, 0x5678));
+    assert_eq!(
+        state.game_state.sprites.thief_target_position(0xff),
+        (0x1234, 0x5678)
+    );
     state.sprite_mut(3).set_xy(12, 34);
-    assert_eq!(state.thief_target_position(3), (12, 34));
+    assert_eq!(state.game_state.sprites.thief_target_position(3), (12, 34));
 }
 
 #[test]

@@ -228,7 +228,7 @@ impl ZeldaState {
     }
 
     pub(super) fn somaria_platform_draw(&mut self, k: usize) {
-        self.oam_allocate_from_region_b(0x10);
+        self.oam_update().allocate(OamRegion::B, 0x10);
         let frame = usize::from((self.sprite(k).delay_aux4.remaining() >> 2) & 3);
         self.sprite_draw_multiple(k, SOMARIA_PLATFORM_DRAW_FRAMES[frame]);
     }
@@ -651,7 +651,7 @@ impl ZeldaState {
 
     pub(super) fn master_sword_spawn_light_well(&mut self, k: usize) {
         if let Some((j, info)) = self.spawn_sprite_dynamically(k, 0x62) {
-            self.sprite_set_spawned_coordinates(j, &info);
+            self.sprite_update().set_spawned_coordinates(j, &info);
             let mut slot = self.sprite_mut(j);
             slot.set_subtype2(4);
             slot.set_oam_flags(5);
@@ -661,7 +661,7 @@ impl ZeldaState {
 
     pub(super) fn master_sword_spawn_light_fountain(&mut self, k: usize) {
         if let Some((j, info)) = self.spawn_sprite_dynamically(k, 0x62) {
-            self.sprite_set_spawned_coordinates(j, &info);
+            self.sprite_update().set_spawned_coordinates(j, &info);
             let mut slot = self.sprite_mut(j);
             slot.set_subtype2(1);
             slot.set_oam_flags(5);
@@ -690,26 +690,8 @@ impl ZeldaState {
         let Some((j, info)) = self.spawn_sprite_dynamically(k, 0x62) else {
             return;
         };
-        self.master_sword_finish_replacement_light_beam_spawn(k, j, info.r0_x, info.r2_y);
-    }
-
-    pub(super) fn master_sword_finish_replacement_light_beam_spawn(
-        &mut self,
-        k: usize,
-        j: usize,
-        r0_x: u16,
-        r2_y: u16,
-    ) {
-        self.sprite_mut(j).set_xy(r0_x, r2_y);
-        let mut slot = self.sprite_mut(j);
-        slot.set_subtype2(2);
-        slot.set_b(3);
-        let graphics = self.sprite(k).graphics;
-        let oam_flags = self.sprite(k).oam_flags.bits();
-        let mut slot = self.sprite_mut(j);
-        slot.set_graphics(graphics);
-        slot.set_oam_flags(oam_flags);
-        slot.set_flags2(0);
+        self.sprite_update()
+            .master_sword_finish_replacement_light_beam_spawn(k, j, info.r0_x, info.r2_y);
     }
 
     pub(super) fn master_sword_spawn_light_beam(&mut self, k: usize, ain: u8, yin: u8) {
@@ -817,7 +799,7 @@ impl ZeldaState {
         const GLOW: u8 = 1;
         const MOVE_OUT: u8 = 2;
 
-        self.oam_allocate_from_region_b(4);
+        self.oam_update().allocate(OamRegion::B, 4);
 
         // ROM $05:8D2F JSL $06:DBF0
         self.sprite_draw_single_large(k);
@@ -877,7 +859,8 @@ impl ZeldaState {
         for i in (0..=5usize).rev() {
             let ex = x.wrapping_add(MASTER_SWORD_DRAW_X_OFFSETS[i] as i16 as u16);
             let ey = y.wrapping_add(MASTER_SWORD_DRAW_Y_OFFSETS[i] as i16 as u16);
-            self.set_oam_helper0_at(oam, ex, ey, MASTER_SWORD_DRAW_CHARS[i], flags, 0);
+            self.oam_update()
+                .set_oam_helper0_at(oam, ex, ey, MASTER_SWORD_DRAW_CHARS[i], flags, 0);
             oam += 4;
         }
         self.sprite_correct_oam_entries(k, 5, 0);
@@ -944,7 +927,7 @@ impl ZeldaState {
             START_FADE => {
                 self.follower_link_state_mut().immobilize();
                 if self.sprite(k).delay_main.expired() {
-                    self.set_sub_screen_layers(2);
+                    self.display_update().set_sub_screen_layers(2);
                     self.set_color_math_control(48);
                     self.set_countdown(0);
                     self.set_darkening_or_lightening_screen(0);
@@ -1010,7 +993,7 @@ impl ZeldaState {
                 _ => {}
             },
             CHECK_SHOVEL_OFFER => {
-                if self.multiselect_choice().value() == 0 {
+                if self.game_state.messaging.multiselect_choice().value() == 0 {
                     self.sprite_show_message_unconditional(0xe6);
                     self.sprite_mut(k).set_ai_state(GIVE_SHOVEL);
                 } else {
@@ -1168,7 +1151,10 @@ impl ZeldaState {
                 .wrapping_add(u16::from(self.get_random_number()));
 
             // ROM $1E:FDA0
-            let pt = self.sprite_project_speed_towards_location(k, x, y, 16);
+            let pt = self
+                .game_state
+                .sprites
+                .project_speed_towards_location(k, x, y, 16);
 
             let mut sprite = self.sprite_mut(k);
             sprite.set_a(pt.y);
@@ -1231,3 +1217,24 @@ const HUD_ITEM_FLUTE: u8 = 13;
 #[cfg(test)]
 #[path = "sprite_main_world_tests.rs"]
 mod tests;
+
+impl crate::zelda_rtl::SpriteUpdate<'_> {
+    pub(super) fn master_sword_finish_replacement_light_beam_spawn(
+        &mut self,
+        k: usize,
+        j: usize,
+        r0_x: u16,
+        r2_y: u16,
+    ) {
+        self.sprite_mut(j).set_xy(r0_x, r2_y);
+        let mut slot = self.sprite_mut(j);
+        slot.set_subtype2(2);
+        slot.set_b(3);
+        let graphics = self.sprite(k).graphics;
+        let oam_flags = self.sprite(k).oam_flags.bits();
+        let mut slot = self.sprite_mut(j);
+        slot.set_graphics(graphics);
+        slot.set_oam_flags(oam_flags);
+        slot.set_flags2(0);
+    }
+}

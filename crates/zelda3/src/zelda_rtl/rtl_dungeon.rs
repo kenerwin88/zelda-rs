@@ -40,62 +40,9 @@ impl ZeldaState {
             .set_room_transitioning_flags(value);
     }
 
-    pub(crate) fn set_cached_room_bounds(
-        &mut self,
-        y_start: u16,
-        y_end: u16,
-        x_start: u16,
-        x_end: u16,
-    ) {
-        self.world_transient_mut()
-            .set_cached_room_bounds(y_start, y_end, x_start, x_end);
-    }
-
     pub(crate) fn set_standing_in_doorway_cached(&mut self, value: u8) {
         self.world_transient_mut()
             .set_standing_in_doorway_cached(value);
-    }
-
-    pub(crate) fn apply_dungeon_layout_quadrant_fullsize(
-        &mut self,
-        layout_flags: u8,
-        horizontal_mask: u8,
-        vertical_mask: u8,
-        blast_wall_x_open: bool,
-        blast_wall_y_open: bool,
-    ) {
-        self.world_transient_mut()
-            .apply_dungeon_layout_quadrant_fullsize(
-                layout_flags,
-                horizontal_mask,
-                vertical_mask,
-                blast_wall_x_open,
-                blast_wall_y_open,
-            );
-    }
-
-    pub(crate) fn apply_dungeon_layout_horizontal_fullsize(
-        &mut self,
-        layout_flags: u8,
-        horizontal_mask: u8,
-        blast_wall_x_open: bool,
-    ) {
-        self.world_transient_mut()
-            .apply_dungeon_layout_horizontal_fullsize(
-                layout_flags,
-                horizontal_mask,
-                blast_wall_x_open,
-            );
-    }
-
-    pub(crate) fn apply_dungeon_layout_vertical_fullsize(
-        &mut self,
-        layout_flags: u8,
-        vertical_mask: u8,
-        blast_wall_y_open: bool,
-    ) {
-        self.world_transient_mut()
-            .apply_dungeon_layout_vertical_fullsize(layout_flags, vertical_mask, blast_wall_y_open);
     }
 
     pub(crate) fn force_horizontal_fullsize_for_blast_wall(&mut self) {
@@ -117,7 +64,6 @@ impl ZeldaState {
     pub(super) fn set_chest_reveal_cursor_x2(&mut self, value: u16) {
         self.set_overworld_map_state_word(value);
     }
-
 
     pub(crate) fn dungeon_tile_definition(
         &self,
@@ -315,4 +261,59 @@ impl ZeldaState {
         )
     }
 
+}
+
+impl crate::zelda_rtl::WorldUpdate<'_> {
+    pub(crate) fn set_cached_room_bounds(
+        &mut self,
+        y_start: u16,
+        y_end: u16,
+        x_start: u16,
+        x_end: u16,
+    ) {
+        self.world_transient_mut()
+            .set_cached_room_bounds(y_start, y_end, x_start, x_end);
+    }
+
+    pub(crate) fn apply_dungeon_layout_quadrant_fullsize(
+        &mut self,
+        layout_flags: u8,
+        horizontal_mask: u8,
+        vertical_mask: u8,
+        blast_wall_x_open: bool,
+        blast_wall_y_open: bool,
+    ) {
+        self.world_transient_mut()
+            .apply_dungeon_layout_quadrant_fullsize(
+                layout_flags,
+                horizontal_mask,
+                vertical_mask,
+                blast_wall_x_open,
+                blast_wall_y_open,
+            );
+    }
+
+    pub(crate) fn apply_dungeon_layout_horizontal_fullsize(
+        &mut self,
+        layout_flags: u8,
+        horizontal_mask: u8,
+        blast_wall_x_open: bool,
+    ) {
+        self.world_transient_mut()
+            .apply_dungeon_layout_horizontal_fullsize(
+                layout_flags,
+                horizontal_mask,
+                blast_wall_x_open,
+            );
+    }
+
+    pub(crate) fn apply_dungeon_layout_vertical_fullsize(
+        &mut self,
+        layout_flags: u8,
+        vertical_mask: u8,
+        blast_wall_y_open: bool,
+    ) {
+        self.world_transient_mut()
+            .apply_dungeon_layout_vertical_fullsize(layout_flags, vertical_mask, blast_wall_y_open);
+    }
 }

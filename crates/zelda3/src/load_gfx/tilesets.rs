@@ -101,25 +101,10 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn load_follower_graphics(&mut self) {
-        let first_sheet = self.follower_graphics_first_sheet();
+        let first_sheet = self.game_state.sprites.follower_graphics_first_sheet();
         self.decompress_sprite_graphics_fixed_buffer(first_sheet, true);
         self.decompress_sprite_graphics_fixed_buffer(0x65, false);
         self.finish_follower_graphics_conversion();
-    }
-
-    pub(super) fn follower_graphics_first_sheet(&self) -> usize {
-        let follower = self.game_state.sprites.follower_runtime.indicator() as usize;
-        let mut yv = 0x64;
-        if follower != 1 {
-            yv = 0x66;
-            if follower >= 9 {
-                yv = 0x59;
-                if follower >= 12 {
-                    yv = 0x58;
-                }
-            }
-        }
-        yv
     }
 
     pub(in crate::zelda_rtl) fn finish_follower_graphics_conversion(&mut self) {
@@ -815,7 +800,7 @@ impl ZeldaState {
                     self.game_state.world.location.overworld_screen_index(),
                     27 | 91
                 ) {
-                    self.set_sub_screen_layers(1);
+                    self.display_update().set_sub_screen_layers(1);
                 }
                 self.decrement_submodule();
                 self.set_pending_nmi_subroutine(12);
@@ -845,7 +830,7 @@ impl ZeldaState {
             }
             11 => {
                 let t = self.game_state.world.location.overworld_screen_index();
-                self.set_sub_screen_layers(matches!(
+                self.display_update().set_sub_screen_layers(matches!(
                     t,
                     0 | 0x70 | 0x40 | 0x5b | 3 | 5 | 7 | 0x43 | 0x45 | 0x47
                 ) as u8);
@@ -959,13 +944,11 @@ impl ZeldaState {
     /// ROM: `Graphics_IncrementalVRAMUpload`
     pub(in crate::zelda_rtl) fn graphics_incremental_vram_upload(&mut self) {
 
-
         let k = self
             .game_state
             .display
             .incremental_vram_upload_counter_usize();
         if k == 16 {
-
 
             return;
         }
@@ -1101,6 +1084,23 @@ impl ZeldaState {
         } else {
             0x5b
         };
+    }
+}
+
+impl crate::game_state::SpriteState {
+    pub(super) fn follower_graphics_first_sheet(&self) -> usize {
+        let follower = self.follower_runtime.indicator() as usize;
+        let mut yv = 0x64;
+        if follower != 1 {
+            yv = 0x66;
+            if follower >= 9 {
+                yv = 0x59;
+                if follower >= 12 {
+                    yv = 0x58;
+                }
+            }
+        }
+        yv
     }
 }
 

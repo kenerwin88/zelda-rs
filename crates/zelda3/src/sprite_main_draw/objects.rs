@@ -8,7 +8,7 @@ use crate::types::SpriteHitBox;
 impl ZeldaState {
     // -----------------------------------------------------------------------
     pub(in crate::zelda_rtl) fn sprite_draw_light_fountain(&mut self, k: usize) {
-        self.oam_allocate_from_region_c(4);
+        self.oam_update().allocate(OamRegion::C, 4);
 
         let idx = (self.sprite(k).graphics as usize) * 4
             + (self.sprite(k).direction.index());
@@ -36,7 +36,7 @@ impl ZeldaState {
             let y = info
                 .y
                 .wrapping_add(THROWABLE_SCENERY_LARGE_Y_OFFSETS[i as usize] as u16);
-            self.set_oam_helper0_at(
+            self.oam_update().set_oam_helper0_at(
                 oam,
                 x,
                 y,
@@ -50,7 +50,7 @@ impl ZeldaState {
                 break;
             }
         }
-        self.oam_allocate_from_region_b(12);
+        self.oam_update().allocate(OamRegion::B, 12);
         oam = self.game_state.oam.current_pointer_usize();
         let info_y = self
             .sprite(k).y()
@@ -60,7 +60,8 @@ impl ZeldaState {
         loop {
             let x = info_x.wrapping_add(THROWABLE_SCENERY_LARGE_EXTRA_X_OFFSETS[i as usize] as u16);
             let y = info_y.wrapping_add(12);
-            self.set_oam_helper0_at(oam, x, y, 0x6c, 0x24, 2);
+            self.oam_update()
+                .set_oam_helper0_at(oam, x, y, 0x6c, 0x24, 2);
             oam += 4;
             i -= 1;
             if i < 0 {
@@ -85,7 +86,7 @@ impl ZeldaState {
                     let next_y = info.r2_y.wrapping_add(SCATTER_DEBRIS_Y_OFFSETS[i] as u16);
                     self.sprite_mut(j).set_y(next_y);
                     self.sprite_mut(j).set_c(1);
-                    self.sprite_schedule_for_breakage(j);
+                    self.sprite_update().schedule_for_breakage(j);
 
                     let value = if self.sprite(k).c < 7 {
                         12
@@ -160,7 +161,14 @@ impl ZeldaState {
                 .y
                 .wrapping_add(OCTOSTONE_DRAW_Y_OFFSETS[j] as i16 as u16);
 
-            self.set_oam_helper0_at(oam, x, y, 0xbc, OCTOSTONE_DRAW_FLAGS[j] | 0x2d, 0);
+            self.oam_update().set_oam_helper0_at(
+                oam,
+                x,
+                y,
+                0xbc,
+                OCTOSTONE_DRAW_FLAGS[j] | 0x2d,
+                0,
+            );
             oam += 4;
             i -= 1;
             if i < 0 {
@@ -200,7 +208,7 @@ impl ZeldaState {
         }
         // ROM $06:C11C
         self.sprite_mut(k).move_xy();
-        self.sprite_get16_bit_coords(k);
+        self.sprite_update().load_coordinates(k);
         self.sprite_check_tile_collision2(k);
         self.sprite_mut(k).stop_moving_y_first();
         if self.sprite_check_damage_to_link_same_layer(k) {
@@ -327,7 +335,10 @@ impl ZeldaState {
             if x_hit && y_hit {
                 self.sprite_mut(j).set_f(4);
                 // ROM $06:C2D1
-                let pt = self.sprite_project_speed_towards_location(k, x, y, 32);
+                let pt = self
+                    .game_state
+                    .sprites
+                    .project_speed_towards_location(k, x, y, 32);
 
                 let mut slot = self.sprite_mut(j);
                 slot.set_y_recoil(pt.y);
@@ -342,7 +353,7 @@ impl ZeldaState {
     // -----------------------------------------------------------------------
     pub(in crate::zelda_rtl) fn movable_mantle_draw(&mut self, k: usize) {
          // $FCB3..FCBD, allocate + coordinate calls
-        self.oam_allocate_from_region_b(0x20);
+        self.oam_update().allocate(OamRegion::B, 0x20);
         let Some((x, y, _flags)) = self.sprite_prep_oam_coord_or_double_ret(k) else {
              // taken BCS, $FCEC RTS
             return;
@@ -556,7 +567,7 @@ impl ZeldaState {
                 if bombos {
                     self.bombos_tablet_start_cutscene();
                 } else {
-                    self.ether_tablet_start_cutscene();
+                    self.player_update().ether_tablet_start_cutscene();
                 }
                 self.sprite_mut(k).set_delay_main(64);
             }
@@ -747,7 +758,7 @@ impl ZeldaState {
         for i in (0..5).rev() {
             let y_delta =
                 (BAD_PULL_DOWN_SWITCH_Y_OFFSETS[i] as i16) - if i == 2 { yoff as i16 } else { 0 };
-            self.set_oam_plain_at(
+            self.oam_update().set_oam_plain_at(
                 oam,
                 x.wrapping_add(BAD_PULL_DOWN_SWITCH_X_OFFSETS[i] as i16 as u16) as u8,
                 y.wrapping_add(y_delta as u16) as u8,
@@ -772,7 +783,7 @@ impl ZeldaState {
         let yoff = BAD_PULL_SWITCH_TOP_Y_OFFSETS
             [BAD_PULL_UP_SWITCH_DRAW_BAD_PULL_SWITCH_Y_OFFSET_INDEX_BY_GRAPHICS[g] as usize];
         for i in (0..2).rev() {
-            self.set_oam_helper0_at(
+            self.oam_update().set_oam_helper0_at(
                 oam,
                 x,
                 y.wrapping_sub(if i == 0 { yoff as u16 } else { 0 }),
@@ -793,8 +804,8 @@ impl ZeldaState {
         let oam = self.game_state.oam.current_pointer_usize();
         let t = GOOD_PULL_SWITCH_BOTTOM_Y_OFFSETS[(self.sprite(k).graphics as usize)
             .min(GOOD_PULL_SWITCH_BOTTOM_Y_OFFSETS.len() - 1)];
-        self.set_oam_helper0_at(oam, x, y.wrapping_sub(1), 0xee, flags, 2);
-        self.set_oam_helper0_at(
+        self.oam_update().set_oam_helper0_at(oam, x, y.wrapping_sub(1), 0xee, flags, 2);
+        self.oam_update().set_oam_helper0_at(
             oam + 4,
             x,
             y.wrapping_sub(1).wrapping_add(t as u16),
@@ -812,7 +823,7 @@ impl ZeldaState {
             pos.wrapping_add(2),
             if unlocked { 0x0da7 } else { 0x0da6 },
         );
-        self.set_bg_vram_load_mode(1);
+        self.display_update().set_bg_vram_load_mode(1);
     }
 
     // -----------------------------------------------------------------------
@@ -834,7 +845,7 @@ impl ZeldaState {
                 return;
             }
             let j = j as usize;
-            self.sprite_set_spawned_coordinates(j, &info);
+            self.sprite_update().set_spawned_coordinates(j, &info);
             let t = u16::from(info.r0_x as u8).wrapping_add(8);
             self.sprite_mut(j).set_x_low(t as u8);
             let value = (info.r2_y as u8)
@@ -981,7 +992,7 @@ impl ZeldaState {
         let (_, pt) = self.sprite_direction_and_offset_to_face_link_bank5(k);
 
         if pt.x.wrapping_add(0x20) < 0x40 && pt.y.wrapping_add(0x20) < 0x40 {
-            self.oam_allocate_from_region_b(16);
+            self.oam_update().allocate(OamRegion::B, 16);
         }
 
         self.sprite_draw_multiple(k, DesertBarrierPose::Stone.frame());
@@ -991,7 +1002,7 @@ impl ZeldaState {
     // -----------------------------------------------------------------------
     pub(in crate::zelda_rtl) fn sage_mantle_draw(&mut self, k: usize) {
         if self.sprite(k).c == 0 {
-            self.oam_allocate_from_region_b(0x10);
+            self.oam_update().allocate(OamRegion::B, 0x10);
         }
 
         self.sprite_draw_multiple(k, SageMantlePose::Mantle.frame());
@@ -1679,7 +1690,7 @@ impl ZeldaState {
             let value =
                 self.sprite(k).oam_flags.without_flips() | SPRITE_BA_WHIRLPOOL_OAM_FLAGS[j];
             self.sprite_mut(k).set_oam_flags(value);
-            self.oam_allocate_from_region_b(4);
+            self.oam_update().allocate(OamRegion::B, 4);
 
             let cur_x = self
                 .game_state
@@ -1740,7 +1751,7 @@ impl ZeldaState {
             let (x, y, ch, fl) = PUSH_SWITCH_DRAW_OAM[base + i];
             let add_x = if i == 4 { base_x } else { xv };
             let add_y = if i == 4 { base_y } else { yv };
-            self.set_oam_plain_at(
+            self.oam_update().set_oam_plain_at(
                 oam + i * 4,
                 (x as u8).wrapping_add(add_x),
                 (y as u8).wrapping_add(add_y),

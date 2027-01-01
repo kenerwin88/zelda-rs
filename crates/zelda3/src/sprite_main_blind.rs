@@ -137,7 +137,7 @@ impl ZeldaState {
 
     pub(super) fn blind_spawn_head(&mut self, k: usize) {
         if let Some((j, info)) = self.spawn_sprite_dynamically(k, 0xce) {
-            self.sprite_set_spawned_coordinates(j, &info);
+            self.sprite_update().set_spawned_coordinates(j, &info);
             let mut sprite = self.sprite_mut(j);
             sprite.set_flags3(0x5b);
             sprite.set_oam_flags(0x5b & 15);
@@ -200,7 +200,7 @@ impl ZeldaState {
                         .wrapping_add(1);
                     self.sprite_system_mut().set_limit_instance(new_limit);
                     if new_limit == 3 {
-                        self.sprite_kill_friends();
+                        self.sprite_update().kill_friends();
                         {
                             let mut sprite = self.sprite_mut(k);
                             sprite.set_state(4);
@@ -301,7 +301,7 @@ impl ZeldaState {
                     sprite.set_ignore_projectile(0);
                 } else if self.sprite(k).delay_aux2.remaining() < 64 {
                     self.sprite_mut(k).set_y_velocity((-8i8) as u8);
-                    self.sprite_move_axis(k, false);
+                    self.sprite_update().move_axis(k, false);
                 }
                 self.blind_animate(k);
                 self.sprite_mut(k).set_head_direction(4);
@@ -545,7 +545,7 @@ impl ZeldaState {
             };
             self.sprite_mut(k).add_y_velocity(delta as u8);
         }
-        self.sprite_move_axis(k, false);
+        self.sprite_update().move_axis(k, false);
         if self.sprite(k).wall_collision != 0 {
             let wc = self.sprite(k).wall_collision;
             self.blind_fireball_flurry(k, wc);
@@ -598,7 +598,7 @@ impl ZeldaState {
         if let Some((j, info)) = self.spawn_sprite_dynamically(k, 0xce) {
             let sfx = self.sprite_calculate_sfx_pan(k) | 0x26;
             self.set_sound_effect_2(sfx);
-            self.sprite_set_spawned_coordinates(j, &info);
+            self.sprite_update().set_spawned_coordinates(j, &info);
             let i = self.sprite(k).head_direction;
             let i_idx = i as usize;
             let mut laser = self.sprite_mut(j);
@@ -640,7 +640,7 @@ impl ZeldaState {
         let oam_off =
             BLIND_HEAD_OAM_OFFSETS_BY_GRAPHICS[self.sprite(k).graphics as usize];
         let j = self.sprite(k).head_direction as usize;
-        self.blind_draw_patch_oam_head_for_blind(
+        self.oam_update().blind_draw_patch_oam_head_for_blind(
             k,
             oam_off,
             BLIND_HEAD_DRAW_CHARS[j & 15],
@@ -668,6 +668,13 @@ impl ZeldaState {
         self.oam_state_mut().set_entry_y(oam, y);
     }
 
+}
+
+#[cfg(test)]
+#[path = "sprite_main_blind_tests.rs"]
+mod tests;
+
+impl crate::zelda_rtl::OamUpdate<'_> {
     fn blind_draw_patch_oam_head_for_blind(
         &mut self,
         _k: usize,
@@ -675,12 +682,8 @@ impl ZeldaState {
         charnum: u8,
         flags: u8,
     ) {
-        let oam = self.game_state.oam.current_pointer_usize() + oam_idx as usize * 4;
+        let oam = self.state.current_pointer_usize() + oam_idx as usize * 4;
         self.oam_state_mut().set_entry_char(oam, charnum);
         self.oam_state_mut().merge_entry_flags(oam, 0x3f, flags);
     }
 }
-
-#[cfg(test)]
-#[path = "sprite_main_blind_tests.rs"]
-mod tests;

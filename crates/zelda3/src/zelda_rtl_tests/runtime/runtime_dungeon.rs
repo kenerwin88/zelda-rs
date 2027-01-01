@@ -32,10 +32,10 @@ fn parity_probe_dungeon_room_marks_room_as_indoor_surface() {
 fn triforce_poly_step0_falls_through_once_like_c() {
     let mut state = ZeldaState::new();
     state.attract_scene_mut().set_intro_step_index(0);
-    state.poly_runtime_mut().set_config1(10);
+    state.game_state.poly.poly_runtime_mut().set_config1(10);
     state.set_subsubmodule(8);
-    state.poly_runtime_mut().set_angle_a(7);
-    state.poly_runtime_mut().set_angle_b(11);
+    state.game_state.poly.poly_runtime_mut().set_angle_a(7);
+    state.game_state.poly.poly_runtime_mut().set_angle_b(11);
 
     state.triforce_room_handle_poly();
 
@@ -396,8 +396,14 @@ fn trinexx_breath_tile_collision_checkpoint_resumes_to_the_atomic_breath() {
         assert!(state.trinexx_breath_until_tile_collision(12));
         assert_eq!(state.sprite(12).subtype2, 0x33);
         assert_eq!(state.sprite(12).state, 9);
-        state.trinexx_breath_after_tile_collision(12);
-        assert_eq!(*state.wram_image(), *atomic.wram_image(), "breath type {sprite_type:#x}");
+        state
+            .sprite_update()
+            .trinexx_breath_after_tile_collision(12);
+        assert_eq!(
+            *state.wram_image(),
+            *atomic.wram_image(),
+            "breath type {sprite_type:#x}"
+        );
         assert_eq!(state.game_state.sprites, atomic.game_state.sprites);
         assert_eq!(state.game_state.oam, atomic.game_state.oam);
     }

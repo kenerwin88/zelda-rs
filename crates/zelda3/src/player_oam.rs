@@ -602,7 +602,9 @@ impl ZeldaState {
             self.link_oam_unused_weapon_settings(ctx.r4loc, ctx.xcoord, ctx.ycoord);
             return;
         }
-        if !self.player_oam_want_invoke_sword() || self.link_oam_set_weapon_vram_offsets(r2, sr) {
+        if !self.player_oam_want_invoke_sword()
+            || self.player_update().oam_set_weapon_vram_offsets(r2, sr)
+        {
             return;
         }
 
@@ -682,7 +684,7 @@ impl ZeldaState {
     fn link_oam_draw_shield(&mut self, ctx: LinkOamDrawCtx, r2: usize, sr: &mut SwordResult) {
         if self.game_state.inventory.items.shield_type() == 0
             || self.game_state.inventory.save_progress.progress_indicator() == 0
-            || self.link_oam_set_equipment_vram_offsets(r2, sr)
+            || self.player_update().oam_set_equipment_vram_offsets(r2, sr)
         {
             return;
         }
@@ -933,57 +935,6 @@ impl ZeldaState {
         }
 
         i as u8
-    }
-
-    fn link_oam_set_weapon_vram_offsets(&mut self, r2: usize, sr: &mut SwordResult) -> bool {
-        let j = PLAYER_OAM_MAIN_SWORD_STUFF_ARRAY1[r2];
-        if j < 0 {
-            sr.r6 = 0xff;
-            return true;
-        }
-
-        let j = j as usize;
-        sr.r6 = j;
-        sr.r12 = PLAYER_OAM_MAIN_SWORD_STUFF_ARRAY2[j];
-        let mut y = PLAYER_OAM_MAIN_SWORD_STUFF_ARRAY3[j];
-        if j < 29 {
-            self.follower_link_state_mut()
-                .set_sword_dma_graphics_index(y);
-        } else {
-            if self.game_state.player.follower_link.item_in_hand_has(5) {
-                y = PLAYER_OAM_MAIN_SWORD_STUFF_ARRAY4[j - 29];
-            }
-
-            self.follower_link_state_mut().set_link_dma_staging_index(y);
-        }
-
-        false
-    }
-
-    fn link_oam_set_equipment_vram_offsets(&mut self, r2: usize, sr: &mut SwordResult) -> bool {
-        let j = PLAYER_OAM_SHIELD_STUFF_ARRAY1[r2];
-        if j < 0 {
-            sr.r6 = 0xff;
-            return true;
-        }
-
-        let j = j as usize;
-        sr.r6 = j;
-        let mut y = PLAYER_OAM_SHIELD_STUFF_ARRAY2[j];
-        if j >= 8 {
-            if self.game_state.player.follower_link.item_in_hand_has(5) {
-                y = PLAYER_OAM_SHIELD_STUFF_ARRAY3[j - 8];
-            }
-
-            self.follower_link_state_mut().set_link_dma_staging_index(y);
-            sr.r12 = if y & 7 != 0 { 0 } else { 2 };
-        } else {
-            self.follower_link_state_mut()
-                .set_shield_dma_graphics_index(y);
-            sr.r12 = 2;
-        }
-
-        false
     }
 
     #[rustfmt::skip]
@@ -1254,5 +1205,58 @@ impl ZeldaState {
             - self.game_state.display.ppu_scroll_copy.bg2_h_copy2() as i32;
         self.follower_link_state_mut()
             .set_bit9_of_xcoord_word(((value >> 8) & 1) as u16);
+    }
+}
+
+impl crate::zelda_rtl::PlayerUpdate<'_> {
+    fn oam_set_weapon_vram_offsets(&mut self, r2: usize, sr: &mut SwordResult) -> bool {
+        let j = PLAYER_OAM_MAIN_SWORD_STUFF_ARRAY1[r2];
+        if j < 0 {
+            sr.r6 = 0xff;
+            return true;
+        }
+
+        let j = j as usize;
+        sr.r6 = j;
+        sr.r12 = PLAYER_OAM_MAIN_SWORD_STUFF_ARRAY2[j];
+        let mut y = PLAYER_OAM_MAIN_SWORD_STUFF_ARRAY3[j];
+        if j < 29 {
+            self.follower_link_state_mut()
+                .set_sword_dma_graphics_index(y);
+        } else {
+            if self.state.follower_link.item_in_hand_has(5) {
+                y = PLAYER_OAM_MAIN_SWORD_STUFF_ARRAY4[j - 29];
+            }
+
+            self.follower_link_state_mut().set_link_dma_staging_index(y);
+        }
+
+        false
+    }
+
+    fn oam_set_equipment_vram_offsets(&mut self, r2: usize, sr: &mut SwordResult) -> bool {
+        let j = PLAYER_OAM_SHIELD_STUFF_ARRAY1[r2];
+        if j < 0 {
+            sr.r6 = 0xff;
+            return true;
+        }
+
+        let j = j as usize;
+        sr.r6 = j;
+        let mut y = PLAYER_OAM_SHIELD_STUFF_ARRAY2[j];
+        if j >= 8 {
+            if self.state.follower_link.item_in_hand_has(5) {
+                y = PLAYER_OAM_SHIELD_STUFF_ARRAY3[j - 8];
+            }
+
+            self.follower_link_state_mut().set_link_dma_staging_index(y);
+            sr.r12 = if y & 7 != 0 { 0 } else { 2 };
+        } else {
+            self.follower_link_state_mut()
+                .set_shield_dma_graphics_index(y);
+            sr.r12 = 2;
+        }
+
+        false
     }
 }

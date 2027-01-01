@@ -11,104 +11,11 @@ impl ZeldaState {
         self.check_if_room_needs_double_layer_check()
     }
 
-    pub(in crate::zelda_rtl) fn link_handle_swim_accels(&mut self) {
-        let mut mask = 0x0c;
-        for offset in [0, 2] {
-            if self.game_state.player.follower_link.joypad1h_last() & mask != 0 {
-                let acceleration = self
-                    .game_state
-                    .player
-                    .swim_acceleration
-                    .acceleration(offset);
-                let max_speed = self.game_state.player.swim_acceleration.max_speed(offset);
-                if acceleration != 0 && max_speed >= 384 {
-                    let target = LINK_HANDLE_SWIM_ACCELS_SWIM_ACCELERATION_TARGETS
-                        .iter()
-                        .copied()
-                        .find(|value| *value >= acceleration)
-                        .unwrap_or(384);
-                    self.game_state.player.swim_acceleration.set_max_speed(offset, target);
-                } else if max_speed != 0 {
-                    let target = max_speed.wrapping_add(160).min(384);
-                    self.game_state.player.swim_acceleration.set_max_speed(offset, target);
-                } else {
-                    self.game_state.player.swim_acceleration.set_acceleration(offset, 1);
-                    self.game_state.player.swim_acceleration.set_max_speed(offset, 240);
-                }
-            }
-            mask >>= 2;
-        }
-    }
-
-    pub(super) fn link_flag_max_accels(&mut self) {
-        if self.game_state.player.follower_link.flag_moving() == 0 {
-            return;
-        }
-
-        for offset in [2, 0] {
-            let acceleration = self
-                .game_state
-                .player
-                .swim_acceleration
-                .acceleration(offset);
-            if acceleration != 0 {
-                self.game_state.player.swim_acceleration
-                    .set_max_speed(offset, acceleration);
-                self.game_state.player.swim_acceleration.set_mode(offset, 1);
-            }
-        }
-    }
-
-    pub(super) fn link_set_ice_max_accel(&mut self) {
-        if self.game_state.player.follower_link.flag_moving() == 0 {
-            return;
-        }
-        self.game_state.player.swim_acceleration.set_max_speed(0, 0x0180);
-        self.game_state.player.swim_acceleration.set_max_speed(2, 0x0180);
-    }
-
-    pub(in crate::zelda_rtl) fn link_set_momentum(&mut self) {
-        let joy = self.game_state.player.follower_link.joypad1h_last() & 0x0f;
-        let mut mask = 0x0c;
-        let mut bit = 0x08;
-        for offset in [0, 2] {
-            if joy & mask != 0 {
-                let flag_moving = self.game_state.player.follower_link.flag_moving();
-                let stroke_timer = if flag_moving != 0 {
-                    LINK_SET_MOMENTUM_SWIM_STROKE_TIMERS_BY_MOVING_FLAG[(flag_moving - 1) as usize]
-                } else {
-                    32
-                };
-                self.follower_link_state_mut()
-                    .set_swim_stroke_frame_counter(offset, stroke_timer as u16);
-
-                if (self.game_state.player.follower_link.swim_direction_flags()
-                    | self.game_state.player.follower_link.direction())
-                    & mask
-                    == mask
-                {
-                    self.game_state.player.swim_acceleration.set_mode(offset, 2);
-                } else {
-                    let direction = if joy & bit != 0 { 0 } else { 1 };
-                    self.game_state.player.swim_acceleration
-                        .set_acceleration_direction(offset, direction);
-                    self.game_state.player.swim_acceleration.set_mode(offset, 0);
-                }
-
-                if self.game_state.player.swim_acceleration.max_speed(offset) == 0 {
-                    self.game_state.player.swim_acceleration.set_max_speed(offset, 240);
-                }
-            }
-            mask >>= 2;
-            bit >>= 2;
-        }
-    }
-
     pub(in crate::zelda_rtl) fn player_handler_04_swimming(&mut self) {
         if self.game_state.player.follower_link.auxiliary_state() != 0 {
             self.follower_link_state_mut()
                 .interrupt_swimming_for_auxiliary_state();
-            self.reset_all_acceleration();
+            self.player_update().reset_all_acceleration();
             self.link_state_recoil();
             return;
         }
@@ -124,7 +31,7 @@ impl ZeldaState {
         if !has_swim_velocity {
             let swim = &self.game_state.player.swim_acceleration;
             if swim.mode_low(0) != 2 && swim.mode_low(1) != 2 {
-                self.reset_all_acceleration();
+                self.player_update().reset_all_acceleration();
             }
             self.follower_link_state_mut().advance_idle_swim_animation();
         } else {
@@ -145,31 +52,11 @@ impl ZeldaState {
             self.follower_link_state_mut()
                 .start_hard_swim_stroke(hard_stroke);
             self.ancilla_sfx2_near(37);
-            self.link_handle_swim_accels();
+            self.game_state.player.update_swim_acceleration();
         }
 
         self.follower_link_state_mut().tick_hard_swim_stroke();
         self.link_handle_swim_movements();
-    }
-
-    fn advance_link_animation_step(&mut self, delay: u8, wrap_at: u8, wrap_to: u8) {
-        if self
-            .follower_link_state_mut()
-            .advance_frame_change_counter(delay)
-        {
-            self.follower_link_state_mut()
-                .advance_animation_step(wrap_at, wrap_to);
-        }
-    }
-
-    fn advance_link_animation_step_at_least(&mut self, delay: u8, wrap_at: u8, wrap_to: u8) {
-        if self
-            .follower_link_state_mut()
-            .advance_frame_change_counter(delay)
-        {
-            self.follower_link_state_mut()
-                .advance_animation_step_at_least(wrap_at, wrap_to);
-        }
     }
 
     pub(in crate::zelda_rtl) fn link_handle_swim_movements(&mut self) {
@@ -186,7 +73,7 @@ impl ZeldaState {
         if direction == 0 {
             self.follower_link_state_mut()
                 .clear_swim_movement_velocity();
-            self.link_flag_max_accels();
+            self.game_state.player.flag_max_acceleration();
             if self.game_state.player.follower_link.flag_moving() != 0 {
                 if self.game_state.player.follower_link.is_running() {
                     direction = self.game_state.player.follower_link.swim_direction_flags();
@@ -215,9 +102,9 @@ impl ZeldaState {
             self.follower_link_state_mut()
                 .reset_swim_subpixel_and_defense_state();
         }
-        self.link_set_ice_max_accel();
-        self.link_set_momentum();
-        self.link_set_the_max_accel();
+        self.game_state.player.set_ice_max_acceleration();
+        self.player_update().set_momentum();
+        self.game_state.player.set_max_acceleration();
         self.finish_swim_movement_tail();
     }
 
@@ -228,72 +115,6 @@ impl ZeldaState {
         self.link_handle_moving_animation_full_long_entry();
         self.follower_link_state_mut().clear_pit_correction();
         self.handle_indoor_camera_and_doors();
-    }
-
-    pub(super) fn link_set_the_max_accel(&mut self) {
-        if self.game_state.player.follower_link.flag_moving() != 0
-            || self.game_state.player.follower_link.hard_swim_stroke() != 0
-        {
-            return;
-        }
-
-        let mut mask = 0x0c;
-        for offset in [0, 2] {
-            let mode = self.game_state.player.swim_acceleration.mode(offset);
-            if self.game_state.player.follower_link.joypad1h_last() & mask != 0 && mode != 2 {
-                let speed_active = self
-                    .game_state
-                    .player
-                    .swim_acceleration
-                    .speed_active_flag(offset);
-                let acceleration = self
-                    .game_state
-                    .player
-                    .swim_acceleration
-                    .acceleration(offset);
-                let max_speed = self.game_state.player.swim_acceleration.max_speed(offset);
-                if speed_active != 0 || (acceleration >= 240 && acceleration >= max_speed) {
-                    self.game_state.player.swim_acceleration.set_mode(offset, 0);
-                    if acceleration >= 240 {
-                        self.game_state.player.swim_acceleration
-                            .set_speed_active_flag(offset, 1);
-                        self.game_state.player.swim_acceleration.set_mode(offset, 1);
-                    } else {
-                        self.game_state.player.swim_acceleration.set_max_speed(offset, 240);
-                        self.game_state.player.swim_acceleration
-                            .set_speed_active_flag(offset, 0);
-                    }
-                }
-            } else {
-                self.game_state.player.swim_acceleration.set_max_speed(offset, 240);
-                self.game_state.player.swim_acceleration
-                    .set_speed_active_flag(offset, 0);
-            }
-            mask >>= 2;
-        }
-    }
-
-    pub(in crate::zelda_rtl) fn link_handle_toss(&mut self) -> bool {
-        // $07:B5D6..B608: complete leaf; no child charges.
-
-        if self.game_state.player.follower_link.y_button_action_flags() & 0x80 == 0 {
-            return false;
-        }
-
-        if self.game_state.player.follower_link.filtered_joypad_l() & 0x80 == 0 {
-            return false;
-        }
-
-        if self.game_state.player.follower_link.is_lift_throw_primed() {
-            return false;
-        }
-
-        self.follower_link_state_mut()
-            .clear_lift_throw_scratch_state();
-        self.follower_link_state_mut().set_y_button_action_step(0);
-        self.follower_link_state_mut().set_y_button_action_flags(0);
-        self.follower_link_state_mut().clear_direction_lock_bits(1);
-        true
     }
 
     pub(in crate::zelda_rtl) fn link_cancel_dash(&mut self) {
@@ -322,7 +143,7 @@ impl ZeldaState {
         if self.game_state.player.follower_link.is_running()
             && self.game_state.player.follower_link.dash_counter() != 64
         {
-            self.link_reset_swimming_state();
+            self.player_update().reset_swimming_state();
 
             self.ancilla_add_dash_tremor(29, 1);
 
@@ -338,7 +159,7 @@ impl ZeldaState {
             {
                 self.ancilla_sfx3_near(3);
             }
-            self.link_apply_tile_rebound();
+            self.player_update().apply_tile_rebound();
         }
     }
 
@@ -348,69 +169,9 @@ impl ZeldaState {
         self.repel_dash();
     }
 
-    pub(super) fn link_apply_tile_rebound(&mut self) {
-
-
-        let dir = self
-            .game_state
-            .player
-            .follower_link
-            .last_direction_moved_towards() as usize;
-        self.follower_link_state_mut().set_actual_velocity_xy(
-            LINK_APPLY_TILE_REBOUND_DASH_REBOUND_X_VELOCITY_BY_DIRECTION[dir],
-            LINK_APPLY_TILE_REBOUND_DASH_REBOUND_Y_VELOCITY_BY_DIRECTION[dir],
-        );
-        self.follower_link_state_mut().set_incapacitated_timer(24);
-        self.follower_link_state_mut()
-            .set_actual_z_velocity_and_copy(36);
-        if self.game_state.player.follower_link.flag_moving() != 0 {
-            self.follower_link_state_mut().set_direction_and_swim_flags(
-                LINK_APPLY_TILE_REBOUND_DIRECTION_BITS_BY_FACING[dir],
-            );
-            self.game_state.player.swim_acceleration.set_acceleration_direction(
-                0,
-                LINK_APPLY_TILE_REBOUND_DASH_REBOUND_SWIM_Y_DIRECTIONS[dir] as u16,
-            );
-            self.game_state.player.swim_acceleration.set_acceleration_direction(
-                2,
-                LINK_APPLY_TILE_REBOUND_DASH_REBOUND_SWIM_X_DIRECTIONS[dir] as u16,
-            );
-            let i = (self.game_state.player.follower_link.flag_moving() - 1) as usize * 4 + dir;
-            self.game_state.player.swim_acceleration.set_acceleration(
-                0,
-                LINK_APPLY_TILE_REBOUND_DASH_REBOUND_SWIM_Y_ACCELERATIONS[i],
-            );
-            self.game_state.player.swim_acceleration.set_acceleration(
-                2,
-                LINK_APPLY_TILE_REBOUND_DASH_REBOUND_SWIM_X_ACCELERATIONS[i],
-            );
-        }
-        self.follower_link_state_mut().set_auxiliary_state(1);
-        self.follower_link_state_mut().set_dash_noise_request();
-        self.tile_detect_position_mut()
-            .clear_interaction_scratch_x_low();
-        self.follower_link_state_mut().clear_electrocute_on_touch();
-        self.follower_link_state_mut().set_speed_setting(0);
-        self.follower_link_state_mut().clear_direction_lock();
-        self.follower_link_state_mut()
-            .clear_moving_against_diag_tile();
-        if self
-            .game_state
-            .player
-            .follower_link
-            .last_direction_moved_towards()
-            & 2
-            != 0
-        {
-            self.follower_link_state_mut().set_y_velocity(0);
-        } else {
-            self.follower_link_state_mut().set_x_velocity(0);
-        }
-    }
-
     pub(in crate::zelda_rtl) fn link_handle_moving_animation_full_long_entry(&mut self) {
         if self.game_state.player.follower_link.handler_state() == 4 {
-            self.link_handle_moving_animation_swimming();
+            self.player_update().handle_moving_animation_swimming();
             return;
         }
 
@@ -469,7 +230,7 @@ impl ZeldaState {
         // The dash BRL target remains a separate, unpriced child here.
 
         if self.game_state.player.follower_link.is_running() {
-            self.link_handle_moving_animation_dash();
+            self.player_update().handle_moving_animation_dash();
             return;
         }
 
@@ -502,7 +263,7 @@ impl ZeldaState {
                     if step.wrapping_add(1) != 4 {  }
 
                 }
-                self.advance_link_animation_step(
+                self.player_update().advance_link_animation_step(
                     delay,
                     4,
                     0,
@@ -550,7 +311,7 @@ impl ZeldaState {
                         if self.game_state.player.follower_link.animation_step().wrapping_add(1) != 9 {  }
 
                     }
-                    self.advance_link_animation_step(
+                    self.player_update().advance_link_animation_step(
                         delay,
                         9,
                         1,
@@ -570,7 +331,7 @@ impl ZeldaState {
                 if step.wrapping_add(1) != 6 {  }
 
             }
-            self.advance_link_animation_step(
+            self.player_update().advance_link_animation_step(
                 delay,
                 6,
                 0,
@@ -579,77 +340,6 @@ impl ZeldaState {
             self.follower_link_state_mut().clear_animation_step();
         }
 
-    }
-
-    pub(super) fn link_handle_moving_animation_swimming(&mut self) {
-        let r0 = self.game_state.player.follower_link.swim_direction_flags();
-        if r0 == 0 || self.game_state.player.follower_link.direction_lock() != 0 {
-            return;
-        }
-        let mut y;
-        if self
-            .game_state
-            .player
-            .follower_link
-            .num_orthogonal_directions()
-            != 0
-        {
-            if self.game_state.player.follower_link.doorway_state() != 0 {
-                y = self
-                    .game_state
-                    .player
-                    .follower_link
-                    .doorway_state()
-                    .wrapping_mul(2)
-                    & !3;
-            } else if r0
-                & LINK_HANDLE_MOVING_ANIMATION_SWIMMING_FACING_DIRECTION_BITS
-                    [self.game_state.player.follower_link.facing_index()]
-                != 0
-            {
-                return;
-            } else {
-                y = if r0 & 0x0c != 0 { 0 } else { 4 };
-            }
-        } else {
-            y = if r0 & 0x0c != 0 { 0 } else { 4 };
-        }
-        if y != 4 {
-            y = y.wrapping_add(if r0 & 4 != 0 { 2 } else { 0 });
-        } else {
-            y = y.wrapping_add(if r0 & 1 != 0 { 2 } else { 0 });
-        }
-        self.follower_link_state_mut().set_facing(y);
-    }
-
-    pub(super) fn link_handle_moving_animation_dash(&mut self) {
-        let mut t = 6usize;
-        while self.game_state.player.follower_link.dash_countdown()
-            >= LINK_HANDLE_MOVING_ANIMATION_DASH_DASH_CHARGE_ANIM_THRESHOLDS[t]
-            && t != 0
-        {
-            t -= 1;
-        }
-        if self.game_state.player.follower_link.button_b_frames() < 9
-            && self
-                .game_state
-                .player
-                .follower_link
-                .water_ripple_or_grass_state()
-                == 0
-        {
-            self.advance_link_animation_step(
-                LINK_HANDLE_MOVING_ANIMATION_DASH_DASH_CHARGE_ANIM_DELAYS[t * 8],
-                9,
-                1,
-            );
-        } else {
-            self.advance_link_animation_step_at_least(
-                LINK_HANDLE_MOVING_ANIMATION_DASH_DASH_CHARGE_MIN_ANIM_STEPS[t],
-                6,
-                0,
-            );
-        }
     }
 
     pub(super) fn link_apply_moving_floor_velocity(&mut self) {
@@ -671,123 +361,6 @@ impl ZeldaState {
         self.follower_link_state_mut().set_x(x);
     }
 
-    pub(super) fn link_apply_conveyor(&mut self) {
-        if self.game_state.player.follower_link.conveyor_belt_state() == 0 {
-            return;
-        }
-        if !self
-            .game_state
-            .player
-            .follower_link
-            .is_grounded_or_z_sentinel()
-        {
-            return;
-        }
-        if self.game_state.player.follower_link.grabbing_wall_has(1)
-            || self.game_state.player.follower_link.handler_state() == 19
-            || self.game_state.player.follower_link.has_auxiliary_state()
-        {
-            return;
-        }
-        let j = self
-            .game_state
-            .player
-            .follower_link
-            .conveyor_belt_state()
-            .wrapping_sub(1) as usize;
-        if j >= LINK_APPLY_CONVEYOR_MOVE_POS_DIR_FLAG.len() {
-            return;
-        }
-        if self.game_state.player.follower_link.is_running()
-            && self.game_state.player.follower_link.dash_counter() == 32
-            && self.game_state.player.follower_link.direction()
-                & LINK_APPLY_CONVEYOR_MOVE_POS_DIR_FLAG[j]
-                != 0
-        {
-            return;
-        }
-        self.follower_link_state_mut()
-            .clear_orthogonal_direction_count();
-        self.follower_link_state_mut()
-            .add_direction_flags(LINK_APPLY_CONVEYOR_MOVE_POS_DIR_FLAG[j]);
-        let y = ((self.game_state.player.follower_link.y() as u32) << 8
-            | self.game_state.player.bg1_movement_accumulator.y_subpixel() as u32)
-            .wrapping_add(((LINK_APPLY_CONVEYOR_MOVING_BELT_Y[j] as i32) << 4) as u32);
-        self.game_state.player.bg1_movement_accumulator.set_y_subpixel(y as u8);
-        self.follower_link_state_mut().set_y((y >> 8) as u16);
-        let x = ((self.game_state.player.follower_link.x() as u32) << 8
-            | self.game_state.player.bg1_movement_accumulator.x_subpixel() as u32)
-            .wrapping_add(((LINK_APPLY_CONVEYOR_MOVING_BELT_X[j] as i32) << 4) as u32);
-        self.game_state.player.bg1_movement_accumulator.set_x_subpixel(x as u8);
-        self.follower_link_state_mut().set_x((x >> 8) as u16);
-    }
-
-    pub(in crate::zelda_rtl) fn flag67_with_directions(&mut self) {
-        let p = &self.game_state.player.follower_link;
-
-        if p.actual_y_velocity() == 0 {  }
-        else {
-            if p.actual_y_velocity_signed() < 0 {  }
-
-        }
-
-        if p.actual_x_velocity() == 0 {  }
-        else {
-            if p.actual_x_velocity_signed() < 0 {  }
-
-        }
-
-        self.follower_link_state_mut()
-            .derive_direction_from_actual_velocity();
-    }
-
-    pub(super) fn link_add_in_velocity_y_falling(&mut self) {
-
-        let adjust = i16::from(self.game_state.player.tile_detection.y_low() & 7)
-            - if self
-                .game_state
-                .player
-                .follower_link
-                .y_velocity_signed()
-                .is_negative()
-            {
-                8
-            } else {
-                0
-            };
-        let y = self
-            .game_state
-            .player
-            .follower_link
-            .y()
-            .wrapping_sub(adjust as u16);
-        self.follower_link_state_mut().set_y(y);
-    }
-
-    pub(super) fn link_add_in_velocity_y(&mut self) {
-
-        let y =
-            self.game_state.player.follower_link.y().wrapping_sub(
-                self.game_state.player.follower_link.y_velocity() as i8 as i16 as u16,
-            );
-        self.follower_link_state_mut().set_y(y);
-    }
-
-    pub(super) fn player_change_z(&mut self, z_delta: u8) {
-        if (self.game_state.player.follower_link.actual_z_velocity() as i8).is_negative() {
-            if self.game_state.player.follower_link.z_low() == 0 {
-                return;
-            }
-            if (self.game_state.player.follower_link.z_low() as i8).is_negative() {
-                self.follower_link_state_mut().set_z(0xffff);
-                self.follower_link_state_mut().set_actual_z_velocity(0xff);
-                return;
-            }
-        }
-        self.follower_link_state_mut()
-            .decrement_actual_z_velocity(z_delta);
-    }
-
     pub(in crate::zelda_rtl) fn link_move_position(&mut self) {
         let (x, y) = self.game_state.player.follower_link.begin_motion(&mut self.ram);
 
@@ -800,7 +373,7 @@ impl ZeldaState {
 
         self.game_state.player.follower_link.advance_motion(&mut self.ram);
         self.link_handle_moving_floor();
-        self.link_apply_conveyor();
+        self.player_update().apply_conveyor();
         self.link_handle_velocity_and_sand_drag(x, y);
     }
 
@@ -908,110 +481,6 @@ impl ZeldaState {
         self.follower_link_state_mut().clear_lower_level();
     }
 
-    pub(super) fn calculate_snap_scratch_y(&mut self) {
-        let mut y_vel = self.game_state.player.follower_link.y_velocity() as i8;
-        if self.game_state.player.tile_detection.collision_bits() & 4 != 0 {
-            if y_vel >= 0 {
-                y_vel = y_vel.wrapping_neg();
-            }
-        } else if y_vel < 0 {
-            y_vel = y_vel.wrapping_neg();
-        }
-
-        let x = self.game_state.player.follower_link.x();
-        let delta = if y_vel < 0 { -1i16 } else { 1i16 };
-        self.follower_link_state_mut()
-            .set_x(x.wrapping_add(delta as u16));
-    }
-
-    pub(super) fn change_axis_of_perpendicular_door_movement_y(&mut self) {
-        self.follower_link_state_mut().set_direction_lock_bits(2);
-        let r14 = self.game_state.player.tile_detection.collision_bits();
-        let t = ((r14 | (r14 >> 4)) & 0x0f) as u8;
-        if t & 7 == 0 {
-            self.follower_link_state_mut().clear_doorway_state();
-            return;
-        }
-
-        let mut t = self.game_state.player.follower_link.y_velocity();
-        let dir = if self.game_state.player.follower_link.x_low() >= 0x80 {
-            if t & 0x80 == 0 {
-                t = t.wrapping_neg();
-            }
-            4
-        } else {
-            if t & 0x80 != 0 {
-                t = t.wrapping_neg();
-            }
-            6
-        };
-        let vel = if t & 0x80 != 0 { -1i16 } else { 1i16 };
-        if !self.game_state.player.follower_link.direction_lock_has(1) {
-            self.follower_link_state_mut().set_facing(dir);
-        }
-        let x = self.game_state.player.follower_link.x();
-        self.follower_link_state_mut()
-            .set_x(x.wrapping_add(vel as u16));
-    }
-
-    pub(super) fn snap_on_x(&mut self) {
-        let x = self.game_state.player.follower_link.x();
-        let adjust = (x & 7).wrapping_sub(
-            if (self.game_state.player.follower_link.x_velocity() as i8).is_negative() {
-                8
-            } else {
-                0
-            },
-        );
-        self.follower_link_state_mut().set_x(x.wrapping_sub(adjust));
-    }
-
-    pub(super) fn calculate_snap_scratch_x(&mut self) {
-        let mut x_vel = self.game_state.player.follower_link.x_velocity() as i8;
-        if self.game_state.player.tile_detection.collision_bits() & 4 != 0 {
-            if x_vel >= 0 {
-                x_vel = x_vel.wrapping_neg();
-            }
-        } else if x_vel < 0 {
-            x_vel = x_vel.wrapping_neg();
-        }
-
-        let y = self.game_state.player.follower_link.y();
-        let delta = if x_vel < 0 { -1i16 } else { 1i16 };
-        self.follower_link_state_mut()
-            .set_y(y.wrapping_add(delta as u16));
-    }
-
-    pub(super) fn change_axis_of_perpendicular_door_movement_x(&mut self) -> i8 {
-        self.follower_link_state_mut().set_direction_lock_bits(2);
-        let r14 = self.game_state.player.tile_detection.collision_bits();
-        let r0 = ((r14 | (r14 >> 4)) & 0x0f) as u8;
-        if r0 & 7 == 0 {
-            self.follower_link_state_mut().clear_doorway_state();
-            return r0 as i8;
-        }
-
-        let mut x_vel = self.game_state.player.follower_link.x_velocity_signed();
-        let dir = if self.game_state.player.follower_link.y_low() >= 0x80 {
-            if x_vel >= 0 {
-                x_vel = x_vel.wrapping_neg();
-            }
-            0
-        } else {
-            if x_vel < 0 {
-                x_vel = x_vel.wrapping_neg();
-            }
-            2
-        };
-        if !self.game_state.player.follower_link.direction_lock_has(1) {
-            self.follower_link_state_mut().set_facing(dir);
-        }
-        let y = self.game_state.player.follower_link.y();
-        self.follower_link_state_mut()
-            .set_y(y.wrapping_add(x_vel as i16 as u16));
-        x_vel
-    }
-
     pub(super) fn tile_behavior_handle_item_and_execute(&mut self, x: u16, y: u16) {
         let tile = self.handle_item_tile_action_overworld(x, y);
         self.tile_detect_execute_definition(tile, 0, 1, false);
@@ -1026,27 +495,6 @@ impl ZeldaState {
                 0
             };
         self.game_state.dungeon.bg2_attributes.bg2_tile(offset)
-    }
-
-    pub(super) fn link_handle_change_in_z_velocity(&mut self) {
-        let p = &self.game_state.player.follower_link;
-
-
-        if p.actual_z_velocity() & 0x80 == 0 {
-        } else {
-            if p.z_low() == 0 {  }
-            else {
-                if p.z_low() & 0x80 == 0 {   }
-            }
-        }
-
-        self.player_change_z(
-            if self.game_state.player.follower_link.handler_state() == 5 {
-                1
-            } else {
-                2
-            },
-        );
     }
 
     pub(in crate::zelda_rtl) fn run_slope_collision_checks_marked(&mut self, order: CollisionOrder) {
@@ -1150,31 +598,6 @@ impl ZeldaState {
         self.follower_link_state_mut().enter_water_hop_state();
     }
 
-    pub(in crate::zelda_rtl) fn run_ledge_hop_timer(&mut self) -> bool {
-        let mut rv = false;
-        if !self
-            .game_state
-            .player
-            .follower_link
-            .is_in_auxiliary_state(1)
-        {
-            if !self.game_state.player.follower_link.is_running() {
-                if self
-                    .follower_link_state_mut()
-                    .tick_jump_ledge_timer_or_reset()
-                {
-                    return true;
-                }
-            } else {
-                rv = true;
-            }
-        }
-        self.follower_link_state_mut()
-            .restore_position_from_previous();
-        self.follower_link_state_mut().clear_movement_subpixels();
-        rv
-    }
-
     /// Ledge-hop sound. C plays this via `Ancilla_Sfx2_Near(0x20)`, which routes through
     /// `PlaySfx_SetPanFrom`: it stamps RAW_SFX_PAN_VALUE (0xcf8) = 0x20 AND sets
     /// SOUND_EFFECT_1 = `0x20 | pan`. `ancilla_sfx2_near` mirrors that exactly.
@@ -1266,86 +689,6 @@ impl ZeldaState {
             .add_moving_against_diag_tile_flags(diag_flags);
     }
 
-    pub(super) fn flag_moving_into_slopes_x(&mut self) {
-        let diag_state = self.game_state.player.tile_detection.diag_state();
-        let mut x = (self
-            .game_state
-            .player
-            .follower_link
-            .x()
-            .wrapping_sub(if diag_state == 6 { 1 } else { 0 })
-            & 7) as i8;
-        let which_y_offset =
-            if self.game_state.player.tile_detection.slope_collision_bits() & 4 != 0 {
-                2
-            } else {
-                0
-            };
-        let o = diag_state as usize * 4
-            + (self
-                .game_state
-                .player
-                .tile_detection
-                .y_low_at(which_y_offset)
-                & 7) as usize;
-
-        if self.game_state.player.tile_detection.diagonal_tile() & 5 != 0 {
-            let mut xm = (self.game_state.player.follower_link.x() & 7) as i8;
-            if diag_state != 4 && diag_state != 6 {
-                xm = xm.wrapping_neg();
-            } else {
-                xm = FLAG_MOVING_INTO_SLOPES_X_AVOID_JUDDER[o].wrapping_sub(8 - xm);
-            }
-            let x_velocity = self.game_state.player.follower_link.x_velocity_signed();
-            if x_velocity == 0 {
-                return;
-            }
-            if x_velocity.is_negative() {
-                xm = xm.wrapping_neg();
-            }
-            x = xm;
-        } else {
-            x = FLAG_MOVING_INTO_SLOPES_X_AVOID_JUDDER[o].wrapping_sub(x);
-        }
-
-        if self
-            .game_state
-            .player
-            .follower_link
-            .x_velocity_signed()
-            .is_negative()
-        {
-            if x <= 0 {
-                return;
-            }
-            let coord = self
-                .game_state
-                .player
-                .follower_link
-                .x()
-                .wrapping_add(x as i16 as u16);
-            self.follower_link_state_mut().set_x(coord);
-            self.follower_link_state_mut()
-                .set_moving_against_diag_tile(2);
-        } else {
-            if x >= 0 {
-                return;
-            }
-            let coord = self
-                .game_state
-                .player
-                .follower_link
-                .x()
-                .wrapping_add(x as i16 as u16);
-            self.follower_link_state_mut().set_x(coord);
-            self.follower_link_state_mut()
-                .set_moving_against_diag_tile(1);
-        }
-
-        self.follower_link_state_mut()
-            .add_moving_against_diag_tile_flags(if diag_state & 2 != 0 { 0x28 } else { 0x24 });
-    }
-
     pub(in crate::zelda_rtl) fn player_something_with_velocity_tired_or_swim(&mut self, xvel: u16, yvel: u16) {
         let old_x = self.game_state.player.follower_link.x();
         let old_y = self.game_state.player.follower_link.y();
@@ -1379,23 +722,6 @@ impl ZeldaState {
         }
         self.follower_link_state_mut().clear_page_movement_deltas();
         self.link_handle_velocity_and_sand_drag(old_x, old_y);
-    }
-
-    pub(in crate::zelda_rtl) fn link_check_for_edge_screen_transition(&mut self) -> bool {
-        if !self
-            .game_state
-            .player
-            .follower_link
-            .is_edge_transition_blocked_by_handler_state()
-            && self.game_state.player.follower_link.incapacitated_timer() == 0
-        {
-            return false;
-        }
-        self.follower_link_state_mut().clear_actual_velocity_xy();
-        self.follower_link_state_mut().set_recoil_timer(3);
-        self.follower_link_state_mut()
-            .restore_position_from_previous();
-        true
     }
 
     pub(super) fn player_limit_directions_inner(&mut self) {
@@ -1838,5 +1164,578 @@ impl ZeldaState {
         }
 
         self.player_something_with_velocity_tired_or_swim(stroke[1], stroke[0]);
+    }
+}
+
+impl crate::game_state::PlayerState {
+    pub(in crate::zelda_rtl) fn update_swim_acceleration(&mut self) {
+        let mut mask = 0x0c;
+        for offset in [0, 2] {
+            if self.follower_link.joypad1h_last() & mask != 0 {
+                let acceleration = self.swim_acceleration.acceleration(offset);
+                let max_speed = self.swim_acceleration.max_speed(offset);
+                if acceleration != 0 && max_speed >= 384 {
+                    let target = LINK_HANDLE_SWIM_ACCELS_SWIM_ACCELERATION_TARGETS
+                        .iter()
+                        .copied()
+                        .find(|value| *value >= acceleration)
+                        .unwrap_or(384);
+                    self.swim_acceleration.set_max_speed(offset, target);
+                } else if max_speed != 0 {
+                    let target = max_speed.wrapping_add(160).min(384);
+                    self.swim_acceleration.set_max_speed(offset, target);
+                } else {
+                    self.swim_acceleration.set_acceleration(offset, 1);
+                    self.swim_acceleration.set_max_speed(offset, 240);
+                }
+            }
+            mask >>= 2;
+        }
+    }
+
+    pub(super) fn flag_max_acceleration(&mut self) {
+        if self.follower_link.flag_moving() == 0 {
+            return;
+        }
+
+        for offset in [2, 0] {
+            let acceleration = self.swim_acceleration.acceleration(offset);
+            if acceleration != 0 {
+                self.swim_acceleration.set_max_speed(offset, acceleration);
+                self.swim_acceleration.set_mode(offset, 1);
+            }
+        }
+    }
+
+    pub(super) fn set_ice_max_acceleration(&mut self) {
+        if self.follower_link.flag_moving() == 0 {
+            return;
+        }
+        self.swim_acceleration.set_max_speed(0, 0x0180);
+        self.swim_acceleration.set_max_speed(2, 0x0180);
+    }
+
+    pub(super) fn set_max_acceleration(&mut self) {
+        if self.follower_link.flag_moving() != 0 || self.follower_link.hard_swim_stroke() != 0 {
+            return;
+        }
+
+        let mut mask = 0x0c;
+        for offset in [0, 2] {
+            let mode = self.swim_acceleration.mode(offset);
+            if self.follower_link.joypad1h_last() & mask != 0 && mode != 2 {
+                let speed_active = self.swim_acceleration.speed_active_flag(offset);
+                let acceleration = self.swim_acceleration.acceleration(offset);
+                let max_speed = self.swim_acceleration.max_speed(offset);
+                if speed_active != 0 || (acceleration >= 240 && acceleration >= max_speed) {
+                    self.swim_acceleration.set_mode(offset, 0);
+                    if acceleration >= 240 {
+                        self.swim_acceleration.set_speed_active_flag(offset, 1);
+                        self.swim_acceleration.set_mode(offset, 1);
+                    } else {
+                        self.swim_acceleration.set_max_speed(offset, 240);
+                        self.swim_acceleration.set_speed_active_flag(offset, 0);
+                    }
+                }
+            } else {
+                self.swim_acceleration.set_max_speed(offset, 240);
+                self.swim_acceleration.set_speed_active_flag(offset, 0);
+            }
+            mask >>= 2;
+        }
+    }
+}
+
+impl crate::zelda_rtl::PlayerUpdate<'_> {
+    pub(in crate::zelda_rtl) fn set_momentum(&mut self) {
+        let joy = self.state.follower_link.joypad1h_last() & 0x0f;
+        let mut mask = 0x0c;
+        let mut bit = 0x08;
+        for offset in [0, 2] {
+            if joy & mask != 0 {
+                let flag_moving = self.state.follower_link.flag_moving();
+                let stroke_timer = if flag_moving != 0 {
+                    LINK_SET_MOMENTUM_SWIM_STROKE_TIMERS_BY_MOVING_FLAG[(flag_moving - 1) as usize]
+                } else {
+                    32
+                };
+                self.follower_link_state_mut()
+                    .set_swim_stroke_frame_counter(offset, stroke_timer as u16);
+
+                if (self.state.follower_link.swim_direction_flags()
+                    | self.state.follower_link.direction())
+                    & mask
+                    == mask
+                {
+                    self.state.swim_acceleration.set_mode(offset, 2);
+                } else {
+                    let direction = if joy & bit != 0 { 0 } else { 1 };
+                    self.state
+                        .swim_acceleration
+                        .set_acceleration_direction(offset, direction);
+                    self.state.swim_acceleration.set_mode(offset, 0);
+                }
+
+                if self.state.swim_acceleration.max_speed(offset) == 0 {
+                    self.state.swim_acceleration.set_max_speed(offset, 240);
+                }
+            }
+            mask >>= 2;
+            bit >>= 2;
+        }
+    }
+
+    fn advance_link_animation_step(&mut self, delay: u8, wrap_at: u8, wrap_to: u8) {
+        if self
+            .follower_link_state_mut()
+            .advance_frame_change_counter(delay)
+        {
+            self.follower_link_state_mut()
+                .advance_animation_step(wrap_at, wrap_to);
+        }
+    }
+
+    fn advance_link_animation_step_at_least(&mut self, delay: u8, wrap_at: u8, wrap_to: u8) {
+        if self
+            .follower_link_state_mut()
+            .advance_frame_change_counter(delay)
+        {
+            self.follower_link_state_mut()
+                .advance_animation_step_at_least(wrap_at, wrap_to);
+        }
+    }
+
+    pub(in crate::zelda_rtl) fn handle_toss(&mut self) -> bool {
+        // $07:B5D6..B608: complete leaf; no child charges.
+
+        if self.state.follower_link.y_button_action_flags() & 0x80 == 0 {
+            return false;
+        }
+
+        if self.state.follower_link.filtered_joypad_l() & 0x80 == 0 {
+            return false;
+        }
+
+        if self.state.follower_link.is_lift_throw_primed() {
+            return false;
+        }
+
+        self.follower_link_state_mut()
+            .clear_lift_throw_scratch_state();
+        self.follower_link_state_mut().set_y_button_action_step(0);
+        self.follower_link_state_mut().set_y_button_action_flags(0);
+        self.follower_link_state_mut().clear_direction_lock_bits(1);
+        true
+    }
+
+    pub(super) fn apply_tile_rebound(&mut self) {
+        let dir = self.state.follower_link.last_direction_moved_towards() as usize;
+        self.follower_link_state_mut().set_actual_velocity_xy(
+            LINK_APPLY_TILE_REBOUND_DASH_REBOUND_X_VELOCITY_BY_DIRECTION[dir],
+            LINK_APPLY_TILE_REBOUND_DASH_REBOUND_Y_VELOCITY_BY_DIRECTION[dir],
+        );
+        self.follower_link_state_mut().set_incapacitated_timer(24);
+        self.follower_link_state_mut()
+            .set_actual_z_velocity_and_copy(36);
+        if self.state.follower_link.flag_moving() != 0 {
+            self.follower_link_state_mut().set_direction_and_swim_flags(
+                LINK_APPLY_TILE_REBOUND_DIRECTION_BITS_BY_FACING[dir],
+            );
+            self.state.swim_acceleration.set_acceleration_direction(
+                0,
+                LINK_APPLY_TILE_REBOUND_DASH_REBOUND_SWIM_Y_DIRECTIONS[dir] as u16,
+            );
+            self.state.swim_acceleration.set_acceleration_direction(
+                2,
+                LINK_APPLY_TILE_REBOUND_DASH_REBOUND_SWIM_X_DIRECTIONS[dir] as u16,
+            );
+            let i = (self.state.follower_link.flag_moving() - 1) as usize * 4 + dir;
+            self.state.swim_acceleration.set_acceleration(
+                0,
+                LINK_APPLY_TILE_REBOUND_DASH_REBOUND_SWIM_Y_ACCELERATIONS[i],
+            );
+            self.state.swim_acceleration.set_acceleration(
+                2,
+                LINK_APPLY_TILE_REBOUND_DASH_REBOUND_SWIM_X_ACCELERATIONS[i],
+            );
+        }
+        self.follower_link_state_mut().set_auxiliary_state(1);
+        self.follower_link_state_mut().set_dash_noise_request();
+        self.tile_detect_position_mut()
+            .clear_interaction_scratch_x_low();
+        self.follower_link_state_mut().clear_electrocute_on_touch();
+        self.follower_link_state_mut().set_speed_setting(0);
+        self.follower_link_state_mut().clear_direction_lock();
+        self.follower_link_state_mut()
+            .clear_moving_against_diag_tile();
+        if self.state.follower_link.last_direction_moved_towards() & 2 != 0 {
+            self.follower_link_state_mut().set_y_velocity(0);
+        } else {
+            self.follower_link_state_mut().set_x_velocity(0);
+        }
+    }
+
+    pub(super) fn handle_moving_animation_swimming(&mut self) {
+        let r0 = self.state.follower_link.swim_direction_flags();
+        if r0 == 0 || self.state.follower_link.direction_lock() != 0 {
+            return;
+        }
+        let mut y;
+        if self.state.follower_link.num_orthogonal_directions() != 0 {
+            if self.state.follower_link.doorway_state() != 0 {
+                y = self.state.follower_link.doorway_state().wrapping_mul(2) & !3;
+            } else if r0
+                & LINK_HANDLE_MOVING_ANIMATION_SWIMMING_FACING_DIRECTION_BITS
+                    [self.state.follower_link.facing_index()]
+                != 0
+            {
+                return;
+            } else {
+                y = if r0 & 0x0c != 0 { 0 } else { 4 };
+            }
+        } else {
+            y = if r0 & 0x0c != 0 { 0 } else { 4 };
+        }
+        if y != 4 {
+            y = y.wrapping_add(if r0 & 4 != 0 { 2 } else { 0 });
+        } else {
+            y = y.wrapping_add(if r0 & 1 != 0 { 2 } else { 0 });
+        }
+        self.follower_link_state_mut().set_facing(y);
+    }
+
+    pub(super) fn handle_moving_animation_dash(&mut self) {
+        let mut t = 6usize;
+        while self.state.follower_link.dash_countdown()
+            >= LINK_HANDLE_MOVING_ANIMATION_DASH_DASH_CHARGE_ANIM_THRESHOLDS[t]
+            && t != 0
+        {
+            t -= 1;
+        }
+        if self.state.follower_link.button_b_frames() < 9
+            && self.state.follower_link.water_ripple_or_grass_state() == 0
+        {
+            self.advance_link_animation_step(
+                LINK_HANDLE_MOVING_ANIMATION_DASH_DASH_CHARGE_ANIM_DELAYS[t * 8],
+                9,
+                1,
+            );
+        } else {
+            self.advance_link_animation_step_at_least(
+                LINK_HANDLE_MOVING_ANIMATION_DASH_DASH_CHARGE_MIN_ANIM_STEPS[t],
+                6,
+                0,
+            );
+        }
+    }
+
+    pub(super) fn apply_conveyor(&mut self) {
+        if self.state.follower_link.conveyor_belt_state() == 0 {
+            return;
+        }
+        if !self.state.follower_link.is_grounded_or_z_sentinel() {
+            return;
+        }
+        if self.state.follower_link.grabbing_wall_has(1)
+            || self.state.follower_link.handler_state() == 19
+            || self.state.follower_link.has_auxiliary_state()
+        {
+            return;
+        }
+        let j = self
+            .state
+            .follower_link
+            .conveyor_belt_state()
+            .wrapping_sub(1) as usize;
+        if j >= LINK_APPLY_CONVEYOR_MOVE_POS_DIR_FLAG.len() {
+            return;
+        }
+        if self.state.follower_link.is_running()
+            && self.state.follower_link.dash_counter() == 32
+            && self.state.follower_link.direction() & LINK_APPLY_CONVEYOR_MOVE_POS_DIR_FLAG[j] != 0
+        {
+            return;
+        }
+        self.follower_link_state_mut()
+            .clear_orthogonal_direction_count();
+        self.follower_link_state_mut()
+            .add_direction_flags(LINK_APPLY_CONVEYOR_MOVE_POS_DIR_FLAG[j]);
+        let y = ((self.state.follower_link.y() as u32) << 8
+            | self.state.bg1_movement_accumulator.y_subpixel() as u32)
+            .wrapping_add(((LINK_APPLY_CONVEYOR_MOVING_BELT_Y[j] as i32) << 4) as u32);
+        self.state.bg1_movement_accumulator.set_y_subpixel(y as u8);
+        self.follower_link_state_mut().set_y((y >> 8) as u16);
+        let x = ((self.state.follower_link.x() as u32) << 8
+            | self.state.bg1_movement_accumulator.x_subpixel() as u32)
+            .wrapping_add(((LINK_APPLY_CONVEYOR_MOVING_BELT_X[j] as i32) << 4) as u32);
+        self.state.bg1_movement_accumulator.set_x_subpixel(x as u8);
+        self.follower_link_state_mut().set_x((x >> 8) as u16);
+    }
+
+    pub(in crate::zelda_rtl) fn flag67_with_directions(&mut self) {
+        let p = &self.state.follower_link;
+
+        if p.actual_y_velocity() == 0 {
+        } else {
+            if p.actual_y_velocity_signed() < 0 {}
+        }
+
+        if p.actual_x_velocity() == 0 {
+        } else {
+            if p.actual_x_velocity_signed() < 0 {}
+        }
+
+        self.follower_link_state_mut()
+            .derive_direction_from_actual_velocity();
+    }
+
+    pub(super) fn add_in_velocity_y_falling(&mut self) {
+        let adjust = i16::from(self.state.tile_detection.y_low() & 7)
+            - if self.state.follower_link.y_velocity_signed().is_negative() {
+                8
+            } else {
+                0
+            };
+        let y = self.state.follower_link.y().wrapping_sub(adjust as u16);
+        self.follower_link_state_mut().set_y(y);
+    }
+
+    pub(super) fn add_in_velocity_y(&mut self) {
+        let y = self
+            .state
+            .follower_link
+            .y()
+            .wrapping_sub(self.state.follower_link.y_velocity() as i8 as i16 as u16);
+        self.follower_link_state_mut().set_y(y);
+    }
+
+    pub(super) fn player_change_z(&mut self, z_delta: u8) {
+        if (self.state.follower_link.actual_z_velocity() as i8).is_negative() {
+            if self.state.follower_link.z_low() == 0 {
+                return;
+            }
+            if (self.state.follower_link.z_low() as i8).is_negative() {
+                self.follower_link_state_mut().set_z(0xffff);
+                self.follower_link_state_mut().set_actual_z_velocity(0xff);
+                return;
+            }
+        }
+        self.follower_link_state_mut()
+            .decrement_actual_z_velocity(z_delta);
+    }
+
+    pub(super) fn calculate_snap_scratch_y(&mut self) {
+        let mut y_vel = self.state.follower_link.y_velocity() as i8;
+        if self.state.tile_detection.collision_bits() & 4 != 0 {
+            if y_vel >= 0 {
+                y_vel = y_vel.wrapping_neg();
+            }
+        } else if y_vel < 0 {
+            y_vel = y_vel.wrapping_neg();
+        }
+
+        let x = self.state.follower_link.x();
+        let delta = if y_vel < 0 { -1i16 } else { 1i16 };
+        self.follower_link_state_mut()
+            .set_x(x.wrapping_add(delta as u16));
+    }
+
+    pub(super) fn change_axis_of_perpendicular_door_movement_y(&mut self) {
+        self.follower_link_state_mut().set_direction_lock_bits(2);
+        let r14 = self.state.tile_detection.collision_bits();
+        let t = ((r14 | (r14 >> 4)) & 0x0f) as u8;
+        if t & 7 == 0 {
+            self.follower_link_state_mut().clear_doorway_state();
+            return;
+        }
+
+        let mut t = self.state.follower_link.y_velocity();
+        let dir = if self.state.follower_link.x_low() >= 0x80 {
+            if t & 0x80 == 0 {
+                t = t.wrapping_neg();
+            }
+            4
+        } else {
+            if t & 0x80 != 0 {
+                t = t.wrapping_neg();
+            }
+            6
+        };
+        let vel = if t & 0x80 != 0 { -1i16 } else { 1i16 };
+        if !self.state.follower_link.direction_lock_has(1) {
+            self.follower_link_state_mut().set_facing(dir);
+        }
+        let x = self.state.follower_link.x();
+        self.follower_link_state_mut()
+            .set_x(x.wrapping_add(vel as u16));
+    }
+
+    pub(super) fn snap_on_x(&mut self) {
+        let x = self.state.follower_link.x();
+        let adjust = (x & 7).wrapping_sub(
+            if (self.state.follower_link.x_velocity() as i8).is_negative() {
+                8
+            } else {
+                0
+            },
+        );
+        self.follower_link_state_mut().set_x(x.wrapping_sub(adjust));
+    }
+
+    pub(super) fn calculate_snap_scratch_x(&mut self) {
+        let mut x_vel = self.state.follower_link.x_velocity() as i8;
+        if self.state.tile_detection.collision_bits() & 4 != 0 {
+            if x_vel >= 0 {
+                x_vel = x_vel.wrapping_neg();
+            }
+        } else if x_vel < 0 {
+            x_vel = x_vel.wrapping_neg();
+        }
+
+        let y = self.state.follower_link.y();
+        let delta = if x_vel < 0 { -1i16 } else { 1i16 };
+        self.follower_link_state_mut()
+            .set_y(y.wrapping_add(delta as u16));
+    }
+
+    pub(super) fn change_axis_of_perpendicular_door_movement_x(&mut self) -> i8 {
+        self.follower_link_state_mut().set_direction_lock_bits(2);
+        let r14 = self.state.tile_detection.collision_bits();
+        let r0 = ((r14 | (r14 >> 4)) & 0x0f) as u8;
+        if r0 & 7 == 0 {
+            self.follower_link_state_mut().clear_doorway_state();
+            return r0 as i8;
+        }
+
+        let mut x_vel = self.state.follower_link.x_velocity_signed();
+        let dir = if self.state.follower_link.y_low() >= 0x80 {
+            if x_vel >= 0 {
+                x_vel = x_vel.wrapping_neg();
+            }
+            0
+        } else {
+            if x_vel < 0 {
+                x_vel = x_vel.wrapping_neg();
+            }
+            2
+        };
+        if !self.state.follower_link.direction_lock_has(1) {
+            self.follower_link_state_mut().set_facing(dir);
+        }
+        let y = self.state.follower_link.y();
+        self.follower_link_state_mut()
+            .set_y(y.wrapping_add(x_vel as i16 as u16));
+        x_vel
+    }
+
+    pub(super) fn handle_change_in_z_velocity(&mut self) {
+        let p = &self.state.follower_link;
+
+        if p.actual_z_velocity() & 0x80 == 0 {
+        } else {
+            if p.z_low() == 0 {
+            } else {
+                if p.z_low() & 0x80 == 0 {}
+            }
+        }
+
+        self.player_change_z(if self.state.follower_link.handler_state() == 5 {
+            1
+        } else {
+            2
+        });
+    }
+
+    pub(in crate::zelda_rtl) fn run_ledge_hop_timer(&mut self) -> bool {
+        let mut rv = false;
+        if !self.state.follower_link.is_in_auxiliary_state(1) {
+            if !self.state.follower_link.is_running() {
+                if self
+                    .follower_link_state_mut()
+                    .tick_jump_ledge_timer_or_reset()
+                {
+                    return true;
+                }
+            } else {
+                rv = true;
+            }
+        }
+        self.follower_link_state_mut()
+            .restore_position_from_previous();
+        self.follower_link_state_mut().clear_movement_subpixels();
+        rv
+    }
+
+    pub(super) fn flag_moving_into_slopes_x(&mut self) {
+        let diag_state = self.state.tile_detection.diag_state();
+        let mut x = (self
+            .state
+            .follower_link
+            .x()
+            .wrapping_sub(if diag_state == 6 { 1 } else { 0 })
+            & 7) as i8;
+        let which_y_offset = if self.state.tile_detection.slope_collision_bits() & 4 != 0 {
+            2
+        } else {
+            0
+        };
+        let o = diag_state as usize * 4
+            + (self.state.tile_detection.y_low_at(which_y_offset) & 7) as usize;
+
+        if self.state.tile_detection.diagonal_tile() & 5 != 0 {
+            let mut xm = (self.state.follower_link.x() & 7) as i8;
+            if diag_state != 4 && diag_state != 6 {
+                xm = xm.wrapping_neg();
+            } else {
+                xm = FLAG_MOVING_INTO_SLOPES_X_AVOID_JUDDER[o].wrapping_sub(8 - xm);
+            }
+            let x_velocity = self.state.follower_link.x_velocity_signed();
+            if x_velocity == 0 {
+                return;
+            }
+            if x_velocity.is_negative() {
+                xm = xm.wrapping_neg();
+            }
+            x = xm;
+        } else {
+            x = FLAG_MOVING_INTO_SLOPES_X_AVOID_JUDDER[o].wrapping_sub(x);
+        }
+
+        if self.state.follower_link.x_velocity_signed().is_negative() {
+            if x <= 0 {
+                return;
+            }
+            let coord = self.state.follower_link.x().wrapping_add(x as i16 as u16);
+            self.follower_link_state_mut().set_x(coord);
+            self.follower_link_state_mut()
+                .set_moving_against_diag_tile(2);
+        } else {
+            if x >= 0 {
+                return;
+            }
+            let coord = self.state.follower_link.x().wrapping_add(x as i16 as u16);
+            self.follower_link_state_mut().set_x(coord);
+            self.follower_link_state_mut()
+                .set_moving_against_diag_tile(1);
+        }
+
+        self.follower_link_state_mut()
+            .add_moving_against_diag_tile_flags(if diag_state & 2 != 0 { 0x28 } else { 0x24 });
+    }
+
+    pub(in crate::zelda_rtl) fn check_for_edge_screen_transition(&mut self) -> bool {
+        if !self
+            .state
+            .follower_link
+            .is_edge_transition_blocked_by_handler_state()
+            && self.state.follower_link.incapacitated_timer() == 0
+        {
+            return false;
+        }
+        self.follower_link_state_mut().clear_actual_velocity_xy();
+        self.follower_link_state_mut().set_recoil_timer(3);
+        self.follower_link_state_mut()
+            .restore_position_from_previous();
+        true
     }
 }

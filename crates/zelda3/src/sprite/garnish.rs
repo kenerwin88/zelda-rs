@@ -27,20 +27,6 @@ impl ZeldaState {
         false
     }
 
-    pub(in crate::zelda_rtl) fn set_oam_plain_at(
-        &mut self,
-        oam: usize,
-        x: u8,
-        y: u8,
-        charnum: u8,
-        flags: u8,
-        big: u8,
-    ) {
-        self.oam_state_mut().write_entry(oam, x, y, charnum, flags);
-        let ext_index = (oam - OAM_BUF) / 4;
-        self.oam_state_mut().set_extended_byte(ext_index, big);
-    }
-
     pub(in crate::zelda_rtl) fn garnish_sparkle_common(&mut self, k: usize, shift: u8) {
         let t = usize::from(self.garnish_slot_view(k).countdown() >> shift);
         let mut pt = Point16U { x: 0, y: 0 };
@@ -53,7 +39,7 @@ impl ZeldaState {
             | self.sprite(j).object_priority)
             & 0xf0
             | 4;
-        self.set_oam_plain_at(
+        self.oam_update().set_oam_plain_at(
             oam,
             pt.x as u8,
             pt.y as u8,
@@ -71,12 +57,13 @@ impl ZeldaState {
             return;
         }
         let oam = self.game_state.oam.current_pointer_usize();
-        self.set_oam_plain_at(
+        let tile_number = GARNISH_DUST_COMMON_RUNNING_MAN_DUST_CHAR
+                [usize::from(self.game_state.scratch_counter.value())];
+        self.oam_update().set_oam_plain_at(
             oam,
             pt.x as u8,
             pt.y as u8,
-            GARNISH_DUST_COMMON_RUNNING_MAN_DUST_CHAR
-                [usize::from(self.game_state.scratch_counter.value())],
+            tile_number,
             0x24,
             0,
         );
@@ -105,12 +92,13 @@ impl ZeldaState {
         }
 
         let oam = self.game_state.oam.current_pointer_usize();
-        self.set_oam_plain_at(
+        let tile_number = GARNISH04_LASER_TRAIL_LASER_BEAM_TRAIL_CHAR
+                [usize::from(self.garnish_slot_view(k).oam_flags())];
+        self.oam_update().set_oam_plain_at(
             oam,
             pt.x as u8,
             pt.y as u8,
-            GARNISH04_LASER_TRAIL_LASER_BEAM_TRAIL_CHAR
-                [usize::from(self.garnish_slot_view(k).oam_flags())],
+            tile_number,
             0x25,
             0,
         );
@@ -124,12 +112,13 @@ impl ZeldaState {
 
         let oam = self.game_state.oam.current_pointer_usize();
         let j = usize::from(self.garnish_slot_view(k).sprite());
-        self.set_oam_plain_at(
+        let tile_flags = self.sprite(j).oam_flags.bits() | self.sprite(j).object_priority;
+        self.oam_update().set_oam_plain_at(
             oam,
             pt.x as u8,
             pt.y as u8,
             0x75,
-            self.sprite(j).oam_flags.bits() | self.sprite(j).object_priority,
+            tile_flags,
             0,
         );
     }
@@ -142,12 +131,13 @@ impl ZeldaState {
 
         let oam = self.game_state.oam.current_pointer_usize();
         let j = usize::from(self.garnish_slot_view(k).sprite());
-        self.set_oam_plain_at(
+        let tile_flags = self.sprite(j).oam_flags.bits() | self.sprite(j).object_priority;
+        self.oam_update().set_oam_plain_at(
             oam,
             pt.x as u8,
             pt.y as u8,
             0x28,
-            self.sprite(j).oam_flags.bits() | self.sprite(j).object_priority,
+            tile_flags,
             2,
         );
     }
@@ -155,18 +145,17 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn garnish02_mothula_beam_trail(&mut self, k: usize) {
         let oam = self.game_state.oam.current_pointer_usize();
         let j = usize::from(self.garnish_slot_view(k).sprite());
-        self.set_oam_plain_at(
-            oam,
-            self.garnish_slot_view(k)
-                .x_low()
-                .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_h_copy2_low()),
-            self.garnish_slot_view(k)
-                .y_low()
-                .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_v_copy2_low()),
-            0xaa,
-            self.sprite(j).oam_flags.bits() | self.sprite(j).object_priority,
-            2,
-        );
+        let screen_x = self
+            .garnish_slot_view(k)
+            .x_low()
+            .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_h_copy2_low());
+        let screen_y = self
+            .garnish_slot_view(k)
+            .y_low()
+            .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_v_copy2_low());
+        let tile_flags = self.sprite(j).oam_flags.bits() | self.sprite(j).object_priority;
+        self.oam_update()
+            .set_oam_plain_at(oam, screen_x, screen_y, 0xaa, tile_flags, 2);
     }
 
     /// `Garnish_CheckPlayerCollision` ($09:B459). The ROM chains 8-bit
@@ -237,7 +226,7 @@ impl ZeldaState {
         let g = usize::from((self.garnish_slot_view(k).countdown() >> 1) & 6);
         for i in (0..=1).rev() {
             let j = i + g;
-            self.set_oam_plain_at(
+            self.oam_update().set_oam_plain_at(
                 oam,
                 pt.x.wrapping_add(GARNISH15_ARRGHUS_SPLASH_ARRGHUS_SPLASH_X[j] as i16 as u16) as u8,
                 pt.y.wrapping_add(GARNISH15_ARRGHUS_SPLASH_ARRGHUS_SPLASH_Y[j] as i16 as u16) as u8,
@@ -303,8 +292,9 @@ impl ZeldaState {
             return;
         }
         let oam = self.game_state.oam.current_pointer_usize();
-        self.set_oam_plain_at(oam, pt.x as u8, pt.y as u8, 0xa4, 0x22, 0);
-        self.set_oam_plain_at(
+        self.oam_update()
+            .set_oam_plain_at(oam, pt.x as u8, pt.y as u8, 0xa4, 0x22, 0);
+        self.oam_update().set_oam_plain_at(
             oam + 4,
             pt.x.wrapping_add(8) as u8,
             pt.y as u8,
@@ -330,8 +320,9 @@ impl ZeldaState {
             GARNISH10_GANON_BAT_FLAME_GANON_BAT_FLAME_IDX
                 [usize::from(self.garnish_slot_view(k).countdown() >> 3)],
         );
-        self.set_oam_plain_at(
-            self.game_state.oam.current_pointer_usize(),
+        let oam_address = self.game_state.oam.current_pointer_usize();
+        self.oam_update().set_oam_plain_at(
+            oam_address,
             pt.x as u8,
             pt.y as u8,
             GARNISH10_GANON_BAT_FLAME_GANON_BAT_FLAME_CHAR[j],
@@ -351,12 +342,14 @@ impl ZeldaState {
         }
 
         let j = usize::from(self.garnish_slot_view(k).sprite());
-        self.set_oam_plain_at(
-            self.game_state.oam.current_pointer_usize(),
+        let oam_address = self.game_state.oam.current_pointer_usize();
+        let tile_number = GARNISH0_A_CANNON_SMOKE_GARNISH_CANNON_POOF_CHAR
+            [usize::from(self.garnish_slot_view(k).countdown() >> 3)];
+        self.oam_update().set_oam_plain_at(
+            oam_address,
             pt.x as u8,
             pt.y as u8,
-            GARNISH0_A_CANNON_SMOKE_GARNISH_CANNON_POOF_CHAR
-                [usize::from(self.garnish_slot_view(k).countdown() >> 3)],
+            tile_number,
             GARNISH0_A_CANNON_SMOKE_GARNISH_CANNON_POOF_FLAGS[j] | 4,
             2,
         );
@@ -376,15 +369,18 @@ impl ZeldaState {
         if self.garnish_return_if_prep_fails(k, &mut pt) {
             return;
         }
-        self.set_oam_plain_at(
-            self.game_state.oam.current_pointer_usize(),
+        let oam_address = self.game_state.oam.current_pointer_usize();
+        let tile_number = GARNISH0_C_TRINEXX_ICE_BREATH_TRINEXX_ICE_CHAR
+            [usize::from(self.garnish_slot_view(k).countdown() >> 4)];
+        let tile_flags = GARNISH0_C_TRINEXX_ICE_BREATH_TRINEXX_ICE_FLAGS
+            [usize::from((self.garnish_slot_view(k).countdown() >> 2) & 3)]
+            | 0x35;
+        self.oam_update().set_oam_plain_at(
+            oam_address,
             pt.x as u8,
             pt.y as u8,
-            GARNISH0_C_TRINEXX_ICE_BREATH_TRINEXX_ICE_CHAR
-                [usize::from(self.garnish_slot_view(k).countdown() >> 4)],
-            GARNISH0_C_TRINEXX_ICE_BREATH_TRINEXX_ICE_FLAGS
-                [usize::from((self.garnish_slot_view(k).countdown() >> 2) & 3)]
-                | 0x35,
+            tile_number,
+            tile_flags,
             2,
         );
     }
@@ -403,13 +399,15 @@ impl ZeldaState {
         };
         let _shifted = room_offset == 0;
 
-        self.set_oam_plain_at(
-            self.game_state.oam.current_pointer_usize(),
+        let oam_address = self.game_state.oam.current_pointer_usize();
+        let tile_flags = (self.game_state.frame.frame_counter << 1) & 0x0e
+            | GARNISH09_LIGHTNING_TRAIL_LIGHTNING_TRAIL_FLAGS[j];
+        self.oam_update().set_oam_plain_at(
+            oam_address,
             pt.x as u8,
             pt.y as u8,
             GARNISH09_LIGHTNING_TRAIL_LIGHTNING_TRAIL_CHAR[j].wrapping_sub(room_offset),
-            (self.game_state.frame.frame_counter << 1) & 0x0e
-                | GARNISH09_LIGHTNING_TRAIL_LIGHTNING_TRAIL_FLAGS[j],
+            tile_flags,
             2,
         );
         // The ROM reaches the collision check with the carry left by the
@@ -440,8 +438,9 @@ impl ZeldaState {
             .wrapping_add(u16::from(GARNISH03_FALLING_TILE_CRUMBLE_TILE_XY[j]))
             .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_v_copy2());
         if x < 256 && y < 256 {
-            self.set_oam_plain_at(
-                self.game_state.oam.current_pointer_usize(),
+            let oam_address = self.game_state.oam.current_pointer_usize();
+            self.oam_update().set_oam_plain_at(
+                oam_address,
                 x as u8,
                 y.wrapping_sub(16) as u8,
                 GARNISH03_FALLING_TILE_CRUMBLE_TILE_CHAR[j],
@@ -458,8 +457,9 @@ impl ZeldaState {
         }
 
         let j = usize::from(self.garnish_slot_view(k).countdown() >> 3);
-        self.set_oam_plain_at(
-            self.game_state.oam.current_pointer_usize(),
+        let oam_address = self.game_state.oam.current_pointer_usize();
+        self.oam_update().set_oam_plain_at(
+            oam_address,
             pt.x as u8,
             pt.y as u8,
             GARNISH07_BABASU_FLASH_BABUSU_FLASH_CHAR[j],
@@ -476,13 +476,14 @@ impl ZeldaState {
 
         let i = usize::from(self.garnish_slot_view(k).countdown() >> 2);
         let j = usize::from(self.garnish_slot_view(k).sprite());
-        self.set_oam_plain_at(
-            self.game_state.oam.current_pointer_usize(),
+        let oam_address = self.game_state.oam.current_pointer_usize();
+        let tile_flags = (self.sprite(j).oam_flags.bits() | self.sprite(j).object_priority) & !1;
+        self.oam_update().set_oam_plain_at(
+            oam_address,
             pt.x.wrapping_add(GARNISH08_KHOLDSTARE_TRAIL_GARNISH_NEBULE_XY[i] as i16 as u16) as u8,
             pt.y.wrapping_add(GARNISH08_KHOLDSTARE_TRAIL_GARNISH_NEBULE_XY[i] as i16 as u16) as u8,
             GARNISH08_KHOLDSTARE_TRAIL_GARNISH_NEBULE_CHAR[i],
-            (self.sprite(j).oam_flags.bits() | self.sprite(j).object_priority)
-                & !1,
+            tile_flags,
             0,
         );
     }
@@ -493,15 +494,17 @@ impl ZeldaState {
             return;
         }
         let j = usize::from(self.garnish_slot_view(k).sprite());
-        self.set_oam_plain_at(
-            self.game_state.oam.current_pointer_usize(),
+        let oam_address = self.game_state.oam.current_pointer_usize();
+        let tile_number = GARNISH0_E_TRINEXX_FIRE_BREATH_TRINEXX_LAVA_BUBBLE_CHAR
+            [usize::from(self.garnish_slot_view(k).countdown() >> 3)];
+        let tile_flags =
+            (self.sprite(j).oam_flags.bits() | self.sprite(j).object_priority) & 0xf0 | 0x0e;
+        self.oam_update().set_oam_plain_at(
+            oam_address,
             pt.x as u8,
             pt.y as u8,
-            GARNISH0_E_TRINEXX_FIRE_BREATH_TRINEXX_LAVA_BUBBLE_CHAR
-                [usize::from(self.garnish_slot_view(k).countdown() >> 3)],
-            (self.sprite(j).oam_flags.bits() | self.sprite(j).object_priority)
-                & 0xf0
-                | 0x0e,
+            tile_number,
+            tile_flags,
             0,
         );
     }
@@ -516,13 +519,16 @@ impl ZeldaState {
         }
 
         let j = usize::from(self.garnish_slot_view(k).sprite());
-        self.set_oam_plain_at(
-            self.game_state.oam.current_pointer_usize(),
+        let oam_address = self.game_state.oam.current_pointer_usize();
+        let tile_number = GARNISH0_F_BLIND_LASER_TRAIL_BLIND_LASER_TRAIL_CHAR
+            [usize::from(self.garnish_slot_view(k).oam_flags().wrapping_sub(7))];
+        let tile_flags = self.sprite(j).oam_flags.bits() | self.sprite(j).object_priority;
+        self.oam_update().set_oam_plain_at(
+            oam_address,
             pt.x as u8,
             pt.y as u8,
-            GARNISH0_F_BLIND_LASER_TRAIL_BLIND_LASER_TRAIL_CHAR
-                [usize::from(self.garnish_slot_view(k).oam_flags().wrapping_sub(7))],
-            self.sprite(j).oam_flags.bits() | self.sprite(j).object_priority,
+            tile_number,
+            tile_flags,
             0,
         );
     }
@@ -580,12 +586,12 @@ impl ZeldaState {
         let sprsize = GARNISH_EXECUTE_SINGLE_GARNISH_OAM_MEM_SIZE[usize::from(type_)];
         if self.game_state.oam.has_sprite_sorting() {
             if self.garnish_slot_view(k).floor() != 0 {
-                self.oam_allocate_from_region_f(sprsize);
+                self.oam_update().allocate(OamRegion::F, sprsize);
             } else {
-                self.oam_allocate_from_region_d(sprsize);
+                self.oam_update().allocate(OamRegion::D, sprsize);
             }
         } else {
-            self.oam_allocate_from_region_a(sprsize);
+            self.oam_update().allocate(OamRegion::A, sprsize);
         }
 
         self.garnish_execute_body(k,type_);
@@ -656,5 +662,21 @@ impl ZeldaState {
 
     pub(in crate::zelda_rtl) fn sprite_garnish_spawn_sparkle(&mut self, k: usize, x: u16, y: u16) -> i32 {
         self.sprite_spawn_simple_sparkle_garnish_ex(k, x, y, 29)
+    }
+}
+
+impl crate::zelda_rtl::OamUpdate<'_> {
+    pub(in crate::zelda_rtl) fn set_oam_plain_at(
+        &mut self,
+        oam: usize,
+        x: u8,
+        y: u8,
+        charnum: u8,
+        flags: u8,
+        big: u8,
+    ) {
+        self.oam_state_mut().write_entry(oam, x, y, charnum, flags);
+        let ext_index = (oam - OAM_BUF) / 4;
+        self.oam_state_mut().set_extended_byte(ext_index, big);
     }
 }

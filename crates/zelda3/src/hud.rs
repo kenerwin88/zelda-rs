@@ -243,80 +243,13 @@ impl ZeldaState {
         self.set_overworld_map_state(0);
     }
 
-    pub(super) fn check_palace_item_posession(&self) -> u8 {
-        let inventory = &self.game_state.inventory.items;
-        match self.game_state.inventory.save_progress.palace_index_x2() >> 1 {
-            2 => u8::from(inventory.bow() != 0),
-            3 => u8::from(inventory.gloves() != 0),
-            5 => u8::from(inventory.hookshot() != 0),
-            6 => u8::from(inventory.hammer() != 0),
-            7 => u8::from(inventory.cane_somaria() != 0),
-            8 => u8::from(inventory.fire_rod() != 0),
-            9 => u8::from(inventory.armor() != 0),
-            10 => u8::from(inventory.moon_pearl() != 0),
-            11 => u8::from(inventory.gloves() != 1),
-            12 => u8::from(inventory.shield_type() == 3),
-            13 => u8::from(inventory.armor() == 2),
-            _ => 0,
-        }
-    }
-
-    fn hud_get_item_position(&self, item: u8) -> i32 {
-        if item == 0 {
-            return -1;
-        }
-        if self.game_state.display.hud_inventory_order.is_custom() {
-            for i in 0..HUD_ITEM_COUNT - 1 {
-                if self.game_state.display.hud_inventory_order.item(i) == item {
-                    return i as i32;
-                }
-            }
-            (HUD_ITEM_COUNT - 1) as i32
-        } else {
-            i32::from(item) - 1
-        }
-    }
-
-    fn hud_goto_prev_item(&self, mut item: u8, first_item_index: u8) -> u8 {
-        if self.game_state.display.hud_inventory_order.is_custom() {
-            let pos = self.hud_get_item_position(item);
-            item = if pos == 0 && first_item_index == 0 {
-                0
-            } else {
-                let idx = ((if pos <= 0 { HUD_ITEM_COUNT as i32 } else { pos }) - 1) as usize;
-                self.game_state.display.hud_inventory_order.item(idx)
-            };
-        } else {
-            item = if item > first_item_index {
-                item.wrapping_sub(1)
-            } else {
-                HUD_ITEM_COUNT as u8
-            };
-        }
-        item
-    }
-
-    fn hud_goto_next_item(&self, mut item: u8, first_item_index: u8) -> u8 {
-        if self.game_state.display.hud_inventory_order.is_custom() {
-            let i = self.hud_get_item_position(item);
-            let idx = if i as usize >= HUD_ITEM_COUNT - 1 {
-                0
-            } else {
-                i as usize + 1
-            };
-            item = self.game_state.display.hud_inventory_order.item(idx);
-        } else {
-            item = if item < HUD_ITEM_COUNT as u8 {
-                item.wrapping_add(1)
-            } else {
-                first_item_index
-            };
-        }
-        item
-    }
-
     pub(super) fn hud_floor_indicator(&mut self) {
-        let mut a = u16::from(self.hud_state().floor_changed_timer_low());
+        let mut a = u16::from(
+            self.game_state
+                .display
+                .hud_state()
+                .floor_changed_timer_low(),
+        );
         if a == 0 {
             self.hud_remove_super_bomb_indicator();
             return;
@@ -359,13 +292,27 @@ impl ZeldaState {
     }
 
     pub(super) fn hud_super_bomb_indicator(&mut self) {
-        if self.hud_state().super_bomb_indicator_counter() == 0 {
-            if (self.hud_state().super_bomb_indicator_timer() as i8) < 0 {
+        if self
+            .game_state
+            .display
+            .hud_state()
+            .super_bomb_indicator_counter()
+            == 0
+        {
+            if (self
+                .game_state
+                .display
+                .hud_state()
+                .super_bomb_indicator_timer() as i8)
+                < 0
+            {
                 self.set_super_bomb_indicator_timer(0xff);
                 self.hud_remove_super_bomb_indicator();
                 return;
             }
             let t = self
+                .game_state
+                .display
                 .hud_state()
                 .super_bomb_indicator_timer()
                 .wrapping_sub(1);
@@ -373,18 +320,36 @@ impl ZeldaState {
             self.set_super_bomb_indicator_counter(62);
         }
         let c = self
+            .game_state
+            .display
             .hud_state()
             .super_bomb_indicator_counter()
             .wrapping_sub(1);
         self.set_super_bomb_indicator_counter(c);
-        if (self.hud_state().super_bomb_indicator_timer() as i8) < 0 {
+        if (self
+            .game_state
+            .display
+            .hud_state()
+            .super_bomb_indicator_timer() as i8)
+            < 0
+        {
             self.set_super_bomb_indicator_timer(0xff);
             self.hud_remove_super_bomb_indicator();
             return;
         }
 
-        let r = self.hud_state().super_bomb_indicator_timer() % 10;
-        let q = self.hud_state().super_bomb_indicator_timer() / 10;
+        let r = self
+            .game_state
+            .display
+            .hud_state()
+            .super_bomb_indicator_timer()
+            % 10;
+        let q = self
+            .game_state
+            .display
+            .hud_state()
+            .super_bomb_indicator_timer()
+            / 10;
         let j = if (r.wrapping_sub(1) as i8) < 0 {
             9
         } else {
@@ -400,18 +365,6 @@ impl ZeldaState {
         } as usize;
         self.hud_buffer_set(0xf2 / 2, DUNGEON_FLOOR_INDICATOR_TOP_TILES[j]);
         self.hud_buffer_set(0x132 / 2, DUNGEON_FLOOR_INDICATOR_BOTTOM_TILES[j]);
-    }
-
-    fn max_rupees(&self) -> u16 {
-        if self
-            .game_state
-            .enhanced_features
-            .has(FEATURE_CARRY_MORE_RUPEES)
-        {
-            9999
-        } else {
-            999
-        }
     }
 
     pub(super) fn hud_refill_logic(&mut self) {
@@ -453,7 +406,7 @@ impl ZeldaState {
             let mut next = actual;
             if (diff as i16) < 0 {
                 next = next.wrapping_add(1);
-                let max_rupees = self.max_rupees();
+                let max_rupees = self.game_state.enhanced_features.max_rupees();
                 if next > max_rupees {
                     next = max_rupees;
                     self.game_state.inventory.player_resources.set_rupees_goal(next);
@@ -469,7 +422,7 @@ impl ZeldaState {
             if self.game_state.system_signals.has_sound_effect_1() {
                 self.set_rupee_sfx_sound_delay(0);
             } else {
-                let delay = self.hud_state().rupee_sfx_sound_delay();
+                let delay = self.game_state.display.hud_state().rupee_sfx_sound_delay();
                 self.set_rupee_sfx_sound_delay(delay.wrapping_add(1));
                 if delay & 7 == 0 {
                     self.set_sound_effect_1(41);
@@ -534,7 +487,12 @@ impl ZeldaState {
             }
         }
 
-        if self.hud_state().is_doing_heart_animation() {
+        if self
+            .game_state
+            .display
+            .hud_state()
+            .is_doing_heart_animation()
+        {
             self.hud_update_magic();
             self.hud_update_inventory();
             self.hud_animate_heart_refill();
@@ -556,8 +514,13 @@ impl ZeldaState {
                 if !self.game_state.system_signals.has_sound_effect_2() {
                     self.set_sound_effect_2(13);
                 }
-                self.game_state.inventory.player_resources.decrement_heart_filler_by(8);
+                self.game_state
+                    .inventory
+                    .player_resources
+                    .decrement_heart_filler_by(8);
                 let h = self
+                    .game_state
+                    .display
                     .hud_state()
                     .is_doing_heart_animation_raw()
                     .wrapping_add(1);
@@ -583,7 +546,12 @@ impl ZeldaState {
     }
 
     pub(super) fn hud_module_run(&mut self) {
-        let tick = self.hud_state().tick_counter().wrapping_add(1);
+        let tick = self
+            .game_state
+            .display
+            .hud_state()
+            .tick_counter()
+            .wrapping_add(1);
         self.set_tick_counter(tick);
         match self.overworld_map_state() {
             0 => self.hud_clear_tile_map(),
@@ -615,7 +583,7 @@ impl ZeldaState {
     }
 
     fn hud_have_any_items(&self) -> bool {
-        (0..20).any(|i| self.inventory_item(i) != 0)
+        (0..20).any(|i| self.game_state.inventory.inventory_item(i) != 0)
     }
 
     pub(super) fn hud_init(&mut self) {
@@ -690,40 +658,13 @@ impl ZeldaState {
         }
     }
 
-    fn hud_do_we_have_this_item(&self, item: u8) -> bool {
-        if item == 0 {
-            return true;
-        }
-        if item == HUD_ITEM_FLUTE && USE_NEW_STYLE_INVENTORY {
-            return self.game_state.inventory.items.flute() >= 2;
-        }
-        if item == HUD_ITEM_SHOVEL && USE_NEW_STYLE_INVENTORY {
-            return self.game_state.inventory.items.flute() >= 1;
-        }
-        if item >= HUD_ITEM_BOTTLE_FIRST {
-            return self
-                .game_state
-                .inventory
-                .items
-                .bottle((item - HUD_ITEM_BOTTLE_FIRST) as usize)
-                != 0;
-        }
-        // Inventory index 3 (LINK_ITEM_BOMBS, 0xf343) is owned by PlayerResourcesState,
-        // not InventoryItemsState. InventoryItems' slice copy goes stale when a bomb is
-        // used (PlayerResourcesState.decrement_bombs updates the owner + RAM but not the
-        // InventoryItems model), so reading it here would wrongly report bombs still owned
-        // and fail to switch the Y-button away from the emptied bomb slot (HUD_CUR_ITEM
-        // stuck at 4 vs old-rust's 5 @rf 60277). Read the authoritative owner.
-        if item as usize - 1 == LINK_ITEM_BOMBS - LINK_ITEM_BOW {
-            return self.game_state.inventory.player_resources.bombs() != 0;
-        }
-        self.inventory_item((item - 1) as usize) != 0
-    }
-
     fn hud_equip_prev_item(&self, mut item: u8, is_hud_cur_item: bool) -> u8 {
         loop {
-            item = self.hud_goto_prev_item(item, u8::from(is_hud_cur_item));
-            if self.hud_do_we_have_this_item(item) {
+            item = self
+                .game_state
+                .display
+                .hud_goto_prev_item(item, u8::from(is_hud_cur_item));
+            if self.game_state.inventory.hud_do_we_have_this_item(item) {
                 break;
             }
         }
@@ -732,8 +673,11 @@ impl ZeldaState {
 
     fn hud_equip_next_item(&self, mut item: u8, is_hud_cur_item: bool) -> u8 {
         loop {
-            item = self.hud_goto_next_item(item, u8::from(is_hud_cur_item));
-            if self.hud_do_we_have_this_item(item) {
+            item = self
+                .game_state
+                .display
+                .hud_goto_next_item(item, u8::from(is_hud_cur_item));
+            if self.game_state.inventory.hud_do_we_have_this_item(item) {
                 break;
             }
         }
@@ -743,9 +687,9 @@ impl ZeldaState {
     fn hud_equip_item_above(&self, mut item: u8) -> u8 {
         loop {
             for _ in 0..if USE_NEW_STYLE_INVENTORY { 6 } else { 5 } {
-                item = self.hud_goto_prev_item(item, 1);
+                item = self.game_state.display.hud_goto_prev_item(item, 1);
             }
-            if self.hud_do_we_have_this_item(item) {
+            if self.game_state.inventory.hud_do_we_have_this_item(item) {
                 break;
             }
         }
@@ -762,9 +706,9 @@ impl ZeldaState {
         };
         loop {
             for _ in 0..num {
-                item = self.hud_goto_next_item(item, 1);
+                item = self.game_state.display.hud_goto_next_item(item, 1);
             }
-            if self.hud_do_we_have_this_item(item) {
+            if self.game_state.inventory.hud_do_we_have_this_item(item) {
                 break;
             }
         }
@@ -788,7 +732,12 @@ impl ZeldaState {
     }
 
     pub(super) fn hud_normal_menu(&mut self) {
-        let tc = self.hud_state().flashing_circle_timer().wrapping_add(1);
+        let tc = self
+            .game_state
+            .display
+            .hud_state()
+            .flashing_circle_timer()
+            .wrapping_add(1);
         self.set_flashing_circle_timer(tc);
         if self.game_state.player.follower_link.joypad1h_last() == 0 {
             self.clear_prev_joypad_h();
@@ -941,11 +890,16 @@ impl ZeldaState {
     }
 
     pub(super) fn hud_init_bottle_menu(&mut self) {
-        let r = self.hud_state().bottle_menu_row() as usize;
+        let r = self.game_state.display.hud_state().bottle_menu_row() as usize;
         for i in 21..=30 {
             self.menu_set(hudxy(i, 11 + r), 0x207f);
         }
-        let row = self.hud_state().bottle_menu_row().wrapping_add(1);
+        let row = self
+            .game_state
+            .display
+            .hud_state()
+            .bottle_menu_row()
+            .wrapping_add(1);
         self.set_bottle_menu_row(row);
         if row == 19 {
             self.increment_overworld_map_state();
@@ -956,7 +910,7 @@ impl ZeldaState {
     }
 
     pub(super) fn hud_expand_bottle_menu(&mut self) {
-        let r = self.hud_state().bottle_menu_row() as usize;
+        let r = self.game_state.display.hud_state().bottle_menu_row() as usize;
         self.hud_draw_nx_n(
             0x1000,
             hudxy(21, 11 + r),
@@ -978,7 +932,12 @@ impl ZeldaState {
             10,
             1,
         );
-        let row = self.hud_state().bottle_menu_row().wrapping_sub(1);
+        let row = self
+            .game_state
+            .display
+            .hud_state()
+            .bottle_menu_row()
+            .wrapping_sub(1);
         self.set_bottle_menu_row(row);
         if (row as i8) < 0 {
             self.increment_overworld_map_state();
@@ -988,7 +947,12 @@ impl ZeldaState {
     }
 
     pub(super) fn hud_bottle_menu(&mut self) {
-        let tc = self.hud_state().flashing_circle_timer().wrapping_add(1);
+        let tc = self
+            .game_state
+            .display
+            .hud_state()
+            .flashing_circle_timer()
+            .wrapping_add(1);
         self.set_flashing_circle_timer(tc);
         if self.game_state.player.follower_link.filtered_joypad_h() & JOYPAD_HIGH_START != 0 {
             self.set_sound_effect_2(18);
@@ -1057,11 +1021,16 @@ impl ZeldaState {
     }
 
     pub(super) fn hud_erase_bottle_menu(&mut self) {
-        let r = self.hud_state().bottle_menu_row() as usize;
+        let r = self.game_state.display.hud_state().bottle_menu_row() as usize;
         for i in 0..10 {
             self.menu_set(hudxy(21 + i, 11 + r), 0x207f);
         }
-        let row = self.hud_state().bottle_menu_row().wrapping_add(1);
+        let row = self
+            .game_state
+            .display
+            .hud_state()
+            .bottle_menu_row()
+            .wrapping_add(1);
         self.set_bottle_menu_row(row);
         if row == 19 {
             self.increment_overworld_map_state();
@@ -1087,7 +1056,7 @@ impl ZeldaState {
             if self.game_state.inventory.save_progress.hud_current_item() == 0 {
                 self.game_state.inventory.save_progress.set_hud_current_item(1);
             }
-            if !self.hud_do_we_have_this_item(
+            if !self.game_state.inventory.hud_do_we_have_this_item(
                 self.game_state.inventory.save_progress.hud_current_item(),
             ) {
                 let mut item = self.game_state.inventory.save_progress.hud_current_item();
@@ -1109,7 +1078,7 @@ impl ZeldaState {
                 .bottle((i - HUD_ITEM_BOTTLE_FIRST) as usize)
                 as usize];
         }
-        let mut item_val = self.inventory_item((i - 1) as usize) as usize;
+        let mut item_val = self.game_state.inventory.inventory_item((i - 1) as usize) as usize;
         if i == 4 {
             item_val = usize::from(item_val != 0);
         } else if i == HUD_ITEM_BOTTLE_LEGACY && !USE_NEW_STYLE_INVENTORY {
@@ -1295,11 +1264,11 @@ impl ZeldaState {
             SWITCH_LR_PALETTES[btn_index],
         );
         if item != 0 {
-            let pos = self.hud_get_item_position(item);
+            let pos = self.game_state.display.hud_get_item_position(item);
             if pos >= 0 {
                 let src = HUD_ITEM_VRAM_POSITIONS_LEGACY[pos as usize];
                 self.hud_copy2x2(0x1000, hudxy(25 + dst_box, 6), 0x1000, src);
-                if self.hud_state().flashing_circle_timer() & 0x10 != 0 {
+                if self.game_state.display.hud_state().flashing_circle_timer() & 0x10 != 0 {
                     self.hud_draw_flashing_circle(
                         0x1000,
                         src as i32,
@@ -1419,7 +1388,8 @@ impl ZeldaState {
             self.hud_draw_item(
                 0x1000,
                 hudxy(28 + dst, 27),
-                &HUD_PALACE_ITEM_GFX[self.check_palace_item_posession() as usize],
+                &HUD_PALACE_ITEM_GFX
+                    [self.game_state.inventory.check_palace_item_posession() as usize],
             );
         }
         if self.game_state.inventory.save_progress.palace_index_x2() != 0xff
@@ -1461,7 +1431,7 @@ impl ZeldaState {
         let p =
             HUD_ITEM_BOTTLE_GRAPHICS[self.game_state.inventory.items.bottle(bottle_index) as usize];
         self.hud_draw_item(0x1000, HUD_ITEM_VRAM_POSITIONS_LEGACY[15], &p);
-        if self.hud_state().flashing_circle_timer() & 0x10 != 0 {
+        if self.game_state.display.hud_state().flashing_circle_timer() & 0x10 != 0 {
             self.hud_draw_flashing_circle(0x1000, hudxy(25 + dst, 13 + bottle_index * 4) as i32, 7);
         }
     }
@@ -1474,14 +1444,23 @@ impl ZeldaState {
             let resources = &mut self.game_state.inventory.player_resources;
             resources.set_current_health(capacity);
             resources.set_heart_filler(0);
-            return !self.hud_state().is_doing_heart_animation();
+            return !self
+                .game_state
+                .display
+                .hud_state()
+                .is_doing_heart_animation();
         }
         self.game_state.inventory.player_resources.set_heart_filler(160);
         false
     }
 
     pub(super) fn hud_animate_heart_refill(&mut self) {
-        let cd = self.hud_state().heart_refill_countdown().wrapping_sub(1);
+        let cd = self
+            .game_state
+            .display
+            .hud_state()
+            .heart_refill_countdown()
+            .wrapping_sub(1);
         self.set_heart_refill_countdown(cd);
         if cd != 0 {
             return;
@@ -1499,7 +1478,11 @@ impl ZeldaState {
         n &= 0xff;
         self.set_heart_refill_countdown(1);
 
-        let subpos = self.hud_state().heart_refill_anim_subpos();
+        let subpos = self
+            .game_state
+            .display
+            .hud_state()
+            .heart_refill_anim_subpos();
         self.hud_buffer_set(
             p + (n >> 1),
             HUD_PARTIAL_HEART_ANIMATION_TILES[subpos as usize],
@@ -1513,14 +1496,6 @@ impl ZeldaState {
         }
     }
 
-    pub(super) fn hud_refill_magic_power(&mut self) -> bool {
-        if self.game_state.inventory.player_resources.magic.amount() >= 0x80 {
-            return true;
-        }
-        self.game_state.inventory.player_resources.set_magic_filler(0x80);
-        false
-    }
-
     pub(super) fn hud_restore_torch_background(&mut self) {
         if self.game_state.inventory.items.torch() == 0
             || self.game_state.dungeon.torch.wants_lights_out() == 0
@@ -1531,7 +1506,7 @@ impl ZeldaState {
         }
         self.dungeon_torch_mut().set_dungeon_dark_with_lantern();
         if self.game_state.dungeon.room_load.bg2_properties() != 2 {
-            self.set_sub_screen_layers(1);
+            self.display_update().set_sub_screen_layers(1);
         }
     }
 
@@ -1547,7 +1522,7 @@ impl ZeldaState {
                 self.hud_buffer_set(i, Self::hud_template_tile(i));
             }
         } else {
-            if self.hud_state().tile_word(hudxy(8, 2)) == 0 {
+            if self.game_state.display.hud_state().tile_word(hudxy(8, 2)) == 0 {
                 for i in 0..165 {
                     self.hud_buffer_set(i, 0x207f);
                 }
@@ -1614,16 +1589,16 @@ impl ZeldaState {
         let mut item = self.game_state.inventory.save_progress.hud_current_item();
         for _ in 0..HUD_ITEM_COUNT {
             if !direction {
-                item = self.hud_goto_prev_item(item, 1);
+                item = self.game_state.display.hud_goto_prev_item(item, 1);
             } else {
-                item = self.hud_goto_next_item(item, 1);
+                item = self.game_state.display.hud_goto_next_item(item, 1);
             }
-            if self.hud_do_we_have_this_item(item)
+            if self.game_state.inventory.hud_do_we_have_this_item(item)
                 && (!self
                     .game_state
                     .enhanced_features
                     .has(FEATURE_SWITCH_LR_LIMIT)
-                    || self.hud_get_item_position(item) <= 3)
+                    || self.game_state.display.hud_get_item_position(item) <= 3)
             {
                 if item != self.game_state.inventory.save_progress.hud_current_item() {
                     self.game_state.inventory.save_progress.set_hud_current_item(item);
@@ -1641,8 +1616,10 @@ impl ZeldaState {
         if !self.game_state.display.hud_inventory_order.is_custom() {
             self.initialize_default_hud_inventory_order(24);
         }
-        let old_pos =
-            self.hud_get_item_position(self.game_state.inventory.save_progress.hud_current_item());
+        let old_pos = self
+            .game_state
+            .display
+            .hud_get_item_position(self.game_state.inventory.save_progress.hud_current_item());
         let mut new_pos = old_pos + direction;
         if new_pos < 0 {
             new_pos += HUD_ITEM_COUNT as i32;
@@ -1755,7 +1732,8 @@ impl ZeldaState {
                 }
             }
         }
-        let base_tile = base_tiles[usize::from(rupees == self.max_rupees())];
+        let base_tile =
+            base_tiles[usize::from(rupees == self.game_state.enhanced_features.max_rupees())];
         let digit_x = usize::from(inv_offs == 0);
         if inv_offs == 0 {
             self.hud_buffer_set(dst + hudxy(0, 1), base_tile | d[0] as u16);
@@ -1923,14 +1901,15 @@ impl ZeldaState {
         if base == HUD_TILE_INDICES_BUFFER {
             self.set_hud_tile_word(tile as usize, value);
         } else {
-            self.write_vram_upload_absolute_word(addr, value);
+            self.display_update()
+                .write_vram_upload_absolute_word(addr, value);
         }
     }
 
     fn read_tile(&self, base: usize, tile: i32) -> u16 {
         let addr = (base as i32 + tile * 2) as usize;
         if base == HUD_TILE_INDICES_BUFFER {
-            self.hud_state().tile_word(tile as usize)
+            self.game_state.display.hud_state().tile_word(tile as usize)
         } else {
             self.vram_upload_tilemap_word(addr - 0x1000)
         }
@@ -2151,6 +2130,125 @@ const HUD_TILEMAP_RIGHT_PART: [u16; 12 * 5] = [
     0x207f, 0x207f, 0x207f, 0x207f, 0x207f, 0x207f, 0x207f, 0x207f, 0x207f, 0x207f, 0x207f, 0x207f,
     0x207f, 0x207f, 0x207f, 0x207f, 0x207f, 0x207f, 0x207f, 0x207f, 0x207f, 0x207f, 0x207f, 0x207f,
 ];
+
+impl crate::game_state::DisplayState {
+    fn hud_get_item_position(&self, item: u8) -> i32 {
+        if item == 0 {
+            return -1;
+        }
+        if self.hud_inventory_order.is_custom() {
+            for i in 0..HUD_ITEM_COUNT - 1 {
+                if self.hud_inventory_order.item(i) == item {
+                    return i as i32;
+                }
+            }
+            (HUD_ITEM_COUNT - 1) as i32
+        } else {
+            i32::from(item) - 1
+        }
+    }
+
+    fn hud_goto_prev_item(&self, mut item: u8, first_item_index: u8) -> u8 {
+        if self.hud_inventory_order.is_custom() {
+            let pos = self.hud_get_item_position(item);
+            item = if pos == 0 && first_item_index == 0 {
+                0
+            } else {
+                let idx = ((if pos <= 0 { HUD_ITEM_COUNT as i32 } else { pos }) - 1) as usize;
+                self.hud_inventory_order.item(idx)
+            };
+        } else {
+            item = if item > first_item_index {
+                item.wrapping_sub(1)
+            } else {
+                HUD_ITEM_COUNT as u8
+            };
+        }
+        item
+    }
+
+    fn hud_goto_next_item(&self, mut item: u8, first_item_index: u8) -> u8 {
+        if self.hud_inventory_order.is_custom() {
+            let i = self.hud_get_item_position(item);
+            let idx = if i as usize >= HUD_ITEM_COUNT - 1 {
+                0
+            } else {
+                i as usize + 1
+            };
+            item = self.hud_inventory_order.item(idx);
+        } else {
+            item = if item < HUD_ITEM_COUNT as u8 {
+                item.wrapping_add(1)
+            } else {
+                first_item_index
+            };
+        }
+        item
+    }
+}
+
+impl crate::game_state::EnhancedFeaturesState {
+    fn max_rupees(&self) -> u16 {
+        if self.has(FEATURE_CARRY_MORE_RUPEES) {
+            9999
+        } else {
+            999
+        }
+    }
+}
+
+impl crate::game_state::InventoryState {
+    pub(super) fn check_palace_item_posession(&self) -> u8 {
+        let inventory = &self.items;
+        match self.save_progress.palace_index_x2() >> 1 {
+            2 => u8::from(inventory.bow() != 0),
+            3 => u8::from(inventory.gloves() != 0),
+            5 => u8::from(inventory.hookshot() != 0),
+            6 => u8::from(inventory.hammer() != 0),
+            7 => u8::from(inventory.cane_somaria() != 0),
+            8 => u8::from(inventory.fire_rod() != 0),
+            9 => u8::from(inventory.armor() != 0),
+            10 => u8::from(inventory.moon_pearl() != 0),
+            11 => u8::from(inventory.gloves() != 1),
+            12 => u8::from(inventory.shield_type() == 3),
+            13 => u8::from(inventory.armor() == 2),
+            _ => 0,
+        }
+    }
+
+    fn hud_do_we_have_this_item(&self, item: u8) -> bool {
+        if item == 0 {
+            return true;
+        }
+        if item == HUD_ITEM_FLUTE && USE_NEW_STYLE_INVENTORY {
+            return self.items.flute() >= 2;
+        }
+        if item == HUD_ITEM_SHOVEL && USE_NEW_STYLE_INVENTORY {
+            return self.items.flute() >= 1;
+        }
+        if item >= HUD_ITEM_BOTTLE_FIRST {
+            return self.items.bottle((item - HUD_ITEM_BOTTLE_FIRST) as usize) != 0;
+        }
+        // Inventory index 3 (LINK_ITEM_BOMBS, 0xf343) is owned by PlayerResourcesState,
+        // not InventoryItemsState. InventoryItems' slice copy goes stale when a bomb is
+        // used (PlayerResourcesState.decrement_bombs updates the owner + RAM but not the
+        // InventoryItems model), so reading it here would wrongly report bombs still owned
+        // and fail to switch the Y-button away from the emptied bomb slot (HUD_CUR_ITEM
+        // stuck at 4 vs old-rust's 5 @rf 60277). Read the authoritative owner.
+        if item as usize - 1 == LINK_ITEM_BOMBS - LINK_ITEM_BOW {
+            return self.player_resources.bombs() != 0;
+        }
+        self.inventory_item((item - 1) as usize) != 0
+    }
+
+    pub(super) fn hud_refill_magic_power(&mut self) -> bool {
+        if self.player_resources.magic.amount() >= 0x80 {
+            return true;
+        }
+        self.player_resources.set_magic_filler(0x80);
+        false
+    }
+}
 
 #[cfg(test)]
 mod tests {

@@ -57,7 +57,7 @@ impl ZeldaState {
         self.sprite_system_mut().set_graphics_index(graphics_index);
         self.game_state.world.palette_theme.set_aux_tile_theme_index(64);
         self.set_main_screen_layers(0x16);
-        self.set_sub_screen_layers(1);
+        self.display_update().set_sub_screen_layers(1);
         self.erase_tile_maps_dungeonmap();
 
         self.initialize_tilesets();
@@ -75,7 +75,7 @@ impl ZeldaState {
         self.increment_cgram_update_flag();
         self.increment_dungeon_map_init_state();
         self.set_hdma_enable_mask(hdmaen_bak);
-        self.set_bg_vram_load_mode(9);
+        self.display_update().set_bg_vram_load_mode(9);
         self.set_core_update_disable_flag(9);
         self.replay_trace_ram_watch("dungmap-prep-exit");
     }
@@ -87,13 +87,15 @@ impl ZeldaState {
         let i = DUNGEON_MAP_LEVEL_LABEL_INDEX_BY_DUNGEON[dung] >> 1;
         if i >= 0 {
             let i = i as usize;
-            self.write_vram_upload_level_label_tiles(
+            self.display_update().write_vram_upload_level_label_tiles(
                 &DUNGEON_MAP_LEVEL_LABEL_TOP_STRIPE,
                 &DUNGEON_MAP_LEVEL_LABEL_BOTTOM_STRIPE,
             );
-            self.write_vram_upload_buffer_word(14, DUNGEON_MAP_LEVEL_LABEL_TOP_TILES[i]);
-            self.write_vram_upload_buffer_word(30, DUNGEON_MAP_LEVEL_LABEL_BOTTOM_TILES[i]);
-            self.set_bg_vram_load_mode(1);
+            self.display_update()
+                .write_vram_upload_buffer_word(14, DUNGEON_MAP_LEVEL_LABEL_TOP_TILES[i]);
+            self.display_update()
+                .write_vram_upload_buffer_word(30, DUNGEON_MAP_LEVEL_LABEL_BOTTOM_TILES[i]);
+            self.display_update().set_bg_vram_load_mode(1);
         }
         self.increment_dungeon_map_init_state();
     }
@@ -107,14 +109,18 @@ impl ZeldaState {
 
         if t5 & 0x0100 != 0 {
             for &tile in &DUNGEON_MAP_FLOOR_LIST_HEADER_STRIPE {
-                self.write_vram_upload_buffer_word(offs * 2, tile);
+                self.display_update()
+                    .write_vram_upload_buffer_word(offs * 2, tile);
                 offs += 1;
             }
             let mut t = 0x1123u16;
             for _ in 0..16 {
-                self.write_vram_upload_buffer_word(offs * 2, t.swap_bytes());
-                self.write_vram_upload_buffer_word((offs + 1) * 2, 0x0e40);
-                self.write_vram_upload_buffer_word((offs + 2) * 2, 0x1b2e);
+                self.display_update()
+                    .write_vram_upload_buffer_word(offs * 2, t.swap_bytes());
+                self.display_update()
+                    .write_vram_upload_buffer_word((offs + 1) * 2, 0x0e40);
+                self.display_update()
+                    .write_vram_upload_buffer_word((offs + 2) * 2, 0x1b2e);
                 t = t.wrapping_add(0x20);
                 offs += 3;
             }
@@ -132,11 +138,13 @@ impl ZeldaState {
         let t7_org = t7;
         let mut j = 0usize;
         loop {
-            self.write_vram_upload_buffer_word(offs * 2, t7.swap_bytes());
+            self.display_update()
+                .write_vram_upload_buffer_word(offs * 2, t7.swap_bytes());
             offs += 1;
-            self.write_vram_upload_buffer_word(offs * 2, 0x0e40);
+            self.display_update()
+                .write_vram_upload_buffer_word(offs * 2, 0x0e40);
             offs += 1;
-            self.write_vram_upload_buffer_word(
+            self.display_update().write_vram_upload_buffer_word(
                 offs * 2,
                 DUNGEON_MAP_FLOOR_LIST_LABEL_TILES[j] + if t5 & 0x0200 != 0 { 0x0400 } else { 0 },
             );
@@ -149,40 +157,15 @@ impl ZeldaState {
                 break;
             }
         }
-        self.set_vram_upload_cursor((offs * 2) as u16);
-        self.dungeon_map_build_floor_list_boxes(t5 as u8, t7_org);
+        self.display_update()
+            .set_vram_upload_cursor((offs * 2) as u16);
+        self.display_update()
+            .dungeon_map_build_floor_list_boxes(t5 as u8, t7_org);
         let offset = self.game_state.display.vram_upload_cursor_usize();
-        self.terminate_vram_upload_buffer_at(offset);
+        self.display_update()
+            .terminate_vram_upload_buffer_at(offset);
         self.increment_dungeon_map_init_state();
-        self.set_bg_vram_load_mode(1);
-    }
-
-    /// ROM: `DungeonMap_BuildFloorListBoxes`
-    pub(in crate::zelda_rtl) fn dungeon_map_build_floor_list_boxes(&mut self, t5: u8, mut r14: u16) {
-        let n = usize::from((t5 & 0x0f).wrapping_add(t5 >> 4)).max(1);
-        r14 = r14
-            .wrapping_sub(0x40 - 2)
-            .wrapping_add(u16::from(t5 & 0x0f) * 0x40);
-        let mut offs = self.game_state.display.vram_upload_cursor_usize() >> 1;
-        for _ in 0..n {
-            self.write_vram_upload_buffer_word(offs * 2, r14.swap_bytes());
-            offs += 1;
-            self.write_vram_upload_buffer_word(offs * 2, 0x0700);
-            offs += 1;
-            for (x, &tile) in DUNGEON_MAP_FLOOR_LIST_BOX_TILES.iter().enumerate() {
-                self.write_vram_upload_buffer_word(offs * 2, tile);
-                offs += 1;
-                if x == 3 {
-                    r14 = r14.wrapping_add(0x20);
-                    self.write_vram_upload_buffer_word(offs * 2, r14.swap_bytes());
-                    offs += 1;
-                    self.write_vram_upload_buffer_word(offs * 2, 0x0700);
-                    offs += 1;
-                }
-            }
-            r14 = r14.wrapping_sub(0x40 + 0x20);
-        }
-        self.set_vram_upload_cursor((offs * 2) as u16);
+        self.display_update().set_bg_vram_load_mode(1);
     }
 
     /// ROM: `Module0E_03_01_03_DrawRooms`
@@ -212,11 +195,13 @@ impl ZeldaState {
             self.set_dungeon_map_idx(dungmap_idx);
         }
         self.dungeon_map_draw_floor_numbers_by_room(0, !0x1000);
-        self.dungeon_map_draw_border_for_rooms(0, !0x1000);
+        self.messaging_update()
+            .dungeon_map_draw_border_for_rooms(0, !0x1000);
         self.dungeon_map_draw_dungeon_layout(0);
         self.decrement_dungeon_map_current_floor_byte();
         self.dungeon_map_draw_floor_numbers_by_room(0x0300, !0x1000);
-        self.dungeon_map_draw_border_for_rooms(0x0300, !0x1000);
+        self.messaging_update()
+            .dungeon_map_draw_border_for_rooms(0x0300, !0x1000);
         self.dungeon_map_draw_dungeon_layout(0x0300);
 
         let dungmap_cur_floor = self
@@ -231,45 +216,15 @@ impl ZeldaState {
         self.increment_dungeon_map_init_state();
     }
 
-    /// ROM: `DungeonMap_DrawBorderForRooms`
-    pub(in crate::zelda_rtl) fn dungeon_map_draw_border_for_rooms(&mut self, pd: u16, mask: u16) {
-        for i in 0..4 {
-            let idx = (((DUNGEON_MAP_ROOM_BORDER_CORNER_POSITIONS[i].wrapping_add(pd)) & 0x0fff)
-                >> 1) as usize;
-            self.set_messaging_render_buffer_word(
-                idx,
-                DUNGEON_MAP_ROOM_BORDER_CORNER_TILES[i] & mask,
-            );
-        }
-        for i in 0..2 {
-            let r4 = DUNGEON_MAP_ROOM_BORDER_HORIZONTAL_POSITIONS[i].wrapping_add(pd);
-            for j in (0..20u16).step_by(2) {
-                let idx = (((r4.wrapping_add(j)) & 0x0fff) >> 1) as usize;
-                self.set_messaging_render_buffer_word(
-                    idx,
-                    DUNGEON_MAP_ROOM_BORDER_HORIZONTAL_TILES[i] & mask,
-                );
-            }
-        }
-        for i in 0..2 {
-            let r4 = DUNGEON_MAP_ROOM_BORDER_VERTICAL_POSITIONS[i].wrapping_add(pd);
-            for j in (0..0x280u16).step_by(0x40) {
-                let idx = (((r4.wrapping_add(j)) & 0x0fff) >> 1) as usize;
-                self.set_messaging_render_buffer_word(
-                    idx,
-                    DUNGEON_MAP_ROOM_BORDER_VERTICAL_TILES[i] & mask,
-                );
-            }
-        }
-    }
-
     /// ROM: `DungeonMap_DrawFloorNumbersByRoom`
     pub(in crate::zelda_rtl) fn dungeon_map_draw_floor_numbers_by_room(&mut self, pd: u16, r8: u16) {
         let mut p = 0x00deu16;
         loop {
             let t = (((p.wrapping_add(pd)) & 0x0fff) >> 1) as usize;
-            self.set_messaging_render_buffer_word(t, 0x0f00);
-            self.set_messaging_render_buffer_word(t + 1, 0x0f00);
+            self.messaging_update()
+                .set_messaging_render_buffer_word(t, 0x0f00);
+            self.messaging_update()
+                .set_messaging_render_buffer_word(t + 1, 0x0f00);
             p = p.wrapping_add(0x40);
             if p == 0x039e {
                 break;
@@ -290,8 +245,10 @@ impl ZeldaState {
             )
         };
 
-        self.set_messaging_render_buffer_word(t, q1 & r8);
-        self.set_messaging_render_buffer_word(t + 1, q2 & r8);
+        self.messaging_update()
+            .set_messaging_render_buffer_word(t, q1 & r8);
+        self.messaging_update()
+            .set_messaging_render_buffer_word(t + 1, q2 & r8);
     }
 
     /// ROM: `DungeonMap_DrawDungeonLayout`
@@ -358,10 +315,14 @@ impl ZeldaState {
                 has_map,
             );
             let idx = arg_x as usize;
-            self.set_messaging_render_buffer_word(idx, av0);
-            self.set_messaging_render_buffer_word(idx + 1, av1);
-            self.set_messaging_render_buffer_word(idx + 32, av2);
-            self.set_messaging_render_buffer_word(idx + 33, av3);
+            self.messaging_update()
+                .set_messaging_render_buffer_word(idx, av0);
+            self.messaging_update()
+                .set_messaging_render_buffer_word(idx + 1, av1);
+            self.messaging_update()
+                .set_messaging_render_buffer_word(idx + 32, av2);
+            self.messaging_update()
+                .set_messaging_render_buffer_word(idx + 33, av3);
             arg_x += 2;
         }
     }
@@ -552,7 +513,8 @@ impl ZeldaState {
         }
 
         self.dungeon_map_draw_floor_numbers_by_room(scroll_draw_offset, !0x1000);
-        self.dungeon_map_draw_border_for_rooms(scroll_draw_offset, !0x1000);
+        self.messaging_update()
+            .dungeon_map_draw_border_for_rooms(scroll_draw_offset, !0x1000);
         self.dungeon_map_draw_dungeon_layout(scroll_draw_offset as i32);
         self.increment_dungeon_map_floor_scroll_step();
         let joypad_h = self.game_state.player.follower_link.joypad1h_last();
@@ -652,7 +614,8 @@ impl ZeldaState {
         } else {
             0x3e
         };
-        self.set_oam_plain(spr_pos, 0x19, y, 0, flags, 2);
+        self.oam_update()
+            .set_oam_plain(spr_pos, 0x19, y, 0, flags, 2);
     }
 
     /// ROM: `DungeonMap_DrawBlinkingIndicator`
@@ -662,18 +625,15 @@ impl ZeldaState {
             .dungeon_map_display
             .dungmap_player_marker_y();
         let y = if marker_y < 256 { marker_y as u8 } else { 0xf0 }.wrapping_sub(3);
-        self.set_oam_plain(
-            spr_pos,
-            self.game_state
-                .dungeon_map_display
-                .dungmap_player_marker_x_byte()
-                .wrapping_sub(3),
-            y,
-            0x34,
-            DUNGEON_MAP_PLAYER_MARKER_OAM_FLAGS
-                [usize::from((self.game_state.frame.frame_counter >> 2) & 3)],
-            0,
-        );
+        let screen_x = self
+            .game_state
+            .dungeon_map_display
+            .dungmap_player_marker_x_byte()
+            .wrapping_sub(3);
+        let tile_flags = DUNGEON_MAP_PLAYER_MARKER_OAM_FLAGS
+            [usize::from((self.game_state.frame.frame_counter >> 2) & 3)];
+        self.oam_update()
+            .set_oam_plain(spr_pos, screen_x, y, 0x34, tile_flags, 0);
         spr_pos + 1
     }
 
@@ -705,7 +665,7 @@ impl ZeldaState {
             let y = u16::from(r15)
                 .wrapping_add_signed(i16::from(DUNGEON_MAP_LOCATION_MARKER_Y_OFFSETS[i]))
                 as u8;
-            self.set_oam_plain(
+            self.oam_update().set_oam_plain(
                 spr_pos,
                 x,
                 y,
@@ -759,8 +719,10 @@ impl ZeldaState {
             } else {
                 0x1d
             };
-            self.set_oam_plain(pos, 0x30, r4, left, 0x3d, 0);
-            self.set_oam_plain(pos + 1, 0x38, r4, right, 0x3d, 0);
+            self.oam_update()
+                .set_oam_plain(pos, 0x30, r4, left, 0x3d, 0);
+            self.oam_update()
+                .set_oam_plain(pos + 1, 0x38, r4, right, 0x3d, 0);
             r4 = r4.wrapping_add(16);
             let done = r2 == r3;
             pos += 2;
@@ -809,7 +771,7 @@ impl ZeldaState {
                 0x40 + usize::from(DUNGEON_MAP_FLOOR_BLINKER_SPRITE_OFFSETS[usize::from(flag)]);
             for i in (0..4).rev() {
                 let t = 0x3d | if i != 0 { 0 } else { 0x40 };
-                self.set_oam_plain(
+                self.oam_update().set_oam_plain(
                     spr_pos,
                     x,
                     y.wrapping_add(flag.wrapping_mul(16)),
@@ -817,7 +779,7 @@ impl ZeldaState {
                     t,
                     0,
                 );
-                self.set_oam_plain(
+                self.oam_update().set_oam_plain(
                     spr_pos + 4,
                     x,
                     y.wrapping_add(flag.wrapping_mul(16)).wrapping_add(8),
@@ -864,7 +826,8 @@ impl ZeldaState {
         } else {
             0xf0
         };
-        self.set_oam_plain(spr_pos, x, y, 0x31, 0x33, 0);
+        self.oam_update()
+            .set_oam_plain(spr_pos, x, y, 0x31, 0x33, 0);
         spr_pos + 1
     }
 
@@ -885,7 +848,7 @@ impl ZeldaState {
         if (self.game_state.frame.frame_counter & 0x0f) >= 10 {
             return spr_pos;
         }
-        self.set_oam_plain(
+        self.oam_update().set_oam_plain(
             spr_pos,
             0x4c,
             DUNGEON_MAP_FLOOR_Y_POSITIONS[usize::from(r3)],
@@ -905,7 +868,8 @@ impl ZeldaState {
         let main_screen_layers = self.game_state.display.ppu_scroll_copy.mapbak_tm();
         let sub_screen_layers = self.game_state.display.ppu_scroll_copy.mapbak_ts();
         self.set_main_screen_layers(main_screen_layers);
-        self.set_sub_screen_layers(sub_screen_layers);
+        self.display_update()
+            .set_sub_screen_layers(sub_screen_layers);
         let main_tile_theme = self
             .game_state
             .display
@@ -951,7 +915,7 @@ impl ZeldaState {
             .palette_buffer
             .overworld_palette_backup()
             .to_vec();
-        self.copy_main_full_from_tagged(
+        self.display_update().copy_main_full_from_tagged(
             &mapbak_palette,
             crate::game_state::PaletteSliceSource::MirrorBank(zelda3_palette::Bank::Backup),
         );
@@ -1014,15 +978,15 @@ impl ZeldaState {
         if self.game_state.display.screen_brightness != 0 {
             return;
         }
-        self.set_mosaic_copy(3);
+        self.display_update().set_mosaic_copy(3);
         let hdmaen = self.game_state.display.hdma_enable_mask;
         self.set_mapbak_hdmaen(hdmaen);
         self.enable_force_blank();
         self.increment_overworld_map_state();
         self.clear_dungeon_map_init_state();
-        self.set_fixed_color_red(0x20);
-        self.set_fixed_color_green(0x40);
-        self.set_fixed_color_blue(0x80);
+        self.display_update().set_fixed_color_red(0x20);
+        self.display_update().set_fixed_color_green(0x40);
+        self.display_update().set_fixed_color_blue(0x80);
         self.follower_link_state_mut()
             .set_link_dma_graphics_index_word(0x0250);
         let palette = self
@@ -1031,7 +995,7 @@ impl ZeldaState {
             .palette_buffer
             .main_full_slice()
             .to_vec();
-        self.backup_overworld_palette_from_tagged(
+        self.display_update().backup_overworld_palette_from_tagged(
             &palette,
             crate::game_state::PaletteSliceSource::MirrorBank(zelda3_palette::Bank::Main),
         );
@@ -1060,7 +1024,8 @@ impl ZeldaState {
         self.set_mapbak_cgwsel_word(cgwsel);
         self.set_color_window_selection(0x02);
         self.set_color_math_control(0x20);
-        self.fill_messaging_render_buffer_word_range(0, 2048, 0x0300);
+        self.messaging_update()
+            .fill_messaging_render_buffer_word_range(0, 2048, 0x0300);
         self.set_sound_effect_2(16);
         self.set_music_control(0xf2);
     }
@@ -1175,5 +1140,73 @@ impl ZeldaState {
         self.set_which_entrance(0);
         self.clear_core_update_disable_flag();
         self.set_hud_palette(0);
+    }
+}
+
+impl crate::zelda_rtl::DisplayUpdate<'_> {
+    /// ROM: `DungeonMap_BuildFloorListBoxes`
+    pub(in crate::zelda_rtl) fn dungeon_map_build_floor_list_boxes(
+        &mut self,
+        t5: u8,
+        mut r14: u16,
+    ) {
+        let n = usize::from((t5 & 0x0f).wrapping_add(t5 >> 4)).max(1);
+        r14 = r14
+            .wrapping_sub(0x40 - 2)
+            .wrapping_add(u16::from(t5 & 0x0f) * 0x40);
+        let mut offs = self.state.vram_upload_cursor_usize() >> 1;
+        for _ in 0..n {
+            self.write_vram_upload_buffer_word(offs * 2, r14.swap_bytes());
+            offs += 1;
+            self.write_vram_upload_buffer_word(offs * 2, 0x0700);
+            offs += 1;
+            for (x, &tile) in DUNGEON_MAP_FLOOR_LIST_BOX_TILES.iter().enumerate() {
+                self.write_vram_upload_buffer_word(offs * 2, tile);
+                offs += 1;
+                if x == 3 {
+                    r14 = r14.wrapping_add(0x20);
+                    self.write_vram_upload_buffer_word(offs * 2, r14.swap_bytes());
+                    offs += 1;
+                    self.write_vram_upload_buffer_word(offs * 2, 0x0700);
+                    offs += 1;
+                }
+            }
+            r14 = r14.wrapping_sub(0x40 + 0x20);
+        }
+        self.set_vram_upload_cursor((offs * 2) as u16);
+    }
+}
+
+impl crate::zelda_rtl::MessagingUpdate<'_> {
+    /// ROM: `DungeonMap_DrawBorderForRooms`
+    pub(in crate::zelda_rtl) fn dungeon_map_draw_border_for_rooms(&mut self, pd: u16, mask: u16) {
+        for i in 0..4 {
+            let idx = (((DUNGEON_MAP_ROOM_BORDER_CORNER_POSITIONS[i].wrapping_add(pd)) & 0x0fff)
+                >> 1) as usize;
+            self.set_messaging_render_buffer_word(
+                idx,
+                DUNGEON_MAP_ROOM_BORDER_CORNER_TILES[i] & mask,
+            );
+        }
+        for i in 0..2 {
+            let r4 = DUNGEON_MAP_ROOM_BORDER_HORIZONTAL_POSITIONS[i].wrapping_add(pd);
+            for j in (0..20u16).step_by(2) {
+                let idx = (((r4.wrapping_add(j)) & 0x0fff) >> 1) as usize;
+                self.set_messaging_render_buffer_word(
+                    idx,
+                    DUNGEON_MAP_ROOM_BORDER_HORIZONTAL_TILES[i] & mask,
+                );
+            }
+        }
+        for i in 0..2 {
+            let r4 = DUNGEON_MAP_ROOM_BORDER_VERTICAL_POSITIONS[i].wrapping_add(pd);
+            for j in (0..0x280u16).step_by(0x40) {
+                let idx = (((r4.wrapping_add(j)) & 0x0fff) >> 1) as usize;
+                self.set_messaging_render_buffer_word(
+                    idx,
+                    DUNGEON_MAP_ROOM_BORDER_VERTICAL_TILES[i] & mask,
+                );
+            }
+        }
     }
 }

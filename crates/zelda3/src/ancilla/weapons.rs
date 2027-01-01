@@ -175,13 +175,13 @@ impl ZeldaState {
             let acceleration = self.ancilla(k).k();
             self.ancilla_mut(k).add_y_velocity(acceleration);
         }
-        self.ancilla_move_y(k);
+        self.sprite_update().ancilla_move_y(k);
 
         if self.ancilla(k).x_velocity != 0 {
             let acceleration = self.ancilla(k).k();
             self.ancilla_mut(k).add_x_velocity(acceleration);
         }
-        self.ancilla_move_x(k);
+        self.sprite_update().ancilla_move_x(k);
         // ROM $08:91D2
         let hit_spr = self.ancilla_check_sprite_collision_marked(k);
 
@@ -348,8 +348,8 @@ impl ZeldaState {
             if self.game_state.frame.submodule == 0 {
                 let value = 0;
                 self.ancilla_mut(k).set_l(value);
-                self.ancilla_move_x(k);
-                self.ancilla_move_y(k);
+                self.sprite_update().ancilla_move_x(k);
+                self.sprite_update().ancilla_move_y(k);
                 // ROM $08:86E7
                 let mut coll = self.ancilla_check_sprite_collision_marked(k).is_some();
                 if !coll {
@@ -406,7 +406,7 @@ impl ZeldaState {
             }
             let j = self.ancilla(k).timer.remaining() >> 3;
             if j != 0 {
-                self.ancilla_set_oam_plain(
+                self.oam_update().ancilla_set_oam_plain(
                     oam,
                     info.x as u16,
                     info.y as u16,
@@ -415,7 +415,7 @@ impl ZeldaState {
                     2,
                 );
             } else {
-                self.ancilla_set_oam_plain(
+                self.oam_update().ancilla_set_oam_plain(
                     oam,
                     info.x as u16,
                     info.y.wrapping_sub(3) as u16,
@@ -423,7 +423,7 @@ impl ZeldaState {
                     info.flags | 2,
                     0,
                 );
-                self.ancilla_set_oam_plain(
+                self.oam_update().ancilla_set_oam_plain(
                     oam + 4,
                     info.x.wrapping_add(8) as u16,
                     info.y.wrapping_sub(3) as u16,
@@ -494,8 +494,8 @@ impl ZeldaState {
                 if self.ancilla_return_if_outside_bounds(k).is_none() {
                     return;
                 }
-                self.ancilla_move_y(k);
-                self.ancilla_move_x(k);
+                self.sprite_update().ancilla_move_y(k);
+                self.sprite_update().ancilla_move_x(k);
                 // ROM $08:A515
                 if self.ancilla_check_sprite_collision_marked(k).is_some()
                     || self.ancilla_check_tile_collision(k) != 0
@@ -525,8 +525,8 @@ impl ZeldaState {
         } else {
             self.ancilla_mut(k).set_item_to_link(0xff);
         }
-        self.ancilla_move_y(k);
-        self.ancilla_move_x(k);
+        self.sprite_update().ancilla_move_y(k);
+        self.sprite_update().ancilla_move_x(k);
         if self.game_state.inventory.items.has_silver_arrows()
             && self.game_state.frame.frame_counter & 1 == 0
         {
@@ -624,9 +624,9 @@ impl ZeldaState {
                 self.game_state.sprites.ether_orbit.swordbeam_temp_x(),
                 self.game_state.sprites.ether_orbit.swordbeam_temp_y(),
             );
-            self.ancilla_move_sword_beam_axis(k, false);
+            self.sprite_update().ancilla_move_sword_beam_axis(k, false);
 
-            self.ancilla_move_sword_beam_axis(k, true);
+            self.sprite_update().ancilla_move_sword_beam_axis(k, true);
 
             let x = self.ancilla(k).x();
             let y = self.ancilla(k).y();
@@ -756,7 +756,7 @@ impl ZeldaState {
     }
 
     pub(super) fn ancilla0_d_spin_attack_full_charge_spark(&mut self, k: usize) {
-        let value = self.ancilla_allocate_oam_from_region_a_or_d_or_f(k, 4) as u8;
+        let value = self.allocate_ancilla_oam(k, 4) as u8;
 
         self.ancilla_mut(k).set_oam_index(value);
 
@@ -1133,9 +1133,9 @@ impl ZeldaState {
                 .follower_link
                 .has_hookshot_interlock()
             {
-                self.ancilla_move_y(k);
+                self.sprite_update().ancilla_move_y(k);
 
-                self.ancilla_move_x(k);
+                self.sprite_update().ancilla_move_x(k);
 
                 if self.ancilla(k).step != 0 {
                     let hookshot_length = self.ancilla_mut(k).retreat_item_to_link();
@@ -1404,7 +1404,7 @@ impl ZeldaState {
             }
         }
 
-        let value = self.ancilla_allocate_oam_from_region_a_or_d_or_f(k, 4) as u8;
+        let value = self.allocate_ancilla_oam(k, 4) as u8;
 
         self.ancilla_mut(k).set_oam_index(value);
         let (x, y) = self.ancilla_prep_oam_coord(k);
@@ -1479,8 +1479,8 @@ impl ZeldaState {
             self.ancilla_mut(k).clear();
         }
         if self.game_state.frame.submodule == 0 {
-            self.ancilla_move_x(k);
-            self.ancilla_move_y(k);
+            self.sprite_update().ancilla_move_x(k);
+            self.sprite_update().ancilla_move_y(k);
         }
         let Some(mut info) = self.ancilla_return_if_outside_bounds(k) else {
             return;
@@ -1496,12 +1496,12 @@ impl ZeldaState {
 
         if self.game_state.oam.has_sprite_sorting() {
             if self.ancilla(k).floor != 0 {
-                self.oam_allocate_from_region_e(0x10);
+                self.oam_update().allocate(OamRegion::E, 0x10);
             } else {
-                self.oam_allocate_from_region_d(0x10);
+                self.oam_update().allocate(OamRegion::D, 0x10);
             }
         } else {
-            self.oam_allocate_from_region_a(0x10);
+            self.oam_update().allocate(OamRegion::A, 0x10);
         }
 
         let mut oam = self.game_state.oam.current_pointer_usize();
@@ -1535,7 +1535,7 @@ impl ZeldaState {
         let mut oam = self.game_state.oam.current_pointer_usize();
         let j = (self.ancilla(k).item_to_link & 0x0c) as usize;
         for i in (0..=2).rev() {
-            self.ancilla_set_oam_plain(
+            self.oam_update().ancilla_set_oam_plain(
                 oam,
                 u16::from(info.x.wrapping_add(FIRE_SHOT_DRAW_FIRE_SHOT_DRAW_X2[j + i])),
                 u16::from(info.y.wrapping_add(FIRE_SHOT_DRAW_FIRE_SHOT_DRAW_Y2[j + i])),
@@ -1549,7 +1549,7 @@ impl ZeldaState {
 
     fn ice_shot_spread_draw(&mut self, k: usize) {
         let (info_x, info_y) = self.ancilla_prep_oam_coord(k);
-        self.ancilla_allocate_oam_from_region_a_or_d_or_f(
+        self.allocate_ancilla_oam(
             k,
             self.ancilla(k).num_sprites,
         );
@@ -1575,7 +1575,9 @@ impl ZeldaState {
             let value = 0;
             self.oam_state_mut()
                 .set_extended_byte((oam - OAM_BUF) / 4, value);
-            oam = self.ancilla_allocate_oam_from_custom_region(oam + 4);
+            oam = self
+                .oam_update()
+                .ancilla_allocate_oam_from_custom_region(oam + 4);
             j += 1;
         }
         if self.game_state.oam.entry_y(oam_org) == 0xf0

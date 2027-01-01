@@ -3,11 +3,6 @@
 use super::*;
 
 impl ZeldaState {
-    pub(in crate::zelda_rtl) fn select_dungeon_area_palettes(&mut self, index: u8) {
-        let (_, _, slot5, slot6) = DUNGEON_PALETTES[usize::from(index)];
-        self.set_sp5l(slot5 as u8);
-        self.set_sp6l(slot6 as u8);
-    }
 
     #[cfg(test)]
     pub(crate) fn parity_probe_direct_entrance(&mut self, entrance_index: u16) -> u16 {
@@ -117,18 +112,6 @@ impl ZeldaState {
         let custom_attrs = attrs[offset..offset + 0x80].to_vec();
         self.dungeon_room_parser_mut()
             .copy_custom_tile_attrs(&custom_attrs);
-    }
-
-    pub(in crate::zelda_rtl) fn save_dungeon_keys(&mut self) {
-        let mut idx = self.game_state.inventory.save_progress.palace_index_x2();
-        if idx == 0xff {
-            return;
-        }
-        if idx == 2 {
-            idx = 0;
-        }
-        let keys = self.game_state.inventory.player_resources.keys();
-        self.game_state.inventory.dungeon_key_slots.set_keys_earned(idx, keys);
     }
 
     /// ROM: `Dungeon_LoadRoom`
@@ -329,9 +312,9 @@ impl ZeldaState {
             .set_lights_out_request(header[0] & 1);
         let (background, accent, slot5, slot6) = DUNGEON_PALETTES[usize::from(header[1])];
         self.set_palette_main_indoors(background);
-        self.set_sp0l(accent as u8);
-        self.set_sp5l(slot5 as u8);
-        self.set_sp6l(slot6 as u8);
+        self.display_update().set_sp0l(accent as u8);
+        self.display_update().set_sp5l(slot5 as u8);
+        self.display_update().set_sp6l(slot6 as u8);
         self.game_state.world.palette_theme
             .set_aux_tile_theme_index(header[2]);
         self.sprite_system_mut()
@@ -645,20 +628,6 @@ impl ZeldaState {
         }
     }
 
-    pub(in crate::zelda_rtl) fn save_palace_deaths(&mut self) {
-        let j = self.game_state.inventory.save_progress.palace_index_x2() as usize;
-        let deaths = self
-            .game_state
-            .inventory
-            .save_progress
-            .pending_death_save_counter();
-        self.game_state.inventory.save_progress
-            .set_death_count_for_palace(j >> 1, deaths);
-        if j != 8 {
-            self.game_state.inventory.save_progress.clear_pending_death_save_counter();
-        }
-    }
-
     pub(in crate::zelda_rtl) fn upload_tilemap_now(&mut self) {
         let Some((dst, word_count)) =
             full_tilemap_nmi_vram_region(self.game_state.display.nmi_load_target_page())
@@ -711,5 +680,37 @@ impl ZeldaState {
         self.set_hud_floor_changed_timer(1);
         self.set_sound_effect_2(36);
         self.set_and_save_visited_quadrant_flags();
+    }
+}
+
+impl crate::game_state::InventoryState {
+    pub(in crate::zelda_rtl) fn save_dungeon_keys(&mut self) {
+        let mut idx = self.save_progress.palace_index_x2();
+        if idx == 0xff {
+            return;
+        }
+        if idx == 2 {
+            idx = 0;
+        }
+        let keys = self.player_resources.keys();
+        self.dungeon_key_slots.set_keys_earned(idx, keys);
+    }
+
+    pub(in crate::zelda_rtl) fn save_palace_deaths(&mut self) {
+        let j = self.save_progress.palace_index_x2() as usize;
+        let deaths = self.save_progress.pending_death_save_counter();
+        self.save_progress
+            .set_death_count_for_palace(j >> 1, deaths);
+        if j != 8 {
+            self.save_progress.clear_pending_death_save_counter();
+        }
+    }
+}
+
+impl crate::zelda_rtl::DisplayUpdate<'_> {
+    pub(in crate::zelda_rtl) fn select_dungeon_area_palettes(&mut self, index: u8) {
+        let (_, _, slot5, slot6) = DUNGEON_PALETTES[usize::from(index)];
+        self.set_sp5l(slot5 as u8);
+        self.set_sp6l(slot6 as u8);
     }
 }

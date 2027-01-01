@@ -160,10 +160,10 @@ impl ZeldaState {
         }
         self.sprite_behave_as_barrier(k);
         if self.shop_item_check_for_a_press(k) {
-            if self.sprite_find_empty_bottle() < 0 {
+            if self.game_state.inventory.sprite_find_empty_bottle() < 0 {
                 self.sprite_show_message_unconditional(0x16d);
                 self.shop_item_play_beep(k);
-            } else if self.shop_item_handle_cost(150) {
+            } else if self.game_state.inventory.shop_item_handle_cost(150) {
                 self.sprite_mut(k).clear();
                 self.shop_item_handle_receipt(k, 0x2e);
             } else {
@@ -187,7 +187,7 @@ impl ZeldaState {
                 self.shop_item_play_beep(k);
                 return;
             }
-            if !self.shop_item_handle_cost(50) {
+            if !self.game_state.inventory.shop_item_handle_cost(50) {
                 self.sprite_show_message_unconditional(0x17c);
                 self.shop_item_play_beep(k);
                 return;
@@ -212,7 +212,7 @@ impl ZeldaState {
                 self.shop_item_play_beep(k);
                 return;
             }
-            if !self.shop_item_handle_cost(500) {
+            if !self.game_state.inventory.shop_item_handle_cost(500) {
                 self.sprite_show_message_unconditional(0x17c);
                 self.shop_item_play_beep(k);
                 return;
@@ -248,7 +248,7 @@ impl ZeldaState {
                 == self.game_state.inventory.player_resources.health_capacity()
             {
                 self.shop_item_play_beep(k);
-            } else if self.shop_item_handle_cost(10) {
+            } else if self.game_state.inventory.shop_item_handle_cost(10) {
                 self.sprite_mut(k).clear();
                 self.shop_item_handle_receipt(k, 0x42);
             } else {
@@ -276,7 +276,7 @@ impl ZeldaState {
             {
                 self.sprite_show_solicited_message(k, 0x16e);
                 self.shop_item_play_beep(k);
-            } else if self.shop_item_handle_cost(30) {
+            } else if self.game_state.inventory.shop_item_handle_cost(30) {
                 self.sprite_mut(k).clear();
                 self.shop_item_handle_receipt(k, 0x44);
             } else {
@@ -303,7 +303,7 @@ impl ZeldaState {
             {
                 self.sprite_show_solicited_message(k, 0x16e);
                 self.shop_item_play_beep(k);
-            } else if self.shop_item_handle_cost(50) {
+            } else if self.game_state.inventory.shop_item_handle_cost(50) {
                 self.sprite_mut(k).clear();
                 self.shop_item_handle_receipt(k, 0x31);
             } else {
@@ -321,10 +321,10 @@ impl ZeldaState {
         }
         self.sprite_behave_as_barrier(k);
         if self.shop_item_check_for_a_press(k) {
-            if self.sprite_find_empty_bottle() < 0 {
+            if self.game_state.inventory.sprite_find_empty_bottle() < 0 {
                 self.sprite_show_solicited_message(k, 0x16d);
                 self.shop_item_play_beep(k);
-            } else if self.shop_item_handle_cost(10) {
+            } else if self.game_state.inventory.shop_item_handle_cost(10) {
                 self.sprite_mut(k).clear();
                 self.shop_item_handle_receipt(k, 0xe);
             } else {
@@ -355,7 +355,8 @@ impl ZeldaState {
         if j >= 7 {
             let msg = SHOP_KEEPER_GIVE_ITEM_MESSAGES[j - 7];
             self.sprite_show_message_unconditional(msg);
-            self.shop_keeper_rapid_terminate_receive_item();
+            self.sprite_update()
+                .shop_keeper_rapid_terminate_receive_item();
         }
         if flags4 {
             self.sprite_mut(k).set_flags4(0x1c);
@@ -374,16 +375,6 @@ impl ZeldaState {
         self.sprite_check_damage_same_layer_long_marked(k)
     }
 
-    pub(super) fn shop_item_handle_cost(&mut self, amt: i32) -> bool {
-        let goal = self.game_state.inventory.player_resources.rupees_goal() as i32;
-        if amt > goal {
-            return false;
-        }
-        let new_goal = (goal - amt) as u16;
-        self.game_state.inventory.player_resources.set_rupees_goal(new_goal);
-        true
-    }
-
     // -----------------------------------------------------------------------
     // Helper shims (round-2 `_for_blind` pattern). These wire to canonical
     // helpers when available, or perform conservative data-state mutations.
@@ -395,3 +386,15 @@ impl ZeldaState {
 #[cfg(test)]
 #[path = "sprite_main_hinox_shop_tests.rs"]
 mod tests;
+
+impl crate::game_state::InventoryState {
+    pub(super) fn shop_item_handle_cost(&mut self, amt: i32) -> bool {
+        let goal = self.player_resources.rupees_goal() as i32;
+        if amt > goal {
+            return false;
+        }
+        let new_goal = (goal - amt) as u16;
+        self.player_resources.set_rupees_goal(new_goal);
+        true
+    }
+}

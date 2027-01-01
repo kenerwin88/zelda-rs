@@ -1,6 +1,5 @@
 //! Semantic inventory effects of item receipts. Animation and suspension stay
 //! in the receipt caller; effects are applied at its original observation points.
-use super::*;
 use crate::game_state::EquipmentItem;
 
 pub(crate) fn chest_item_alternate(item: u8) -> Option<(EquipmentItem, u8)> {
@@ -63,19 +62,18 @@ fn initial_item_award(item: u8) -> Option<InitialItemAward> {
     }
 }
 
-impl ZeldaState {
+impl crate::game_state::InventoryState {
     pub(super) fn grant_initial_item_award(&mut self, item: u8) {
         // The first sword also grants the first shield, before the sword write.
         if item == 0 {
-            self.game_state.inventory.items
-                .grant_equipment(EquipmentItem::Shield, 1);
+            self.items.grant_equipment(EquipmentItem::Shield, 1);
         }
         match initial_item_award(item) {
             Some(InitialItemAward::Equipment(kind, value)) => {
-                self.game_state.inventory.items.grant_equipment(kind, value);
+                self.items.grant_equipment(kind, value);
             }
             Some(InitialItemAward::ArrowRefill(value)) => {
-                self.game_state.inventory.player_resources.set_arrow_filler(value);
+                self.player_resources.set_arrow_filler(value);
             }
             None => {}
         }

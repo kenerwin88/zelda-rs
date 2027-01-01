@@ -20,7 +20,7 @@ impl ZeldaState {
             .orange_blue_barrier_state()
             != 0
         {
-            self.dungeon_flip_crystal_peg_attribute();
+            self.dungeon_update().dungeon_flip_crystal_peg_attribute();
         }
         self.set_overworld_map_state(0);
     }
@@ -59,7 +59,7 @@ impl ZeldaState {
                     .orange_blue_barrier_state()
                     != 0
                 {
-                    self.dungeon_flip_crystal_peg_attribute();
+                    self.dungeon_update().dungeon_flip_crystal_peg_attribute();
                 }
 
             }
@@ -186,21 +186,60 @@ impl ZeldaState {
 
     /// ROM: `Dungeon_LoadObjectAttribute`
     fn dungeon_load_object_attribute(&mut self) {
-        self.dungeon_load_star_and_inter_room_stair_attributes();
-        self.dungeon_load_in_room_stair_attributes();
-        self.dungeon_load_misc_torch_and_chest_attributes();
-        self.dungeon_load_table2_stair_attributes();
+        self.dungeon_update()
+            .dungeon_load_star_and_inter_room_stair_attributes();
+        self.dungeon_update()
+            .dungeon_load_in_room_stair_attributes();
+        self.dungeon_update()
+            .dungeon_load_misc_torch_and_chest_attributes();
+        self.dungeon_update().dungeon_load_table2_stair_attributes();
         self.increment_overworld_map_state();
     }
 
+    /// ROM: `Dungeon_LoadDoorAttribute`
+    fn dungeon_load_door_attribute(&mut self) {
+        for k in 0..16 {
+            if self.game_state.dungeon.doors.door_tilemap_address(k) != 0 {
+                self.dungeon_update().dungeon_load_single_door_attribute(k);
+            }
+        }
+        self.dungeon_update()
+            .dungeon_load_single_door_tile_attribute();
+        self.change_door_to_switch();
+        self.increment_overworld_map_state();
+    }
+
+    /// ROM: `Dungeon_LoadToggleDoorAttr_OtherEntry`
+    pub(super) fn dungeon_load_toggle_door_attr_other_entry(&mut self, door: i32) {
+        self.dungeon_update()
+            .dungeon_load_single_door_attribute(door as usize);
+        self.dungeon_update()
+            .dungeon_load_single_door_tile_attribute();
+    }
+
+    fn change_door_to_switch(&self) {
+        assert_eq!(self.game_state.dungeon.door_setup.width_road_address(), 0);
+    }
+}
+
+impl crate::game_state::DungeonState {
+    fn hud_tags_suppress_big_key_locks(&self) -> bool {
+        (0..2).any(|i| {
+            let tag = self.header.header_tag(i);
+            tag == 0x27 || tag == 0x3c || tag == 0x3e || (0x29..0x33).contains(&tag)
+        })
+    }
+
+    fn door_address_is_exit(&self, address: u16) -> bool {
+        self.door_setup.has_exit_door_address(address)
+    }
+}
+
+impl crate::zelda_rtl::DungeonUpdate<'_> {
     fn dungeon_load_star_and_inter_room_stair_attributes(&mut self) {
         let mut i = 0usize;
-        while i != self.game_state.dungeon.room_parser.star_switch_count_x2() as usize {
-            let j = self
-                .game_state
-                .dungeon
-                .room_parser
-                .star_switch_tilemap_pos(i) as usize;
+        while i != self.state.room_parser.star_switch_count_x2() as usize {
+            let j = self.state.room_parser.star_switch_tilemap_pos(i) as usize;
             self.write_attr2(j + xy(0, 0), TilePair::repeated(NativeTile::STAR_SWITCH));
             self.write_attr2(j + xy(0, 1), TilePair::repeated(NativeTile::STAR_SWITCH));
             i += 2;
@@ -210,16 +249,11 @@ impl ZeldaState {
         let mut attr = TilePair::stair_landing(0);
         while i
             != self
-                .game_state
-                .dungeon
+                .state
                 .stair_lists
                 .stair_list_count(DungeonStairList::InterRoomUpNorth) as usize
         {
-            let j = self
-                .game_state
-                .dungeon
-                .stair_lists
-                .inter_staircase_pos(i >> 1) as usize;
+            let j = self.state.stair_lists.inter_staircase_pos(i >> 1) as usize;
             self.write_attr2(j + xy(1, 2), TilePair::repeated(NativeTile::GROUND));
             self.write_attr2(
                 j + xy(1, 0),
@@ -231,16 +265,11 @@ impl ZeldaState {
         }
         while i
             != self
-                .game_state
-                .dungeon
+                .state
                 .stair_lists
                 .stair_list_count(DungeonStairList::WallUpNorthSpiral) as usize
         {
-            let j = self
-                .game_state
-                .dungeon
-                .stair_lists
-                .inter_staircase_pos(i >> 1) as usize;
+            let j = self.state.stair_lists.inter_staircase_pos(i >> 1) as usize;
             self.write_attr2(
                 j + xy(1, 0),
                 TilePair::repeated(NativeTile::WALL_SPIRAL_STAIR_HEAD),
@@ -259,16 +288,11 @@ impl ZeldaState {
         }
         while i
             != self
-                .game_state
-                .dungeon
+                .state
                 .stair_lists
                 .stair_list_count(DungeonStairList::WallUpNorthSpiralBg1) as usize
         {
-            let j = self
-                .game_state
-                .dungeon
-                .stair_lists
-                .inter_staircase_pos(i >> 1) as usize;
+            let j = self.state.stair_lists.inter_staircase_pos(i >> 1) as usize;
             self.write_attr2(
                 j + xy(1, 0),
                 TilePair::repeated(NativeTile::WALL_SPIRAL_STAIR_HEAD_2),
@@ -287,17 +311,12 @@ impl ZeldaState {
         }
         while i
             != self
-                .game_state
-                .dungeon
+                .state
                 .stair_lists
                 .stair_list_count(DungeonStairList::InterRoomUpNorthStraight)
                 as usize
         {
-            let j = self
-                .game_state
-                .dungeon
-                .stair_lists
-                .inter_staircase_pos(i >> 1) as usize;
+            let j = self.state.stair_lists.inter_staircase_pos(i >> 1) as usize;
             self.write_attr2(
                 j + xy(1, 0),
                 TilePair::repeated(NativeTile::STRAIGHT_STAIR_UP_HEAD),
@@ -310,17 +329,12 @@ impl ZeldaState {
         }
         while i
             != self
-                .game_state
-                .dungeon
+                .state
                 .stair_lists
                 .stair_list_count(DungeonStairList::InterRoomUpSouthStraight)
                 as usize
         {
-            let j = self
-                .game_state
-                .dungeon
-                .stair_lists
-                .inter_staircase_pos(i >> 1) as usize;
+            let j = self.state.stair_lists.inter_staircase_pos(i >> 1) as usize;
             self.write_attr2(j + xy(1, 0), TilePair::repeated(NativeTile::GROUND));
             self.write_attr2(j + xy(1, 1), TilePair::repeated(NativeTile::GROUND));
             self.write_attr2(j + xy(1, 2), attr);
@@ -334,16 +348,11 @@ impl ZeldaState {
         attr = attr.descending_stair_sequence();
         while i
             != self
-                .game_state
-                .dungeon
+                .state
                 .stair_lists
                 .stair_list_count(DungeonStairList::InterRoomSouthDown) as usize
         {
-            let j = self
-                .game_state
-                .dungeon
-                .stair_lists
-                .inter_staircase_pos(i >> 1) as usize;
+            let j = self.state.stair_lists.inter_staircase_pos(i >> 1) as usize;
             self.write_attr2(j + xy(1, 2), attr);
             self.write_attr2(
                 j + xy(1, 3),
@@ -354,16 +363,11 @@ impl ZeldaState {
         }
         while i
             != self
-                .game_state
-                .dungeon
+                .state
                 .stair_lists
                 .stair_list_count(DungeonStairList::WallDownNorthSpiral) as usize
         {
-            let j = self
-                .game_state
-                .dungeon
-                .stair_lists
-                .inter_staircase_pos(i >> 1) as usize;
+            let j = self.state.stair_lists.inter_staircase_pos(i >> 1) as usize;
             self.write_attr2(
                 j + xy(1, 0),
                 TilePair::repeated(NativeTile::WALL_SPIRAL_STAIR_HEAD),
@@ -382,16 +386,11 @@ impl ZeldaState {
         }
         while i
             != self
-                .game_state
-                .dungeon
+                .state
                 .stair_lists
                 .stair_list_count(DungeonStairList::WallDownNorthSpiralBg1) as usize
         {
-            let j = self
-                .game_state
-                .dungeon
-                .stair_lists
-                .inter_staircase_pos(i >> 1) as usize;
+            let j = self.state.stair_lists.inter_staircase_pos(i >> 1) as usize;
             self.write_attr2(
                 j + xy(1, 0),
                 TilePair::repeated(NativeTile::WALL_SPIRAL_STAIR_HEAD_2),
@@ -410,17 +409,12 @@ impl ZeldaState {
         }
         while i
             != self
-                .game_state
-                .dungeon
+                .state
                 .stair_lists
                 .stair_list_count(DungeonStairList::InterRoomDownNorthStraight)
                 as usize
         {
-            let j = self
-                .game_state
-                .dungeon
-                .stair_lists
-                .inter_staircase_pos(i >> 1) as usize;
+            let j = self.state.stair_lists.inter_staircase_pos(i >> 1) as usize;
             self.write_attr2(
                 j + xy(1, 0),
                 TilePair::repeated(NativeTile::STRAIGHT_STAIR_UP_HEAD),
@@ -433,17 +427,12 @@ impl ZeldaState {
         }
         while i
             != self
-                .game_state
-                .dungeon
+                .state
                 .stair_lists
                 .stair_list_count(DungeonStairList::InterRoomDownSouthStraight)
                 as usize
         {
-            let j = self
-                .game_state
-                .dungeon
-                .stair_lists
-                .inter_staircase_pos(i >> 1) as usize;
+            let j = self.state.stair_lists.inter_staircase_pos(i >> 1) as usize;
             self.write_attr2(j + xy(1, 0), TilePair::repeated(NativeTile::GROUND));
             self.write_attr2(j + xy(1, 1), TilePair::repeated(NativeTile::GROUND));
             self.write_attr2(j + xy(1, 2), attr);
@@ -460,8 +449,7 @@ impl ZeldaState {
         let mut i = 0usize;
         let mut stair_type = 0u16;
         let mut iend = self
-            .game_state
-            .dungeon
+            .state
             .stair_lists
             .stair_list_count(DungeonStairList::InRoomUpNorth) as usize;
         let mut attr = TilePair::from_cartridge(0x1f1f);
@@ -469,28 +457,26 @@ impl ZeldaState {
             stair_type = 1;
             attr = TilePair::from_cartridge(0x1e1e);
             iend = self
-                .game_state
-                .dungeon
+                .state
                 .stair_lists
                 .stair_list_count(DungeonStairList::InRoomSouthDown) as usize;
             if iend == 0 {
                 stair_type = 2;
                 attr = TilePair::repeated(NativeTile::IN_ROOM_STAIR_PSEUDO_UP_NORTH);
                 iend = self
-                    .game_state
-                    .dungeon
+                    .state
                     .stair_lists
                     .stair_list_count(DungeonStairList::InterPseudoUpNorth)
                     as usize;
             }
         }
         if iend != 0 {
-            self.game_state.dungeon.stair_movement
+            self.state
+                .stair_movement
                 .set_kind_of_in_room_staircase_word(stair_type);
             while i != iend {
                 let j = self
-                    .game_state
-                    .dungeon
+                    .state
                     .stair_lists
                     .stair_list_tilemap_pos(DungeonStairList::InRoomUpNorth, i as u16)
                     as usize;
@@ -522,24 +508,22 @@ impl ZeldaState {
             }
         }
         if i != self
-            .game_state
-            .dungeon
+            .state
             .stair_lists
             .stair_list_count(DungeonStairList::WaterSideStepSwitch) as usize
         {
-            self.game_state.dungeon.stair_movement
+            self.state
+                .stair_movement
                 .set_kind_of_in_room_staircase_word(2);
             while i
                 != self
-                    .game_state
-                    .dungeon
+                    .state
                     .stair_lists
                     .stair_list_count(DungeonStairList::WaterSideStepSwitch)
                     as usize
             {
                 let j = self
-                    .game_state
-                    .dungeon
+                    .state
                     .stair_lists
                     .stair_list_tilemap_pos(DungeonStairList::InRoomUpNorth, i as u16)
                     as usize;
@@ -566,24 +550,22 @@ impl ZeldaState {
         }
         i = 0;
         if i != self
-            .game_state
-            .dungeon
+            .state
             .stair_lists
             .stair_list_count(DungeonStairList::InRoomUpNorthWater) as usize
         {
-            self.game_state.dungeon.stair_movement
+            self.state
+                .stair_movement
                 .set_kind_of_in_room_staircase_word(2);
             while i
                 != self
-                    .game_state
-                    .dungeon
+                    .state
                     .stair_lists
                     .stair_list_count(DungeonStairList::InRoomUpNorthWater)
                     as usize
             {
                 let j = self
-                    .game_state
-                    .dungeon
+                    .state
                     .stair_lists
                     .stair_list_tilemap_pos(DungeonStairList::InRoomUpNorth, i as u16)
                     as usize;
@@ -609,24 +591,22 @@ impl ZeldaState {
             }
         }
         if i != self
-            .game_state
-            .dungeon
+            .state
             .stair_lists
             .stair_list_count(DungeonStairList::ActivatedWaterLadders) as usize
         {
-            self.game_state.dungeon.stair_movement
+            self.state
+                .stair_movement
                 .set_kind_of_in_room_staircase_word(2);
             while i
                 != self
-                    .game_state
-                    .dungeon
+                    .state
                     .stair_lists
                     .stair_list_count(DungeonStairList::ActivatedWaterLadders)
                     as usize
             {
                 let j = self
-                    .game_state
-                    .dungeon
+                    .state
                     .stair_lists
                     .stair_list_tilemap_pos(DungeonStairList::InRoomUpNorth, i as u16)
                     as usize;
@@ -654,21 +634,11 @@ impl ZeldaState {
     fn dungeon_load_misc_torch_and_chest_attributes(&mut self) {
         let mut i = 0usize;
         let mut attr = TilePair::from_cartridge(0x7070);
-        let misc_end = self.game_state.dungeon.object_tracking.misc_object_index() as usize;
+        let misc_end = self.state.object_tracking.misc_object_index() as usize;
         while i != misc_end {
-            let record = self
-                .game_state
-                .dungeon
-                .object_tracking
-                .object_record(i >> 1);
+            let record = self.state.object_tracking.object_record(i >> 1);
             if !record.skips_room_attribute() {
-                let j = (self
-                    .game_state
-                    .dungeon
-                    .object_tracking
-                    .object_tilemap_pos(i >> 1)
-                    & 0x3fff)
-                    >> 1;
+                let j = (self.state.object_tracking.object_tilemap_pos(i >> 1) & 0x3fff) >> 1;
                 self.write_attr2(j as usize + xy(0, 0), attr);
                 self.write_attr2(j as usize + xy(0, 1), attr);
             }
@@ -676,16 +646,10 @@ impl ZeldaState {
             attr = attr.next_identity();
         }
 
-        if i != self.game_state.dungeon.torch.torch_index() as usize {
+        if i != self.state.torch.torch_index() as usize {
             attr = TilePair::from_cartridge(0xc0c0);
-            while i != self.game_state.dungeon.torch.torch_index() as usize {
-                let j = (self
-                    .game_state
-                    .dungeon
-                    .object_tracking
-                    .object_tilemap_pos(i >> 1)
-                    & 0x3fff)
-                    >> 1;
+            while i != self.state.torch.torch_index() as usize {
+                let j = (self.state.object_tracking.object_tilemap_pos(i >> 1) & 0x3fff) >> 1;
                 self.write_attr2(j as usize + xy(0, 0), attr);
                 self.write_attr2(j as usize + xy(0, 1), attr);
                 i += 2;
@@ -696,21 +660,18 @@ impl ZeldaState {
 
         let mut attr = TilePair::from_cartridge(0x5858);
         let mut i = 0usize;
-        let skip_big_key_locks = self.game_state.dungeon.room_items.num_chests_x2() != 0
-            && self.hud_tags_suppress_big_key_locks();
-        if self.game_state.dungeon.room_items.num_chests_x2() != 0 && !skip_big_key_locks {
-            while i != self.game_state.dungeon.room_items.num_chests_x2() as usize {
-                let k = self
-                    .game_state
-                    .dungeon
-                    .room_items
-                    .chest_location_for_offset_x2(i);
+        let skip_big_key_locks = self.state.room_items.num_chests_x2() != 0
+            && self.state.hud_tags_suppress_big_key_locks();
+        if self.state.room_items.num_chests_x2() != 0 && !skip_big_key_locks {
+            while i != self.state.room_items.num_chests_x2() as usize {
+                let k = self.state.room_items.chest_location_for_offset_x2(i);
                 if k != 0 {
                     let j = (k & 0x7fff) >> 1;
                     self.write_attr2(j as usize + xy(0, 0), attr);
                     self.write_attr2(j as usize + xy(0, 1), attr);
                     if k & 0x8000 != 0 {
-                        self.game_state.dungeon.room_items
+                        self.state
+                            .room_items
                             .set_chest_location_for_offset_x2(i, k & 0x7fff);
                         self.write_attr2(j as usize + xy(2, 1), attr);
                         self.write_attr2(j as usize + xy(0, 2), attr);
@@ -723,13 +684,10 @@ impl ZeldaState {
         }
 
         if !skip_big_key_locks {
-            while i != self.game_state.dungeon.room_items.num_big_key_locks_x2() as usize {
-                let k = self
-                    .game_state
-                    .dungeon
+            while i != self.state.room_items.num_big_key_locks_x2() as usize {
+                let k = self.state.room_items.chest_location_for_offset_x2(i);
+                self.state
                     .room_items
-                    .chest_location_for_offset_x2(i);
-                self.game_state.dungeon.room_items
                     .set_chest_location_for_offset_x2(i, k | 0x8000);
                 let j = (k & 0x7fff) >> 1;
                 self.write_attr2(j as usize + xy(0, 0), attr);
@@ -744,8 +702,7 @@ impl ZeldaState {
         let mut i = 0usize;
         let mut stair_type = 0u16;
         let mut iend = self
-            .game_state
-            .dungeon
+            .state
             .stair_lists
             .stair_list_count(DungeonStairList::Stairs1) as usize;
         let mut attr = TilePair::from_cartridge(0x3f3f);
@@ -753,27 +710,25 @@ impl ZeldaState {
             stair_type = 1;
             attr = TilePair::from_cartridge(0x3e3e);
             iend = self
-                .game_state
-                .dungeon
+                .state
                 .stair_lists
                 .stair_list_count(DungeonStairList::Stairs2) as usize;
             if iend == 0 {
                 stair_type = 2;
                 attr = TilePair::from_cartridge(0x3d3d);
                 iend = self
-                    .game_state
-                    .dungeon
+                    .state
                     .stair_lists
                     .stair_list_count(DungeonStairList::WetStairs) as usize;
             }
         }
         if iend != 0 {
-            self.game_state.dungeon.stair_movement
+            self.state
+                .stair_movement
                 .set_kind_of_in_room_staircase_word(stair_type);
             while i != iend {
                 let j = self
-                    .game_state
-                    .dungeon
+                    .state
                     .stair_lists
                     .stair_list_tilemap_pos(DungeonStairList::Stairs1, i as u16)
                     as usize;
@@ -806,26 +761,24 @@ impl ZeldaState {
         }
 
         if self
-            .game_state
-            .dungeon
+            .state
             .stair_lists
             .stair_list_count(DungeonStairList::InRoomUpSouthWater)
             != 0
         {
-            self.game_state.dungeon.stair_movement
+            self.state
+                .stair_movement
                 .set_kind_of_in_room_staircase_word(2);
             i = 0;
             while i
                 != self
-                    .game_state
-                    .dungeon
+                    .state
                     .stair_lists
                     .stair_list_count(DungeonStairList::InRoomUpSouthWater)
                     as usize
             {
                 let j = self
-                    .game_state
-                    .dungeon
+                    .state
                     .stair_lists
                     .stair_list_tilemap_pos(DungeonStairList::Stairs1, i as u16)
                     as usize;
@@ -852,34 +805,9 @@ impl ZeldaState {
         }
     }
 
-    fn hud_tags_suppress_big_key_locks(&self) -> bool {
-        (0..2).any(|i| {
-            let tag = self.game_state.dungeon.header.header_tag(i);
-            tag == 0x27 || tag == 0x3c || tag == 0x3e || (0x29..0x33).contains(&tag)
-        })
-    }
-
-    /// ROM: `Dungeon_LoadDoorAttribute`
-    fn dungeon_load_door_attribute(&mut self) {
-        for k in 0..16 {
-            if self.game_state.dungeon.doors.door_tilemap_address(k) != 0 {
-                self.dungeon_load_single_door_attribute(k);
-            }
-        }
-        self.dungeon_load_single_door_tile_attribute();
-        self.change_door_to_switch();
-        self.increment_overworld_map_state();
-    }
-
-    /// ROM: `Dungeon_LoadToggleDoorAttr_OtherEntry`
-    pub(super) fn dungeon_load_toggle_door_attr_other_entry(&mut self, door: i32) {
-        self.dungeon_load_single_door_attribute(door as usize);
-        self.dungeon_load_single_door_tile_attribute();
-    }
-
     /// ROM: `Dungeon_LoadSingleDoorAttribute`
     pub(super) fn dungeon_load_single_door_attribute(&mut self, k: usize) {
-        let t = self.game_state.dungeon.doors.door_type_and_slot(k) & 0xfe;
+        let t = self.state.doors.door_type_and_slot(k) & 0xfe;
         if !matches!(
             t,
             DOOR_TYPE_REGULAR
@@ -899,15 +827,9 @@ impl ZeldaState {
             if t >= DOOR_TYPE_REGULAR_DOOR33 {
                 if t != DOOR_TYPE_REGULAR_DOOR33
                     && t != DOOR_TYPE_WARP_ROOM_DOOR
-                    && self
-                        .game_state
-                        .dungeon
-                        .doors
-                        .opened_doors_including_adjacent()
-                        & upper_bitmask(k)
-                        == 0
+                    && self.state.doors.opened_doors_including_adjacent() & upper_bitmask(k) == 0
                 {
-                    let j = self.game_state.dungeon.doors.door_tilemap_address(k) >> 1;
+                    let j = self.state.doors.door_tilemap_address(k) >> 1;
                     let attr = TilePair::closed_door(k);
                     self.write_attr2(j as usize + xy(1, 1), attr);
                     self.write_attr2(j as usize + xy(1, 2), attr);
@@ -919,15 +841,8 @@ impl ZeldaState {
                 } else {
                     k & 7
                 };
-                if self
-                    .game_state
-                    .dungeon
-                    .doors
-                    .opened_doors_including_adjacent()
-                    & upper_bitmask(i)
-                    == 0
-                {
-                    let j = self.game_state.dungeon.doors.door_tilemap_address(k) >> 1;
+                if self.state.doors.opened_doors_including_adjacent() & upper_bitmask(i) == 0 {
+                    let j = self.state.doors.door_tilemap_address(k) >> 1;
                     let attr = TilePair::closed_door(k);
                     self.write_attr2(j as usize + xy(1, 1), attr);
                     self.write_attr2(j as usize + xy(1, 2), attr);
@@ -943,8 +858,8 @@ impl ZeldaState {
             .get(t as usize >> 1)
             .copied()
             .unwrap_or(TilePair::from_cartridge(0x8080));
-        let dir = self.game_state.dungeon.doors.door_direction(k) & 3;
-        let address = self.game_state.dungeon.doors.door_tilemap_address(k);
+        let dir = self.state.doors.door_direction(k) & 3;
+        let address = self.state.doors.door_tilemap_address(k);
         let beta = matches!(
             t,
             DOOR_TYPE_ENTRANCE_LARGE2
@@ -955,17 +870,11 @@ impl ZeldaState {
                 | DOOR_TYPE_REGULAR_DOOR33
                 | DOOR_TYPE_WARP_ROOM_DOOR
         ) || (t >= DOOR_TYPE_REGULAR_DOOR33
-            && self
-                .game_state
-                .dungeon
-                .doors
-                .opened_doors_including_adjacent()
-                & upper_bitmask(k)
-                != 0);
+            && self.state.doors.opened_doors_including_adjacent() & upper_bitmask(k) != 0);
 
         if !beta {
             if dir == 0 {
-                if self.door_address_is_exit(address) {
+                if self.state.door_address_is_exit(address) {
                     attr = TilePair::from_cartridge(0x8e8e);
                 }
                 let j = ((address >> 1) & !0x07c0) as usize;
@@ -976,7 +885,7 @@ impl ZeldaState {
             } else if dir == 1 {
                 if t == DOOR_TYPE_ENTRANCE_LARGE
                     || t == DOOR_TYPE_ENTRANCE_CAVE
-                    || self.door_address_is_exit(address)
+                    || self.state.door_address_is_exit(address)
                 {
                     attr = TilePair::from_cartridge(0x8e8e);
                 }
@@ -1013,7 +922,7 @@ impl ZeldaState {
             if t == DOOR_TYPE_ENTRANCE_LARGE2
                 || t == DOOR_TYPE_ENTRANCE_CAVE2
                 || t == DOOR_TYPE_4
-                || self.door_address_is_exit(address & 0x1fff)
+                || self.state.door_address_is_exit(address & 0x1fff)
             {
                 attr = TilePair::from_cartridge(0x8e8e);
             }
@@ -1038,17 +947,10 @@ impl ZeldaState {
         }
     }
 
-    fn door_address_is_exit(&self, address: u16) -> bool {
-        self.game_state
-            .dungeon
-            .door_setup
-            .has_exit_door_address(address)
-    }
-
     /// ROM: `Door_LoadBlastWallAttr`
     pub(super) fn door_load_blast_wall_attr(&mut self, k: usize) {
-        let mut j = (self.game_state.dungeon.doors.door_tilemap_address(k) >> 1) as usize;
-        if self.game_state.dungeon.doors.door_direction(k) & 2 == 0 {
+        let mut j = (self.state.doors.door_tilemap_address(k) >> 1) as usize;
+        if self.state.doors.door_direction(k) & 2 == 0 {
             for _ in 0..12 {
                 self.write_attr2(j + xy(0, 0), TilePair::from_cartridge(0x0102));
                 for i in (2..20).step_by(2) {
@@ -1071,10 +973,6 @@ impl ZeldaState {
         }
     }
 
-    fn change_door_to_switch(&self) {
-        assert_eq!(self.game_state.dungeon.door_setup.width_road_address(), 0);
-    }
-
     fn flip_crystal_peg_attribute_bank(&mut self, index: usize, bank: u8) {
         let (bg1, offset) = match bank {
             0 => (false, index),
@@ -1084,9 +982,9 @@ impl ZeldaState {
             _ => unreachable!("crystal-peg attribute bank exceeded the source loop"),
         };
         let value = if bg1 {
-            self.game_state.dungeon.bg2_attributes.bg1_tile(offset)
+            self.state.bg2_attributes.bg1_tile(offset)
         } else {
-            self.game_state.dungeon.bg2_attributes.bg2_tile(offset)
+            self.state.bg2_attributes.bg2_tile(offset)
         };
         if let Some(tile) = value.toggled_crystal_peg() {
             if bg1 {
@@ -1108,7 +1006,7 @@ impl ZeldaState {
     }
 
     pub(super) fn write_attr2(&mut self, j: usize, attr: TilePair) {
-        let attr_view = &self.game_state.dungeon.bg2_attributes;
+        let attr_view = &self.state.bg2_attributes;
         if attr_view.bg2_attr_pair(j).is_none() {
             return;
         }
@@ -1125,21 +1023,14 @@ impl ZeldaState {
     /// ROM: `Dungeon_LoadSingleDoorTileAttribute`
     fn dungeon_load_single_door_tile_attribute(&mut self) {
         let mut i = 0usize;
-        while i != self.game_state.dungeon.room_parser.toggle_floor_count_x2() as usize {
-            let j = self.game_state.dungeon.room_parser.toggle_floor_pos(i >> 1) as usize;
-            if self
-                .game_state
-                .dungeon
-                .bg2_attributes
-                .bg2_tile(j)
-                .dungeon_role()
-                == DungeonRole::OpenDoor
-            {
-                let attr = self.game_state.dungeon.bg2_attributes.bg2_tiles(j);
+        while i != self.state.room_parser.toggle_floor_count_x2() as usize {
+            let j = self.state.room_parser.toggle_floor_pos(i >> 1) as usize;
+            if self.state.bg2_attributes.bg2_tile(j).dungeon_role() == DungeonRole::OpenDoor {
+                let attr = self.state.bg2_attributes.bg2_tiles(j);
                 self.write_attr2(j + xy(0, 0), attr.with_floor_transition());
                 self.write_attr2(j + xy(0, 1), attr.with_floor_transition());
             } else {
-                let attr = self.game_state.dungeon.bg2_attributes.bg1_tiles(j);
+                let attr = self.state.bg2_attributes.bg1_tiles(j);
                 self.write_attr1(j + xy(0, 0), attr.with_floor_transition());
                 self.write_attr1(j + xy(0, 1), attr.with_floor_transition());
             }
@@ -1147,25 +1038,14 @@ impl ZeldaState {
         }
 
         i = 0;
-        while i != self.game_state.dungeon.room_parser.toggle_palace_count_x2() as usize {
-            let j = self
-                .game_state
-                .dungeon
-                .room_parser
-                .toggle_palace_pos(i >> 1) as usize;
-            if self
-                .game_state
-                .dungeon
-                .bg2_attributes
-                .bg2_tile(j)
-                .dungeon_role()
-                == DungeonRole::OpenDoor
-            {
-                let attr = self.game_state.dungeon.bg2_attributes.bg2_tiles(j);
+        while i != self.state.room_parser.toggle_palace_count_x2() as usize {
+            let j = self.state.room_parser.toggle_palace_pos(i >> 1) as usize;
+            if self.state.bg2_attributes.bg2_tile(j).dungeon_role() == DungeonRole::OpenDoor {
+                let attr = self.state.bg2_attributes.bg2_tiles(j);
                 self.write_attr2(j + xy(0, 0), attr.with_palace_transition());
                 self.write_attr2(j + xy(0, 1), attr.with_palace_transition());
             } else {
-                let attr = self.game_state.dungeon.bg2_attributes.bg1_tiles(j);
+                let attr = self.state.bg2_attributes.bg1_tiles(j);
                 self.write_attr1(j + xy(0, 0), attr.with_palace_transition());
                 self.write_attr1(j + xy(0, 1), attr.with_palace_transition());
             }

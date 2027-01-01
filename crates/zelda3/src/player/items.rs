@@ -52,16 +52,11 @@ const QUAKE: [(u8, u8); 12] = [
 ];
 
 impl ZeldaState {
-    pub(in crate::zelda_rtl) fn link_force_unequip_cape_quietly(&mut self) {
-
-
-        self.follower_link_state_mut().unequip_cape_quietly();
-    }
 
     pub(super) fn link_force_unequip_cape(&mut self) {
         self.ancilla_add_cape_poof(35, 4);
         self.ancilla_sfx2_near(21);
-        self.link_force_unequip_cape_quietly();
+        self.player_update().force_unequip_cape_quietly();
     }
 
     pub(in crate::zelda_rtl) fn halt_link_when_using_items(&mut self) {
@@ -115,7 +110,6 @@ impl ZeldaState {
     pub(super) fn link_handle_cape_passive_lift_check(&mut self) {
         // $07:AE88..AE8D; AE8F is a shared fallthrough entry, not a call.
 
-
         if self
             .game_state
             .player
@@ -137,7 +131,6 @@ impl ZeldaState {
 
     pub(super) fn player_check_handle_cape_stuff(&mut self) {
         // $07:AE8F..AEBF shared tail. $07:AE47 child is excluded.
-
 
         if !self.game_state.player.follower_link.is_cape_active() {
 
@@ -185,30 +178,6 @@ impl ZeldaState {
 
     }
 
-    pub(super) fn check_y_button_press(&mut self) -> bool {
-        // $07:B073..B086: complete leaf, including each short-circuit exit.
-
-
-        if self.game_state.player.follower_link.button_mask_b_y() & 0x40 != 0 {
-
-            return false;
-        }
-
-        if self.game_state.player.follower_link.incapacitated_timer() != 0 {
-
-            return false;
-        }
-
-        if self.game_state.player.follower_link.filtered_joypad_h() & 0x40 == 0 {
-
-            return false;
-        }
-
-        self.follower_link_state_mut()
-            .add_button_mask_b_y_bits(0x40);
-        true
-    }
-
     pub(super) fn link_check_magic_cost(&mut self, item: u8) -> bool {
         let idx = item as usize * 3 + self.magic_consumption_level() as usize;
         let cost = LINK_CHECK_MAGIC_COST_LINK_ITEM_MAGIC_COSTS[idx];
@@ -234,14 +203,6 @@ impl ZeldaState {
         self.game_state.inventory.player_resources.magic.refund_magic(cost, clamp_full);
     }
 
-    pub(in crate::zelda_rtl) fn link_item_reset_from_overworld_things(&mut self) {
-        self.follower_link_state_mut().set_y_button_action_step(0);
-        self.follower_link_state_mut().set_y_button_action_flags(0);
-        self.follower_link_state_mut()
-            .clear_state_item_and_grab_flags();
-        self.follower_link_state_mut().clear_direction_lock_bits(1);
-    }
-
     pub(in crate::zelda_rtl) fn link_item_cape(&mut self) {
         if !self.game_state.player.follower_link.is_cape_active() {
             if (self.follower_link_state_mut().tick_cape_transform_timer() as i8) >= 0 {
@@ -252,7 +213,7 @@ impl ZeldaState {
 
             self.follower_link_state_mut().clear_cape_transform_timer();
             if self.game_state.player.follower_link.doorway_state() != 0
-                || !self.check_y_button_press()
+                || !self.player_update().check_y_button_press()
             {
                 return;
             }
@@ -320,7 +281,7 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn link_item_rod(&mut self) {
         if self.game_state.player.follower_link.button_mask_b_y() & 0x40 == 0 {
             if self.game_state.player.follower_link.doorway_state() != 0
-                || !self.check_y_button_press()
+                || !self.player_update().check_y_button_press()
             {
                 return;
             }
@@ -388,23 +349,14 @@ impl ZeldaState {
                 self.spawn_hammer_water_splash();
             }
         } else if step == 3 {
-            self.finish_direction_locked_item(2);
+            self.player_update().finish_direction_locked_item(2);
         }
-    }
-
-    fn finish_direction_locked_item(&mut self, item_mask: u8) {
-        let mut link = self.follower_link_state_mut();
-        link.clear_action_handler_timer();
-        link.set_spin_attack_delay_timer(0);
-        link.clear_button_mask_b_y_bits(0x40);
-        link.clear_direction_lock_bits(1);
-        link.clear_item_in_hand_bits(item_mask);
     }
 
     pub(in crate::zelda_rtl) fn link_item_bow(&mut self) {
         if self.game_state.player.follower_link.button_mask_b_y() & 0x40 == 0 {
             if self.game_state.player.follower_link.doorway_state() != 0
-                || !self.check_y_button_press()
+                || !self.player_update().check_y_button_press()
             {
                 return;
             }
@@ -453,14 +405,13 @@ impl ZeldaState {
             }
         }
 
-        self.finish_direction_locked_item(0x10);
+        self.player_update().finish_direction_locked_item(0x10);
         if self.game_state.player.follower_link.button_b_frames() >= 9 {
             self.follower_link_state_mut().set_button_b_frames(9);
         }
     }
 
     pub(in crate::zelda_rtl) fn link_item_boomerang(&mut self) {
-
 
         if self.game_state.player.follower_link.button_mask_b_y() & 0x40 == 0 {
 
@@ -469,7 +420,7 @@ impl ZeldaState {
                 return;
             }
 
-            let pressed = self.check_y_button_press();
+            let pressed = self.player_update().check_y_button_press();
 
             if !pressed {   return; }
 
@@ -486,7 +437,7 @@ impl ZeldaState {
 
             if self.game_state.player.follower_link.button_b_frames() >= 9 {
 
-                self.link_reset_boomerang_y_stuff();
+                self.player_update().reset_boomerang_y_stuff();
                 return;
             }
 
@@ -503,7 +454,6 @@ impl ZeldaState {
 
             self.follower_link_state_mut().set_direction_lock_bits(1);
         }
-
 
         if self.game_state.player.follower_link.has_item_in_hand() {
 
@@ -528,29 +478,13 @@ impl ZeldaState {
                 return;
             }
         }
-        self.link_reset_boomerang_y_stuff();
-    }
-
-    pub(super) fn link_reset_boomerang_y_stuff(&mut self) {
-
-
-        self.follower_link_state_mut().clear_item_in_hand();
-        self.follower_link_state_mut().clear_action_handler_timer();
-        self.follower_link_state_mut()
-            .set_spin_attack_delay_timer(0);
-        self.follower_link_state_mut()
-            .clear_button_mask_b_y_bits(0x40);
-        if self.game_state.player.follower_link.button_mask_b_y() & 0x80 == 0 {
-
-            self.follower_link_state_mut().clear_direction_lock_bits(1);
-        }
-
+        self.player_update().reset_boomerang_y_stuff();
     }
 
     pub(in crate::zelda_rtl) fn link_item_bombs(&mut self) {
         if self.game_state.player.follower_link.doorway_state() != 0
             || self.game_state.sprites.follower_runtime.indicator() == 13
-            || !self.check_y_button_press()
+            || !self.player_update().check_y_button_press()
         {
             return;
         }
@@ -572,7 +506,7 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn link_item_book(&mut self) {
         if self.game_state.player.follower_link.button_mask_b_y() & 0x40 != 0
             || self.game_state.player.follower_link.doorway_state() != 0
-            || !self.check_y_button_press()
+            || !self.player_update().check_y_button_press()
         {
             return;
         }
@@ -591,7 +525,7 @@ impl ZeldaState {
     }
 
     pub(super) fn link_item_bottle(&mut self) {
-        if !self.check_y_button_press() {
+        if !self.player_update().check_y_button_press() {
             return;
         }
         self.follower_link_state_mut()
@@ -692,13 +626,12 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn link_item_lamp(&mut self) {
         // JMP-dispatched items retain their selector's near return frame.
 
-
         if self.game_state.player.follower_link.doorway_state() != 0 {
 
             return;
         }
 
-        let pressed = self.check_y_button_press();
+        let pressed = self.player_update().check_y_button_press();
 
         if !pressed {   return; }
 
@@ -715,38 +648,23 @@ impl ZeldaState {
                 self.ancilla_add_lamp_flame(0x2f, 2);
             }
         }
-        self.finish_lamp_item_marked();
-    }
-
-    fn finish_lamp_item_marked(&mut self) {
-
-
-        self.finish_lamp_item();
-        // The ROM rereads the just-cleared B-frame byte, so BNE is taken.
-
-    }
-
-    fn finish_lamp_item(&mut self) {
-        self.follower_link_state_mut().clear_item_in_hand();
-        self.follower_link_state_mut().set_button_mask_b_y(0);
-        self.follower_link_state_mut().set_button_b_frames(0);
-        self.follower_link_state_mut().clear_direction_lock();
+        self.player_update().finish_lamp_item_marked();
     }
 
     pub(in crate::zelda_rtl) fn link_item_powder(&mut self) {
         if self.game_state.player.follower_link.button_mask_b_y() & 0x40 == 0 {
             if self.game_state.player.follower_link.doorway_state() != 0
-                || !self.check_y_button_press()
+                || !self.player_update().check_y_button_press()
             {
                 return;
             }
             if self.game_state.inventory.items.mushroom() != 2 {
                 self.ancilla_sfx2_near(60);
-                self.finish_powder_item();
+                self.player_update().finish_powder_item();
                 return;
             }
             if !self.link_check_magic_cost(2) {
-                self.finish_powder_item();
+                self.player_update().finish_powder_item();
                 return;
             }
             self.follower_link_state_mut()
@@ -782,7 +700,7 @@ impl ZeldaState {
             if self.game_state.frame.submodule == 0 {
                 self.tile_detect_main_handler(1);
             }
-            self.finish_powder_item();
+            self.player_update().finish_powder_item();
         }
     }
 
@@ -797,7 +715,7 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn link_item_shovel(&mut self) {
         if self.game_state.player.follower_link.button_mask_b_y() & 0x40 == 0 {
             if self.game_state.player.follower_link.doorway_state() != 0
-                || !self.check_y_button_press()
+                || !self.player_update().check_y_button_press()
             {
                 return;
             }
@@ -872,7 +790,7 @@ impl ZeldaState {
             self.follower_link_state_mut()
                 .clear_button_mask_b_y_bits(0x40);
         }
-        if !self.check_y_button_press() {
+        if !self.player_update().check_y_button_press() {
             return;
         }
         self.follower_link_state_mut().set_flute_countdown(128);
@@ -1039,7 +957,7 @@ impl ZeldaState {
     }
 
     fn start_medallion_item(&mut self, spell: Medallion) {
-        if !self.check_y_button_press() {
+        if !self.player_update().check_y_button_press() {
             return;
         }
         self.follower_link_state_mut()
@@ -1162,7 +1080,7 @@ impl ZeldaState {
             .restore_actual_z_velocity_from_mirror();
         self.follower_link_state_mut().restore_z_low_from_mirror();
         self.follower_link_state_mut().set_auxiliary_state(2);
-        self.player_change_z(2);
+        self.player_update().player_change_z(2);
         self.link_move_position();
         self.follower_link_state_mut()
             .cache_actual_z_velocity_to_mirror();
@@ -1179,7 +1097,7 @@ impl ZeldaState {
 
     pub(in crate::zelda_rtl) fn link_item_mirror(&mut self) {
         if self.game_state.player.follower_link.button_mask_b_y() & 0x40 == 0 {
-            if !self.check_y_button_press() {
+            if !self.player_update().check_y_button_press() {
                 return;
             }
             if self.game_state.sprites.follower_runtime.indicator() == 10 {
@@ -1272,7 +1190,7 @@ impl ZeldaState {
             if self.game_state.inventory.items.has_flippers() {
                 self.link_set_to_deep_water();
                 self.follower_link_state_mut().set_handler_state(4);
-                self.link_force_unequip_cape_quietly();
+                self.player_update().force_unequip_cape_quietly();
                 return;
             }
             if world_changed {
@@ -1334,7 +1252,7 @@ impl ZeldaState {
 
         if !self.game_state.inventory.items.has_moon_pearl() {
             self.ancilla_add_bunny_poof(0x23, 4);
-            self.link_force_unequip_cape_quietly();
+            self.player_update().force_unequip_cape_quietly();
             self.follower_link_state_mut().clear_cape_transform_timer();
         } else if self.game_state.player.follower_link.is_cape_active() {
             self.link_force_unequip_cape();
@@ -1344,19 +1262,17 @@ impl ZeldaState {
 
     pub(in crate::zelda_rtl) fn link_item_hookshot(&mut self) {
 
-
         if self.game_state.player.follower_link.button_mask_b_y()&0x40!=0 {   return; }
 
         if self.game_state.player.follower_link.doorway_state()!=0 {   return; }
 
         if self.game_state.player.follower_link.defense_flags()&2!=0 {   return; }
 
-        let pressed=self.check_y_button_press();
+        let pressed=self.player_update().check_y_button_press();
 
         if !pressed {   return; }
 
-
-        self.reset_all_acceleration();
+        self.player_update().reset_all_acceleration();
 
         self.follower_link_state_mut().clear_action_handler_timer();
         self.follower_link_state_mut().set_direction_lock_bits(1);
@@ -1387,7 +1303,8 @@ impl ZeldaState {
             {
                 return;
             }
-            self.finish_hookshot_state_after_missing_ancilla();
+            self.player_update()
+                .finish_hookshot_state_after_missing_ancilla();
             return;
         };
 
@@ -1459,7 +1376,8 @@ impl ZeldaState {
         self.ancilla_mut(hei).clear();
         self.follower_state_mut()
             .set_hookshot_release_tail_index_from_tail_write_index();
-        self.finish_hookshot_state_without_button_clamp();
+        self.player_update()
+            .finish_hookshot_state_without_button_clamp();
 
         if self.ancilla(hei).work_byte_1() != 0 {
             self.follower_link_state_mut()
@@ -1497,7 +1415,7 @@ impl ZeldaState {
             self.link_set_to_deep_water();
             self.ancilla_add_splash(21, 0);
             self.follower_link_state_mut().set_handler_state(4);
-            self.link_force_unequip_cape_quietly();
+            self.player_update().force_unequip_cape_quietly();
             self.follower_link_state_mut()
                 .clear_state_item_and_grab_flags();
             self.follower_link_state_mut().set_speed_setting(0);
@@ -1588,7 +1506,7 @@ impl ZeldaState {
                 .follower_link
                 .has_somaria_platform_state()
                 || self.game_state.player.follower_link.doorway_state() != 0
-                || !self.check_y_button_press()
+                || !self.player_update().check_y_button_press()
             {
                 return;
             }
@@ -1648,12 +1566,12 @@ impl ZeldaState {
         }
         if self.game_state.player.follower_link.button_mask_b_y() & 0x40 == 0 {
             if self.game_state.player.follower_link.doorway_state() != 0
-                || !self.check_y_button_press()
+                || !self.player_update().check_y_button_press()
             {
                 return;
             }
             if !self.link_check_magic_cost(8) {
-                self.finish_byrna_item();
+                self.player_update().finish_byrna_item();
                 return;
             }
             self.ancilla_add_cane_of_byrna_init_spark(0x30, 0);
@@ -1676,7 +1594,7 @@ impl ZeldaState {
         if step == 1 {
             self.ancilla_sfx3_near(42);
         } else if step == 3 {
-            self.finish_byrna_item();
+            self.player_update().finish_byrna_item();
         }
     }
 
@@ -1684,7 +1602,7 @@ impl ZeldaState {
         let base = self.game_state.player.follower_link.facing_index() * 10;
         if self.game_state.player.follower_link.button_mask_b_y() & 0x40 == 0 {
             if self.game_state.player.follower_link.doorway_state() != 0
-                || !self.check_y_button_press()
+                || !self.player_update().check_y_button_press()
             {
                 return;
             }
@@ -1830,56 +1748,6 @@ impl ZeldaState {
         Some(k)
     }
 
-    fn finish_hookshot_state_after_missing_ancilla(&mut self) {
-        self.follower_link_state_mut().clear_handler_state();
-        self.follower_link_state_mut().clear_action_handler_timer();
-        self.follower_link_state_mut()
-            .clear_button_mask_b_y_bits(0x40);
-        self.follower_link_state_mut().clear_direction_lock_bits(1);
-        self.follower_link_state_mut().clear_position_mode_bits(4);
-        self.follower_link_state_mut()
-            .clear_sprite_damage_disable_timer();
-        if self.game_state.player.follower_link.button_b_frames() >= 9 {
-            self.follower_link_state_mut().set_button_b_frames(9);
-        }
-    }
-
-    fn finish_hookshot_state_without_button_clamp(&mut self) {
-        self.follower_link_state_mut().clear_handler_state();
-        self.follower_link_state_mut().clear_action_handler_timer();
-        self.follower_link_state_mut()
-            .set_spin_attack_delay_timer(0);
-        self.follower_link_state_mut().clear_hookshot_interlock();
-        self.follower_link_state_mut()
-            .clear_button_mask_b_y_bits(0x40);
-        self.follower_link_state_mut().clear_direction_lock_bits(1);
-        self.follower_link_state_mut().clear_position_mode_bits(4);
-        self.follower_link_state_mut()
-            .clear_sprite_damage_disable_timer();
-    }
-
-    fn finish_byrna_item(&mut self) {
-        self.follower_link_state_mut().clear_item_action_step_var();
-        self.follower_link_state_mut().clear_action_handler_timer();
-        let button_mask_b_y = self.game_state.player.follower_link.button_mask_b_y() & 0x80;
-        self.follower_link_state_mut()
-            .set_button_mask_b_y(button_mask_b_y);
-        self.follower_link_state_mut().clear_position_mode();
-        self.follower_link_state_mut().clear_direction_lock_bits(1);
-    }
-
-    fn finish_powder_item(&mut self) {
-        self.follower_link_state_mut().clear_item_in_hand();
-        self.follower_link_state_mut().clear_action_handler_timer();
-        self.follower_link_state_mut()
-            .clear_button_mask_b_y_bits(0x40);
-    }
-
-    pub(super) fn link_reset_sword_and_item_usage(&mut self) {
-
-
-        self.follower_link_state_mut().cancel_sword_and_item_usage();
-    }
 }
 
 #[test]
@@ -1948,5 +1816,121 @@ fn held_item_delay_uses_signed_wrapping_countdown() {
                 .spin_attack_delay_timer(),
             delay.wrapping_sub(1)
         );
+    }
+}
+
+impl crate::zelda_rtl::PlayerUpdate<'_> {
+    pub(in crate::zelda_rtl) fn force_unequip_cape_quietly(&mut self) {
+        self.follower_link_state_mut().unequip_cape_quietly();
+    }
+
+    pub(super) fn check_y_button_press(&mut self) -> bool {
+        // $07:B073..B086: complete leaf, including each short-circuit exit.
+
+        if self.state.follower_link.button_mask_b_y() & 0x40 != 0 {
+            return false;
+        }
+
+        if self.state.follower_link.incapacitated_timer() != 0 {
+            return false;
+        }
+
+        if self.state.follower_link.filtered_joypad_h() & 0x40 == 0 {
+            return false;
+        }
+
+        self.follower_link_state_mut()
+            .add_button_mask_b_y_bits(0x40);
+        true
+    }
+
+    pub(in crate::zelda_rtl) fn item_reset_from_overworld_things(&mut self) {
+        self.follower_link_state_mut().set_y_button_action_step(0);
+        self.follower_link_state_mut().set_y_button_action_flags(0);
+        self.follower_link_state_mut()
+            .clear_state_item_and_grab_flags();
+        self.follower_link_state_mut().clear_direction_lock_bits(1);
+    }
+
+    fn finish_direction_locked_item(&mut self, item_mask: u8) {
+        let mut link = self.follower_link_state_mut();
+        link.clear_action_handler_timer();
+        link.set_spin_attack_delay_timer(0);
+        link.clear_button_mask_b_y_bits(0x40);
+        link.clear_direction_lock_bits(1);
+        link.clear_item_in_hand_bits(item_mask);
+    }
+
+    pub(super) fn reset_boomerang_y_stuff(&mut self) {
+        self.follower_link_state_mut().clear_item_in_hand();
+        self.follower_link_state_mut().clear_action_handler_timer();
+        self.follower_link_state_mut()
+            .set_spin_attack_delay_timer(0);
+        self.follower_link_state_mut()
+            .clear_button_mask_b_y_bits(0x40);
+        if self.state.follower_link.button_mask_b_y() & 0x80 == 0 {
+            self.follower_link_state_mut().clear_direction_lock_bits(1);
+        }
+    }
+
+    fn finish_lamp_item_marked(&mut self) {
+        self.finish_lamp_item();
+        // The ROM rereads the just-cleared B-frame byte, so BNE is taken.
+    }
+
+    fn finish_lamp_item(&mut self) {
+        self.follower_link_state_mut().clear_item_in_hand();
+        self.follower_link_state_mut().set_button_mask_b_y(0);
+        self.follower_link_state_mut().set_button_b_frames(0);
+        self.follower_link_state_mut().clear_direction_lock();
+    }
+
+    fn finish_hookshot_state_after_missing_ancilla(&mut self) {
+        self.follower_link_state_mut().clear_handler_state();
+        self.follower_link_state_mut().clear_action_handler_timer();
+        self.follower_link_state_mut()
+            .clear_button_mask_b_y_bits(0x40);
+        self.follower_link_state_mut().clear_direction_lock_bits(1);
+        self.follower_link_state_mut().clear_position_mode_bits(4);
+        self.follower_link_state_mut()
+            .clear_sprite_damage_disable_timer();
+        if self.state.follower_link.button_b_frames() >= 9 {
+            self.follower_link_state_mut().set_button_b_frames(9);
+        }
+    }
+
+    fn finish_hookshot_state_without_button_clamp(&mut self) {
+        self.follower_link_state_mut().clear_handler_state();
+        self.follower_link_state_mut().clear_action_handler_timer();
+        self.follower_link_state_mut()
+            .set_spin_attack_delay_timer(0);
+        self.follower_link_state_mut().clear_hookshot_interlock();
+        self.follower_link_state_mut()
+            .clear_button_mask_b_y_bits(0x40);
+        self.follower_link_state_mut().clear_direction_lock_bits(1);
+        self.follower_link_state_mut().clear_position_mode_bits(4);
+        self.follower_link_state_mut()
+            .clear_sprite_damage_disable_timer();
+    }
+
+    fn finish_byrna_item(&mut self) {
+        self.follower_link_state_mut().clear_item_action_step_var();
+        self.follower_link_state_mut().clear_action_handler_timer();
+        let button_mask_b_y = self.state.follower_link.button_mask_b_y() & 0x80;
+        self.follower_link_state_mut()
+            .set_button_mask_b_y(button_mask_b_y);
+        self.follower_link_state_mut().clear_position_mode();
+        self.follower_link_state_mut().clear_direction_lock_bits(1);
+    }
+
+    fn finish_powder_item(&mut self) {
+        self.follower_link_state_mut().clear_item_in_hand();
+        self.follower_link_state_mut().clear_action_handler_timer();
+        self.follower_link_state_mut()
+            .clear_button_mask_b_y_bits(0x40);
+    }
+
+    pub(super) fn reset_sword_and_item_usage(&mut self) {
+        self.follower_link_state_mut().cancel_sword_and_item_usage();
     }
 }

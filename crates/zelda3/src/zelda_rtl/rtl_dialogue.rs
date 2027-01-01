@@ -39,17 +39,6 @@ impl ZeldaState {
         self.game_state.messaging.shared_message_timer.tick()
     }
 
-    pub(crate) fn copy_graphics_message_rows(
-        &mut self,
-        dst: usize,
-        src0: usize,
-        src1: usize,
-        len: usize,
-    ) {
-        self.messaging_render_buffer_mut()
-            .copy_rows_from_ram(dst, src0, src1, len);
-    }
-
     pub(crate) fn copy_peg_tile_graphics_to_message_buffer(&mut self, first: usize, second: usize) {
         for i in 0..64 {
             let color = read_le_u16(&self.ram, PEG_TILE_GFX_BUFFER + (first >> 1) * 2 + i * 2);
@@ -109,28 +98,12 @@ impl ZeldaState {
         self.vwf_render_mut().set_glyph_cursor(value);
     }
 
-    pub(crate) fn clear_vwf_glyph_cursor(&mut self) {
-        self.vwf_render_mut().clear_glyph_cursor();
-    }
-
     pub(crate) fn increment_vwf_glyph_cursor(&mut self) -> u16 {
         self.vwf_render_mut().increment_glyph_cursor()
     }
 
     pub(crate) fn request_vwf_next_line(&mut self, value: u16) {
         self.vwf_render_mut().request_next_line(value);
-    }
-
-    pub(crate) fn clear_vwf_next_line_request(&mut self) {
-        self.vwf_render_mut().clear_next_line_request();
-    }
-
-    pub(crate) fn set_vwf_current_line(&mut self, value: u16) {
-        self.vwf_render_mut().set_current_line(value);
-    }
-
-    pub(crate) fn set_vwf_line_render_offset(&mut self, value: u16) {
-        self.vwf_render_mut().set_line_render_offset(value);
     }
 
     pub(crate) fn set_vwf_tile_word_at_byte_offset(&mut self, byte_offset: usize, value: u16) {
@@ -384,5 +357,34 @@ impl ZeldaState {
         }
         self.bg3_vwf_glyph_runs = next_runs;
         self.bg3_vwf_glyph_run_dialogue_offsets = next_offsets;
+    }
+}
+
+impl crate::zelda_rtl::MessagingUpdate<'_> {
+    pub(crate) fn copy_graphics_message_rows(
+        &mut self,
+        dst: usize,
+        src0: usize,
+        src1: usize,
+        len: usize,
+    ) {
+        self.messaging_render_buffer_mut()
+            .copy_rows_from_ram(dst, src0, src1, len);
+    }
+
+    pub(crate) fn clear_vwf_glyph_cursor(&mut self) {
+        self.vwf_render_mut().clear_glyph_cursor();
+    }
+
+    pub(crate) fn clear_vwf_next_line_request(&mut self) {
+        self.vwf_render_mut().clear_next_line_request();
+    }
+
+    pub(crate) fn set_vwf_current_line(&mut self, value: u16) {
+        self.vwf_render_mut().set_current_line(value);
+    }
+
+    pub(crate) fn set_vwf_line_render_offset(&mut self, value: u16) {
+        self.vwf_render_mut().set_line_render_offset(value);
     }
 }

@@ -26,16 +26,6 @@ impl ZeldaState {
     }
 
     // -----------------------------------------------------------------------
-    pub(super) fn walking_zora_adjust_shadow(&mut self, k: usize) {
-
-        let value = u8::from(
-            self.sprite(k).z == 0
-                && self.game_state.sprites.workspace.tile() == NativeTile::SHALLOW_WATER,
-        );
-        self.sprite_mut(k).set_anim_clock(value);
-    }
-
-    // -----------------------------------------------------------------------
     pub(super) fn zora_draw(&mut self, k: usize) {
         let Some((x, y, info_flags)) = self.sprite_prep_oam_coord_or_double_ret(k) else {
             return;
@@ -47,7 +37,7 @@ impl ZeldaState {
             let j = d + i;
             let f = ZORA_DRAW_FLAGS[j];
 
-            self.set_oam_helper0_at(
+            self.oam_update().set_oam_helper0_at(
                 oam,
                 x.wrapping_add(ZORA_DRAW_X_OFFSETS[j] as i16 as u16),
                 y.wrapping_add(ZORA_DRAW_Y_OFFSETS[j] as i16 as u16),
@@ -83,7 +73,7 @@ impl ZeldaState {
 
         self.sprite_mut(k).set_ignore_projectile(value);
         if self.sprite(k).delay_main.is_active() {
-            self.oam_allocate_from_region_c(4);
+            self.oam_update().allocate(OamRegion::C, 4);
         }
 
         self.sprite_draw_single_small(k);
@@ -150,7 +140,7 @@ impl ZeldaState {
             r6_spr_xsize: 0,
             r7_spr_ysize: 0,
         };
-        self.sprite_setup_hit_box(k, &mut hb);
+        self.game_state.sprites.setup_hit_box(k, &mut hb);
 
         let mut j = self.game_state.player.follower_link.facing_index() & 3;
         if self.game_state.player.follower_link.button_b_frames() != 0 {
@@ -203,7 +193,7 @@ impl ZeldaState {
             let y_idx = usize::from(self.get_random_number() & 7);
 
             self.sprite_mut(k).set_y(org_y.wrapping_add(SURFACE_XY[y_idx] as i16 as u16));
-            self.sprite_get16_bit_coords(k);
+            self.sprite_update().load_coordinates(k);
 
             // ROM $05:979A -> $05:B88D -> $06:E496
             self.sprite_check_tile_collision(k);
@@ -425,7 +415,7 @@ impl ZeldaState {
                     self.game_state.messaging.dialogue_message_index.set_value(0x142);
                     self.sprite_show_message_minimal_c();
                 } else if j == 79 {
-                    if self.multiselect_choice().value() == 0 {
+                    if self.game_state.messaging.multiselect_choice().value() == 0 {
                         self.game_state.messaging.dialogue_message_index.set_value(0x143);
                         self.sprite_show_message_minimal_c();
                     } else {
@@ -434,7 +424,7 @@ impl ZeldaState {
                         self.sprite_mut(k).set_delay_main(0x30);
                     }
                 } else if j == 78 {
-                    if self.multiselect_choice().value() == 0
+                    if self.game_state.messaging.multiselect_choice().value() == 0
                         && self.game_state.inventory.player_resources.rupees_goal() >= 500
                     {
                         let rupees = self
@@ -494,7 +484,7 @@ impl ZeldaState {
             return false;
         }
         let j = j as usize;
-        self.sprite_set_spawned_coordinates(j, &info);
+        self.sprite_update().set_spawned_coordinates(j, &info);
         let mut slot = self.sprite_mut(j);
         slot.set_z_velocity(32);
         slot.set_y_velocity(16);
@@ -547,13 +537,13 @@ impl ZeldaState {
             return;
         }
 
-        self.oam_allocate_from_region_c(0x10);
+        self.oam_update().allocate(OamRegion::C, 0x10);
 
         let mut oam = self.game_state.oam.current_pointer_usize();
         let g = usize::from((self.sprite(k).delay_aux2.remaining() >> 1) & 4);
         for i in (0..4usize).rev() {
             let j = g + i;
-            self.set_oam_plain_at(
+            self.oam_update().set_oam_plain_at(
                 oam,
                 x.wrapping_add(ZORA_KING_DRAW_X_OFFSETS_1[j] as i16 as u16) as u8,
                 y.wrapping_add(ZORA_KING_DRAW_Y_OFFSETS_1[j] as i16 as u16) as u8,
@@ -594,7 +584,7 @@ impl ZeldaState {
             }
         }
         if self.sprite(k).delay_aux3.is_active() {
-            self.oam_allocate_from_region_c(8);
+            self.oam_update().allocate(OamRegion::C, 8);
         }
         // ROM $1D:DF81 JSL $06:DBF0
         self.sprite_draw_single_large(k);
@@ -634,7 +624,7 @@ impl ZeldaState {
     /// draw run before `Sprite_ReturnIfInactive` returns.
     pub(in crate::zelda_rtl) fn complete_catfish_medallion_item_receipt(&mut self, k: usize) {
         if self.sprite(k).delay_aux3.is_active() {
-            self.oam_allocate_from_region_c(8);
+            self.oam_update().allocate(OamRegion::C, 8);
         }
         self.sprite_draw_single_large(k);
         debug_assert!(self.sprite(k).state == 0);
@@ -887,7 +877,7 @@ impl ZeldaState {
                 self.sprite_check_tile_collision(k);
 
                 if sign8(self.sprite(k).z.wrapping_sub(1)) {
-                    self.walking_zora_adjust_shadow(k);
+                    self.sprite_update().walking_zora_adjust_shadow(k);
 
                     if self.game_state.sprites.workspace.tile() == NativeTile::DEEP_WATER {
                         self.sprite_kill_self(k);
@@ -956,7 +946,7 @@ impl ZeldaState {
                 self.sprite_mut(k).move_xy();
 
                 self.thrown_sprite_tile_and_sprite_interaction_long(k);
-                self.walking_zora_adjust_shadow(k);
+                self.sprite_update().walking_zora_adjust_shadow(k);
             }
             _ => {}
         }
@@ -980,7 +970,7 @@ impl ZeldaState {
         }
         let i = usize::from(self.sprite(k).head_direction);
 
-        self.set_oam_helper0_at(
+        self.oam_update().set_oam_helper0_at(
             oam,
             x,
             y.wrapping_sub(6),
@@ -989,7 +979,7 @@ impl ZeldaState {
             2,
         );
 
-        self.set_oam_helper0_at(
+        self.oam_update().set_oam_helper0_at(
             oam + 4,
             x,
             y.wrapping_add(2),
@@ -1051,7 +1041,7 @@ impl ZeldaState {
         const DIVE: u8 = 3;
         const SWIM_UNDERGROUND: u8 = 4;
 
-        self.sprite_get16_bit_coords(k);
+        self.sprite_update().load_coordinates(k);
         if self.sprite_return_if_inactive(k) {
             return;
         }
@@ -1196,7 +1186,9 @@ impl ZeldaState {
             .swamola_target(k)
             .y();
         // ROM $1D:9E2D
-        self.sprite_project_speed_towards_location(k, x, y, 15)
+        self.game_state
+            .sprites
+            .project_speed_towards_location(k, x, y, 15)
     }
 
     // -----------------------------------------------------------------------
@@ -1205,7 +1197,7 @@ impl ZeldaState {
         let j = self.sprite_spawn_dynamically(k, 0xcf, &mut info);
         if j >= 0 {
             let j = j as usize;
-            self.sprite_set_spawned_coordinates(j, &info);
+            self.sprite_update().set_spawned_coordinates(j, &info);
             let mut slot = self.sprite_mut(j);
             slot.set_ai_state(128);
             slot.set_delay_main(32);
@@ -1228,7 +1220,7 @@ impl ZeldaState {
 
     // -----------------------------------------------------------------------
     pub(super) fn swamola_ripples_draw(&mut self, k: usize) {
-        self.oam_allocate_from_region_b(8);
+        self.oam_update().allocate(OamRegion::B, 8);
 
         let frame = usize::from((self.sprite(k).delay_main.remaining() >> 2) & 3);
         self.sprite_draw_multiple(k, SWAMOLA_RIPPLES_DRAW_FRAMES[frame]);
@@ -1387,5 +1379,15 @@ impl ZeldaState {
             let frame = usize::from(g - 1);
             self.sprite_draw_multiple(k, GREAT_CATFISH_DRAW_FRAMES[frame]);
         }
+    }
+}
+
+impl crate::zelda_rtl::SpriteUpdate<'_> {
+    // -----------------------------------------------------------------------
+    pub(super) fn walking_zora_adjust_shadow(&mut self, k: usize) {
+        let value = u8::from(
+            self.sprite(k).z == 0 && self.state.workspace.tile() == NativeTile::SHALLOW_WATER,
+        );
+        self.sprite_mut(k).set_anim_clock(value);
     }
 }

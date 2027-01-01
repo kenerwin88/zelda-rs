@@ -3,14 +3,6 @@
 use super::*;
 
 impl ZeldaState {
-    pub(in crate::zelda_rtl) fn oam_reset_region_bases(&mut self) {
-        for (i, value) in OAM_RESET_REGION_BASES_OAM_RESET_REGION_BASES
-            .into_iter()
-            .enumerate()
-        {
-            self.oam_state_mut().set_region_base_word(i, value);
-        }
-    }
 
     pub(in crate::zelda_rtl) fn sprite_correct_oam_entries(&mut self, k: usize, n: i32, islarge: u8) {
          // $FEBC..FEC8, including coordinate JSR
@@ -105,7 +97,7 @@ impl ZeldaState {
         if needs_kill {
             self.sprite_kill_self(k);
         }
-        self.sprite_prep_oam_coord_suffix(k, out)
+        self.sprite_update().prep_oam_coord_suffix(k, out)
     }
 
     /// Coordinates and pause precede KillSelf; draw scratch belongs to the
@@ -149,22 +141,6 @@ impl ZeldaState {
             }
         }
         (out, false)
-    }
-
-    fn sprite_prep_oam_coord_suffix(&mut self, k: usize, out: bool) -> (PrepOamCoordsRet, bool) {
-        let ret_x = self.game_state.sprites.workspace.oam_prep_x();
-        let ret_y = self.game_state.sprites.workspace.oam_prep_y();
-        let ret = PrepOamCoordsRet {
-            x: ret_x,
-            y: ret_y,
-            r4: 0,
-            flags: self.sprite(k).oam_flags.bits()
-                ^ self.sprite(k).object_priority,
-        };
-        self.sprite_workspace_mut().set_oam_prep_flags(ret.flags);
-        self.draw_scratch_position_mut()
-            .set_low_position(ret_x as u8, ret_y as u8);
-        (ret, out)
     }
 
     /// Two successive poses per facing direction, in the original table order.
@@ -324,7 +300,8 @@ impl ZeldaState {
             }
             let x = info_x.wrapping_add(entry.x);
             let y = info_y.wrapping_add(entry.y);
-            self.set_oam_helper0_at(oam, x, y, entry.tile, flags, entry.ext);
+            self.oam_update()
+                .set_oam_helper0_at(oam, x, y, entry.tile, flags, entry.ext);
             oam += 4;
         }
     }
@@ -464,8 +441,9 @@ impl ZeldaState {
         };
         let oam = self.game_state.oam.current_pointer_usize();
         let chr = self.sprite_single_draw_char(k);
-        self.set_oam_helper0_at(oam, x, y, chr, flags, 0);
-        self.set_oam_helper0_at(
+        self.oam_update()
+            .set_oam_helper0_at(oam, x, y, chr, flags, 0);
+        self.oam_update().set_oam_helper0_at(
             oam + 4,
             x,
             y.wrapping_add(8),
@@ -490,33 +468,6 @@ impl ZeldaState {
             (info.flags & 0x30) | 0x04,
         );
         self.sprite_correct_oam_entries(k, 0, 0);
-    }
-
-    pub(in crate::zelda_rtl) fn sprite_draw_distress_custom(
-        &mut self,
-        xin: u16,
-        yin: u16,
-        time: u8,
-    ) {
-        self.oam_allocate_from_region_a(0x10);
-
-        if (time & 0x18) == 0 {
-            return;
-        }
-
-        let mut oam = self.game_state.oam.current_pointer_usize();
-        for i in (0..4).rev() {
-            self.set_oam_helper0_at(
-                oam,
-                xin.wrapping_add(SPRITE_DRAW_DISTRESS_CUSTOM_X_OFFSETS[i] as i16 as u16),
-                yin.wrapping_add(SPRITE_DRAW_DISTRESS_CUSTOM_Y_OFFSETS[i] as i16 as u16),
-                0x83,
-                0x22,
-                0,
-            );
-            oam += 4;
-        }
-
     }
 
     pub(in crate::zelda_rtl) fn sprite_draw_falling_helma_beetle(&mut self, k: usize) {
@@ -547,7 +498,7 @@ impl ZeldaState {
                 (0xb3, 0x06fe8d), (0xeb, 0x06fe93), (0x23, 0x06fea0)] {
             }
 
-            self.set_oam_plain_at(
+            self.oam_update().set_oam_plain_at(
                 oam,
                 x.wrapping_add(SPRITE_DRAW_FALLING_HUMANOID_X_OFFSETS[i] as i16 as u16) as u8,
                 y.wrapping_add(SPRITE_DRAW_FALLING_HUMANOID_Y_OFFSETS[i] as i16 as u16) as u8,
@@ -573,7 +524,7 @@ impl ZeldaState {
         let base = usize::from(((self.garnish_slot_view(k).countdown() & 0x0f) >> 2) * 3);
         for i in (0..=2usize).rev() {
             let j = base + i;
-            self.set_oam_helper1_at(
+            self.oam_update().set_oam_helper1_at(
                 oam,
                 pt.x.wrapping_add(SCATTER_DEBRIS_DRAW_X_OFFSETS[j] as i16 as u16),
                 pt.y.wrapping_add(SCATTER_DEBRIS_DRAW_Y_OFFSETS[j] as i16 as u16) as u8,
@@ -623,7 +574,7 @@ impl ZeldaState {
             } else {
                 GARNISH16_THROWN_ITEM_DEBRIS_CHARS[j]
             };
-            self.set_oam_helper1_at(
+            self.oam_update().set_oam_helper1_at(
                 oam,
                 pt.x.wrapping_add(GARNISH16_THROWN_ITEM_DEBRIS_X_OFFSETS[j] as u16),
                 pt.y.wrapping_add(GARNISH16_THROWN_ITEM_DEBRIS_Y_OFFSETS[j] as i16 as u16) as u8,
@@ -659,9 +610,63 @@ impl ZeldaState {
 
         let nslots = ((self.sprite(k).flags2 & 0x1f) + 1) << 2;
         if below.a != 0 {
-            self.oam_allocate_from_region_c(nslots);
+            self.oam_update().allocate(OamRegion::C, nslots);
         } else {
-            self.oam_allocate_from_region_b(nslots);
+            self.oam_update().allocate(OamRegion::B, nslots);
         }
+    }
+}
+
+impl crate::zelda_rtl::OamUpdate<'_> {
+    pub(in crate::zelda_rtl) fn reset_region_bases(&mut self) {
+        for (i, value) in OAM_RESET_REGION_BASES_OAM_RESET_REGION_BASES
+            .into_iter()
+            .enumerate()
+        {
+            self.oam_state_mut().set_region_base_word(i, value);
+        }
+    }
+
+    pub(in crate::zelda_rtl) fn sprite_draw_distress_custom(
+        &mut self,
+        xin: u16,
+        yin: u16,
+        time: u8,
+    ) {
+        self.allocate(OamRegion::A, 0x10);
+
+        if (time & 0x18) == 0 {
+            return;
+        }
+
+        let mut oam = self.state.current_pointer_usize();
+        for i in (0..4).rev() {
+            self.set_oam_helper0_at(
+                oam,
+                xin.wrapping_add(SPRITE_DRAW_DISTRESS_CUSTOM_X_OFFSETS[i] as i16 as u16),
+                yin.wrapping_add(SPRITE_DRAW_DISTRESS_CUSTOM_Y_OFFSETS[i] as i16 as u16),
+                0x83,
+                0x22,
+                0,
+            );
+            oam += 4;
+        }
+    }
+}
+
+impl crate::zelda_rtl::SpriteUpdate<'_> {
+    fn prep_oam_coord_suffix(&mut self, k: usize, out: bool) -> (PrepOamCoordsRet, bool) {
+        let ret_x = self.state.workspace.oam_prep_x();
+        let ret_y = self.state.workspace.oam_prep_y();
+        let ret = PrepOamCoordsRet {
+            x: ret_x,
+            y: ret_y,
+            r4: 0,
+            flags: self.sprite(k).oam_flags.bits() ^ self.sprite(k).object_priority,
+        };
+        self.sprite_workspace_mut().set_oam_prep_flags(ret.flags);
+        self.draw_scratch_position_mut()
+            .set_low_position(ret_x as u8, ret_y as u8);
+        (ret, out)
     }
 }

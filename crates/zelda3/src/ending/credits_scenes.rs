@@ -20,7 +20,7 @@ impl ZeldaState {
             35 => self.credits_stop_credits_scroll(),
             36 => self.credits_fade_and_disperse_triangles(),
             37 => self.credits_fade_in_the_end(),
-            38 => self.credits_hang_forever(),
+            38 => self.oam_update().credits_hang_forever(),
             _ => {}
         }
     }
@@ -311,7 +311,7 @@ impl ZeldaState {
             }
             2 => {
                 let bird_frame_idx = ((self.game_state.frame.frame_counter >> 2) & 1) as usize;
-                self.set_flag_travel_bird(
+                self.display_update().set_flag_travel_bird(
                     CREDITS_HANDLE_SCENE_FADE_CREDITS_CASE2_BIRD_FLAG_FRAMES[bird_frame_idx],
                 );
                 let mut k = 6usize;
@@ -474,7 +474,8 @@ impl ZeldaState {
                     self.sprite_system_mut().set_cur_object_index(k as u8);
                     self.sprite_mut(k)
                         .set_sprite_type(CREDITS_HANDLE_SCENE_FADE_SPRITE_TYPES[k]);
-                    self.oam_allocate_from_region_a(CREDITS_HANDLE_SCENE_FADE_OAM_SIZES[k]);
+                    self.oam_update()
+                        .allocate(OamRegion::A, CREDITS_HANDLE_SCENE_FADE_OAM_SIZES[k]);
                     self.sprite_mut(k)
                         .set_ai_state(CREDITS_HANDLE_SCENE_FADE_STATES[k]);
                     let j = if r16 >= 0x26f { k + 3 } else { k };
@@ -484,7 +485,7 @@ impl ZeldaState {
                     self.sprite_mut(k)
                         .set_graphics(CREDITS_HANDLE_SCENE_FADE_GRAPHICS[j]);
                     self.sprite_mut(k).set_oam_flags(0x33);
-                    self.sprite_get16_bit_coords(k);
+                    self.sprite_update().load_coordinates(k);
                     self.sprite_active_main_long(k);
                 }
             }
@@ -492,9 +493,9 @@ impl ZeldaState {
                 let mut k = 1usize;
                 self.credits_sprite_draw_set_shadow_prop(k, 2);
                 self.sprite_mut(k).set_sprite_type(0xe9);
-                self.oam_allocate_from_region_a(0x0c);
+                self.oam_update().allocate(OamRegion::A, 0x0c);
                 self.sprite_mut(k).set_oam_flags(0x37);
-                self.sprite_get16_bit_coords(k);
+                self.sprite_update().load_coordinates(k);
                 if self.game_state.frame.frame_counter & 15 == 0 {
                     let graphics = self.sprite(k).graphics ^ 1;
                     self.sprite_mut(k).set_graphics(graphics);
@@ -508,9 +509,9 @@ impl ZeldaState {
                 }
                 k -= 1;
                 self.sprite_mut(k).set_sprite_type(0x36);
-                self.oam_allocate_from_region_a(0x18);
+                self.oam_update().allocate(OamRegion::A, 0x18);
                 self.sprite_mut(k).set_oam_flags(0x39);
-                self.sprite_get16_bit_coords(k);
+                self.sprite_update().load_coordinates(k);
                 if self.sprite(k).delay_main.expired() {
                     self.sprite_mut(k).set_delay_main(4);
                     let graphics = self.sprite(k).graphics.wrapping_add(
@@ -523,9 +524,9 @@ impl ZeldaState {
             8 => {
                 let k = 0usize;
                 self.sprite_mut(k).set_sprite_type(0x2c);
-                self.oam_allocate_from_region_a(0x2c);
+                self.oam_update().allocate(OamRegion::A, 0x2c);
                 self.sprite_mut(k).set_oam_flags(0x3b);
-                self.sprite_get16_bit_coords(k);
+                self.sprite_update().load_coordinates(k);
                 let graphics = if r16 < 0x1c0 {
                     ((r16 >> 5) & 1) as u8
                 } else {
@@ -608,7 +609,7 @@ impl ZeldaState {
             }
             10 => {
                 let k = 5usize;
-                self.sprite_get16_bit_coords(k);
+                self.sprite_update().load_coordinates(k);
                 if self.sprite(k).pause == 0 {
                     let xb = CREDITS_HANDLE_SCENE_FADE_WISH_POND_X_OFFSETS
                         [(self.get_random_number() & 7) as usize]
@@ -834,7 +835,7 @@ impl ZeldaState {
                     if self.sprite(k).a == 0 {
                         let graphics = (self.game_state.frame.frame_counter >> 2 & 1) + 2;
                         self.sprite_mut(k).set_graphics(graphics);
-                        self.credits_sprite_draw_move_squirrel(k);
+                        self.sprite_update().credits_sprite_draw_move_squirrel(k);
                     } else if self.sprite(k).delay_aux1.expired() {
                         if self.sprite(k).b == 8 {
                             self.sprite_mut(k).set_b(0);
@@ -863,7 +864,7 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn credits_sprite_draw_draw_shadow(&mut self, k: usize) {
         self.sprite_mut(k).set_oam_flags(0x30);
         self.credits_sprite_draw_set_shadow_prop(k, 0);
-        self.oam_allocate_from_region_a(4);
+        self.oam_update().allocate(OamRegion::A, 4);
         let mut info = self.ending_coords;
         // ROM $0E:A608
         self.sprite_draw_shadow_custom(k, &mut info, 10);
@@ -872,7 +873,7 @@ impl ZeldaState {
 
     pub(in crate::zelda_rtl) fn end_sequence_draw_shadow2(&mut self, k: usize) {
         self.credits_sprite_draw_set_shadow_prop(k, 0);
-        self.oam_allocate_from_region_a(4);
+        self.oam_update().allocate(OamRegion::A, 4);
         let mut info = self.ending_coords;
         // ROM $0E:A608
         self.sprite_draw_shadow_custom(k, &mut info, 10);
@@ -911,8 +912,8 @@ impl ZeldaState {
 
     pub(in crate::zelda_rtl) fn credits_sprite_draw_activate_and_run_sprite(&mut self, k: usize, a: u8) {
         self.sprite_system_mut().set_cur_object_index(k as u8);
-        self.oam_allocate_from_region_a(a);
-        self.sprite_get16_bit_coords(k);
+        self.oam_update().allocate(OamRegion::A, a);
+        self.sprite_update().load_coordinates(k);
         let bak0 = self.game_state.frame.submodule;
         self.set_submodule(0);
         self.sprite_mut(k).set_state(9);
@@ -921,15 +922,16 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn credits_sprite_draw_preexisting_sprite_draw(&mut self, k: usize, a: u8) {
-        self.oam_allocate_from_region_a(a);
+        self.oam_update().allocate(OamRegion::A, a);
         self.sprite_system_mut().set_cur_object_index(k as u8);
-        self.sprite_get16_bit_coords(k);
+        self.sprite_update().load_coordinates(k);
         self.sprite_active_main_long(k);
     }
 
     pub(in crate::zelda_rtl) fn credits_sprite_draw_single(&mut self, k: usize, a: u8, j: u8) {
-        self.oam_allocate_from_region_a(a.wrapping_mul(4));
-        self.sprite_get16_bit_coords(k);
+        self.oam_update()
+            .allocate(OamRegion::A, a.wrapping_mul(4));
+        self.sprite_update().load_coordinates(k);
         let entries = END_SEQUENCE_DRAW_FRAME_SETS[(j >> 1) as usize];
         let frame = entries[usize::from(self.sprite(k).graphics)];
         debug_assert_eq!(frame.parts.len(), usize::from(a));
@@ -977,21 +979,6 @@ impl ZeldaState {
         self.credits_sprite_draw_single(k, 2, 26);
         self.end_sequence_draw_shadow2(k);
         self.sprite_mut(k).move_xy();
-    }
-
-    pub(in crate::zelda_rtl) fn credits_sprite_draw_move_squirrel(&mut self, k: usize) {
-        if self.sprite(k).delay_main.remaining() < 64 {
-            let c = self.sprite(k).c.wrapping_add(1) & 3;
-            self.sprite_mut(k).set_c(c);
-            self.sprite_mut(k).increment_a();
-        } else {
-            let j = self.sprite(k).c as usize;
-            self.sprite_mut(k)
-                .set_x_velocity(CREDITS_SPRITE_DRAW_MOVE_SQUIRREL_X_VELOCITIES[j] as u8);
-            self.sprite_mut(k)
-                .set_y_velocity(CREDITS_SPRITE_DRAW_MOVE_SQUIRREL_Y_VELOCITIES[j] as u8);
-            self.sprite_mut(k).move_xy();
-        }
     }
 
     pub(in crate::zelda_rtl) fn credits_sprite_draw_circling_birds(&mut self, k: usize) {
@@ -1113,6 +1100,23 @@ impl ZeldaState {
             let bg2v = self.game_state.display.ppu_scroll_copy.bg2_v_copy2() | 0x100;
             self.set_bg1_y(bg2v);
             self.copy_bg2_h_live_to_bg1_h_live();
+        }
+    }
+}
+
+impl crate::zelda_rtl::SpriteUpdate<'_> {
+    pub(in crate::zelda_rtl) fn credits_sprite_draw_move_squirrel(&mut self, k: usize) {
+        if self.sprite(k).delay_main.remaining() < 64 {
+            let c = self.sprite(k).c.wrapping_add(1) & 3;
+            self.sprite_mut(k).set_c(c);
+            self.sprite_mut(k).increment_a();
+        } else {
+            let j = self.sprite(k).c as usize;
+            self.sprite_mut(k)
+                .set_x_velocity(CREDITS_SPRITE_DRAW_MOVE_SQUIRREL_X_VELOCITIES[j] as u8);
+            self.sprite_mut(k)
+                .set_y_velocity(CREDITS_SPRITE_DRAW_MOVE_SQUIRREL_Y_VELOCITIES[j] as u8);
+            self.sprite_mut(k).move_xy();
         }
     }
 }

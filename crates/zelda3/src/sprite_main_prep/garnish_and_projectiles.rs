@@ -114,7 +114,7 @@ impl ZeldaState {
         let j = self.sprite_spawn_dynamically(k, 0x0b, &mut info);
         if j >= 0 {
             let j = j as usize;
-            self.sprite_set_spawned_coordinates(j, &info);
+            self.sprite_update().set_spawned_coordinates(j, &info);
             let mut slot = self.sprite_mut(j);
             slot.set_state(6);
             slot.set_delay_main(15);
@@ -130,7 +130,7 @@ impl ZeldaState {
             if j >= 0 {
                 let j = j as usize;
                 self.sprite_sfx_queue_sfx3_with_pan(k, 1);
-                self.sprite_set_spawned_coordinates(j, &info);
+                self.sprite_update().set_spawned_coordinates(j, &info);
                 self.sprite_mut(j).set_x(info.r0_x.wrapping_add(4));
                 let next_y = info.r2_y
                         .wrapping_add(12)
@@ -225,15 +225,8 @@ impl ZeldaState {
         j
     }
 
-    pub(in crate::zelda_rtl) fn fire_bat_animate(&mut self, k: usize) {
-        self.sprite_mut(k).increment_subtype2();
-        let i = ((self.sprite(k).subtype2 >> 2) & 3) as usize;
-        self.sprite_mut(k)
-            .set_graphics(FIRE_BAT_ANIMATE_GRAPHICS[i]);
-    }
-
     pub(in crate::zelda_rtl) fn fire_bat_move(&mut self, k: usize) {
-        self.fire_bat_animate(k);
+        self.sprite_update().fire_bat_animate(k);
         self.sprite_mut(k).move_xy();
 
         if self.sprite(k).subtype2 & 7 != 0 {
@@ -306,7 +299,7 @@ impl ZeldaState {
         let j = self.sprite_spawn_dynamically(k, 0xec, &mut info);
         if j >= 0 {
             let j = j as usize;
-            self.sprite_set_spawned_coordinates(j, &info);
+            self.sprite_update().set_spawned_coordinates(j, &info);
             let mut slot = self.sprite_mut(j);
             slot.set_state(3);
             slot.set_delay_main(15);
@@ -327,7 +320,7 @@ impl ZeldaState {
         let j = self.sprite_spawn_dynamically(k, 0xc0, &mut info);
         if j >= 0 {
             let j = j as usize;
-            self.sprite_set_spawned_coordinates(j, &info);
+            self.sprite_update().set_spawned_coordinates(j, &info);
             let mut slot = self.sprite_mut(j);
             slot.set_x_velocity(24);
             slot.set_z_velocity(48);
@@ -347,7 +340,7 @@ impl ZeldaState {
         let j = self.sprite_spawn_dynamically(k, 0xc0, &mut info);
         if j >= 0 {
             let j_usize = j as usize;
-            self.sprite_set_spawned_coordinates(j_usize, &info);
+            self.sprite_update().set_spawned_coordinates(j_usize, &info);
             let mut slot = self.sprite_mut(j_usize);
             slot.set_a(0x80);
             slot.set_flags2(2);
@@ -363,7 +356,7 @@ impl ZeldaState {
         let j = self.sprite_spawn_dynamically_ex(k, 0xec, &mut info, 14);
         if j >= 0 {
             let j_usize = j as usize;
-            self.sprite_set_spawned_coordinates(j_usize, &info);
+            self.sprite_update().set_spawned_coordinates(j_usize, &info);
             self.set_sound_effect_1(0);
             self.sprite_sfx_queue_sfx2_with_pan(k, 0x28);
             let mut slot = self.sprite_mut(j_usize);
@@ -384,7 +377,7 @@ impl ZeldaState {
             info.r2_y = info.r2_y.wrapping_add(y_off);
             info.r0_x = info.r0_x.wrapping_add_signed(x_off);
             let j_usize = j as usize;
-            self.sprite_set_spawned_coordinates(j_usize, &info);
+            self.sprite_update().set_spawned_coordinates(j_usize, &info);
             self.sprite_mut(j_usize).set_subtype2(1);
         }
         j
@@ -402,7 +395,7 @@ impl ZeldaState {
             slot.set_flags2(3);
             slot.set_oam_flags(4);
             self.sprite_sfx_queue_sfx2_with_pan(k, 0x15);
-            self.sprite_set_spawned_coordinates(j_usize, &info);
+            self.sprite_update().set_spawned_coordinates(j_usize, &info);
         }
         j
     }
@@ -412,7 +405,7 @@ impl ZeldaState {
         let j = self.sprite_spawn_dynamically(k, 0x4a, &mut info);
         if j >= 0 {
             let j_usize = j as usize;
-            self.sprite_set_spawned_coordinates(j_usize, &info);
+            self.sprite_update().set_spawned_coordinates(j_usize, &info);
             let mut slot = self.sprite_mut(j_usize);
             slot.set_sprite_type(0x4a);
             slot.set_c(1);
@@ -476,7 +469,7 @@ impl ZeldaState {
         if j >= 0 {
             let j_usize = j as usize;
             self.sprite_sfx_queue_sfx3_with_pan(k, 5);
-            self.sprite_set_spawned_coordinates(j_usize, &info);
+            self.sprite_update().set_spawned_coordinates(j_usize, &info);
             let i = self.sprite(k).direction.index();
             let next_x = info.r0_x
                     .wrapping_add_signed(i16::from(SPRITE_SPAWN_FIRE_PHLEGM_X_OFFSETS[i]));
@@ -519,7 +512,7 @@ impl ZeldaState {
         slot.set_subtype2(1);
         slot.set_ai_state(2);
         slot.set_delay_main(8);
-        self.sprite_set_spawned_coordinates(j, &info);
+        self.sprite_update().set_spawned_coordinates(j, &info);
         j as i32
     }
 
@@ -608,23 +601,6 @@ impl ZeldaState {
         slot.set_oam_flags(0x0b);
     }
 
-    pub(in crate::zelda_rtl) fn ancilla_terminate_sparkle_objects(&mut self) {
-        for i in (0..=4).rev() {
-            let t = self.ancilla(i).ancilla_type;
-            if matches!(t, 0x2a | 0x2b | 0x30 | 0x31 | 0x18 | 0x19 | 0x0c) {
-                self.ancilla_mut(i).clear();
-            }
-        }
-    }
-
-    pub(in crate::zelda_rtl) fn kodongo_set_direction(&mut self, k: usize) {
-        let j = self.sprite(k).direction.index();
-        self.sprite_mut(k).set_velocity_xy(
-            KODONGO_SET_DIRECTION_X_VELOCITIES[j] as u8,
-            KODONGO_SET_DIRECTION_Y_VELOCITIES[j] as u8,
-        );
-    }
-
     pub(in crate::zelda_rtl) fn kodongo_spawn_fire(&mut self, k: usize) {
         let mut info = SpriteSpawnInfo::default();
         let j = self.sprite_spawn_dynamically_ex(k, 0x87, &mut info, 13);
@@ -701,7 +677,7 @@ impl ZeldaState {
             if j >= 0 {
                 let j = j as usize;
                 let i = self.game_state.scratch_counter.value() as usize;
-                self.sprite_set_spawned_coordinates(j, &info);
+                self.sprite_update().set_spawned_coordinates(j, &info);
                 let x_sum = u16::from(info.r0_x as u8) + 4 + u16::from(carry as u8);
                 self.sprite_mut(j).set_x_low(x_sum as u8);
                 let y_sum = u16::from(info.r2_y as u8) + 4 + u16::from(x_sum > 0xff);
@@ -736,7 +712,7 @@ impl ZeldaState {
             let j = self.sprite_spawn_dynamically(k, 0x10, &mut info);
             if j >= 0 {
                 let j = j as usize;
-                self.sprite_set_spawned_coordinates(j, &info);
+                self.sprite_update().set_spawned_coordinates(j, &info);
                 self.sprite_mut(j).set_velocity_xy(
                     OCTOBALLOON_FORM_BABBY_X_VELOCITIES[i] as u8,
                     OCTOBALLOON_FORM_BABBY_Y_VELOCITIES[i] as u8,
@@ -808,7 +784,7 @@ impl ZeldaState {
 
                 let j = j as usize;
                 let i = self.game_state.scratch_counter.value() as usize;
-                self.sprite_set_spawned_coordinates(j, &info);
+                self.sprite_update().set_spawned_coordinates(j, &info);
                 self.sprite_mut(j).set_velocity_xy(
                     RUPEE_PULL_SPAWN_PRIZE_X_VELOCITIES[i] as u8,
                     RUPEE_PULL_SPAWN_PRIZE_Y_VELOCITIES[i] as u8,
@@ -834,7 +810,7 @@ impl ZeldaState {
         let j = self.sprite_spawn_dynamically_ex(k, 0x4a, &mut info, 11);
         if j >= 0 {
             let j_usize = j as usize;
-            self.sprite_set_spawned_coordinates(j_usize, &info);
+            self.sprite_update().set_spawned_coordinates(j_usize, &info);
             let mut slot = self.sprite_mut(j_usize);
             slot.set_sprite_type(0x4a);
             slot.set_c(1);
@@ -857,7 +833,7 @@ impl ZeldaState {
             slot.set_flags3(0x18);
             slot.set_oam_flags(8);
             slot.set_health(0);
-            self.sprite_set_spawned_coordinates(j_usize, &info);
+            self.sprite_update().set_spawned_coordinates(j_usize, &info);
             let mut slot = self.sprite_mut(j_usize);
             slot.set_delay_aux1(64);
             slot.set_y_velocity(24);
@@ -1008,7 +984,7 @@ impl ZeldaState {
             return;
         }
         let j = j as usize;
-        let tagalong = self.tagalong_slot(k);
+        let tagalong = self.game_state.sprites.tagalong_slot(k);
         let direction = tagalong.direction();
         let y = tagalong.y();
         let x = tagalong.x();
@@ -1114,7 +1090,10 @@ impl ZeldaState {
                             sprite.increment_ai_state();
                             sprite.stop_moving_y_first();
                         } else {
-                            let pt = self.sprite_project_speed_towards_location(k, x, y, 8);
+                            let pt = self
+                                .game_state
+                                .sprites
+                                .project_speed_towards_location(k, x, y, 8);
                             self.sprite_mut(k).set_velocity_yx(pt.y, pt.x);
                             let graphics =
                                 ((k as u8) ^ self.game_state.frame.frame_counter) >> 3 & 1;
@@ -1172,7 +1151,7 @@ impl ZeldaState {
                 self.sprite_show_solicited_message(k, 0x107);
                 let bak = self.sprite(k).x_low;
                 self.sprite_mut(k).subtract_x_low(16);
-                self.sprite_get16_bit_coords(k);
+                self.sprite_update().load_coordinates(k);
                 self.sprite_mut(k).set_velocity_xy(1, 1);
                 // ROM $06:BCE6 JSL $06:E496
                 if self.sprite_check_tile_collision(k) == 0 {
@@ -1205,7 +1184,7 @@ impl ZeldaState {
                 }
             }
             CHECK_ANSWER => {
-                if self.multiselect_choice().value() == 0 {
+                if self.game_state.messaging.multiselect_choice().value() == 0 {
                     if self.game_state.sprites.follower_runtime.dropped() != 0 {
                         self.sprite_show_message_unconditional(0x10c);
                         self.sprite_mut(k).set_ai_state(CHECK_CHEST);
@@ -1229,5 +1208,31 @@ impl ZeldaState {
             }
             _ => {}
         }
+    }
+}
+
+impl crate::zelda_rtl::SpriteUpdate<'_> {
+    pub(in crate::zelda_rtl) fn fire_bat_animate(&mut self, k: usize) {
+        self.sprite_mut(k).increment_subtype2();
+        let i = ((self.sprite(k).subtype2 >> 2) & 3) as usize;
+        self.sprite_mut(k)
+            .set_graphics(FIRE_BAT_ANIMATE_GRAPHICS[i]);
+    }
+
+    pub(in crate::zelda_rtl) fn ancilla_terminate_sparkle_objects(&mut self) {
+        for i in (0..=4).rev() {
+            let t = self.ancilla(i).ancilla_type;
+            if matches!(t, 0x2a | 0x2b | 0x30 | 0x31 | 0x18 | 0x19 | 0x0c) {
+                self.ancilla_mut(i).clear();
+            }
+        }
+    }
+
+    pub(in crate::zelda_rtl) fn kodongo_set_direction(&mut self, k: usize) {
+        let j = self.sprite(k).direction.index();
+        self.sprite_mut(k).set_velocity_xy(
+            KODONGO_SET_DIRECTION_X_VELOCITIES[j] as u8,
+            KODONGO_SET_DIRECTION_Y_VELOCITIES[j] as u8,
+        );
     }
 }

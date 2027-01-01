@@ -30,7 +30,9 @@ fn guard_probe_oam_boundary_commits_movement_without_replaying_it_on_resume() {
         .expect("visible guard probe did not reach its post-OAM boundary");
     assert_eq!(split.sprite(probe_slot).x(), 0x0070);
     assert_eq!(split.sprite(probe_slot).y(), 0x0082);
-    split.complete_probe_after_oam_coordinates(probe_slot, oam_position);
+    split
+        .sprite_update()
+        .complete_probe_after_oam_coordinates(probe_slot, oam_position);
 
     atomic.probe(probe_slot);
     assert_eq!(
@@ -70,7 +72,7 @@ fn guard_tick_and_update_body_advances_subtype_and_writes_gfx() {
         sprite.set_direction(2); // base index 8
         sprite.set_subtype2(0x10); // pre-incr -> 0x11 -> shift>>3 = 2 -> &3 = 2
     }
-    state.guard_tick_and_update_body(k);
+    state.sprite_update().guard_tick_and_update_body(k);
     assert_eq!(state.sprite(k).subtype2, 0x11);
     // t = 2*4 + 2 = 10 -> kSoldier_Gfx2[10] = 2
     assert_eq!(state.sprite(k).graphics, 2);
@@ -87,7 +89,9 @@ fn guard_set_timer_writes_main_subtype_and_flags() {
         sprite.set_flags(0xab);
         sprite.set_subtype(0x55);
     }
-    state.guard_set_timer_and_assert_tile_hit_box(k, 0x7f);
+    state
+        .sprite_update()
+        .guard_set_timer_and_assert_tile_hit_box(k, 0x7f);
     let sprite = state.sprite(k);
     assert_eq!(sprite.delay_main.remaining(), 0x7f);
     assert_eq!(sprite.subtype, 0);

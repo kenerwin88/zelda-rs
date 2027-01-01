@@ -197,7 +197,7 @@ impl ZeldaState {
     }
 
     pub(super) fn module_erase_file_1(&mut self) {
-        let mut dst = self.select_file_func1();
+        let mut dst = self.display_update().select_file_func1();
         let upload_base = self.game_state.display.vram_upload_buffer_base();
         self.copy_vram_upload_buffer_bytes(
             dst - upload_base,
@@ -207,40 +207,26 @@ impl ZeldaState {
 
         let mut t = 0x1103u16;
         for _ in 0..18 {
-            self.write_vram_upload_absolute_word(dst, t.swap_bytes());
+            self.display_update()
+                .write_vram_upload_absolute_word(dst, t.swap_bytes());
             dst += 2;
-            self.write_vram_upload_absolute_word(dst, 0x3240);
+            self.display_update()
+                .write_vram_upload_absolute_word(dst, 0x3240);
             dst += 2;
-            self.write_vram_upload_absolute_word(dst, 0x347f);
+            self.display_update()
+                .write_vram_upload_absolute_word(dst, 0x347f);
             dst += 2;
             t = t.wrapping_add(0x20);
         }
         self.write_vram_upload_absolute_byte(dst, 0xff);
         self.increment_submodule();
-        self.set_bg_vram_load_mode(1);
-    }
-
-    pub(super) fn select_file_func1(&mut self) -> usize {
-        let mut dst = self.game_state.display.vram_upload_buffer_base();
-        self.write_vram_upload_absolute_word(dst, 0x0010);
-        dst += 2;
-        self.write_vram_upload_absolute_word(dst, 0xff07);
-        dst += 2;
-        for i in 0..SELECT_FILE_CHECKERBOARD_TILE_COUNT {
-            self.write_vram_upload_absolute_word(
-                dst,
-                SELECT_FILE_FUNC1_BACKGROUND_CHECKERBOARD_TILES[((i & 0x20) >> 4) + (i & 1)],
-            );
-            dst += 2;
-        }
-
-        dst
+        self.display_update().set_bg_vram_load_mode(1);
     }
 
     pub(super) fn file_select_trigger_stripes_and_advance(&mut self) {
         self.restore_select_file_remembered_cursor();
         self.increment_submodule();
-        self.set_bg_vram_load_mode(6);
+        self.display_update().set_bg_vram_load_mode(6);
     }
 
     pub(super) fn file_select_trigger_name_stripes_and_advance(&mut self) {
@@ -249,7 +235,7 @@ impl ZeldaState {
         self.set_screen_brightness(0x0f);
         self.clear_core_update_disable_flag();
         self.increment_submodule();
-        self.set_bg_vram_load_mode(6);
+        self.display_update().set_bg_vram_load_mode(6);
     }
 
     pub(super) fn file_select_main(&mut self) {
@@ -269,7 +255,7 @@ impl ZeldaState {
         let y = FILE_SELECT_MAIN_FAIRY_Y_OFFSETS
             [self.game_state.messaging.select_file_menu.cursor_usize()];
         self.file_select_draw_fairy(0x1c, y);
-        self.set_bg_vram_load_mode(1);
+        self.display_update().set_bg_vram_load_mode(1);
 
         let a = (self.game_state.player.follower_link.filtered_joypad_l() & 0xc0
             | self.game_state.player.follower_link.filtered_joypad_h())
@@ -343,7 +329,7 @@ impl ZeldaState {
         } else {
             0xa8
         };
-        self.set_oam_plain(0, x, y, charnum, 0x7e, 2);
+        self.oam_update().set_oam_plain(0, x, y, charnum, 0x7e, 2);
     }
 
     pub(super) fn select_file_func5_draw_oams(&mut self, k: usize) {
@@ -357,7 +343,7 @@ impl ZeldaState {
         let sword = self.sram[sram_base + KSRM_OFFS_SWORD].wrapping_sub(1);
         let sword_char = SELECT_FILE_FUNC5_DRAW_OAMS_SWORD_CHARS
             [if sword & 0x80 != 0 { 0 } else { sword as usize }];
-        self.set_oam_plain(
+        self.oam_update().set_oam_plain(
             oam,
             x.wrapping_add(0x0c),
             y.wrapping_sub(5),
@@ -365,7 +351,7 @@ impl ZeldaState {
             SELECT_FILE_FUNC5_DRAW_OAMS_OAM_FLAGS[k],
             0,
         );
-        self.set_oam_plain(
+        self.oam_update().set_oam_plain(
             oam + 1,
             x.wrapping_add(0x0c),
             y.wrapping_add(3),
@@ -384,7 +370,7 @@ impl ZeldaState {
         } else {
             shield as usize
         }];
-        self.set_oam_plain(
+        self.oam_update().set_oam_plain(
             oam + 2,
             x.wrapping_sub(5),
             y.wrapping_add(10),
@@ -395,7 +381,7 @@ impl ZeldaState {
         if shield & 0x80 != 0 {
             self.oam_state_mut().hide_sprite_row(oam + 2);
         }
-        self.set_oam_plain(
+        self.oam_update().set_oam_plain(
             oam + 3,
             x,
             y,
@@ -403,7 +389,7 @@ impl ZeldaState {
             SELECT_FILE_FUNC5_DRAW_OAMS_OAM_FLAGS3[k],
             2,
         );
-        self.set_oam_plain(
+        self.oam_update().set_oam_plain(
             oam + 4,
             x,
             y.wrapping_add(8),
@@ -436,7 +422,7 @@ impl ZeldaState {
         };
         let mut oam = SELECT_FILE_FUNC6_DRAW_OAMS2_OAM_INDICES[k] / 4;
         loop {
-            self.set_oam_plain(
+            self.oam_update().set_oam_plain(
                 oam,
                 0x34u8.wrapping_add(SELECT_FILE_FUNC6_DRAW_OAMS2_X_OFFSETS[i] as u8),
                 SELECT_FILE_FUNC6_DRAW_OAMS2_Y_OFFSETS[k].wrapping_add(0x10),
@@ -462,8 +448,10 @@ impl ZeldaState {
         for i in 0..6 {
             let t =
                 read_le_u16(&self.sram, sram_base + KSRM_OFFS_NAME + i * 2).wrapping_add(0x1800);
-            self.write_vram_upload_absolute_word(dst, t);
-            self.write_vram_upload_absolute_word(dst + 42, t.wrapping_add(0x10));
+            self.display_update()
+                .write_vram_upload_absolute_word(dst, t);
+            self.display_update()
+                .write_vram_upload_absolute_word(dst + 42, t.wrapping_add(0x10));
             dst += 2;
         }
 
@@ -475,7 +463,8 @@ impl ZeldaState {
         let dst_org = dst;
         let mut row = 10u8;
         loop {
-            self.write_vram_upload_absolute_word(dst, 0x0520);
+            self.display_update()
+                .write_vram_upload_absolute_word(dst, 0x0520);
             dst += 2;
             row = row.wrapping_sub(1);
             if row == 0 {
@@ -540,7 +529,7 @@ impl ZeldaState {
     }
 
     pub(super) fn module_copy_file_2(&mut self) {
-        self.set_bg_vram_load_mode(7);
+        self.display_update().set_bg_vram_load_mode(7);
         self.increment_submodule();
         self.set_screen_brightness(0x0f);
         self.clear_core_update_disable_flag();
@@ -554,38 +543,26 @@ impl ZeldaState {
     pub(super) fn copy_file_choose_selection(&mut self) {
         self.copy_file_selection_and_blinker();
         if self.game_state.frame.submodule == 3 && self.game_state.frame.frame_counter & 0x30 == 0 {
-            self.file_picker_delete_header_stripe();
+            self.display_update().file_picker_delete_header_stripe();
         }
-        self.set_bg_vram_load_mode(1);
+        self.display_update().set_bg_vram_load_mode(1);
     }
 
     pub(super) fn copy_file_choose_target(&mut self) {
         self.copy_file_target_selection_and_blink();
         if self.game_state.frame.submodule == 4 && self.game_state.frame.frame_counter & 0x30 == 0 {
-            self.file_picker_delete_header_stripe();
+            self.display_update().file_picker_delete_header_stripe();
         }
-        self.set_bg_vram_load_mode(1);
+        self.display_update().set_bg_vram_load_mode(1);
     }
 
     pub(super) fn copy_file_confirm_selection(&mut self) {
         self.copy_file_handle_confirmation();
-        self.set_bg_vram_load_mode(1);
-    }
-
-    pub(super) fn file_picker_delete_header_stripe(&mut self) {
-        for j in (0..2).rev() {
-            let dst = self
-                .game_state
-                .display
-                .vram_upload_buffer_address(FILE_PICKER_DELETE_HEADER_STRIPE_DESTINATIONS[j]);
-            for i in 0..11 {
-                self.write_vram_upload_absolute_word(dst + i * 2, 0x00a9);
-            }
-        }
+        self.display_update().set_bg_vram_load_mode(1);
     }
 
     pub(super) fn copy_file_selection_and_blinker(&mut self) {
-        self.set_vram_upload_cursor(0x00ac);
+        self.display_update().set_vram_upload_cursor(0x00ac);
         self.copy_vram_upload_buffer_bytes(
             0,
             &COPY_FILE_SELECTION_AND_BLINKER_COPY_SOURCE_SELECTION_STRIPE,
@@ -603,8 +580,10 @@ impl ZeldaState {
                 for i in 0..6 {
                     let t = read_le_u16(&self.sram, k * 0x500 + KSRM_OFFS_NAME + i * 2)
                         .wrapping_add(0x1800);
-                    self.write_vram_upload_absolute_word(dst, t);
-                    self.write_vram_upload_absolute_word(dst + 20, t.wrapping_add(0x10));
+                    self.display_update()
+                        .write_vram_upload_absolute_word(dst, t);
+                    self.display_update()
+                        .write_vram_upload_absolute_word(dst + 20, t.wrapping_add(0x10));
                     dst += 2;
                 }
             }
@@ -673,8 +652,10 @@ impl ZeldaState {
                 let dst = self.game_state.display.vram_upload_buffer_address(
                     self.game_state.messaging.select_file_menu.cursor_usize() * 12,
                 );
-                self.write_vram_upload_absolute_word(dst + 52, 0x2762);
-                self.write_vram_upload_absolute_word(dst + 58, 0x4762);
+                self.display_update()
+                    .write_vram_upload_absolute_word(dst + 52, 0x2762);
+                self.display_update()
+                    .write_vram_upload_absolute_word(dst + 58, 0x4762);
             }
             self.increment_submodule();
             self.clear_select_file_cursor();
@@ -724,20 +705,24 @@ impl ZeldaState {
                 .display
                 .vram_upload_buffer_address(COPY_FILE_TARGET_SELECTION_AND_BLINK_DESTINATIONS[j]);
             j += 1;
-            self.write_vram_upload_absolute_word(dst, blank_tile);
-            self.write_vram_upload_absolute_word(dst + 20, blank_tile.wrapping_add(0x10));
+            self.display_update()
+                .write_vram_upload_absolute_word(dst, blank_tile);
+            self.display_update()
+                .write_vram_upload_absolute_word(dst + 20, blank_tile.wrapping_add(0x10));
             dst += 4;
             if self.game_state.messaging.select_file_menu.save_slot_flag(k) != 0 {
                 for i in 0..6 {
                     let t = read_le_u16(&self.sram, k * 0x500 + KSRM_OFFS_NAME + i * 2)
                         .wrapping_add(0x1800);
-                    self.write_vram_upload_absolute_word(dst, t);
-                    self.write_vram_upload_absolute_word(dst + 20, t.wrapping_add(0x10));
+                    self.display_update()
+                        .write_vram_upload_absolute_word(dst, t);
+                    self.display_update()
+                        .write_vram_upload_absolute_word(dst + 20, t.wrapping_add(0x10));
                     dst += 2;
                 }
             }
         }
-        self.set_vram_upload_cursor(132);
+        self.display_update().set_vram_upload_cursor(132);
         let r16 = self.game_state.messaging.select_file_menu.cursor_usize();
         self.file_select_draw_fairy(
             COPY_FILE_TARGET_SELECTION_AND_BLINK_FAIRY_X_OFFSETS[r16],
@@ -777,8 +762,10 @@ impl ZeldaState {
                 &COPY_FILE_TARGET_SELECTION_AND_BLINK_COPY_TARGET_CONFIRM_STRIPE,
             );
             if self.game_state.messaging.select_file_menu.cursor() == 0 {
-                self.write_vram_upload_buffer_word(52, 0x1462);
-                self.write_vram_upload_buffer_word(58, 0x3462);
+                self.display_update()
+                    .write_vram_upload_buffer_word(52, 0x1462);
+                self.display_update()
+                    .write_vram_upload_buffer_word(58, 0x3462);
             }
             self.increment_submodule();
             self.clear_select_file_cursor();
@@ -840,7 +827,7 @@ impl ZeldaState {
     }
 
     pub(super) fn kill_file_set_up(&mut self) {
-        self.set_bg_vram_load_mode(8);
+        self.display_update().set_bg_vram_load_mode(8);
         self.increment_submodule();
         self.set_screen_brightness(0x0f);
         self.clear_core_update_disable_flag();
@@ -856,12 +843,12 @@ impl ZeldaState {
             self.remember_select_file_cursor();
         }
         self.kill_file_choose_target();
-        self.set_bg_vram_load_mode(1);
+        self.display_update().set_bg_vram_load_mode(1);
     }
 
     pub(super) fn kill_file_handle_confirmation(&mut self) {
         self.select_file_func16();
-        self.set_bg_vram_load_mode(1);
+        self.display_update().set_bg_vram_load_mode(1);
     }
 
     pub(super) fn kill_file_choose_target(&mut self) {
@@ -938,8 +925,10 @@ impl ZeldaState {
                 let dst = self.game_state.display.vram_upload_buffer_address(
                     self.game_state.messaging.select_file_menu.cursor_usize() * 12,
                 );
-                self.write_vram_upload_absolute_word(dst, 0x6762);
-                self.write_vram_upload_absolute_word(dst + 6, 0x8762);
+                self.display_update()
+                    .write_vram_upload_absolute_word(dst, 0x6762);
+                self.display_update()
+                    .write_vram_upload_absolute_word(dst + 6, 0x8762);
             }
             let subsubmodule = self.game_state.messaging.select_file_menu.cursor();
             self.set_subsubmodule(subsubmodule);
@@ -972,17 +961,18 @@ impl ZeldaState {
     }
 
     pub(super) fn module_name_player_1(&mut self) {
-        self.select_file_func1();
+        self.display_update().select_file_func1();
         let dst = self.game_state.display.vram_upload_buffer_base()
             + 4
             + SELECT_FILE_CHECKERBOARD_TILE_COUNT * 2;
-        self.write_vram_upload_absolute_word(dst, 0xffff);
-        self.set_bg_vram_load_mode(1);
+        self.display_update()
+            .write_vram_upload_absolute_word(dst, 0xffff);
+        self.display_update().set_bg_vram_load_mode(1);
         self.increment_submodule();
     }
 
     pub(super) fn module_name_player_2(&mut self) {
-        self.set_bg_vram_load_mode(5);
+        self.display_update().set_bg_vram_load_mode(5);
         self.increment_submodule();
         self.set_screen_brightness(0x0f);
         self.clear_core_update_disable_flag();
@@ -1063,19 +1053,21 @@ impl ZeldaState {
         }
 
         for i in 0..26 {
-            self.set_oam_plain(
+            let screen_y = self.game_state.messaging.select_file_menu.name_cursor_y();
+            self.oam_update().set_oam_plain(
                 i,
                 0x18u8.wrapping_add((i as u8).wrapping_mul(8)),
-                self.game_state.messaging.select_file_menu.name_cursor_y(),
+                screen_y,
                 0x2e,
                 0x3c,
                 0,
             );
         }
-        self.set_oam_plain(
+        let screen_x = NAME_FILE_DO_THE_NAMING_NAME_PLAYER_X_OFFSETS
+                [self.game_state.messaging.select_file_menu.name_slot_usize()];
+        self.oam_update().set_oam_plain(
             26,
-            NAME_FILE_DO_THE_NAMING_NAME_PLAYER_X_OFFSETS
-                [self.game_state.messaging.select_file_menu.name_slot_usize()],
+            screen_x,
             0x58,
             0x29,
             0x0c,
@@ -1118,7 +1110,8 @@ impl ZeldaState {
                 let p = name_slot * 2 + self.game_state.ending.attract_scene.legend_ctr() as usize;
                 let chr = ((t as u16 & 0xfff0) * 2) + (t as u16 & 0x0f);
                 write_le_u16(&mut self.sram, p + KSRM_OFFS_NAME, chr);
-                self.name_file_draw_selected_character(name_slot, chr);
+                self.display_update()
+                    .name_file_draw_selected_character(name_slot, chr);
                 self.move_select_file_name_slot_right_wrapped();
                 return;
             }
@@ -1145,18 +1138,6 @@ impl ZeldaState {
         self.return_to_file_select();
         self.set_irq_control_flag(0xff);
         self.set_sound_effect_1(0x2c);
-    }
-
-    pub(super) fn name_file_draw_selected_character(&mut self, k: usize, chr: u16) {
-        let a = NAME_FILE_DRAW_SELECTED_CHARACTER_NAME_ENTRY_CHAR_VRAM_ADDRS[k] | 0x6100;
-        self.write_vram_upload_buffer_word(0, a.swap_bytes());
-        self.write_vram_upload_buffer_word(2, 0x0100);
-        self.write_vram_upload_buffer_word(4, 0x1800 | chr);
-        self.write_vram_upload_buffer_word(6, a.wrapping_add(0x20).swap_bytes());
-        self.write_vram_upload_buffer_word(8, 0x0100);
-        self.write_vram_upload_buffer_word(10, (0x1800 | chr).wrapping_add(0x10));
-        self.terminate_vram_upload_buffer_at(12);
-        self.set_bg_vram_load_mode(1);
     }
 
     pub(super) fn name_file_check_for_scroll_input_x(&mut self) {
@@ -1219,12 +1200,53 @@ impl ZeldaState {
         write_le_u16(bytes, 0x27f * 2, 0x5a5au16.wrapping_sub(sum));
     }
 
-
     pub(super) fn return_to_file_select(&mut self) {
         self.set_main_module(1);
         self.set_submodule(1);
         self.set_subsubmodule(0);
         self.clear_select_file_cursor();
+    }
+}
+
+impl crate::zelda_rtl::DisplayUpdate<'_> {
+    pub(super) fn select_file_func1(&mut self) -> usize {
+        let mut dst = self.state.vram_upload_buffer_base();
+        self.write_vram_upload_absolute_word(dst, 0x0010);
+        dst += 2;
+        self.write_vram_upload_absolute_word(dst, 0xff07);
+        dst += 2;
+        for i in 0..SELECT_FILE_CHECKERBOARD_TILE_COUNT {
+            self.write_vram_upload_absolute_word(
+                dst,
+                SELECT_FILE_FUNC1_BACKGROUND_CHECKERBOARD_TILES[((i & 0x20) >> 4) + (i & 1)],
+            );
+            dst += 2;
+        }
+
+        dst
+    }
+
+    pub(super) fn file_picker_delete_header_stripe(&mut self) {
+        for j in (0..2).rev() {
+            let dst = self
+                .state
+                .vram_upload_buffer_address(FILE_PICKER_DELETE_HEADER_STRIPE_DESTINATIONS[j]);
+            for i in 0..11 {
+                self.write_vram_upload_absolute_word(dst + i * 2, 0x00a9);
+            }
+        }
+    }
+
+    pub(super) fn name_file_draw_selected_character(&mut self, k: usize, chr: u16) {
+        let a = NAME_FILE_DRAW_SELECTED_CHARACTER_NAME_ENTRY_CHAR_VRAM_ADDRS[k] | 0x6100;
+        self.write_vram_upload_buffer_word(0, a.swap_bytes());
+        self.write_vram_upload_buffer_word(2, 0x0100);
+        self.write_vram_upload_buffer_word(4, 0x1800 | chr);
+        self.write_vram_upload_buffer_word(6, a.wrapping_add(0x20).swap_bytes());
+        self.write_vram_upload_buffer_word(8, 0x0100);
+        self.write_vram_upload_buffer_word(10, (0x1800 | chr).wrapping_add(0x10));
+        self.terminate_vram_upload_buffer_at(12);
+        self.set_bg_vram_load_mode(1);
     }
 }
 

@@ -84,7 +84,7 @@ impl ZeldaState {
                 0
             };
             let len = 0x100.min(palette.len().saturating_sub(offset));
-            self.copy_main_palette_bytes_tagged(
+            self.display_update().copy_main_palette_bytes_tagged(
                 &palette[offset..offset + len],
                 len,
                 PaletteSliceSource::AssetBytes,
@@ -250,7 +250,7 @@ impl ZeldaState {
 
     pub(in crate::zelda_rtl) fn reset_hud_palettes_4_and_5(&mut self) {
         for i in 0..8 {
-            self.set_main_color_constant(16 + i, 0);
+            self.display_update().set_main_color_constant(16 + i, 0);
         }
         self.set_countdown_word(0);
         self.set_darkening_or_lightening_screen_word(2);
@@ -258,21 +258,8 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn palette_filter_history(&mut self) {
-        self.palette_filter_range(0x10, 0x18);
+        self.display_update().palette_filter_range(0x10, 0x18);
         self.palette_filter_incr_countdown();
-    }
-
-    pub(in crate::zelda_rtl) fn palette_filter_range(&mut self, from: usize, to: usize) {
-        let countdown = self.game_state.display.palette_filter.countdown_word();
-        let darkening = self.game_state.display.palette_filter.is_darkening();
-        self.transform_main_range(
-            from,
-            to,
-            PaletteTransform::FilterRange {
-                countdown,
-                darkening,
-            },
-        );
     }
 
     pub(in crate::zelda_rtl) fn palette_filter_incr_countdown(&mut self) {
@@ -324,7 +311,11 @@ impl ZeldaState {
 
     /// ROM: `PaletteFilter_RestoreAdditive`
     pub(in crate::zelda_rtl) fn palette_filter_restore_additive(&mut self, from: usize, to: usize) {
-        self.transform_main_range(from >> 1, to >> 1, PaletteTransform::RestoreAdditive);
+        self.display_update().transform_main_range(
+            from >> 1,
+            to >> 1,
+            PaletteTransform::RestoreAdditive,
+        );
     }
 
     pub(in crate::zelda_rtl) fn filter_majorly_whiten_bg(&mut self) {
@@ -337,26 +328,34 @@ impl ZeldaState {
         } else {
             14
         };
-        self.transform_main_range(32, 128, PaletteTransform::Whiten { amount });
+        self.display_update()
+            .transform_main_range(32, 128, PaletteTransform::Whiten { amount });
         if self.game_state.display.palette_buffer.aux_color(0) != 0 {
-            self.copy_color((Bank::Main, 32), (Bank::Main, 0));
+            self.display_update()
+                .copy_color((Bank::Main, 32), (Bank::Main, 0));
         } else {
-            self.set_main_color_constant(0, 0);
+            self.display_update().set_main_color_constant(0, 0);
         }
     }
 
     pub(in crate::zelda_rtl) fn palette_restore_bg_from_flash(&mut self) {
         for i in 32..128 {
-            self.copy_color((Bank::Aux, i), (Bank::Main, i));
+            self.display_update()
+                .copy_color((Bank::Aux, i), (Bank::Main, i));
         }
-        self.copy_color((Bank::Main, 32), (Bank::Main, 0));
+        self.display_update()
+            .copy_color((Bank::Main, 32), (Bank::Main, 0));
         self.palette_restore_coldata();
     }
 
     /// ROM: `Palette_Restore_BG_And_HUD`
     pub(in crate::zelda_rtl) fn palette_restore_bg_and_hud(&mut self) {
         let src = self.game_state.display.palette_buffer.aux_full_slice()[..0x100].to_vec();
-        self.copy_main_palette_bytes_tagged(&src, 0x100, PaletteSliceSource::MirrorBank(Bank::Aux));
+        self.display_update().copy_main_palette_bytes_tagged(
+            &src,
+            0x100,
+            PaletteSliceSource::MirrorBank(Bank::Aux),
+        );
         self.increment_cgram_update_flag();
         self.palette_restore_coldata();
     }
@@ -371,9 +370,11 @@ impl ZeldaState {
             0x5b => 0x894f33,
             _ => 0x804020,
         };
-        self.set_fixed_color_red(rgb as u8);
-        self.set_fixed_color_green((rgb >> 8) as u8);
-        self.set_fixed_color_blue((rgb >> 16) as u8);
+        self.display_update().set_fixed_color_red(rgb as u8);
+        self.display_update()
+            .set_fixed_color_green((rgb >> 8) as u8);
+        self.display_update()
+            .set_fixed_color_blue((rgb >> 16) as u8);
     }
 
     pub(in crate::zelda_rtl) fn overworld_load_all_palettes(&mut self) {
@@ -389,7 +390,8 @@ impl ZeldaState {
         self.set_overworld_palette_aux2_hi(3);
         self.set_overworld_palette_aux3_lo(0);
         self.set_sp6r_indoors(EnvironmentPalette::PeachAndLilac as u8);
-        self.set_sp0l(AccentPalette::CrimsonAndSilver as u8);
+        self.display_update()
+            .set_sp0l(AccentPalette::CrimsonAndSilver as u8);
         self.follower_state_mut().set_palette_swap_flag(0);
         self.clear_overworld_aux_or_main_offset();
 
@@ -404,7 +406,8 @@ impl ZeldaState {
         self.palette_load_hud();
 
         for i in 0..8 {
-            self.copy_color((Bank::Aux, 0xe8 + i), (Bank::Main, 0xd8 + i));
+            self.display_update()
+                .copy_color((Bank::Aux, 0xe8 + i), (Bank::Main, 0xd8 + i));
         }
     }
 
@@ -722,5 +725,20 @@ impl ZeldaState {
             let byte_offset = dst + row * 32 + palette_offset + column * 2;
             self.set_aux_color_asset(byte_offset >> 1, color);
         }
+    }
+}
+
+impl crate::zelda_rtl::DisplayUpdate<'_> {
+    pub(in crate::zelda_rtl) fn palette_filter_range(&mut self, from: usize, to: usize) {
+        let countdown = self.state.palette_filter.countdown_word();
+        let darkening = self.state.palette_filter.is_darkening();
+        self.transform_main_range(
+            from,
+            to,
+            PaletteTransform::FilterRange {
+                countdown,
+                darkening,
+            },
+        );
     }
 }

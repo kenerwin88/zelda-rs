@@ -156,7 +156,7 @@ impl ZeldaState {
         if !self.game_state.display.nmi_update_is_latched() {
             self.latch_nmi_update();
             self.nmi_do_updates();
-            self.nmi_read_joypads(input);
+            self.player_update().nmi_read_joypads(input);
         }
 
         if self.game_state.display.nmi_thread_active {
@@ -170,7 +170,8 @@ impl ZeldaState {
     }
 
     pub(super) fn interrupt_nmi_audio_parts(&mut self) {
-        self.capture_lagless_nmi_latches();
+        self.audio
+            .capture_lagless_nmi_latches(&self.game_state.system_signals);
 
         let music_control = self.game_state.system_signals.music_control();
         if music_control != 0 && !self.zelda_is_playing_music_track_with_bug(music_control) {
@@ -1046,19 +1047,26 @@ impl ZeldaState {
         };
     }
 
+}
+
+#[cfg(test)]
+#[path = "nmi_tests.rs"]
+mod tests;
+
+impl crate::zelda_rtl::PlayerUpdate<'_> {
     pub(super) fn nmi_read_joypads(&mut self, joypad_input: u16) {
         let reversed = joypad_input.reverse_bits();
         let r0 = reversed as u8;
         let r1 = (reversed >> 8) as u8;
 
-        let last2_l = self.game_state.player.follower_link.joypad1l_last2();
+        let last2_l = self.state.follower_link.joypad1l_last2();
         let filtered_joypad_l = (r0 ^ last2_l) & r0;
         self.follower_link_state_mut().set_joypad1l_last(r0);
         self.follower_link_state_mut()
             .set_filtered_joypad_l(filtered_joypad_l);
         self.follower_link_state_mut().set_joypad1l_last2(r0);
 
-        let last2_h = self.game_state.player.follower_link.joypad1h_last2();
+        let last2_h = self.state.follower_link.joypad1h_last2();
         let filtered_joypad_h = (r1 ^ last2_h) & r1;
         self.follower_link_state_mut().set_joypad1h_last(r1);
         self.follower_link_state_mut()
@@ -1066,7 +1074,3 @@ impl ZeldaState {
         self.follower_link_state_mut().set_joypad1h_last2(r1);
     }
 }
-
-#[cfg(test)]
-#[path = "nmi_tests.rs"]
-mod tests;

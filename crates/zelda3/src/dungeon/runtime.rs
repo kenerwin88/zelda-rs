@@ -14,7 +14,7 @@ impl ZeldaState {
         self.set_subsubmodule(0);
         self.set_sound_effect_1(51);
         self.dungeon_flag_room_data_quadrants();
-        self.save_dungeon_keys();
+        self.game_state.inventory.save_dungeon_keys();
     }
 
     /// ROM: `Dung_TagRoutine_0x00`

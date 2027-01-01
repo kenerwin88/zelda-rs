@@ -7,7 +7,7 @@ use crate::types::sign8;
 impl ZeldaState {
     // -----------------------------------------------------------------------
     pub(in crate::zelda_rtl) fn flute_boy_draw(&mut self, k: usize) -> u8 {
-        self.oam_allocate_from_region_b(0x10);
+        self.oam_update().allocate(OamRegion::B, 0x10);
         let frame = self.two_frame_direction_index(k);
         let info = self.sprite_draw_multiple(k, FLUTE_BOY_DRAW_FRAMES[frame]);
         ((info.x | info.y) >> 8) as u8
@@ -138,7 +138,7 @@ impl ZeldaState {
             return;
         }
         self.sprite_mut(k).move_xy();
-        self.bat_crash_draw_hardcoded_garbage(k);
+        self.oam_update().bat_crash_draw_hardcoded_garbage(k);
         self.set_bg1_y_offset(0);
         if self.sprite(k).delay_aux3.is_active() {
             if self.sprite(k).delay_aux3.remaining() == 1 {
@@ -367,7 +367,7 @@ impl ZeldaState {
             if (self.sprite(k).z_velocity & 0xfc) != 0 {
                 self.ball_guy_play_bounce_noise(k);
             }
-            self.pink_ball_handle_deceleration(k);
+            self.sprite_update().pink_ball_handle_deceleration(k);
         }
         if self.sprite(k).e == 0 {
             if self.sprite(k).head_direction == 0 {
@@ -380,7 +380,10 @@ impl ZeldaState {
                     let y = (self.game_state.player.follower_link.y() & 0xff00)
                         | u16::from(self.get_random_number());
                     // ROM $1E:EBE0
-                    let pt = self.sprite_project_speed_towards_location(k, x, y, 8);
+                    let pt = self
+                        .game_state
+                        .sprites
+                        .project_speed_towards_location(k, x, y, 8);
                     let mut sprite = self.sprite_mut(k);
                     sprite.set_b(pt.x);
                     sprite.set_a(pt.y);
@@ -443,7 +446,7 @@ impl ZeldaState {
                 let j = usize::from(self.sprite(k).head_direction);
                 if (((k as u8) ^ self.game_state.frame.frame_counter) & 0x1f) == 0 {
                     // ROM $1E:ECDD
-                    let pt = self.sprite_project_speed_towards_location(
+                    let pt = self.game_state.sprites.project_speed_towards_location(
                         k,
                         self.sprite(j).x(),
                         self.sprite(j).y(),
@@ -623,7 +626,10 @@ impl ZeldaState {
                     self.sprite_mut(k).set_delay_main(16);
                 } else {
                     self.follower_link_state_mut().immobilize();
-                    let pt = self.sprite_project_speed_towards_location(k, ovx, ovy, 64);
+                    let pt = self
+                        .game_state
+                        .sprites
+                        .project_speed_towards_location(k, ovx, ovy, 64);
                     let mut sprite = self.sprite_mut(k);
                     sprite.set_velocity(pt);
                     sprite.set_direction(0);
@@ -759,7 +765,7 @@ impl ZeldaState {
 
     // -----------------------------------------------------------------------
     pub(super) fn sprite_hobo_bubble(&mut self, k: usize) {
-        self.oam_allocate_from_region_c(4);
+        self.oam_update().allocate(OamRegion::C, 4);
         // ROM $06:BEBA
         self.sprite_draw_single_small(k);
         if self.sprite_return_if_inactive(k) {
@@ -1123,7 +1129,7 @@ impl ZeldaState {
 
         for i in 0..2 {
             let (dx, dy, chr, _fl) = WITCH_DRAW_DATA_A[g + i];
-            self.set_oam_plain_at(
+            self.oam_update().set_oam_plain_at(
                 oam + i * 4,
                 x.wrapping_add(dx as u8),
                 y.wrapping_add(dy as u8),
@@ -1133,7 +1139,7 @@ impl ZeldaState {
             );
         }
         for (i, &(dx, dy, chr, fl)) in WITCH_DRAW_DATA_B.iter().enumerate() {
-            self.set_oam_plain_at(
+            self.oam_update().set_oam_plain_at(
                 oam + (i + 2) * 4,
                 x.wrapping_add(dx as u8),
                 y.wrapping_add(dy as u8),
@@ -1146,7 +1152,7 @@ impl ZeldaState {
         let i = usize::from((g as u16).wrapping_sub(6) < 6);
 
         let (dx, dy, chr, _fl) = WITCH_DRAW_DATA_C[i];
-        self.set_oam_plain_at(
+        self.oam_update().set_oam_plain_at(
             oam + 5 * 4,
             x.wrapping_add(dx as u8),
             y.wrapping_add(dy as u8),
@@ -1192,7 +1198,7 @@ impl ZeldaState {
                 self.sprite_mut(k).set_ai_state(CHECK_ANSWER);
             }
             CHECK_ANSWER => {
-                if self.multiselect_choice().value() == 0 {
+                if self.game_state.messaging.multiselect_choice().value() == 0 {
                     self.sprite_mut(k).set_ai_state(FOLLOW_UP);
                     self.sprite_show_message_unconditional(0x002d);
                 } else {
@@ -1394,7 +1400,7 @@ impl ZeldaState {
                 }
             }
             CHECK_ANSWER => {
-                if self.multiselect_choice().value() == 0 {
+                if self.game_state.messaging.multiselect_choice().value() == 0 {
                     if self.sprite(k).delay_main.expired() {
                         self.sprite_mut(k).increment_ai_state();
                     }
@@ -1957,8 +1963,11 @@ impl ZeldaState {
         match self.sprite(k).ai_state {
             OFFER_HINT => self.dark_world_hint_npc_idle(k),
             CHECK_PAYMENT => {
-                if self.multiselect_choice().value() == 0
-                    && self.dark_world_hint_npc_handle_payment()
+                if self.game_state.messaging.multiselect_choice().value() == 0
+                    && self
+                        .game_state
+                        .inventory
+                        .dark_world_hint_npc_handle_payment()
                 {
                     self.sprite_show_message_unconditional(paid_msg);
                     self.sprite_mut(k).set_ai_state(RESTORE_HEALTH);
@@ -1988,7 +1997,7 @@ impl ZeldaState {
 
     // -----------------------------------------------------------------------
     pub(in crate::zelda_rtl) fn smithy_spark_draw(&mut self, k: usize) {
-        self.oam_allocate_from_region_b(8);
+        self.oam_update().allocate(OamRegion::B, 8);
         self.draw_animation_frame(k, &SMITHY_SPARK_DRAW_FRAMES);
     }
 
@@ -2001,7 +2010,7 @@ impl ZeldaState {
         let g = usize::from(self.sprite(k).graphics);
         for i in (0..3).rev() {
             let j = g * 3 + i;
-            self.set_oam_helper0_at(
+            self.oam_update().set_oam_helper0_at(
                 oam,
                 info_x.wrapping_add(GERUDO_MAN_DRAW_X_OFFSETS[j] as i16 as u16),
                 info_y.wrapping_add(GERUDO_MAN_DRAW_Y_OFFSETS[j] as i16 as u16),
@@ -2028,7 +2037,7 @@ impl ZeldaState {
         let hd = usize::from(self.sprite(k).head_direction & 3);
         let head_y = info_y.wrapping_sub(11);
 
-        self.set_oam_helper0_at(
+        self.oam_update().set_oam_helper0_at(
             oam,
             info_x,
             head_y,
@@ -2038,7 +2047,7 @@ impl ZeldaState {
         );
         let r6 = usize::from(self.sprite(k).graphics);
 
-        self.set_oam_helper0_at(
+        self.oam_update().set_oam_helper0_at(
             oam + 4,
             info_x.wrapping_add(RECRUIT_DRAW_X_OFFSETS[r6] as u16),
             info_y,
@@ -2166,7 +2175,7 @@ impl ZeldaState {
             .wrapping_add(8);
         self.sprite_workspace_mut().set_current_sprite_y(y);
         self.draw_animation_frame(k, &EVIL_BARRIER_DRAW_FRAMES);
-        self.sprite_get16_bit_coords(k);
+        self.sprite_update().load_coordinates(k);
     }
 
     // -----------------------------------------------------------------------
@@ -2197,7 +2206,7 @@ impl ZeldaState {
             let g = usize::from(self.sprite(k).graphics);
             for i in (0..12).rev() {
                 let j = g * 12 + i;
-                self.set_oam_plain_at(
+                self.oam_update().set_oam_plain_at(
                     oam,
                     FAERIE_QUEEN_DRAW_X_OFFSETS[j].wrapping_add(info_x as u8),
                     FAERIE_QUEEN_DRAW_Y_OFFSETS[j].wrapping_add(info_y as u8),
@@ -2317,6 +2326,35 @@ impl ZeldaState {
         }
     }
 
+    pub(super) fn altar_zelda_draw_body(&mut self, k: usize, info: &PrepOamCoordsRet) {
+        self.oam_update().allocate(OamRegion::A, 8);
+        let z = self.sprite(k).z.min(31);
+        let xoffs = u16::from(ALTAR_ZELDA_DRAW_BODY_X_OFFS[usize::from(z >> 1)]);
+        let y = self
+            .sprite(k)
+            .y()
+            .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_v_copy2());
+        let oam = self.game_state.oam.current_pointer_usize();
+        self.oam_update().set_oam_helper0_at(
+            oam,
+            info.x.wrapping_add(xoffs),
+            y.wrapping_add(7),
+            0x6c,
+            0x24,
+            2,
+        );
+        self.oam_update().set_oam_helper0_at(
+            oam + 4,
+            info.x.wrapping_sub(xoffs),
+            y.wrapping_add(7),
+            0x6c,
+            0x24,
+            2,
+        );
+    }
+}
+
+impl crate::zelda_rtl::OamUpdate<'_> {
     // -----------------------------------------------------------------------
     pub(super) fn bat_crash_draw_hardcoded_garbage(&mut self, _k: usize) {
         let mut oam = OAM_BUF + 76 * 4;
@@ -2328,31 +2366,5 @@ impl ZeldaState {
         for i in 0..9 {
             self.oam_state_mut().set_extended_byte(76 + i, 2);
         }
-    }
-
-    pub(super) fn altar_zelda_draw_body(&mut self, k: usize, info: &PrepOamCoordsRet) {
-        self.oam_allocate_from_region_a(8);
-        let z = self.sprite(k).z.min(31);
-        let xoffs = u16::from(ALTAR_ZELDA_DRAW_BODY_X_OFFS[usize::from(z >> 1)]);
-        let y = self
-            .sprite(k).y()
-            .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_v_copy2());
-        let oam = self.game_state.oam.current_pointer_usize();
-        self.set_oam_helper0_at(
-            oam,
-            info.x.wrapping_add(xoffs),
-            y.wrapping_add(7),
-            0x6c,
-            0x24,
-            2,
-        );
-        self.set_oam_helper0_at(
-            oam + 4,
-            info.x.wrapping_sub(xoffs),
-            y.wrapping_add(7),
-            0x6c,
-            0x24,
-            2,
-        );
     }
 }

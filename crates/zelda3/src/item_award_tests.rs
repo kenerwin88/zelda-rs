@@ -87,12 +87,12 @@ fn inventory_resource_indices_read_the_authoritative_resource_state() {
     for value in [0, 1, 127, 128, 255] {
         game.game_state.inventory.player_resources.set_bombs(value);
         game.game_state.inventory.player_resources.set_equipped_bottle_index(value);
-        assert_eq!(game.inventory_item(3), value);
-        assert_eq!(game.inventory_item(15), value);
+        assert_eq!(game.game_state.inventory.inventory_item(3), value);
+        assert_eq!(game.game_state.inventory.inventory_item(15), value);
         assert_eq!(game.game_state.inventory.items, equipment);
     }
-    assert_eq!(game.inventory_item(28), 0);
-    assert_eq!(game.inventory_item(usize::MAX), 0);
+    assert_eq!(game.game_state.inventory.inventory_item(28), 0);
+    assert_eq!(game.game_state.inventory.inventory_item(usize::MAX), 0);
 }
 
 #[test]

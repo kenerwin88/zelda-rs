@@ -71,23 +71,6 @@ impl ZeldaState {
             .restore_previous_direction_bits();
     }
 
-    pub(crate) fn dungeon_star_tile_restore_source_offsets(&self) -> (usize, usize) {
-        if self.game_state.dungeon.room_effects.star_tile_phase() != 0 {
-            (32, 0)
-        } else {
-            (0, 32)
-        }
-    }
-
-    pub(crate) fn backup_overworld_palette_from_tagged(
-        &mut self,
-        palette: &[u8],
-        source: crate::game_state::PaletteSliceSource,
-    ) {
-        self.palette_buffer_mut()
-            .backup_overworld_palette_from_tagged(palette, source);
-    }
-
     pub(crate) fn resume_intro_triangle_motion(&mut self) {
         self.game_state.ending.intro_scene.resume_triangle_motion();
     }
@@ -135,5 +118,26 @@ impl ZeldaState {
     /// Invoke `capture` against the current coherent display state.
     pub fn with_display_snapshot<R>(&mut self, capture: impl FnOnce(&mut ZeldaState) -> R) -> R {
         capture(self)
+    }
+}
+
+impl crate::game_state::DungeonState {
+    pub(crate) fn dungeon_star_tile_restore_source_offsets(&self) -> (usize, usize) {
+        if self.room_effects.star_tile_phase() != 0 {
+            (32, 0)
+        } else {
+            (0, 32)
+        }
+    }
+}
+
+impl crate::zelda_rtl::DisplayUpdate<'_> {
+    pub(crate) fn backup_overworld_palette_from_tagged(
+        &mut self,
+        palette: &[u8],
+        source: crate::game_state::PaletteSliceSource,
+    ) {
+        self.palette_buffer_mut()
+            .backup_overworld_palette_from_tagged(palette, source);
     }
 }

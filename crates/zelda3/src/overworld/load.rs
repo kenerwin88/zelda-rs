@@ -22,7 +22,10 @@ impl ZeldaState {
         self.overworld_load_screens_palette_set();
         self.overworld_load_palettes(
             self.get_overworld_bg_palette(sc),
-            self.overworld_config_table().sprite_palette(sc as usize),
+            self.game_state
+                .world
+                .overworld_config_table()
+                .sprite_palette(sc as usize),
         );
         self.palette_set_ow_bg_color();
         self.overworld_load_palettes_inner();
@@ -91,7 +94,10 @@ impl ZeldaState {
         self.overworld_load_screens_palette_set();
         self.overworld_load_palettes(
             self.get_overworld_bg_palette(sc),
-            self.overworld_config_table().sprite_palette(sc as usize),
+            self.game_state
+                .world
+                .overworld_config_table()
+                .sprite_palette(sc as usize),
         );
         self.palette_set_ow_bg_color();
         if self.game_state.frame.main_module == 8 {
@@ -139,7 +145,7 @@ impl ZeldaState {
             self.follower_link_state_mut().set_handler_state(23);
             self.load_gear_palettes_bunny();
         }
-        self.set_bg_mode(9);
+        self.display_update().set_bg_mode(9);
         self.dungeon_torch_mut().clear_lights_out_request();
         self.game_state.dungeon.room_load.set_header_collision(0);
         self.follower_link_state_mut().clear_lower_level_states();
@@ -270,12 +276,12 @@ impl ZeldaState {
 
     /// ROM: `Overworld_SetFixedColAndScroll`
     pub(in crate::zelda_rtl) fn overworld_set_fixed_col_and_scroll(&mut self) {
-        self.set_sub_screen_layers(0);
+        self.display_update().set_sub_screen_layers(0);
         let si = self.game_state.world.location.overworld_screen_index() as u16;
         let mut p = 0x19c6;
         if si == 0x80 {
             if self.game_state.world.location.dungeon_room() == 0x181 {
-                self.set_sub_screen_layers(1);
+                self.display_update().set_sub_screen_layers(1);
                 p = if si & 0x40 != 0 { 0x2a32 } else { 0x2669 };
             }
         } else if si != 0x81 {
@@ -284,16 +290,16 @@ impl ZeldaState {
                 p = if si & 0x40 != 0 { 0x2a32 } else { 0x2669 };
             }
         }
-        self.set_main_color_constant(0, p);
-        self.set_aux_color_constant(0, p);
-        self.set_main_color_constant(32, p);
-        self.set_aux_color_constant(32, p);
-        self.set_fixed_color_red(0x20);
-        self.set_fixed_color_green(0x40);
-        self.set_fixed_color_blue(0x80);
+        self.display_update().set_main_color_constant(0, p);
+        self.display_update().set_aux_color_constant(0, p);
+        self.display_update().set_main_color_constant(32, p);
+        self.display_update().set_aux_color_constant(32, p);
+        self.display_update().set_fixed_color_red(0x20);
+        self.display_update().set_fixed_color_green(0x40);
+        self.display_update().set_fixed_color_blue(0x80);
         if si != 0 && si != 0x40 && si != 0x5b {
             if si == 0x70 {
-                self.set_sub_screen_layers(1);
+                self.display_update().set_sub_screen_layers(1);
                 self.increment_cgram_update_flag();
                 return;
             }
@@ -305,9 +311,9 @@ impl ZeldaState {
                 self.increment_cgram_update_flag();
                 return;
             };
-            self.set_fixed_color_red(cv as u8);
-            self.set_fixed_color_green((cv >> 8) as u8);
-            self.set_fixed_color_blue((cv >> 16) as u8);
+            self.display_update().set_fixed_color_red(cv as u8);
+            self.display_update().set_fixed_color_green((cv >> 8) as u8);
+            self.display_update().set_fixed_color_blue((cv >> 16) as u8);
         }
         if self.game_state.frame.submodule != 4 {
             self.copy_bg2_live_to_bg1_live();
@@ -338,7 +344,7 @@ impl ZeldaState {
             self.set_bg1_x(value);
             self.set_bg1_y(0x06c0);
         }
-        self.set_sub_screen_layers(1);
+        self.display_update().set_sub_screen_layers(1);
         self.increment_cgram_update_flag();
     }
 
@@ -406,7 +412,7 @@ impl ZeldaState {
             let room = self.game_state.world.location.dungeon_room();
             if room == 0x0180 {
                 if self.game_state.world.overworld.event_info.event_info(0x80) & 0x40 != 0 {
-                    self.set_sub_screen_layers(0);
+                    self.display_update().set_sub_screen_layers(0);
                     self.increment_submodule();
                     return true;
                 }
@@ -420,7 +426,7 @@ impl ZeldaState {
                     self.set_ambient_sound_effect(1);
                 }
 
-                self.set_sub_screen_layers(0);
+                self.display_update().set_sub_screen_layers(0);
                 self.increment_submodule();
                 return true;
             }
@@ -466,8 +472,10 @@ impl ZeldaState {
         self.clear_screen_transition_direction_bits_word();
         self.set_color_window_selection(0x82);
         self.set_main_screen_layers(0x16);
-        self.set_sub_screen_layers(1);
+        self.display_update().set_sub_screen_layers(1);
         let ambient_sound_effect = self
+            .game_state
+            .world
             .overworld_config_table()
             .music(self.game_state.world.location.overworld_screen_index() as usize)
             >> 4;
@@ -496,7 +504,7 @@ impl ZeldaState {
             {
                 self.set_color_math_control(0x20);
             } else {
-                self.set_sub_screen_layers(0);
+                self.display_update().set_sub_screen_layers(0);
                 self.set_color_math_control(0x20);
             }
         }
@@ -563,7 +571,7 @@ impl ZeldaState {
         let saved_offsets = (
             self.overworld_map16_src_off(),
             self.overworld_map16_dst_off(),
-            self.overworld_map16_y_unit(),
+            self.game_state.world.overworld_map16_y_unit(),
         );
         if self.overworld_map_is_small() {
             self.set_small_overworld_mirror_map_position();

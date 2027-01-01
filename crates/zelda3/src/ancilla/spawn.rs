@@ -599,8 +599,8 @@ impl ZeldaState {
         }
         self.follower_state_mut().set_appearance_none_flag(1);
         let j = self.game_state.sprites.follower_runtime.data_index() as usize;
-        let x = self.tagalong_slot(j).x();
-        let y = self.tagalong_slot(j).y();
+        let x = self.game_state.sprites.tagalong_slot(j).x();
+        let y = self.game_state.sprites.tagalong_slot(j).y();
         self.ancilla_set_xy(k, x, y.wrapping_add(4));
     }
 
@@ -730,7 +730,7 @@ impl ZeldaState {
             return None;
         }
 
-        self.ancilla_terminate_sparkle_objects();
+        self.sprite_update().ancilla_terminate_sparkle_objects();
 
         if self.ancilla_add_check_for_presence(0x43) {
             return None;

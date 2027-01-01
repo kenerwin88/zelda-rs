@@ -114,9 +114,9 @@ const POLY_RIGHT_EDGE_MASKS: [u16; 8] = [
 impl ZeldaState {
     pub(super) fn poly_run_frame(&mut self) {
         self.polyhedral_empty_bit_map_buffer();
-        self.polyhedral_set_shape_pointer();
-        self.polyhedral_set_rotation_matrix();
-        self.polyhedral_operate_rotation();
+        self.game_state.poly.polyhedral_set_shape_pointer();
+        self.game_state.poly.polyhedral_set_rotation_matrix();
+        self.game_state.poly.polyhedral_operate_rotation();
         self.polyhedral_draw_polyhedron();
     }
 
@@ -124,127 +124,17 @@ impl ZeldaState {
         self.clear_poly_buffer();
     }
 
-    pub(super) fn polyhedral_set_shape_pointer(&mut self) {
-        let shape_depth_bias = (self.game_state.poly.runtime.config1() as u16)
-            .wrapping_mul(2)
-            .wrapping_add(0x80);
-        self.poly_runtime_mut()
-            .set_shape_depth_bias(shape_depth_bias);
-        let model_offset = (self.game_state.poly.runtime.model() as u16).wrapping_mul(2);
-        self.poly_runtime_mut().set_tmp0_word(model_offset);
-
-        let config = self.poly_config();
-        self.poly_runtime_mut().set_num_vertices(config.num_vtx);
-        self.poly_runtime_mut().set_num_polys(config.num_poly);
-        self.poly_runtime_mut()
-            .set_vertex_table_pointer(config.vtx_val);
-        self.poly_runtime_mut()
-            .set_face_table_pointer(config.polys_val);
-    }
-
-    pub(super) fn polyhedral_set_rotation_matrix(&mut self) {
-        let angle_a = self.game_state.poly.runtime.angle_a() as usize;
-        let sin_a = POLY_ROTATION_SIN_COS[angle_a];
-        let cos_a = POLY_ROTATION_SIN_COS[angle_a + 64];
-        let angle_b = self.game_state.poly.runtime.angle_b() as usize;
-        let sin_b = POLY_ROTATION_SIN_COS[angle_b];
-        let cos_b = POLY_ROTATION_SIN_COS[angle_b + 64];
-
-        self.poly_runtime_mut().set_rotation_sin_a(sin_a as i16);
-        self.poly_runtime_mut().set_rotation_cos_a(cos_a as i16);
-        self.poly_runtime_mut().set_rotation_sin_b(sin_b as i16);
-        self.poly_runtime_mut().set_rotation_cos_b(cos_b as i16);
-        self.poly_runtime_mut().set_rotation_matrix_terms(
-            (((sin_b as i32 * sin_a as i32) >> 8) << 2) as i16,
-            (((cos_b as i32 * cos_a as i32) >> 8) << 2) as i16,
-            (((cos_b as i32 * sin_a as i32) >> 8) << 2) as i16,
-            (((sin_b as i32 * cos_a as i32) >> 8) << 2) as i16,
-        );
-    }
-
-    pub(super) fn polyhedral_operate_rotation(&mut self) {
-        let vertex = self.poly_config().vertex;
-        let mut i = self.game_state.poly.runtime.num_vertices() as usize;
-        while i != 0 {
-            i -= 1;
-            let src = vertex[i];
-            self.poly_runtime_mut()
-                .set_fromlut_position(src.z as u8, src.y as u8, src.x as u8);
-            self.polyhedral_rotate_point();
-            self.polyhedral_project_point();
-            let f0 = self.game_state.poly.runtime.f0();
-            let f1 = self.game_state.poly.runtime.f1();
-            let x = self.game_state.poly.runtime.base_x().wrapping_add(f0);
-            let y = self.game_state.poly.runtime.base_y().wrapping_sub(f1);
-            self.game_state.poly.projected_vertices.set_position(i, x, y);
-        }
-    }
-
-    pub(super) fn polyhedral_rotate_point(&mut self) {
-        let x = self.game_state.poly.runtime.fromlut_x() as i32;
-        let y = self.game_state.poly.runtime.fromlut_y() as i32;
-        let z = self.game_state.poly.runtime.fromlut_z() as i32;
-        let poly_state = &self.game_state.poly.runtime;
-        let sin_a = poly_state.rotation_sin_a() as i32;
-        let cos_a = poly_state.rotation_cos_a() as i32;
-        let sin_b = poly_state.rotation_sin_b() as i32;
-        let cos_b = poly_state.rotation_cos_b() as i32;
-        let e0 = poly_state.rotation_e0() as i32;
-        let e1 = poly_state.rotation_e1() as i32;
-        let e2 = poly_state.rotation_e2() as i32;
-        let e3 = poly_state.rotation_e3() as i32;
-        let shape_depth_bias = self.game_state.poly.runtime.shape_depth_bias() as i32;
-
-        self.poly_runtime_mut()
-            .set_f0_word((cos_b * z - sin_b * x) as i16 as u16);
-        self.poly_runtime_mut()
-            .set_f1_word((e0 * z + cos_a * y + e2 * x) as i16 as u16);
-        self.poly_runtime_mut().set_f2_word(
-            (((e3 * z) >> 8) - ((sin_a * y) >> 8) + ((e1 * x) >> 8) + shape_depth_bias) as i16
-                as u16,
-        );
-    }
-
-    pub(super) fn polyhedral_project_point(&mut self) {
-        let f0 = self.poly_divide(
-            self.game_state.poly.runtime.f0_word(),
-            self.game_state.poly.runtime.f2_word(),
-        );
-        let f1 = self.poly_divide(
-            self.game_state.poly.runtime.f1_word(),
-            self.game_state.poly.runtime.f2_word(),
-        );
-        self.poly_runtime_mut().set_f0_word(f0);
-        self.poly_runtime_mut().set_f1_word(f1);
-    }
-
-    pub(super) fn poly_divide(&mut self, a: u16, b: u16) -> u16 {
-        let mut tmp1 = if (a as i16) < 0 { a.wrapping_neg() } else { a };
-        let mut tmp0 = b;
-        self.poly_runtime_mut().set_tmp1_word(tmp1);
-        self.poly_runtime_mut().set_tmp0_word(tmp0);
-        while tmp0 >= 256 {
-            tmp0 >>= 1;
-            tmp1 >>= 1;
-        }
-        self.poly_runtime_mut().set_tmp1_word(tmp1);
-        self.poly_runtime_mut().set_tmp0_word(tmp0);
-        let q = tmp1 / tmp0;
-        if (a as i16) < 0 {
-            q.wrapping_neg()
-        } else {
-            q
-        }
-    }
-
     pub(super) fn polyhedral_draw_polyhedron(&mut self) {
-        let poly = self.poly_config().poly;
+        let poly = self.game_state.poly.poly_config().poly;
         let mut src = 0usize;
         loop {
             let n = poly[src];
             src += 1;
-            self.poly_runtime_mut().set_num_vertex_in_poly(n);
-            self.poly_runtime_mut().set_tmp0(n);
+            self.game_state
+                .poly
+                .poly_runtime_mut()
+                .set_num_vertex_in_poly(n);
+            self.game_state.poly.poly_runtime_mut().set_tmp0(n);
             self.game_state.poly.face_coords
                 .set_xy_coords_count(n.wrapping_mul(2));
 
@@ -258,61 +148,31 @@ impl ZeldaState {
                 self.game_state.poly.face_coords.set_coord(i, x);
                 self.game_state.poly.face_coords.set_coord(i + 1, y);
                 i += 2;
-                if self.poly_runtime_mut().decrement_tmp0() == 0 {
+                if self.game_state.poly.poly_runtime_mut().decrement_tmp0() == 0 {
                     break;
                 }
             }
 
-            self.poly_runtime_mut().set_raster_color_config(poly[src]);
+            self.game_state
+                .poly
+                .poly_runtime_mut()
+                .set_raster_color_config(poly[src]);
             src += 1;
-            if self.polyhedral_calculate_cross_product() > 0 {
-                self.polyhedral_set_foreground_color();
+            if self.game_state.poly.polyhedral_calculate_cross_product() > 0 {
+                self.game_state.poly.polyhedral_set_foreground_color();
                 self.polyhedral_draw_face();
             }
 
-            if self.poly_runtime_mut().decrement_num_polys() == 0 {
+            if self
+                .game_state
+                .poly
+                .poly_runtime_mut()
+                .decrement_num_polys()
+                == 0
+            {
                 break;
             }
         }
-    }
-
-    pub(super) fn polyhedral_calculate_cross_product(&mut self) -> i16 {
-        let face = &self.game_state.poly.face_coords;
-        let mut a = (face.coord(3) as i16).wrapping_sub(face.coord(1) as i16);
-        let mut tmp0 = (a as i32)
-            .wrapping_mul((face.coord(6).wrapping_sub(face.coord(4)) as i8) as i32)
-            as u16;
-        a = (face.coord(5) as i16).wrapping_sub(face.coord(3) as i16);
-        tmp0 = tmp0.wrapping_sub(
-            (a as i32).wrapping_mul((face.coord(4).wrapping_sub(face.coord(2)) as i8) as i32)
-                as u16,
-        );
-        self.poly_runtime_mut().set_tmp0_word(tmp0);
-        tmp0 as i16
-    }
-
-    pub(super) fn polyhedral_set_foreground_color(&mut self) {
-        let poly_state = &self.game_state.poly.runtime;
-        let t = if poly_state.model() != 0 {
-            poly_state.config1() >> 5
-        } else {
-            0
-        };
-        let a = (((self.game_state.poly.runtime.tmp0_word() as u32) << (t + 1)) >> 8) as u8;
-        let color = if a <= 1 {
-            1
-        } else if a >= 7 {
-            7
-        } else {
-            a as usize
-        };
-        self.polyhedral_set_color_mask(color);
-    }
-
-    pub(super) fn polyhedral_set_color_mask(&mut self, color: usize) {
-        let value = POLY_RASTER_COLORS[color];
-        self.poly_runtime_mut()
-            .set_raster_colors(value as u16, (value >> 16) as u16);
     }
 
     pub(super) fn polyhedral_draw_face(&mut self) {
@@ -334,7 +194,10 @@ impl ZeldaState {
         let raster_dst_ptr = POLYHEDRAL_BUFFER as u16
             + (((min_y & 0x38) ^ if min_y & 0x20 != 0 { 0x24 } else { 0 }) as u16) * 64
             + ((min_y & 7) as u16) * 2;
-        self.poly_runtime_mut().set_raster_dst_ptr(raster_dst_ptr);
+        self.game_state
+            .poly
+            .poly_runtime_mut()
+            .set_raster_dst_ptr(raster_dst_ptr);
         let total_steps = self.game_state.poly.face_coords.xy_coords_count() >> 1;
         self.game_state.poly.raster_edge
             .set_both_cur_vertex_idx(min_idx as u8);
@@ -342,7 +205,7 @@ impl ZeldaState {
         let min_x = self.game_state.poly.face_coords.coord(min_idx - 1);
         self.game_state.poly.raster_edge.set_left_current(min_x, min_y);
         self.game_state.poly.raster_edge.set_right_current(min_x, min_y);
-        if self.polyhedral_set_left() || self.polyhedral_set_right() {
+        if self.game_state.poly.polyhedral_set_left() || self.game_state.poly.polyhedral_set_right() {
             return;
         }
 
@@ -355,13 +218,16 @@ impl ZeldaState {
                 let a = (raster_dst_ptr >> 8).wrapping_add(2) as u8;
                 raster_dst_ptr = ((a ^ if a & 8 != 0 { 0 } else { 0x19 }) as u16) << 8;
             }
-            self.poly_runtime_mut().set_raster_dst_ptr(raster_dst_ptr);
+            self.game_state
+                .poly
+                .poly_runtime_mut()
+                .set_raster_dst_ptr(raster_dst_ptr);
 
             let edge = &self.game_state.poly.raster_edge;
             if edge.y0_cur() == edge.y0_trigger() {
                 let x0_target = self.game_state.poly.raster_edge.x0_target();
                 self.game_state.poly.raster_edge.set_left_current_x(x0_target);
-                if self.polyhedral_set_left() {
+                if self.game_state.poly.polyhedral_set_left() {
                     return;
                 }
             }
@@ -370,13 +236,19 @@ impl ZeldaState {
             if edge.y1_cur() == edge.y1_trigger() {
                 let x1_target = self.game_state.poly.raster_edge.x1_target();
                 self.game_state.poly.raster_edge.set_right_current_x(x1_target);
-                if self.polyhedral_set_right() {
+                if self.game_state.poly.polyhedral_set_right() {
                     return;
                 }
             }
             self.game_state.poly.raster_edge.increment_y1_cur();
-            self.poly_runtime_mut().add_x0_step_to_fraction();
-            self.poly_runtime_mut().add_x1_step_to_fraction();
+            self.game_state
+                .poly
+                .poly_runtime_mut()
+                .add_x0_step_to_fraction();
+            self.game_state
+                .poly
+                .poly_runtime_mut()
+                .add_x1_step_to_fraction();
         }
     }
 
@@ -386,13 +258,13 @@ impl ZeldaState {
         let right =
             POLY_RIGHT_EDGE_MASKS[((self.game_state.poly.runtime.x1_fraction() >> 8) & 7) as usize];
         let tmp2 = ((self.game_state.poly.runtime.x0_fraction() >> 8) & 0x38) as u8;
-        self.poly_runtime_mut().set_tmp2(tmp2);
+        self.game_state.poly.poly_runtime_mut().set_tmp2(tmp2);
         let mut d0 = ((self.game_state.poly.runtime.x1_fraction() >> 8) & 0x38) as i32;
         let mut ptr = self.game_state.poly.runtime.raster_dst_ptr() as usize + d0 as usize * 4;
         d0 -= self.game_state.poly.runtime.tmp2() as i32;
         if d0 == 0 {
             let mask = left & right;
-            self.poly_runtime_mut().set_tmp1_word(mask);
+            self.game_state.poly.poly_runtime_mut().set_tmp1_word(mask);
             self.blend_poly_word(ptr, self.game_state.poly.runtime.raster_color0(), mask);
             self.blend_poly_word(ptr + 16, self.game_state.poly.runtime.raster_color1(), mask);
             return;
@@ -422,30 +294,185 @@ impl ZeldaState {
         }
         self.blend_poly_word(ptr, self.game_state.poly.runtime.raster_color0(), left);
         self.blend_poly_word(ptr + 16, self.game_state.poly.runtime.raster_color1(), left);
-        self.poly_runtime_mut().set_tmp1_word(left);
-        self.poly_runtime_mut().clear_raster_full_word_count();
+        self.game_state.poly.poly_runtime_mut().set_tmp1_word(left);
+        self.game_state
+            .poly
+            .poly_runtime_mut()
+            .clear_raster_full_word_count();
+    }
+
+    fn blend_poly_word(&mut self, offset: usize, color: u16, mask: u16) {
+        self.blend_poly_bitmap_word(offset, color, mask);
+    }
+}
+
+impl crate::game_state::PolyState {
+    pub(super) fn polyhedral_set_shape_pointer(&mut self) {
+        let shape_depth_bias = (self.runtime.config1() as u16)
+            .wrapping_mul(2)
+            .wrapping_add(0x80);
+        self.poly_runtime_mut()
+            .set_shape_depth_bias(shape_depth_bias);
+        let model_offset = (self.runtime.model() as u16).wrapping_mul(2);
+        self.poly_runtime_mut().set_tmp0_word(model_offset);
+
+        let config = self.poly_config();
+        self.poly_runtime_mut().set_num_vertices(config.num_vtx);
+        self.poly_runtime_mut().set_num_polys(config.num_poly);
+        self.poly_runtime_mut()
+            .set_vertex_table_pointer(config.vtx_val);
+        self.poly_runtime_mut()
+            .set_face_table_pointer(config.polys_val);
+    }
+
+    pub(super) fn polyhedral_set_rotation_matrix(&mut self) {
+        let angle_a = self.runtime.angle_a() as usize;
+        let sin_a = POLY_ROTATION_SIN_COS[angle_a];
+        let cos_a = POLY_ROTATION_SIN_COS[angle_a + 64];
+        let angle_b = self.runtime.angle_b() as usize;
+        let sin_b = POLY_ROTATION_SIN_COS[angle_b];
+        let cos_b = POLY_ROTATION_SIN_COS[angle_b + 64];
+
+        self.poly_runtime_mut().set_rotation_sin_a(sin_a as i16);
+        self.poly_runtime_mut().set_rotation_cos_a(cos_a as i16);
+        self.poly_runtime_mut().set_rotation_sin_b(sin_b as i16);
+        self.poly_runtime_mut().set_rotation_cos_b(cos_b as i16);
+        self.poly_runtime_mut().set_rotation_matrix_terms(
+            (((sin_b as i32 * sin_a as i32) >> 8) << 2) as i16,
+            (((cos_b as i32 * cos_a as i32) >> 8) << 2) as i16,
+            (((cos_b as i32 * sin_a as i32) >> 8) << 2) as i16,
+            (((sin_b as i32 * cos_a as i32) >> 8) << 2) as i16,
+        );
+    }
+
+    pub(super) fn polyhedral_operate_rotation(&mut self) {
+        let vertex = self.poly_config().vertex;
+        let mut i = self.runtime.num_vertices() as usize;
+        while i != 0 {
+            i -= 1;
+            let src = vertex[i];
+            self.poly_runtime_mut()
+                .set_fromlut_position(src.z as u8, src.y as u8, src.x as u8);
+            self.polyhedral_rotate_point();
+            self.polyhedral_project_point();
+            let f0 = self.runtime.f0();
+            let f1 = self.runtime.f1();
+            let x = self.runtime.base_x().wrapping_add(f0);
+            let y = self.runtime.base_y().wrapping_sub(f1);
+            self.projected_vertices.set_position(i, x, y);
+        }
+    }
+
+    pub(super) fn polyhedral_rotate_point(&mut self) {
+        let x = self.runtime.fromlut_x() as i32;
+        let y = self.runtime.fromlut_y() as i32;
+        let z = self.runtime.fromlut_z() as i32;
+        let poly_state = &self.runtime;
+        let sin_a = poly_state.rotation_sin_a() as i32;
+        let cos_a = poly_state.rotation_cos_a() as i32;
+        let sin_b = poly_state.rotation_sin_b() as i32;
+        let cos_b = poly_state.rotation_cos_b() as i32;
+        let e0 = poly_state.rotation_e0() as i32;
+        let e1 = poly_state.rotation_e1() as i32;
+        let e2 = poly_state.rotation_e2() as i32;
+        let e3 = poly_state.rotation_e3() as i32;
+        let shape_depth_bias = self.runtime.shape_depth_bias() as i32;
+
+        self.poly_runtime_mut()
+            .set_f0_word((cos_b * z - sin_b * x) as i16 as u16);
+        self.poly_runtime_mut()
+            .set_f1_word((e0 * z + cos_a * y + e2 * x) as i16 as u16);
+        self.poly_runtime_mut().set_f2_word(
+            (((e3 * z) >> 8) - ((sin_a * y) >> 8) + ((e1 * x) >> 8) + shape_depth_bias) as i16
+                as u16,
+        );
+    }
+
+    pub(super) fn polyhedral_project_point(&mut self) {
+        let f0 = self.poly_divide(self.runtime.f0_word(), self.runtime.f2_word());
+        let f1 = self.poly_divide(self.runtime.f1_word(), self.runtime.f2_word());
+        self.poly_runtime_mut().set_f0_word(f0);
+        self.poly_runtime_mut().set_f1_word(f1);
+    }
+
+    pub(super) fn poly_divide(&mut self, a: u16, b: u16) -> u16 {
+        let mut tmp1 = if (a as i16) < 0 { a.wrapping_neg() } else { a };
+        let mut tmp0 = b;
+        self.poly_runtime_mut().set_tmp1_word(tmp1);
+        self.poly_runtime_mut().set_tmp0_word(tmp0);
+        while tmp0 >= 256 {
+            tmp0 >>= 1;
+            tmp1 >>= 1;
+        }
+        self.poly_runtime_mut().set_tmp1_word(tmp1);
+        self.poly_runtime_mut().set_tmp0_word(tmp0);
+        let q = tmp1 / tmp0;
+        if (a as i16) < 0 {
+            q.wrapping_neg()
+        } else {
+            q
+        }
+    }
+
+    pub(super) fn polyhedral_calculate_cross_product(&mut self) -> i16 {
+        let face = &self.face_coords;
+        let mut a = (face.coord(3) as i16).wrapping_sub(face.coord(1) as i16);
+        let mut tmp0 = (a as i32)
+            .wrapping_mul((face.coord(6).wrapping_sub(face.coord(4)) as i8) as i32)
+            as u16;
+        a = (face.coord(5) as i16).wrapping_sub(face.coord(3) as i16);
+        tmp0 = tmp0.wrapping_sub(
+            (a as i32).wrapping_mul((face.coord(4).wrapping_sub(face.coord(2)) as i8) as i32)
+                as u16,
+        );
+        self.poly_runtime_mut().set_tmp0_word(tmp0);
+        tmp0 as i16
+    }
+
+    pub(super) fn polyhedral_set_foreground_color(&mut self) {
+        let poly_state = &self.runtime;
+        let t = if poly_state.model() != 0 {
+            poly_state.config1() >> 5
+        } else {
+            0
+        };
+        let a = (((self.runtime.tmp0_word() as u32) << (t + 1)) >> 8) as u8;
+        let color = if a <= 1 {
+            1
+        } else if a >= 7 {
+            7
+        } else {
+            a as usize
+        };
+        self.polyhedral_set_color_mask(color);
+    }
+
+    pub(super) fn polyhedral_set_color_mask(&mut self, color: usize) {
+        let value = POLY_RASTER_COLORS[color];
+        self.poly_runtime_mut()
+            .set_raster_colors(value as u16, (value >> 16) as u16);
     }
 
     pub(super) fn polyhedral_set_left(&mut self) -> bool {
         loop {
-            if self.game_state.poly.raster_edge.decrement_total_num_steps() < 0 {
+            if self.raster_edge.decrement_total_num_steps() < 0 {
                 return true;
             }
-            let mut i = self.game_state.poly.raster_edge.cur_vertex_idx0() as i32 - 2;
+            let mut i = self.raster_edge.cur_vertex_idx0() as i32 - 2;
             if i == 0 {
-                i = self.game_state.poly.face_coords.xy_coords_count() as i32;
+                i = self.face_coords.xy_coords_count() as i32;
             }
             let i = i as usize;
-            let y = self.game_state.poly.face_coords.coord(i);
-            let x = self.game_state.poly.face_coords.coord(i - 1);
-            let y0_cur = self.game_state.poly.raster_edge.y0_cur();
+            let y = self.face_coords.coord(i);
+            let x = self.face_coords.coord(i - 1);
+            let y0_cur = self.raster_edge.y0_cur();
             if y < y0_cur {
                 return true;
             }
             if y != y0_cur {
-                self.game_state.poly.raster_edge.set_left_target(x, y);
-                self.game_state.poly.raster_edge.set_cur_vertex_idx0(i as u8);
-                let edge = &self.game_state.poly.raster_edge;
+                self.raster_edge.set_left_target(x, y);
+                self.raster_edge.set_cur_vertex_idx0(i as u8);
+                let edge = &self.raster_edge;
                 let x0_cur = edge.x0_cur();
                 let y0_cur = edge.y0_cur();
                 let y0_trigger = edge.y0_trigger();
@@ -457,31 +484,31 @@ impl ZeldaState {
                     .set_x0_step(if u < 0 { t.wrapping_neg() } else { t });
                 return false;
             }
-            self.game_state.poly.raster_edge.set_left_current_x(x);
-            self.game_state.poly.raster_edge.set_cur_vertex_idx0(i as u8);
+            self.raster_edge.set_left_current_x(x);
+            self.raster_edge.set_cur_vertex_idx0(i as u8);
         }
     }
 
     pub(super) fn polyhedral_set_right(&mut self) -> bool {
         loop {
-            if self.game_state.poly.raster_edge.decrement_total_num_steps() < 0 {
+            if self.raster_edge.decrement_total_num_steps() < 0 {
                 return true;
             }
-            let mut i = self.game_state.poly.raster_edge.cur_vertex_idx1() as usize;
-            if i == self.game_state.poly.face_coords.xy_coords_count() as usize {
+            let mut i = self.raster_edge.cur_vertex_idx1() as usize;
+            if i == self.face_coords.xy_coords_count() as usize {
                 i = 0;
             }
             i += 2;
-            let y = self.game_state.poly.face_coords.coord(i);
-            let x = self.game_state.poly.face_coords.coord(i - 1);
-            let y1_cur = self.game_state.poly.raster_edge.y1_cur();
+            let y = self.face_coords.coord(i);
+            let x = self.face_coords.coord(i - 1);
+            let y1_cur = self.raster_edge.y1_cur();
             if y < y1_cur {
                 return true;
             }
             if y != y1_cur {
-                self.game_state.poly.raster_edge.set_right_target(x, y);
-                self.game_state.poly.raster_edge.set_cur_vertex_idx1(i as u8);
-                let edge = &self.game_state.poly.raster_edge;
+                self.raster_edge.set_right_target(x, y);
+                self.raster_edge.set_cur_vertex_idx1(i as u8);
+                let edge = &self.raster_edge;
                 let x1_cur = edge.x1_cur();
                 let y1_cur = edge.y1_cur();
                 let y1_trigger = edge.y1_trigger();
@@ -493,16 +520,12 @@ impl ZeldaState {
                     .set_x1_step(if u < 0 { t.wrapping_neg() } else { t });
                 return false;
             }
-            self.game_state.poly.raster_edge.set_right_current_x(x);
-            self.game_state.poly.raster_edge.set_cur_vertex_idx1(i as u8);
+            self.raster_edge.set_right_current_x(x);
+            self.raster_edge.set_cur_vertex_idx1(i as u8);
         }
     }
 
-    fn blend_poly_word(&mut self, offset: usize, color: u16, mask: u16) {
-        self.blend_poly_bitmap_word(offset, color, mask);
-    }
-
     fn poly_config(&self) -> &'static PolyConfig {
-        &POLY_MODEL_CONFIGS[self.game_state.poly.runtime.model() as usize]
+        &POLY_MODEL_CONFIGS[self.runtime.model() as usize]
     }
 }

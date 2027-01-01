@@ -41,8 +41,10 @@ impl ZeldaState {
         )
     }
 
-    pub(super) fn clear_oam_buffer(&mut self) {
+}
 
+impl crate::zelda_rtl::OamUpdate<'_> {
+    pub(super) fn clear_oam_buffer(&mut self) {
         for i in 0..128 {
             self.oam_state_mut().hide_sprite_row(i);
         }

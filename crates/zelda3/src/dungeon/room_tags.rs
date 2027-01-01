@@ -336,8 +336,10 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn dungeon_delete_rupee_tile(&mut self, x: u16, y: u16) {
         let pos = ((y & 0x01f8) * 8) | ((x & 0x01f8) >> 3);
         let dst = self.game_state.display.current_vram_upload_data_address();
-        self.write_vram_upload_absolute_word(dst + 4, 0x190f);
-        self.write_vram_upload_absolute_word(dst + 10, 0x190f);
+        self.display_update()
+            .write_vram_upload_absolute_word(dst + 4, 0x190f);
+        self.display_update()
+            .write_vram_upload_absolute_word(dst + 10, 0x190f);
         self.dungeon_room_tilemaps_mut()
             .set_bg2_tile(pos as usize, 0x190f);
         self.dungeon_room_tilemaps_mut()
@@ -349,15 +351,20 @@ impl ZeldaState {
             .set_bg2_tiles(pos as usize, attr);
         self.dungeon_bg2_attributes_mut()
             .set_bg2_tiles((pos + 64) as usize, attr);
-        self.write_vram_upload_absolute_word(dst, vram0);
-        self.write_vram_upload_absolute_word(dst + 6, vram1);
-        self.write_vram_upload_absolute_word(dst + 2, 0x0100);
-        self.write_vram_upload_absolute_word(dst + 8, 0x0100);
-        self.write_vram_upload_absolute_word(dst + 12, 0xffff);
+        self.display_update()
+            .write_vram_upload_absolute_word(dst, vram0);
+        self.display_update()
+            .write_vram_upload_absolute_word(dst + 6, vram1);
+        self.display_update()
+            .write_vram_upload_absolute_word(dst + 2, 0x0100);
+        self.display_update()
+            .write_vram_upload_absolute_word(dst + 8, 0x0100);
+        self.display_update()
+            .write_vram_upload_absolute_word(dst + 12, 0xffff);
         self.advance_vram_upload_cursor_by(24);
         self.game_state.dungeon.savegame_state
             .set_savegame_state_high_bits(0x10);
-        self.set_bg_vram_load_mode(1);
+        self.display_update().set_bg_vram_load_mode(1);
     }
 
     /// ROM: `RoomTag_WaterOn`
@@ -396,10 +403,10 @@ impl ZeldaState {
             return;
         }
 
-        self.set_window_layer_masks(3, 0, 0, 22, 1);
+        self.display_update().set_window_layer_masks(3, 0, 0, 22, 1);
         self.game_state.dungeon.moving_floor
             .set_water_transition_counter(1);
-        self.adjust_water_hdma_window();
+        self.display_update().adjust_water_hdma_window();
         self.set_submodule(11);
         self.set_countdown(0);
         self.set_darkening_or_lightening_screen(0);
@@ -447,7 +454,8 @@ impl ZeldaState {
             .clear_water_puzzle_state_changed();
         self.water_hdma_window_mut().set_window_y_radius_byte(0);
         self.set_spotlight_window_y_buffer_byte(0);
-        self.set_window_layer_masks(3, 0, 0, 0x16, 1);
+        self.display_update()
+            .set_window_layer_masks(3, 0, 0, 0x16, 1);
         self.set_color_window_selection(2);
         self.set_color_math_control(0x62);
         self.set_overworld_event_bits(0x3b, 0x20);
@@ -469,7 +477,7 @@ impl ZeldaState {
         let y = (watergate_pos & 0x1f80) >> 4;
         self.water_hdma_window_mut()
             .set_watergate_spotlight_y_upper(y);
-        self.set_spotlight_y_upper(y);
+        self.display_update().set_spotlight_y_upper(y);
         let hdma1 = y.wrapping_add(self.game_state.dungeon.room_load.loading_bg_offset_v());
         self.water_hdma_window_mut().set_window_y(hdma1);
         self.water_hdma_window_mut().set_window_x_radius(0);
@@ -811,9 +819,13 @@ impl ZeldaState {
 
             let dst = self.game_state.display.current_vram_upload_data_address();
             for (i, (&offset, &tile)) in [0u16, 128, 2, 130].iter().zip(tiles.iter()).enumerate() {
-                let stripe = self.room_tag_build_chest_stripes(offset, yy);
+                let stripe = self
+                    .game_state
+                    .dungeon
+                    .room_tag_build_chest_stripes(offset, yy);
                 let base = dst + i * 6;
-                self.write_vram_upload_single_tile_stripe_packet(base, stripe, tile);
+                self.display_update()
+                    .write_vram_upload_single_tile_stripe_packet(base, stripe, tile);
             }
             self.write_vram_upload_tile_stripe_sentinel(dst + 24);
             self.advance_vram_upload_cursor_by(24);
@@ -832,30 +844,7 @@ impl ZeldaState {
 
         self.set_chest_reveal_cursor_x2(0);
         self.set_sound_effect_2(26);
-        self.set_bg_vram_load_mode(1);
-    }
-
-    /// ROM: `RoomTag_BuildChestStripes`
-    pub(super) fn room_tag_build_chest_stripes(&self, pos: u16, y: u16) -> u16 {
-        let loc = self
-            .game_state
-            .dungeon
-            .room_items
-            .chest_location_for_cursor(y);
-        let pos = pos.wrapping_add(loc);
-        (((pos & 0x0040) << 4) | ((pos & 0x303f) >> 1) | ((pos & 0x0f80) >> 2)).swap_bytes()
-    }
-
-    /// ROM: `RoomTag_GetTilemapCoords`
-    pub(in crate::zelda_rtl) fn room_tag_get_tilemap_coords(&self) -> i32 {
-        let pos = ((self.game_state.player.follower_link.x().wrapping_sub(1) & 0x01f8) >> 3)
-            | ((self.game_state.player.follower_link.y().wrapping_add(14) & 0x01f8) << 3)
-            | self
-                .game_state
-                .player
-                .follower_link
-                .lower_level_tilemap_offset();
-        i32::from(pos)
+        self.display_update().set_bg_vram_load_mode(1);
     }
 
     /// The pressure plate or first held switch under the player, when its
@@ -879,7 +868,7 @@ impl ZeldaState {
             return None;
         }
 
-        let p = self.room_tag_get_tilemap_coords() as u16;
+        let p = self.game_state.player.room_tag_get_tilemap_coords() as u16;
         let checks = [p, p.wrapping_add(64), p.wrapping_add(1), p.wrapping_add(65)];
         for &q in &checks {
             let pair = self.game_state.dungeon.bg2_attributes.bg2_tiles(q as usize);
@@ -924,7 +913,7 @@ impl ZeldaState {
         // drained floor is visible in the same frame (route f489892). The C
         // port only writes the copy, which reaches the register one NMI later.
         self.zelda_ppu_write(0x212d, 0);
-        self.set_sub_screen_layers(0);
+        self.display_update().set_sub_screen_layers(0);
         self.set_bg12_window_selection(0);
         self.game_state.dungeon.room_load.set_header_collision(0);
         self.clear_window_main_sub_masks();
@@ -942,11 +931,11 @@ impl ZeldaState {
                 .dungeon
                 .stair_lists
                 .stair_list_tilemap_pos(DungeonStairList::InRoomUpNorthWater, j);
-            self.write_attr2(
+            self.dungeon_update().write_attr2(
                 dsto as usize + xy(1, 1),
                 TilePair::repeated(NativeTile::IN_ROOM_STAIR_PSEUDO_UP_NORTH),
             );
-            self.write_attr2(
+            self.dungeon_update().write_attr2(
                 dsto as usize + xy(1, 2),
                 TilePair::repeated(NativeTile::IN_ROOM_STAIR_PSEUDO_UP_NORTH),
             );
@@ -966,11 +955,11 @@ impl ZeldaState {
                 .dungeon
                 .stair_lists
                 .stair_list_tilemap_pos(DungeonStairList::InRoomUpSouthWater, j);
-            self.write_attr2(
+            self.dungeon_update().write_attr2(
                 dsto as usize + xy(1, 1),
                 TilePair::repeated(NativeTile::IN_ROOM_STAIR_PSEUDO_UP_NORTH),
             );
-            self.write_attr2(
+            self.dungeon_update().write_attr2(
                 dsto as usize + xy(1, 2),
                 TilePair::repeated(NativeTile::IN_ROOM_STAIR_PSEUDO_UP_NORTH),
             );
@@ -999,27 +988,36 @@ impl ZeldaState {
                 .stair_lists
                 .stair_list_tilemap_pos(DungeonStairList::InterPseudoUpNorth, j)
                 as usize;
-            self.write_attr2(dsto, TilePair([NativeTile::LAYER_WALL, NativeTile::GROUND]));
-            self.write_attr2(
+            self.dungeon_update()
+                .write_attr2(dsto, TilePair([NativeTile::LAYER_WALL, NativeTile::GROUND]));
+            self.dungeon_update().write_attr2(
                 dsto + 2,
                 TilePair([NativeTile::GROUND, NativeTile::LAYER_WALL]),
             );
-            self.write_attr1(
+            self.dungeon_update().write_attr1(
                 dsto,
                 TilePair([NativeTile::LAYER_WALL, NativeTile::LAYER_LANDING]),
             );
-            self.write_attr1(
+            self.dungeon_update().write_attr1(
                 dsto + 2,
                 TilePair([NativeTile::LAYER_LANDING, NativeTile::LAYER_WALL]),
             );
-            self.write_attr2(dsto + xy(0, 1), TilePair::repeated(NativeTile::DEEP_WATER));
-            self.write_attr2(dsto + xy(2, 1), TilePair::repeated(NativeTile::DEEP_WATER));
-            self.write_attr1(dsto + xy(0, 1), TilePair::repeated(NativeTile::DEEP_WATER));
-            self.write_attr1(dsto + xy(2, 1), TilePair::repeated(NativeTile::DEEP_WATER));
-            self.write_attr1(dsto + xy(0, 2), TilePair::repeated(NativeTile::DEEP_WATER));
-            self.write_attr1(dsto + xy(2, 2), TilePair::repeated(NativeTile::DEEP_WATER));
-            self.write_attr1(dsto + xy(0, 3), TilePair::repeated(NativeTile::DEEP_WATER));
-            self.write_attr1(dsto + xy(2, 3), TilePair::repeated(NativeTile::DEEP_WATER));
+            self.dungeon_update()
+                .write_attr2(dsto + xy(0, 1), TilePair::repeated(NativeTile::DEEP_WATER));
+            self.dungeon_update()
+                .write_attr2(dsto + xy(2, 1), TilePair::repeated(NativeTile::DEEP_WATER));
+            self.dungeon_update()
+                .write_attr1(dsto + xy(0, 1), TilePair::repeated(NativeTile::DEEP_WATER));
+            self.dungeon_update()
+                .write_attr1(dsto + xy(2, 1), TilePair::repeated(NativeTile::DEEP_WATER));
+            self.dungeon_update()
+                .write_attr1(dsto + xy(0, 2), TilePair::repeated(NativeTile::DEEP_WATER));
+            self.dungeon_update()
+                .write_attr1(dsto + xy(2, 2), TilePair::repeated(NativeTile::DEEP_WATER));
+            self.dungeon_update()
+                .write_attr1(dsto + xy(0, 3), TilePair::repeated(NativeTile::DEEP_WATER));
+            self.dungeon_update()
+                .write_attr1(dsto + xy(2, 3), TilePair::repeated(NativeTile::DEEP_WATER));
             j += 2;
         }
 
@@ -1037,30 +1035,38 @@ impl ZeldaState {
                 .stair_lists
                 .stair_list_tilemap_pos(DungeonStairList::WetStairs, j)
                 as usize;
-            self.write_attr2(
+            self.dungeon_update().write_attr2(
                 dsto + xy(0, 3),
                 TilePair([NativeTile::LAYER_WALL, NativeTile::GROUND]),
             );
-            self.write_attr2(
+            self.dungeon_update().write_attr2(
                 dsto + xy(2, 3),
                 TilePair([NativeTile::GROUND, NativeTile::LAYER_WALL]),
             );
-            self.write_attr1(
+            self.dungeon_update().write_attr1(
                 dsto + xy(0, 3),
                 TilePair([NativeTile::LAYER_WALL, NativeTile::LAYER_LANDING]),
             );
-            self.write_attr1(
+            self.dungeon_update().write_attr1(
                 dsto + xy(2, 3),
                 TilePair([NativeTile::LAYER_LANDING, NativeTile::LAYER_WALL]),
             );
-            self.write_attr2(dsto + xy(0, 2), TilePair::repeated(NativeTile::DEEP_WATER));
-            self.write_attr2(dsto + xy(2, 2), TilePair::repeated(NativeTile::DEEP_WATER));
-            self.write_attr1(dsto, TilePair::repeated(NativeTile::DEEP_WATER));
-            self.write_attr1(dsto + 2, TilePair::repeated(NativeTile::DEEP_WATER));
-            self.write_attr1(dsto + xy(0, 1), TilePair::repeated(NativeTile::DEEP_WATER));
-            self.write_attr1(dsto + xy(2, 1), TilePair::repeated(NativeTile::DEEP_WATER));
-            self.write_attr1(dsto + xy(0, 2), TilePair::repeated(NativeTile::DEEP_WATER));
-            self.write_attr1(dsto + xy(2, 2), TilePair::repeated(NativeTile::DEEP_WATER));
+            self.dungeon_update()
+                .write_attr2(dsto + xy(0, 2), TilePair::repeated(NativeTile::DEEP_WATER));
+            self.dungeon_update()
+                .write_attr2(dsto + xy(2, 2), TilePair::repeated(NativeTile::DEEP_WATER));
+            self.dungeon_update()
+                .write_attr1(dsto, TilePair::repeated(NativeTile::DEEP_WATER));
+            self.dungeon_update()
+                .write_attr1(dsto + 2, TilePair::repeated(NativeTile::DEEP_WATER));
+            self.dungeon_update()
+                .write_attr1(dsto + xy(0, 1), TilePair::repeated(NativeTile::DEEP_WATER));
+            self.dungeon_update()
+                .write_attr1(dsto + xy(2, 1), TilePair::repeated(NativeTile::DEEP_WATER));
+            self.dungeon_update()
+                .write_attr1(dsto + xy(0, 2), TilePair::repeated(NativeTile::DEEP_WATER));
+            self.dungeon_update()
+                .write_attr1(dsto + xy(2, 2), TilePair::repeated(NativeTile::DEEP_WATER));
             j += 2;
         }
 
@@ -1197,7 +1203,6 @@ impl ZeldaState {
     /// ROM: `RoomTag_MovingWallTorchesCheck`
     pub(super) fn room_tag_moving_wall_torches_check(&mut self, k: usize) {
 
-
         if u16::from(
             self.game_state
                 .dungeon
@@ -1208,8 +1213,6 @@ impl ZeldaState {
 
             let mut count = 0;
             for i in 0..16 {
-
-
 
                 count += u8::from(
                     self.game_state
@@ -1357,5 +1360,24 @@ impl ZeldaState {
             0x3f => self.room_tag_rekillable_boss(k),
             _ => {}
         }
+    }
+}
+
+impl crate::game_state::DungeonState {
+    /// ROM: `RoomTag_BuildChestStripes`
+    pub(super) fn room_tag_build_chest_stripes(&self, pos: u16, y: u16) -> u16 {
+        let loc = self.room_items.chest_location_for_cursor(y);
+        let pos = pos.wrapping_add(loc);
+        (((pos & 0x0040) << 4) | ((pos & 0x303f) >> 1) | ((pos & 0x0f80) >> 2)).swap_bytes()
+    }
+}
+
+impl crate::game_state::PlayerState {
+    /// ROM: `RoomTag_GetTilemapCoords`
+    pub(in crate::zelda_rtl) fn room_tag_get_tilemap_coords(&self) -> i32 {
+        let pos = ((self.follower_link.x().wrapping_sub(1) & 0x01f8) >> 3)
+            | ((self.follower_link.y().wrapping_add(14) & 0x01f8) << 3)
+            | self.follower_link.lower_level_tilemap_offset();
+        i32::from(pos)
     }
 }

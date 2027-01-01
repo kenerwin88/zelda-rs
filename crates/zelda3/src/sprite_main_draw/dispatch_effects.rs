@@ -25,7 +25,7 @@ impl ZeldaState {
             .set_current_extended_pointer(ext.wrapping_add(4));
         let frame = anim as usize;
         self.sprite_draw_multiple(k, LARGE_SHADOW_DRAW_FRAMES[frame]);
-        self.sprite_get16_bit_coords(k);
+        self.sprite_update().load_coordinates(k);
     }
 
     pub(in crate::zelda_rtl) fn sprite_active_main(&mut self, k: usize) {
@@ -398,6 +398,6 @@ impl ZeldaState {
         let frame = usize::from(g.wrapping_sub(1));
         self.sprite_draw_multiple(k, TRIDENT_DRAW_FRAMES[frame]);
         self.sprite_mut(k).set_object_priority(bak);
-        self.sprite_get16_bit_coords(k);
+        self.sprite_update().load_coordinates(k);
     }
 }

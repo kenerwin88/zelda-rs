@@ -50,11 +50,6 @@ impl ZeldaState {
             .decrement_address()
     }
 
-    #[track_caller]
-    pub(crate) fn set_bg_vram_load_mode(&mut self, value: u8) {
-        self.display_core_mut().set_bg_vram_load_mode(value);
-    }
-
     pub(crate) fn queue_tilemap_update(&mut self, destination_page: u8, source_offset: u16) {
         self.display_core_mut()
             .queue_tilemap_update(destination_page, source_offset);
@@ -116,17 +111,6 @@ impl ZeldaState {
                 crate::game_state::constants::nmi::VRAM_UPLOAD_OFFSET
             )
         );
-    }
-
-    pub(crate) fn copy_overworld_sprite_graphics_range(
-        &mut self,
-        dst: usize,
-        data: &[u8],
-        src: usize,
-        len: usize,
-    ) {
-        self.game_state.world.overworld.config_table
-            .copy_sprite_graphics_range(dst, data, src, len);
     }
 
     pub(super) fn debug_assert_hud_tilemap_matches_ram(&self) {
@@ -251,11 +235,6 @@ impl ZeldaState {
     }
 
     #[track_caller]
-    pub(crate) fn write_vram_upload_buffer_word(&mut self, offset: usize, value: u16) {
-        self.vram_upload_mut().write_buffer_word(offset, value);
-    }
-
-    #[track_caller]
     pub(crate) fn write_vram_upload_tilemap_word(&mut self, offset: usize, value: u16) {
         self.vram_upload_mut().write_tilemap_word(offset, value);
     }
@@ -270,13 +249,72 @@ impl ZeldaState {
         self.vram_upload_mut().write_absolute_byte(address, value);
     }
 
+    pub(crate) fn copy_vram_upload_buffer_bytes(&mut self, offset: usize, data: &[u8]) {
+        self.vram_upload_mut().copy_buffer_bytes(offset, data);
+    }
+
+    pub(crate) fn write_vram_upload_tile_stripe_sentinel(&mut self, address: usize) {
+        self.vram_upload_mut().write_tile_stripe_sentinel(address);
+    }
+
+    pub(crate) fn clear_vram_upload_cursor(&mut self) {
+        self.vram_upload_mut().clear_offset();
+    }
+
+    pub(crate) fn advance_vram_upload_cursor_by(&mut self, value: u16) -> u16 {
+        self.vram_upload_mut().advance_offset_by(value)
+    }
+
+    pub fn vram(&self) -> &[u16] {
+        &self.ppu.vram
+    }
+
+    /// Read-only access to the per-VRAM-slot logical CHR source table
+    /// (animation-modeled asset renderer M1 bookkeeping).
+    pub fn vram_chr_source(&self) -> &crate::chr_source::VramChrSourceTable {
+        &self.vram_chr_source
+    }
+
+    /// Read-only access to the raw per-VRAM-slot CHR source table used by
+    /// authoring/preview tooling. This table preserves sprite pack/tile identity
+    /// even when the render source table is content-hashed for correctness.
+    pub fn vram_chr_preview_source(&self) -> &crate::chr_source::VramChrSourceTable {
+        &self.vram_chr_preview_source
+    }
+
+    pub fn vram_mut(&mut self) -> &mut [u16] {
+        &mut self.ppu.vram
+    }
+}
+
+impl crate::game_state::WorldState {
+    pub(crate) fn copy_overworld_sprite_graphics_range(
+        &mut self,
+        dst: usize,
+        data: &[u8],
+        src: usize,
+        len: usize,
+    ) {
+        self.overworld
+            .config_table
+            .copy_sprite_graphics_range(dst, data, src, len);
+    }
+}
+
+impl crate::zelda_rtl::DisplayUpdate<'_> {
+    #[track_caller]
+    pub(crate) fn set_bg_vram_load_mode(&mut self, value: u8) {
+        self.display_core_mut().set_bg_vram_load_mode(value);
+    }
+
+    #[track_caller]
+    pub(crate) fn write_vram_upload_buffer_word(&mut self, offset: usize, value: u16) {
+        self.vram_upload_mut().write_buffer_word(offset, value);
+    }
+
     #[track_caller]
     pub(crate) fn write_vram_upload_absolute_word(&mut self, address: usize, value: u16) {
         self.vram_upload_mut().write_absolute_word(address, value);
-    }
-
-    pub(crate) fn copy_vram_upload_buffer_bytes(&mut self, offset: usize, data: &[u8]) {
-        self.vram_upload_mut().copy_buffer_bytes(offset, data);
     }
 
     pub(crate) fn terminate_vram_upload_buffer_at(&mut self, offset: usize) {
@@ -311,40 +349,7 @@ impl ZeldaState {
             .write_single_tile_stripe_packet(address, stripe, tile);
     }
 
-    pub(crate) fn write_vram_upload_tile_stripe_sentinel(&mut self, address: usize) {
-        self.vram_upload_mut().write_tile_stripe_sentinel(address);
-    }
-
     pub(crate) fn set_vram_upload_cursor(&mut self, value: u16) {
         self.vram_upload_mut().set_offset(value);
-    }
-
-    pub(crate) fn clear_vram_upload_cursor(&mut self) {
-        self.vram_upload_mut().clear_offset();
-    }
-
-    pub(crate) fn advance_vram_upload_cursor_by(&mut self, value: u16) -> u16 {
-        self.vram_upload_mut().advance_offset_by(value)
-    }
-
-    pub fn vram(&self) -> &[u16] {
-        &self.ppu.vram
-    }
-
-    /// Read-only access to the per-VRAM-slot logical CHR source table
-    /// (animation-modeled asset renderer M1 bookkeeping).
-    pub fn vram_chr_source(&self) -> &crate::chr_source::VramChrSourceTable {
-        &self.vram_chr_source
-    }
-
-    /// Read-only access to the raw per-VRAM-slot CHR source table used by
-    /// authoring/preview tooling. This table preserves sprite pack/tile identity
-    /// even when the render source table is content-hashed for correctness.
-    pub fn vram_chr_preview_source(&self) -> &crate::chr_source::VramChrSourceTable {
-        &self.vram_chr_preview_source
-    }
-
-    pub fn vram_mut(&mut self) -> &mut [u16] {
-        &mut self.ppu.vram
     }
 }

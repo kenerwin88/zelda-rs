@@ -54,12 +54,12 @@ impl ZeldaState {
                 .repulsespark_floor_status()
                 != 0
             {
-                self.oam_allocate_from_region_f(0x10);
+                self.oam_update().allocate(OamRegion::F, 0x10);
             } else {
-                self.oam_allocate_from_region_d(0x10);
+                self.oam_update().allocate(OamRegion::D, 0x10);
             }
         } else {
-            self.oam_allocate_from_region_a(0x10);
+            self.oam_update().allocate(OamRegion::A, 0x10);
         }
 
         let x = self
@@ -89,25 +89,21 @@ impl ZeldaState {
             .repulsespark_floor_status()
             as usize];
         if self.game_state.sprites.garnish_runtime.repulsespark_timer() >= 3 {
-            self.set_oam_plain(
-                oam_idx,
-                x,
-                y,
-                if self.game_state.sprites.garnish_runtime.repulsespark_timer() < 9 {
-                    0x92
-                } else {
-                    0x80
-                },
-                flags,
-                0,
-            );
+            let tile_number = if self.game_state.sprites.garnish_runtime.repulsespark_timer() < 9 {
+                0x92
+            } else {
+                0x80
+            };
+            self.oam_update()
+                .set_oam_plain(oam_idx, x, y, tile_number, flags, 0);
             return;
         }
 
         let c = ANCILLA_WEAPON_TINK_REPULSE_SPARK_CHAR
             [self.game_state.sprites.garnish_runtime.repulsespark_timer() as usize];
-        self.set_oam_plain(oam_idx, x.wrapping_sub(4), y.wrapping_sub(4), c, flags, 0);
-        self.set_oam_plain(
+        self.oam_update()
+            .set_oam_plain(oam_idx, x.wrapping_sub(4), y.wrapping_sub(4), c, flags, 0);
+        self.oam_update().set_oam_plain(
             oam_idx + 1,
             x.wrapping_add(4),
             y.wrapping_sub(4),
@@ -115,7 +111,7 @@ impl ZeldaState {
             flags | 0x40,
             0,
         );
-        self.set_oam_plain(
+        self.oam_update().set_oam_plain(
             oam_idx + 2,
             x.wrapping_sub(4),
             y.wrapping_add(4),
@@ -123,7 +119,7 @@ impl ZeldaState {
             flags | 0x80,
             0,
         );
-        self.set_oam_plain(
+        self.oam_update().set_oam_plain(
             oam_idx + 3,
             x.wrapping_add(4),
             y.wrapping_add(4),
@@ -184,7 +180,7 @@ impl ZeldaState {
     fn ancilla_execute_one(&mut self, ty: u8, k: usize) {
         if k < 6 {
             let num_sprites = self.ancilla(k).num_sprites;
-            let idx = self.ancilla_allocate_oam_from_region_a_or_d_or_f(k, num_sprites);
+            let idx = self.allocate_ancilla_oam(k, num_sprites);
             self.ancilla_mut(k).set_oam_index(idx as u8);
         }
 

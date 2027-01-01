@@ -804,7 +804,7 @@ impl ZeldaState {
                     let spawned = self.sprite_spawn_dynamically(k, 0xc3, &mut info);
                     if spawned >= 0 {
                         j = spawned as usize;
-                        self.sprite_set_spawned_coordinates(j, &info);
+                        self.sprite_update().set_spawned_coordinates(j, &info);
                         self.sprite_mut(k).set_head_direction(j as u8);
                         let mut target_slot = self.sprite_mut(j);
                         target_slot.set_flags2(1);
@@ -839,7 +839,10 @@ impl ZeldaState {
             }
             CHASE_NUCLEUS => {
                 if (((k as u8) ^ self.game_state.frame.frame_counter) & 3) == 0 {
-                    let (x, y) = self.gibo_rom_pursuit_target(rom_y_register);
+                    let (x, y) = self
+                        .game_state
+                        .sprites
+                        .gibo_rom_pursuit_target(rom_y_register);
                     if self
                         .game_state
                         .sprites
@@ -869,36 +872,16 @@ impl ZeldaState {
                         self.sprite_mut(k).set_delay_main(delay);
                         return;
                     }
-                    let pt = self.sprite_project_speed_towards_location(k, x, y, 16);
+                    let pt = self
+                        .game_state
+                        .sprites
+                        .project_speed_towards_location(k, x, y, 16);
                     self.sprite_mut(k).set_velocity(pt);
                 }
                 self.sprite_mut(k).move_xy();
             }
             _ => {}
         }
-    }
-
-    /// The pursuit target Sprite_C3_Gibo reads through its stale Y register
-    /// ($9D:CDF2-CE04: `LDA $0D10,Y / $0D30,Y / $0D00,Y / $0D20,Y`). Indexes
-    /// past the sixteen slots alias the neighbouring sprite tables exactly as
-    /// the ROM's flat WRAM layout does.
-    pub(super) fn gibo_rom_pursuit_target(&self, y_register: u8) -> (u16, u16) {
-        let j = usize::from(y_register);
-        if j < 16 {
-            return (self.sprite(j).x(), self.sprite(j).y());
-        }
-        assert!(
-            j < 32,
-            "Sprite_C3_Gibo stale Y index {j} escapes the sprite coordinate tables"
-        );
-        let slot = j - 16;
-        // $0D10+j -> sprite_y_hi[slot]; $0D30+j -> sprite_y_vel[slot]
-        let x = u16::from(self.sprite(slot).y_high)
-            | (u16::from(self.sprite(slot).y_velocity) << 8);
-        // $0D00+j -> sprite_x_lo[slot]; $0D20+j -> sprite_x_hi[slot]
-        let y = u16::from(self.sprite(slot).x_low)
-            | (u16::from(self.sprite(slot).x_high) << 8);
-        (x, y)
     }
 
     pub(in crate::zelda_rtl) fn sprite_tektite(&mut self, k: usize) {
@@ -1033,5 +1016,30 @@ impl ZeldaState {
             5 => self.sprite_fire_bat_trailer(k),
             _ => {}
         }
+    }
+}
+
+impl crate::game_state::SpriteState {
+    /// The pursuit target Sprite_C3_Gibo reads through its stale Y register
+    /// ($9D:CDF2-CE04: `LDA $0D10,Y / $0D30,Y / $0D00,Y / $0D20,Y`). Indexes
+    /// past the sixteen slots alias the neighbouring sprite tables exactly as
+    /// the ROM's flat WRAM layout does.
+    pub(super) fn gibo_rom_pursuit_target(&self, y_register: u8) -> (u16, u16) {
+        let j = usize::from(y_register);
+        if j < 16 {
+            return (self.sprite_slots.slot(j).x(), self.sprite_slots.slot(j).y());
+        }
+        assert!(
+            j < 32,
+            "Sprite_C3_Gibo stale Y index {j} escapes the sprite coordinate tables"
+        );
+        let slot = j - 16;
+        // $0D10+j -> sprite_y_hi[slot]; $0D30+j -> sprite_y_vel[slot]
+        let x = u16::from(self.sprite_slots.slot(slot).y_high)
+            | (u16::from(self.sprite_slots.slot(slot).y_velocity) << 8);
+        // $0D00+j -> sprite_x_lo[slot]; $0D20+j -> sprite_x_hi[slot]
+        let y = u16::from(self.sprite_slots.slot(slot).x_low)
+            | (u16::from(self.sprite_slots.slot(slot).x_high) << 8);
+        (x, y)
     }
 }

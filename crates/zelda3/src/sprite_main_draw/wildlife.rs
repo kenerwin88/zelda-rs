@@ -34,7 +34,7 @@ impl ZeldaState {
         for i in (0..2).rev() {
             let j = d + i;
 
-            self.set_oam_helper0_at(
+            self.oam_update().set_oam_helper0_at(
                 oam,
                 x.wrapping_add(CRAB_DRAW_X_OFFSETS[j] as u16),
                 y,
@@ -82,7 +82,7 @@ impl ZeldaState {
             .set_current_extended_pointer(ext.wrapping_add(2));
         self.sprite_draw_multiple(k, FISH_DRAW_FRAMES2[j]);
 
-        self.sprite_get16_bit_coords(k);
+        self.sprite_update().load_coordinates(k);
 
     }
 
@@ -431,7 +431,12 @@ impl ZeldaState {
 
                         self.get_random_number() & 3
                     };
-                    self.deadrock_set_dir(k, dir, &DEAD_ROCK_X_VELOCITIES, &DEAD_ROCK_Y_VELOCITIES);
+                    self.sprite_update().deadrock_set_dir(
+                        k,
+                        dir,
+                        &DEAD_ROCK_X_VELOCITIES,
+                        &DEAD_ROCK_Y_VELOCITIES,
+                    );
                 }
             }
             WALK => {
@@ -446,7 +451,7 @@ impl ZeldaState {
 
                     if collision != 0 {
                         let dir = self.sprite(k).direction.opposite();
-                        self.deadrock_set_dir(
+                        self.sprite_update().deadrock_set_dir(
                             k,
                             dir,
                             &DEAD_ROCK_X_VELOCITIES,
@@ -483,13 +488,6 @@ impl ZeldaState {
             }
             _ => {}
         }
-    }
-
-    fn deadrock_set_dir(&mut self, k: usize, dir: u8, xvel: &[u8; 4], yvel: &[u8; 4]) {
-        self.sprite_mut(k).set_direction(dir);
-        let idx = usize::from(dir);
-        self.sprite_mut(k).set_velocity_xy(xvel[idx], yvel[idx]);
-
     }
 
     // -----------------------------------------------------------------------
@@ -747,5 +745,13 @@ impl ZeldaState {
 
         let graphics = (self.sprite(k).subtype2 >> if j < 2 { 1 } else { 3 }) & 1;
         self.sprite_mut(k).set_graphics(graphics);
+    }
+}
+
+impl crate::zelda_rtl::SpriteUpdate<'_> {
+    fn deadrock_set_dir(&mut self, k: usize, dir: u8, xvel: &[u8; 4], yvel: &[u8; 4]) {
+        self.sprite_mut(k).set_direction(dir);
+        let idx = usize::from(dir);
+        self.sprite_mut(k).set_velocity_xy(xvel[idx], yvel[idx]);
     }
 }

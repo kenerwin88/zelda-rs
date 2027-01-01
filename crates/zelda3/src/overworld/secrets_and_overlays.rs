@@ -11,14 +11,14 @@ impl ZeldaState {
             .palette_buffer
             .aux_full_slice()
             .to_vec();
-        self.backup_overworld_palette_from_tagged(
+        self.display_update().backup_overworld_palette_from_tagged(
             &aux,
             crate::game_state::PaletteSliceSource::MirrorBank(zelda3_palette::Bank::Aux),
         );
         for i in 0..256 {
-            self.set_aux_color_constant(i, 0x7fff);
+            self.display_update().set_aux_color_constant(i, 0x7fff);
         }
-        self.copy_color(
+        self.display_update().copy_color(
             (zelda3_palette::Bank::Main, 0),
             (zelda3_palette::Bank::Main, 32),
         );
@@ -43,58 +43,15 @@ impl ZeldaState {
             == 0xff
         {
             for i in 0..8 {
-                self.set_main_color_constant(0x58 + i, 0);
-                self.set_aux_color_constant(0x58 + i, 0);
+                self.display_update().set_main_color_constant(0x58 + i, 0);
+                self.display_update().set_aux_color_constant(0x58 + i, 0);
             }
             self.set_countdown(0);
             self.set_darkening_or_lightening_screen(0);
             self.set_submodule(0);
         } else {
-            self.palette_anim_get_master_sword3();
+            self.display_update().palette_anim_get_master_sword3();
         }
-    }
-
-    /// ROM: `Palette_AnimGetMasterSword3`
-    pub(in crate::zelda_rtl) fn palette_anim_get_master_sword3(&mut self) {
-        if self
-            .game_state
-            .display
-            .palette_filter
-            .darkening_or_lightening_screen()
-            != 0
-            || self.game_state.display.palette_filter.countdown() != 31
-        {
-            return;
-        }
-        let mapbak = self
-            .game_state
-            .display
-            .palette_buffer
-            .overworld_palette_backup()
-            .to_vec();
-        self.copy_aux_full_from_tagged(
-            &mapbak,
-            crate::game_state::PaletteSliceSource::MirrorBank(zelda3_palette::Bank::Backup),
-        );
-        self.set_sub_screen_layers(0);
-    }
-
-    /// ROM: `Overworld_Memorize_Map16_Change`
-    pub(in crate::zelda_rtl) fn overworld_memorize_map16_change(&mut self, pos: u16, value: u16) {
-        if value == 0x0dc5 {   return; }
-
-        if value == 0x0dc9 {   return; }
-
-        self.memorized_tile_mut().append_entry(pos, value);
-
-    }
-
-    pub(super) fn overworld_bg2_byte_pos(&self, x: u16, y: u16) -> u16 {
-        (x.wrapping_sub(self.game_state.world.scroll.overworld_offset_base_x())
-            & self.game_state.world.scroll.overworld_offset_mask_x())
-            | ((y.wrapping_sub(self.game_state.world.scroll.overworld_offset_base_y())
-                & self.game_state.world.scroll.overworld_offset_mask_y())
-                << 3)
     }
 
     pub(in crate::zelda_rtl) fn overworld_reveal_secret(&mut self, pos: u16) -> u16 {
@@ -256,7 +213,7 @@ impl ZeldaState {
                 self.set_countdown(0xff);
                 self.increment_subsubmodule();
             } else {
-                self.palette_anim_get_master_sword3();
+                self.display_update().palette_anim_get_master_sword3();
             }
         }
     }
@@ -279,7 +236,7 @@ impl ZeldaState {
         if matches!(fc, 5 | 44 | 90) {
             for i in 1..8 {
                 for base in [0x30, 0x38, 0x48, 0x70, 0x78] {
-                    self.copy_color(
+                    self.display_update().copy_color(
                         (zelda3_palette::Bank::Aux, base + i),
                         (zelda3_palette::Bank::Main, base + i),
                     );
@@ -331,12 +288,11 @@ impl ZeldaState {
         // Module09 table words $02:A439/$A45F select $B0D2. The local
         // dispatcher pulls its return; price the caller prefix before palettes.
 
-
         // $C2F6 is a real child of this caller; the same native stores are
         // inline in Overworld_ResetMosaicDown, so give that child its scope.
         {
         }
-        self.overworld_reset_mosaic_down();
+        self.display_update().overworld_reset_mosaic_down();
 
         {
         }
@@ -345,7 +301,11 @@ impl ZeldaState {
             0 => {
                 let sc = self.game_state.world.location.overworld_screen_index() as usize;
                 let bg = self.get_overworld_bg_palette(sc as u8);
-                let spr = self.overworld_config_table().sprite_palette(sc);
+                let spr = self
+                    .game_state
+                    .world
+                    .overworld_config_table()
+                    .sprite_palette(sc);
                 self.overworld_load_palettes(bg, spr);
 
                 self.overworld_mosaic_transition_load_sprite_graphics_and_set_mosaic();
@@ -364,6 +324,8 @@ impl ZeldaState {
                     && self.game_state.world.location.overworld_screen_index() != 0x2a
                 {
                     let m = self
+                        .game_state
+                        .world
                         .overworld_config_table()
                         .music(self.game_state.world.location.overworld_screen_index() as usize);
 
@@ -389,7 +351,7 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn overworld_func1c(&mut self) {
         {
         }
-        self.overworld_reset_mosaic_down();
+        self.display_update().overworld_reset_mosaic_down();
 
         {
         }
@@ -425,7 +387,7 @@ impl ZeldaState {
         // Module09/$0D table word $02:A427 selects $AE5E. The local jump
         // helper pulls its return; only its first STY/PLY is a child frame.
 
-        self.conditional_mosaic_control();
+        self.display_update().conditional_mosaic_control();
 
         {
         }
@@ -434,6 +396,8 @@ impl ZeldaState {
             0 => {
                 if self.game_state.world.location.overworld_screen_index() != 0x80 {
                     let music = self
+                        .game_state
+                        .world
                         .overworld_config_table()
                         .music(self.game_state.world.location.overworld_screen_index() as usize);
                     if !self.zelda_is_playing_music_track(music & 0x0f) {
@@ -465,7 +429,7 @@ impl ZeldaState {
             && self.game_state.frame.main_module != 11
         {
             self.set_main_screen_layers(0x16);
-            self.set_sub_screen_layers(1);
+            self.display_update().set_sub_screen_layers(1);
             self.set_color_window_selection(0x82);
             self.set_color_math_control(0x20);
             self.increment_submodule();
@@ -525,9 +489,10 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn overworld_func2f(&mut self) {
         self.dungeon_room_tilemaps_mut()
             .set_bg2_tile_by_byte_pos(0x0720_u16, 0x0212);
-        self.overworld_memorize_map16_change(0x0720, 0x0212);
+        self.memorized_tiles_update()
+            .overworld_memorize_map16_change(0x0720, 0x0212);
         self.overworld_draw_map16(0x0720, 0x0212);
-        self.set_bg_vram_load_mode(1);
+        self.display_update().set_bg_vram_load_mode(1);
         self.set_submodule(0);
     }
 
@@ -598,7 +563,7 @@ impl ZeldaState {
 
         let xc = self.game_state.player.follower_link.x().wrapping_add(8) >> 3;
         let yc = self.game_state.player.follower_link.y().wrapping_add(12);
-        let pos = self.overworld_bg2_byte_pos(xc, yc);
+        let pos = self.game_state.world.overworld_bg2_byte_pos(xc, yc);
         let map16 = self
             .game_state
             .dungeon
@@ -654,8 +619,12 @@ impl ZeldaState {
                 "Sprite_LoadGraphicsProperties_light_world_only missing kOverworldSpritePalettes asset",
             )
             .to_vec();
-        self.copy_overworld_sprite_graphics_range(0, &gfx, i * 64, 64);
-        self.copy_overworld_sprite_palette_range(0, &palettes, i * 64, 64);
+        self.game_state
+            .world
+            .copy_overworld_sprite_graphics_range(0, &gfx, i * 64, 64);
+        self.game_state
+            .world
+            .copy_overworld_sprite_palette_range(0, &palettes, i * 64, 64);
     }
 
     pub(in crate::zelda_rtl) fn sprite_load_graphics_properties(&mut self) {
@@ -667,8 +636,12 @@ impl ZeldaState {
             .asset_raw(162)
             .expect("Sprite_LoadGraphicsProperties missing kOverworldSpritePalettes asset")
             .to_vec();
-        self.copy_overworld_sprite_graphics_range(64, &gfx, 0xc0, 64);
-        self.copy_overworld_sprite_palette_range(64, &palettes, 0xc0, 64);
+        self.game_state
+            .world
+            .copy_overworld_sprite_graphics_range(64, &gfx, 0xc0, 64);
+        self.game_state
+            .world
+            .copy_overworld_sprite_palette_range(64, &palettes, 0xc0, 64);
         self.sprite_load_graphics_properties_light_world_only();
     }
     pub(in crate::zelda_rtl) fn decompress_enemy_damage_subclasses(&mut self) {
@@ -685,14 +658,6 @@ impl ZeldaState {
             .load_from_packed_nibbles(&packed_damage);
     }
 
-    pub(in crate::zelda_rtl) fn conditional_mosaic_control(&mut self) {
-        if self.game_state.display.palette_filter.countdown() & 1 != 0 {
-            self.increment_mosaic_level_by(0x10);
-        }
-        self.set_bg_mode(9);
-        self.set_mosaic_copy_from_level_or(7);
-    }
-
     pub(in crate::zelda_rtl) fn overworld_alter_weathervane(&mut self) {
         self.game_state.dungeon.doors.set_door_open_counter(0x68);
         self.game_state.dungeon.object_tracking
@@ -702,7 +667,7 @@ impl ZeldaState {
         self.overworld_draw_map16_persist(0x0cc2, 0x0e25);
 
         self.set_overworld_event_bits(0x18, 0x20);
-        self.set_bg_vram_load_mode(1);
+        self.display_update().set_bg_vram_load_mode(1);
     }
 
     /// ROM: `Overworld_DoMapUpdate32x32_B`
@@ -721,7 +686,7 @@ impl ZeldaState {
         self.overworld_draw_map16_persist(0x0e40, 0x0e20);
         self.set_overworld_event_bits(0x58, 0x20);
         self.set_sound_effect_2(0x1b);
-        self.set_bg_vram_load_mode(1);
+        self.display_update().set_bg_vram_load_mode(1);
     }
 
     /// `CreatePyramidHole` (overworld.c): the bat crash opens the pyramid's top.
@@ -738,7 +703,7 @@ impl ZeldaState {
         self.set_ambient_sound_effect_word(0x3515);
         self.set_overworld_event_bits(0x5b, 0x20);
         self.set_sound_effect_2(3);
-        self.set_bg_vram_load_mode(1);
+        self.display_update().set_bg_vram_load_mode(1);
     }
 
     /// ROM: `Overworld_DoMapUpdate32x32_conditional`
@@ -825,7 +790,8 @@ impl ZeldaState {
         }
 
         let upload = self.game_state.display.vram_upload_cursor_usize();
-        self.write_vram_upload_buffer_word(upload, 0xffff);
+        self.display_update()
+            .write_vram_upload_buffer_word(upload, 0xffff);
         self.memorized_tile_mut().set_count((i + 8) as u16);
         let step = self
             .game_state
@@ -839,7 +805,7 @@ impl ZeldaState {
             });
         self.game_state.dungeon.doors.set_door_animation_step(step);
 
-        self.set_bg_vram_load_mode(1);
+        self.display_update().set_bg_vram_load_mode(1);
         self.game_state.dungeon.doors.increment_door_open_counter_low();
     }
 
@@ -867,7 +833,11 @@ impl ZeldaState {
         let tile1 = u16::from(map8[(src + 1) * 2]) | (u16::from(map8[(src + 1) * 2 + 1]) << 8);
         let tile2 = u16::from(map8[(src + 2) * 2]) | (u16::from(map8[(src + 2) * 2 + 1]) << 8);
         let tile3 = u16::from(map8[(src + 3) * 2]) | (u16::from(map8[(src + 3) * 2 + 1]) << 8);
-        self.write_vram_upload_map16_update_packet(dst, vram_pos, [tile0, tile1, tile2, tile3]);
+        self.display_update().write_vram_upload_map16_update_packet(
+            dst,
+            vram_pos,
+            [tile0, tile1, tile2, tile3],
+        );
         self.advance_vram_upload_cursor_by(16);
     }
 
@@ -895,7 +865,7 @@ impl ZeldaState {
     }
 
     pub(super) fn overworld_bomb_tile(&mut self, x: u16, y: u16) {
-        let pos = self.overworld_bg2_byte_pos(x >> 3, y);
+        let pos = self.game_state.world.overworld_bg2_byte_pos(x >> 3, y);
 
         if self.game_state.sprites.follower_runtime.indicator() != 13 {
             let a = self
@@ -919,10 +889,11 @@ impl ZeldaState {
             }
             self.dungeon_room_tilemaps_mut()
                 .set_bg2_tile_by_byte_pos(pos, a);
-            self.overworld_memorize_map16_change_for_smash(pos, a);
+            self.memorized_tiles_update()
+                .overworld_memorize_map16_change_for_smash(pos, a);
             self.overworld_draw_map16(pos, a);
             self.sprite_spawn_immediately_smashed_terrain(k, x & !7, y & !7);
-            self.set_bg_vram_load_mode(1);
+            self.display_update().set_bg_vram_load_mode(1);
             return;
         }
 
@@ -934,14 +905,16 @@ impl ZeldaState {
         if a == 0x0db4 {
             self.dungeon_room_tilemaps_mut()
                 .set_bg2_tile_by_byte_pos(pos, a);
-            self.overworld_memorize_map16_change_for_smash(pos, a);
+            self.memorized_tiles_update()
+                .overworld_memorize_map16_change_for_smash(pos, a);
             self.overworld_draw_map16(pos, a);
 
             self.dungeon_room_tilemaps_mut()
                 .set_bg2_tile_by_byte_pos(pos.wrapping_add(2), 0x0db5);
-            self.overworld_memorize_map16_change_for_smash(pos, 0x0db5);
+            self.memorized_tiles_update()
+                .overworld_memorize_map16_change_for_smash(pos, 0x0db5);
             self.overworld_draw_map16(pos.wrapping_add(2), 0x0db5);
-            self.set_bg_vram_load_mode(1);
+            self.display_update().set_bg_vram_load_mode(1);
             let screen = self.game_state.world.location.overworld_screen_index() as usize;
             self.set_overworld_event_bits(screen, 2);
         }
@@ -990,13 +963,13 @@ impl ZeldaState {
         match u16::from(self.game_state.world.location.overworld_screen_index()) {
             0..=2 => {
                 for x in 11..=14 {
-                    self.write_bg2_xy(x, 16, 0x0e32);
+                    self.dungeon_update().write_bg2_xy(x, 16, 0x0e32);
                 }
-                self.write_bg2_xy(11, 17, 0x0e32);
-                self.write_bg2_xy(14, 17, 0x0e32);
-                self.write_bg2_xy(12, 17, 0x0e33);
-                self.write_bg2_xy(13, 17, 0x0e34);
-                self.write_event_overlay_pairs(&[
+                self.dungeon_update().write_bg2_xy(11, 17, 0x0e32);
+                self.dungeon_update().write_bg2_xy(14, 17, 0x0e32);
+                self.dungeon_update().write_bg2_xy(12, 17, 0x0e33);
+                self.dungeon_update().write_bg2_xy(13, 17, 0x0e34);
+                self.dungeon_update().write_event_overlay_pairs(&[
                     (11, 18, 0x0e35),
                     (12, 18, 0x0e36),
                     (13, 18, 0x0e37),
@@ -1009,9 +982,9 @@ impl ZeldaState {
                     (13, 20, 0x0e3e),
                 ]);
             }
-            3..=7 => self.write_bg2_xy(16, 14, 0x0212),
-            8..=19 => self.write_event_overlay_2x2(3, 10),
-            20 => self.write_event_overlay_pairs(&[
+            3..=7 => self.dungeon_update().write_bg2_xy(16, 14, 0x0212),
+            8..=19 => self.dungeon_update().write_event_overlay_2x2(3, 10),
+            20 => self.dungeon_update().write_event_overlay_pairs(&[
                 (25, 10, 0x0dd1),
                 (26, 10, 0x0dd2),
                 (25, 11, 0x0dd7),
@@ -1019,7 +992,7 @@ impl ZeldaState {
                 (25, 12, 0x0dd9),
                 (26, 12, 0x0dda),
             ]),
-            21..=25 | 32 | 33 => self.write_event_overlay_pairs(&[
+            21..=25 | 32 | 33 => self.dungeon_update().write_event_overlay_pairs(&[
                 (31, 24, 0x0e21),
                 (33, 24, 0x0e21),
                 (32, 24, 0x0e22),
@@ -1027,7 +1000,7 @@ impl ZeldaState {
                 (32, 25, 0x0e24),
                 (33, 25, 0x0e25),
             ]),
-            26..=28 | 35 | 36 => self.write_event_overlay_pairs(&[
+            26..=28 | 35 | 36 => self.dungeon_update().write_event_overlay_pairs(&[
                 (30, 39, 0x0dc1),
                 (31, 39, 0x0dc2),
                 (30, 40, 0x0dbe),
@@ -1037,11 +1010,11 @@ impl ZeldaState {
                 (32, 40, 0x0dbf),
                 (33, 40, 0x0dc0),
             ]),
-            29..=31 | 34 | 37..=43 | 107 => self.write_event_overlay_2x2(24, 6),
-            44..=49 | 56 | 57 => self.write_event_overlay_2x2(44, 6),
-            50..=55 | 119 => self.write_event_overlay_2x2(6, 8),
-            58 => self.write_event_overlay_2x2(15, 20),
-            59 | 123 => self.write_event_overlay_pairs(&[
+            29..=31 | 34 | 37..=43 | 107 => self.dungeon_update().write_event_overlay_2x2(24, 6),
+            44..=49 | 56 | 57 => self.dungeon_update().write_event_overlay_2x2(44, 6),
+            50..=55 | 119 => self.dungeon_update().write_event_overlay_2x2(6, 8),
+            58 => self.dungeon_update().write_event_overlay_2x2(15, 20),
+            59 | 123 => self.dungeon_update().write_event_overlay_pairs(&[
                 (22, 7, 0x0ddf),
                 (18, 8, 0x0ddf),
                 (16, 9, 0x0ddf),
@@ -1170,7 +1143,7 @@ impl ZeldaState {
                 (27, 14, 0x0e04),
                 (28, 14, 0x0e05),
             ]),
-            60..=65 | 72 | 73 => self.write_event_overlay_pairs(&[
+            60..=65 | 72 | 73 => self.dungeon_update().write_event_overlay_pairs(&[
                 (8, 11, 0x0e13),
                 (11, 11, 0x0e14),
                 (8, 12, 0x0e15),
@@ -1190,7 +1163,7 @@ impl ZeldaState {
                 (11, 14, 0x0e0a),
                 (11, 15, 0x0e0a),
             ]),
-            66..=68 | 75 | 76 => self.write_event_overlay_pairs(&[
+            66..=68 | 75 | 76 => self.dungeon_update().write_event_overlay_pairs(&[
                 (47, 8, 0x0e96),
                 (48, 8, 0x0e97),
                 (47, 9, 0x0e9c),
@@ -1200,8 +1173,8 @@ impl ZeldaState {
                 (47, 11, 0x0e9a),
                 (48, 11, 0x0e9b),
             ]),
-            69 | 70 | 77 | 78 => self.write_event_overlay_2x2(52, 16),
-            71 => self.write_event_overlay_pairs(&[
+            69 | 70 | 77 | 78 => self.dungeon_update().write_event_overlay_2x2(52, 16),
+            71 => self.dungeon_update().write_event_overlay_pairs(&[
                 (15, 19, 0x0e78),
                 (16, 19, 0x0e79),
                 (17, 19, 0x0e7a),
@@ -1219,7 +1192,7 @@ impl ZeldaState {
                 (17, 22, 0x0e86),
                 (18, 22, 0x0e87),
             ]),
-            74 | 79..=89 | 96 | 97 => self.write_event_overlay_pairs(&[
+            74 | 79..=89 | 96 | 97 => self.dungeon_update().write_event_overlay_pairs(&[
                 (31, 26, 0x0e1b),
                 (32, 26, 0x0e1c),
                 (31, 27, 0x0e1d),
@@ -1227,7 +1200,7 @@ impl ZeldaState {
                 (31, 28, 0x0e1f),
                 (32, 28, 0x0e20),
             ]),
-            90..=92 | 99 | 100 => self.write_event_overlay_pairs(&[
+            90..=92 | 99 | 100 => self.dungeon_update().write_event_overlay_pairs(&[
                 (30, 7, 0x0e3f),
                 (31, 7, 0x0e40),
                 (32, 7, 0x0e41),
@@ -1238,14 +1211,14 @@ impl ZeldaState {
                 (31, 9, 0x0e46),
                 (32, 9, 0x0e47),
             ]),
-            93..=95 | 102 | 103 => self.write_event_overlay_pairs(&[
+            93..=95 | 102 | 103 => self.dungeon_update().write_event_overlay_pairs(&[
                 (51, 3, 0x0e31),
                 (53, 4, 0x0e2d),
                 (53, 5, 0x0e2e),
                 (53, 6, 0x0e2f),
             ]),
-            98 => self.write_event_overlay_2x2(16, 26),
-            101 | 104..=113 | 120 | 121 => self.write_event_overlay_pairs(&[
+            98 => self.dungeon_update().write_event_overlay_2x2(16, 26),
+            101 | 104..=113 | 120 | 121 => self.dungeon_update().write_event_overlay_pairs(&[
                 (17, 10, 0x0e64),
                 (18, 10, 0x0e65),
                 (19, 10, 0x0e66),
@@ -1273,6 +1246,48 @@ impl ZeldaState {
         }
     }
 
+}
+
+impl crate::game_state::WorldState {
+    pub(super) fn overworld_bg2_byte_pos(&self, x: u16, y: u16) -> u16 {
+        (x.wrapping_sub(self.scroll.overworld_offset_base_x())
+            & self.scroll.overworld_offset_mask_x())
+            | ((y.wrapping_sub(self.scroll.overworld_offset_base_y())
+                & self.scroll.overworld_offset_mask_y())
+                << 3)
+    }
+}
+
+impl crate::zelda_rtl::DisplayUpdate<'_> {
+    /// ROM: `Palette_AnimGetMasterSword3`
+    pub(in crate::zelda_rtl) fn palette_anim_get_master_sword3(&mut self) {
+        if self.state.palette_filter.darkening_or_lightening_screen() != 0
+            || self.state.palette_filter.countdown() != 31
+        {
+            return;
+        }
+        let mapbak = self
+            .state
+            .palette_buffer
+            .overworld_palette_backup()
+            .to_vec();
+        self.copy_aux_full_from_tagged(
+            &mapbak,
+            crate::game_state::PaletteSliceSource::MirrorBank(zelda3_palette::Bank::Backup),
+        );
+        self.set_sub_screen_layers(0);
+    }
+
+    pub(in crate::zelda_rtl) fn conditional_mosaic_control(&mut self) {
+        if self.state.palette_filter.countdown() & 1 != 0 {
+            self.increment_mosaic_level_by(0x10);
+        }
+        self.set_bg_mode(9);
+        self.set_mosaic_copy_from_level_or(7);
+    }
+}
+
+impl crate::zelda_rtl::DungeonUpdate<'_> {
     pub(super) fn write_event_overlay_2x2(&mut self, x: usize, y: usize) {
         self.write_bg2_xy(x, y, 0x0918);
         self.write_bg2_xy(x + 1, y, 0x0919);
@@ -1289,5 +1304,20 @@ impl ZeldaState {
     pub(super) fn write_bg2_xy(&mut self, x: usize, y: usize, value: u16) {
         self.dungeon_room_tilemaps_mut()
             .set_bg2_tile(y * 64 + x, value);
+    }
+}
+
+impl crate::zelda_rtl::MemorizedTileUpdate<'_> {
+    /// ROM: `Overworld_Memorize_Map16_Change`
+    pub(in crate::zelda_rtl) fn overworld_memorize_map16_change(&mut self, pos: u16, value: u16) {
+        if value == 0x0dc5 {
+            return;
+        }
+
+        if value == 0x0dc9 {
+            return;
+        }
+
+        self.memorized_tile_mut().append_entry(pos, value);
     }
 }

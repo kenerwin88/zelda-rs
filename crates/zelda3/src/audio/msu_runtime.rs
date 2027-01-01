@@ -1,39 +1,11 @@
 use super::*;
 
 impl ZeldaState {
-    fn remap_msu_deluxe_track(&self, mp: &MsuPlayer, track: u8) -> u8 {
-        if mp.enabled & MSU_FEATURE_MSU_DELUXE == 0
-            || track as usize >= MSU_DELUXE_TRACK_ROUTE.len()
-        {
-            return track;
-        }
-        match MSU_DELUXE_TRACK_ROUTE[track as usize] {
-            1 => {
-                let area = self.game_state.world.region.overworld_area_index() as usize & 0xff;
-                if area < MSU_DELUXE_OVERWORLD_TRACKS.len() {
-                    MSU_DELUXE_OVERWORLD_TRACKS[area]
-                } else {
-                    track
-                }
-            }
-            2 => {
-                let entrance = self.game_state.world.region.which_entrance() as usize;
-                if entrance >= MSU_DELUXE_ENTRANCE_TRACKS.len()
-                    || MSU_DELUXE_ENTRANCE_TRACKS[entrance] == 242
-                {
-                    track
-                } else {
-                    MSU_DELUXE_ENTRANCE_TRACKS[entrance]
-                }
-            }
-            _ => track,
-        }
-    }
 
     pub fn zelda_is_playing_music_track(&self, track: u8) -> bool {
         let mp = &self.audio.msu_player;
         if mp.state != MSU_STATE_IDLE && mp.enabled & MSU_FEATURE_MSU_DELUXE != 0 {
-            self.remap_msu_deluxe_track(mp, track) == mp.resume_info.actual_track
+            self.game_state.world.remap_msu_deluxe_track(mp, track) == mp.resume_info.actual_track
         } else {
             track == self.game_state.system_signals.current_music_control()
         }
@@ -42,7 +14,7 @@ impl ZeldaState {
     pub fn zelda_is_playing_music_track_with_bug(&self, track: u8) -> bool {
         let mp = &self.audio.msu_player;
         if mp.state != MSU_STATE_IDLE && mp.enabled & MSU_FEATURE_MSU_DELUXE != 0 {
-            self.remap_msu_deluxe_track(mp, track) == mp.resume_info.actual_track
+            self.game_state.world.remap_msu_deluxe_track(mp, track) == mp.resume_info.actual_track
         } else if self
             .game_state
             .enhanced_features
@@ -110,7 +82,9 @@ impl ZeldaState {
     pub(super) fn msu_player_open(&mut self, orig_track: i32, resume_from_snapshot: bool) {
         let actual_track = {
             let mp = &self.audio.msu_player;
-            self.remap_msu_deluxe_track(mp, orig_track as u8)
+            self.game_state
+                .world
+                .remap_msu_deluxe_track(mp, orig_track as u8)
         };
 
         let resume = if !resume_from_snapshot {
@@ -507,6 +481,37 @@ impl ZeldaState {
             );
             audio_samples -= nr as i32;
             audio_offset = dst_end;
+        }
+    }
+}
+
+impl crate::game_state::WorldState {
+    fn remap_msu_deluxe_track(&self, mp: &MsuPlayer, track: u8) -> u8 {
+        if mp.enabled & MSU_FEATURE_MSU_DELUXE == 0
+            || track as usize >= MSU_DELUXE_TRACK_ROUTE.len()
+        {
+            return track;
+        }
+        match MSU_DELUXE_TRACK_ROUTE[track as usize] {
+            1 => {
+                let area = self.region.overworld_area_index() as usize & 0xff;
+                if area < MSU_DELUXE_OVERWORLD_TRACKS.len() {
+                    MSU_DELUXE_OVERWORLD_TRACKS[area]
+                } else {
+                    track
+                }
+            }
+            2 => {
+                let entrance = self.region.which_entrance() as usize;
+                if entrance >= MSU_DELUXE_ENTRANCE_TRACKS.len()
+                    || MSU_DELUXE_ENTRANCE_TRACKS[entrance] == 242
+                {
+                    track
+                } else {
+                    MSU_DELUXE_ENTRANCE_TRACKS[entrance]
+                }
+            }
+            _ => track,
         }
     }
 }

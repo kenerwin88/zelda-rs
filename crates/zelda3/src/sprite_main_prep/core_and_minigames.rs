@@ -24,7 +24,7 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn sprite_module_initialize_after_properties(&mut self, k: usize) {
         match self.sprite(k).sprite_type {
             0x00 => self.sprite_prep_raven(k),
-            0x01 => self.sprite_prep_vulture(k),
+            0x01 => self.sprite_update().prep_vulture(k),
             0x02 => self.sprite_prep_do_nothing_a(k),
             0x03 => {}
             0x04 => self.sprite_prep_switch(k),
@@ -42,17 +42,17 @@ impl ZeldaState {
             0x10 => self.sprite_prep_do_nothing_a(k),
             0x11 => self.sprite_prep_do_nothing_a(k),
             0x12 => self.sprite_prep_do_nothing_a(k),
-            0x13 => self.sprite_prep_mini_helmasaur(k),
+            0x13 => self.sprite_update().prep_mini_helmasaur(k),
             0x14 => self.sprite_prep_thieves_town_grate(k),
-            0x15 => self.sprite_prep_antifairy(k),
+            0x15 => self.sprite_update().prep_antifairy(k),
             0x16 => self.sprite_prep_sage(k),
             0x17 => self.sprite_prep_do_nothing_a(k),
             0x18 => self.sprite_prep_mini_moldorm_bounce(k),
-            0x19 => self.sprite_prep_poe(k),
+            0x19 => self.sprite_update().prep_poe(k),
             0x1a => self.sprite_prep_smithy(k),
             0x1b => self.sprite_prep_do_nothing_a(k),
             0x1c => self.sprite_prep_statue(k),
-            0x1d => self.sprite_prep_ignore_projectiles(k),
+            0x1d => self.sprite_update().prep_ignore_projectiles(k),
             0x1e => self.sprite_prep_crystal_switch(k),
             0x1f => self.sprite_prep_sick_kid(k),
             0x20 => self.sprite_prep_do_nothing_a(k),
@@ -61,29 +61,29 @@ impl ZeldaState {
             0x23 => self.sprite_prep_bari(k),
             0x24 => self.sprite_prep_bari(k),
             0x25 => self.sprite_prep_talking_tree(k),
-            0x26 => self.sprite_prep_hardhat_beetle(k),
+            0x26 => self.sprite_update().prep_hardhat_beetle(k),
             0x27 => self.sprite_prep_do_nothing_a(k),
             0x28 => self.sprite_prep_storyteller(k),
             0x29 => self.sprite_prep_adults(k),
-            0x2a => self.sprite_prep_ignore_projectiles(k),
+            0x2a => self.sprite_update().prep_ignore_projectiles(k),
             0x2b => self.sprite_prep_hobo(k),
-            0x2c => self.sprite_prep_magic_bat(k),
-            0x2d => self.sprite_prep_ignore_projectiles(k),
+            0x2c => self.sprite_update().prep_magic_bat(k),
+            0x2d => self.sprite_update().prep_ignore_projectiles(k),
             0x2e => self.sprite_prep_flute_kid(k),
-            0x2f => self.sprite_prep_ignore_projectiles(k),
-            0x30 => self.sprite_prep_ignore_projectiles(k),
+            0x2f => self.sprite_update().prep_ignore_projectiles(k),
+            0x30 => self.sprite_update().prep_ignore_projectiles(k),
             0x31 => self.sprite_prep_fortune_teller(k),
-            0x32 => self.sprite_prep_ignore_projectiles(k),
-            0x33 => self.sprite_prep_rupee_pull(k),
+            0x32 => self.sprite_update().prep_ignore_projectiles(k),
+            0x33 => self.sprite_update().prep_rupee_pull(k),
             0x34 => self.sprite_prep_snitch_bounce_2(k),
             0x35 => self.sprite_prep_snitch_bounce_3(k),
-            0x36 => self.sprite_prep_ignore_projectiles(k),
-            0x37 => self.sprite_prep_ignore_projectiles(k),
+            0x36 => self.sprite_update().prep_ignore_projectiles(k),
+            0x37 => self.sprite_update().prep_ignore_projectiles(k),
             0x38 => self.sprite_prep_do_nothing_a(k),
             0x39 => self.sprite_prep_locksmith(k),
-            0x3a => self.sprite_prep_magic_bat(k),
+            0x3a => self.sprite_update().prep_magic_bat(k),
             0x3b => self.sprite_prep_bonk_item(k),
-            0x3c => self.sprite_prep_ignore_projectiles(k),
+            0x3c => self.sprite_update().prep_ignore_projectiles(k),
             0x3d => self.sprite_prep_snitch_bounce_1(k),
             0x3e => self.sprite_prep_do_nothing_a(k),
             0x3f => self.sprite_prep_do_nothing_a(k),
@@ -100,7 +100,7 @@ impl ZeldaState {
             0x4a => self.sprite_prep_trooper_and_archer_soldier(k),
             0x4b => self.sprite_prep_weak_guard(k),
             0x4c => self.sprite_prep_geldman(k),
-            0x4d => self.sprite_prep_kyameron(k),
+            0x4d => self.sprite_update().prep_kyameron(k),
             0x4e => self.sprite_prep_popo(k),
             0x4f => self.sprite_prep_popo2(k),
             0x50 => self.sprite_prep_do_nothing_a(k),
@@ -110,25 +110,25 @@ impl ZeldaState {
             0x54 => self.sprite_prep_lanmolas(k),
             0x55 => self.sprite_prep_swimming_zora(k),
             0x56 => self.sprite_prep_walking_zora(k),
-            0x57 => self.sprite_prep_desert_statue(k),
+            0x57 => self.sprite_update().prep_desert_statue(k),
             0x58 => self.sprite_prep_do_nothing_a(k),
             0x59 => self.sprite_prep_lost_woods_bird(k),
             0x5a => self.sprite_prep_lost_woods_squirrel(k),
             0x5b => self.sprite_prep_spark(k),
             0x5c => self.sprite_prep_spark(k),
-            0x5d => self.sprite_prep_roller_vertical_down_first(k),
-            0x5e => self.sprite_prep_roller_up_down(k),
-            0x5f => self.sprite_prep_roller_horizontal_right_first(k),
-            0x60 => self.sprite_prep_roller_left_right(k),
+            0x5d => self.sprite_update().prep_roller_vertical_down_first(k),
+            0x5e => self.sprite_update().prep_roller_up_down(k),
+            0x5f => self.sprite_update().prep_roller_horizontal_right_first(k),
+            0x60 => self.sprite_update().prep_roller_left_right(k),
             0x61 => self.sprite_prep_do_nothing_a(k),
-            0x62 => self.sprite_prep_master_sword(k),
+            0x62 => self.sprite_update().prep_master_sword(k),
             0x63 => self.sprite_prep_debirando_pit(k),
             0x64 => self.sprite_prep_fire_debirando(k),
             0x65 => self.sprite_prep_arrow_game_bounce(k),
-            0x66 => self.sprite_prep_wall_cannon(k),
-            0x67 => self.sprite_prep_wall_cannon(k),
-            0x68 => self.sprite_prep_wall_cannon(k),
-            0x69 => self.sprite_prep_wall_cannon(k),
+            0x66 => self.sprite_update().prep_wall_cannon(k),
+            0x67 => self.sprite_update().prep_wall_cannon(k),
+            0x68 => self.sprite_update().prep_wall_cannon(k),
+            0x69 => self.sprite_update().prep_wall_cannon(k),
             0x6a => self.sprite_prep_do_nothing_a(k),
             0x6b => self.sprite_prep_do_nothing_a(k),
             0x6c => self.sprite_prep_do_nothing_a(k),
@@ -136,15 +136,15 @@ impl ZeldaState {
             0x6e => self.sprite_prep_rope(k),
             0x6f => self.sprite_prep_keese(k),
             0x70 => self.sprite_prep_do_nothing_g(k),
-            0x71 => self.sprite_prep_fairy_pond(k),
-            0x72 => self.sprite_prep_ignore_projectiles(k),
+            0x71 => self.sprite_update().prep_fairy_pond(k),
+            0x72 => self.sprite_update().prep_ignore_projectiles(k),
             0x73 => self.sprite_prep_uncle_and_priest_bounce(k),
-            0x74 => self.sprite_prep_running_man(k),
-            0x75 => self.sprite_prep_ignore_projectiles(k),
+            0x74 => self.sprite_update().prep_running_man(k),
+            0x75 => self.sprite_update().prep_ignore_projectiles(k),
             0x76 => self.sprite_prep_zelda_bounce(k),
-            0x77 => self.sprite_prep_antifairy(k),
+            0x77 => self.sprite_update().prep_antifairy(k),
             0x78 => self.sprite_prep_mrs_sahasrahla(k),
-            0x79 => self.sprite_prep_overworld_bonk_item(k),
+            0x79 => self.sprite_update().prep_overworld_bonk_item(k),
             0x7a => self.sprite_prep_agahnim(k),
             0x7b => self.sprite_prep_do_nothing_g(k),
             0x7c => self.sprite_prep_green_stalfos(k),
@@ -157,11 +157,11 @@ impl ZeldaState {
             0x83 => self.sprite_prep_eyegore(k),
             0x84 => self.sprite_prep_eyegore(k),
             0x85 => self.sprite_prep_do_nothing_g(k),
-            0x86 => self.sprite_prep_kodongo(k),
+            0x86 => self.sprite_update().prep_kodongo(k),
             0x87 => self.sprite_prep_do_nothing_g(k),
             0x88 => self.sprite_prep_mothula(k),
             0x89 => self.sprite_prep_do_nothing_g(k),
-            0x8a => self.sprite_prep_spike(k),
+            0x8a => self.sprite_update().prep_spike(k),
             0x8b => self.sprite_prep_do_nothing_g(k),
             0x8c => self.sprite_prep_arrghus(k),
             0x8d => self.sprite_prep_arrghi(k),
@@ -172,14 +172,14 @@ impl ZeldaState {
             0x92 => self.sprite_prep_helmasaur_king(k),
             0x93 => self.sprite_prep_bumper(k),
             0x94 => self.sprite_prep_do_nothing_a(k),
-            0x95 => self.sprite_prep_laser_eye_bounce(k),
-            0x96 => self.sprite_prep_laser_eye_bounce(k),
-            0x97 => self.sprite_prep_laser_eye_bounce(k),
-            0x98 => self.sprite_prep_laser_eye_bounce(k),
+            0x95 => self.sprite_update().prep_laser_eye_bounce(k),
+            0x96 => self.sprite_update().prep_laser_eye_bounce(k),
+            0x97 => self.sprite_update().prep_laser_eye_bounce(k),
+            0x98 => self.sprite_update().prep_laser_eye_bounce(k),
             0x99 => self.sprite_prep_do_nothing_a(k),
-            0x9a => self.sprite_prep_kyameron(k),
+            0x9a => self.sprite_update().prep_kyameron(k),
             0x9b => self.sprite_prep_do_nothing_a(k),
-            0x9c => self.sprite_prep_zoro(k),
+            0x9c => self.sprite_update().prep_zoro(k),
             0x9d => self.sprite_prep_babasu(k),
             0x9e => self.sprite_prep_haunted_grove_ostritch(k),
             0x9f => self.sprite_prep_haunted_grove_animal(k),
@@ -190,12 +190,12 @@ impl ZeldaState {
             0xa4 => self.sprite_prep_falling_ice(k),
             0xa5 => self.sprite_prep_zazakku(k),
             0xa6 => self.sprite_prep_zazakku(k),
-            0xa7 => self.sprite_prep_stalfos(k),
-            0xa8 => self.sprite_prep_bomber(k),
-            0xa9 => self.sprite_prep_bomber(k),
+            0xa7 => self.sprite_update().prep_stalfos(k),
+            0xa8 => self.sprite_update().prep_bomber(k),
+            0xa9 => self.sprite_update().prep_bomber(k),
             0xaa => self.sprite_prep_do_nothing_c(k),
             0xab => self.sprite_prep_do_nothing_h(k),
-            0xac => self.sprite_prep_overworld_bonk_item(k),
+            0xac => self.sprite_update().prep_overworld_bonk_item(k),
             0xad => self.sprite_prep_old_man_bounce(k),
             0xae => self.sprite_prep_do_nothing_a(k),
             0xaf => self.sprite_prep_do_nothing_a(k),
@@ -209,23 +209,23 @@ impl ZeldaState {
             0xb7 => self.sprite_prep_blind_maiden(k),
             0xb8 => self.sprite_prep_do_nothing_a(k),
             0xb9 => self.sprite_prep_bully_and_victim(k),
-            0xba => self.sprite_prep_whirlpool(k),
+            0xba => self.sprite_update().prep_whirlpool(k),
             0xbb => self.sprite_prep_shopkeeper(k),
-            0xbc => self.sprite_prep_ignore_projectiles(k),
+            0xbc => self.sprite_update().prep_ignore_projectiles(k),
             0xbd => self.sprite_prep_vitreous(k),
             0xbe => self.sprite_prep_mini_vitreous(k),
             0xbf => self.sprite_prep_do_nothing_a(k),
-            0xc0 => self.sprite_prep_catfish(k),
+            0xc0 => self.sprite_update().prep_catfish(k),
             0xc1 => self.sprite_prep_cutscene_agahnim(k),
             0xc2 => self.sprite_prep_do_nothing_a(k),
-            0xc3 => self.sprite_prep_gibo(k),
+            0xc3 => self.sprite_update().prep_gibo(k),
             0xc4 => self.sprite_prep_do_nothing_a(k),
-            0xc5 => self.sprite_prep_ignore_projectiles(k),
-            0xc6 => self.sprite_prep_ignore_projectiles(k),
+            0xc5 => self.sprite_update().prep_ignore_projectiles(k),
+            0xc6 => self.sprite_update().prep_ignore_projectiles(k),
             0xc7 => self.sprite_prep_pokey(k),
-            0xc8 => self.sprite_prep_big_fairy(k),
+            0xc8 => self.sprite_update().prep_big_fairy(k),
             0xc9 => self.sprite_prep_tektite(k),
-            0xca => self.sprite_prep_chainchomp_bounce(k),
+            0xca => self.sprite_update().prep_chainchomp_bounce(k),
             0xcb => self.sprite_prep_trinexx(k),
             0xcc => self.sprite_prep_trinexx(k),
             0xcd => self.sprite_prep_trinexx(k),
@@ -233,9 +233,9 @@ impl ZeldaState {
             0xcf => self.sprite_prep_swamola(k),
             0xd0 => self.sprite_prep_do_nothing_a(k),
             0xd1 => self.sprite_prep_do_nothing_a(k),
-            0xd2 => self.sprite_prep_ignore_projectiles(k),
-            0xd3 => self.sprite_prep_rock_stal(k),
-            0xd4 => self.sprite_prep_ignore_projectiles(k),
+            0xd2 => self.sprite_update().prep_ignore_projectiles(k),
+            0xd3 => self.sprite_update().prep_rock_stal(k),
+            0xd4 => self.sprite_update().prep_ignore_projectiles(k),
             0xd5 => self.sprite_prep_digging_game_guy_bounce(k),
             0xd6 => self.sprite_prep_ganon(k),
             0xd7 => self.sprite_prep_ganon(k),
@@ -261,7 +261,7 @@ impl ZeldaState {
             0xeb => self.sprite_prep_heart_piece(k),
             0xec => self.sprite_prep_throwable_scenery(k),
             0xed => self.sprite_prep_do_nothing_a(k),
-            0xee => self.sprite_prep_mantle(k),
+            0xee => self.sprite_update().prep_mantle(k),
             0xef => self.sprite_prep_do_nothing_a(k),
             0xf0 => self.sprite_prep_do_nothing_a(k),
             0xf1 => self.sprite_prep_do_nothing_a(k),
@@ -338,12 +338,6 @@ impl ZeldaState {
         self.set_submodule(bak0);
     }
 
-    pub(in crate::zelda_rtl) fn sprite_prep_mantle(&mut self, k: usize) {
-        let mut sprite = self.sprite_mut(k);
-        sprite.add_y_low(3);
-        sprite.add_x_low(8);
-    }
-
     pub(in crate::zelda_rtl) fn sprite_prep_switch(&mut self, k: usize) {
         let room = self.game_state.dungeon.room_tracking.room_index2();
         if room == 0xce || room == 4 || room == 0x3f {
@@ -385,7 +379,7 @@ impl ZeldaState {
 
     pub(in crate::zelda_rtl) fn sprite_prep_babasu(&mut self, k: usize) {
         self.sprite_prep_move_down_8px(k);
-        self.sprite_prep_zoro(k);
+        self.sprite_update().prep_zoro(k);
     }
 
     pub(in crate::zelda_rtl) fn sprite_prep_pokey(&mut self, k: usize) {
@@ -397,12 +391,6 @@ impl ZeldaState {
             SPRITE_PREP_POKEY_INITIAL_X_VELOCITIES[j] as u8,
             SPRITE_PREP_POKEY_INITIAL_Y_VELOCITIES[j] as u8,
         );
-    }
-
-    pub(in crate::zelda_rtl) fn sprite_prep_gibo(&mut self, k: usize) {
-        let mut sprite = self.sprite_mut(k);
-        sprite.set_z(16);
-        sprite.set_g(8);
     }
 
     pub(in crate::zelda_rtl) fn sprite_prep_octoballoon(&mut self, k: usize) {
@@ -421,7 +409,7 @@ impl ZeldaState {
         if self.sprite_return_if_boss_finished(k) {
             return;
         }
-        self.ganon_handle_animation_idle(k);
+        self.sprite_update().ganon_handle_animation_idle(k);
         let mut sprite = self.sprite_mut(k);
         sprite.set_delay_main(128);
         sprite.set_room(2);
@@ -445,16 +433,10 @@ impl ZeldaState {
         {
             self.sprite_mut(k).set_graphics(4);
         }
-        self.sprite_prep_move_down_8px_right8px(k);
+        self.sprite_update().prep_move_down_8px_right8px(k);
         let mut sprite = self.sprite_mut(k);
         sprite.subtract_y_low(12);
         sprite.increment_ignore_projectile();
-    }
-
-    pub(in crate::zelda_rtl) fn sprite_prep_catfish(&mut self, k: usize) {
-        self.sprite_prep_move_down_8px_right8px(k);
-        self.sprite_mut(k).subtract_y_low(12);
-        self.sprite_prep_ignore_projectiles(k);
     }
 
     pub(in crate::zelda_rtl) fn sprite_prep_cutscene_agahnim(&mut self, k: usize) {
@@ -476,7 +458,7 @@ impl ZeldaState {
         let mut slot = self.sprite_mut(j);
         slot.set_a(1);
         slot.set_ignore_projectile(1);
-        self.sprite_set_spawned_coordinates(j, &info);
+        self.sprite_update().set_spawned_coordinates(j, &info);
         self.sprite_mut(j)
             .set_y_low((info.r2_y as u8).wrapping_add(40));
         let mut slot = self.sprite_mut(j);
@@ -488,7 +470,7 @@ impl ZeldaState {
         if self.sprite_return_if_boss_finished(k) {
             return;
         }
-        self.sprite_prep_move_down_8px_right8px(k);
+        self.sprite_update().prep_move_down_8px_right8px(k);
         self.sprite_mut(k).subtract_y_low(16);
         self.vitreous_spawn_smaller_eyes(k);
         self.sprite_mut(k).increment_ignore_projectile();
@@ -502,21 +484,7 @@ impl ZeldaState {
             .set_health(SPRITE_PREP_RAVEN_HEALTH_VALUES[j]);
         self.sprite_mut(k)
             .set_flags5(SPRITE_PREP_RAVEN_FLAGS5_VALUES[j]);
-        self.sprite_prep_vulture(k);
-    }
-
-    pub(in crate::zelda_rtl) fn sprite_prep_vulture(&mut self, k: usize) {
-        self.sprite_mut(k).set_z(0);
-        let a = (self.sprite(k).x_low & 16) >> 4;
-        let mut sprite = self.sprite_mut(k);
-        sprite.set_a(a);
-        sprite.set_subtype(254);
-    }
-
-    pub(in crate::zelda_rtl) fn sprite_prep_poe(&mut self, k: usize) {
-        let mut sprite = self.sprite_mut(k);
-        sprite.set_z(12);
-        sprite.set_subtype(254);
+        self.sprite_update().prep_vulture(k);
     }
 
     pub(in crate::zelda_rtl) fn sprite_prep_do_nothing_c(&mut self, _k: usize) {}
@@ -546,26 +514,6 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn sprite_prep_blind_maiden_after_follower_graphics(&mut self) {
         self.follower_initialize();
         self.follower_state_mut().set_indicator(0);
-    }
-
-    pub(in crate::zelda_rtl) fn sprite_prep_snitches(&mut self, k: usize) {
-        let mut sprite = self.sprite_mut(k);
-        sprite.set_direction(2);
-        sprite.set_head_direction(2);
-        sprite.increment_ignore_projectile();
-        let x_low = self.sprite(k).x_low;
-        let x_high = self.sprite(k).x_high;
-        let mut sprite = self.sprite_mut(k);
-        sprite.set_a(x_low);
-        sprite.set_b(x_high);
-        sprite.set_x_velocity((-9i8) as u8);
-    }
-
-    pub(in crate::zelda_rtl) fn sprite_prep_running_man(&mut self, k: usize) {
-        let mut sprite = self.sprite_mut(k);
-        sprite.set_head_direction(2);
-        sprite.set_direction(2);
-        sprite.increment_ignore_projectile();
     }
 
     pub(in crate::zelda_rtl) fn sprite_prep_arrow_game_bounce(&mut self, k: usize) {
@@ -695,12 +643,6 @@ impl ZeldaState {
         }
     }
 
-    pub(in crate::zelda_rtl) fn sprite_prep_bomber(&mut self, k: usize) {
-        let mut sprite = self.sprite_mut(k);
-        sprite.set_z(16);
-        sprite.set_subtype(254);
-    }
-
     pub(in crate::zelda_rtl) fn sprite_prep_bomb_shoppe(&mut self, k: usize) {
         self.sprite_mut(k).increment_ignore_projectile();
 
@@ -813,7 +755,7 @@ impl ZeldaState {
                 }
             }
             CHECK_PAYMENT | CHECK_REPLAY => {
-                if self.multiselect_choice().value() == 0
+                if self.game_state.messaging.multiselect_choice().value() == 0
                     && self.game_state.inventory.player_resources.rupees_goal() >= 20
                 {
                     self.sprite_mut(k).set_head_direction(0);
@@ -841,7 +783,7 @@ impl ZeldaState {
             self.sprite_mut(k).increment_head_direction();
         }
 
-        self.oam_allocate_from_region_a(0x34);
+        self.oam_update().allocate(OamRegion::A, 0x34);
         let Some((info_x, info_y, _flags)) = self.sprite_prep_oam_coord_or_double_ret(k) else {
             return;
         };
@@ -855,7 +797,7 @@ impl ZeldaState {
         let mut oam = self.game_state.oam.current_pointer_usize();
         while i >= 0 {
             let idx = i as usize;
-            self.set_oam_plain_at(
+            self.oam_update().set_oam_plain_at(
                 oam,
                 info_x
                     .wrapping_sub(20)
@@ -972,7 +914,7 @@ impl ZeldaState {
         let j = self.sprite_spawn_dynamically(k, 0xb9, &mut info);
         if j >= 0 {
             let j = j as usize;
-            self.sprite_set_spawned_coordinates(j, &info);
+            self.sprite_update().set_spawned_coordinates(j, &info);
             let mut slot = self.sprite_mut(j);
             slot.set_subtype2(2);
             slot.set_head_direction(k as u8);
@@ -982,5 +924,65 @@ impl ZeldaState {
 
     pub(in crate::zelda_rtl) fn ball_guy_play_bounce_noise(&mut self, k: usize) {
         self.sprite_sfx_queue_sfx3_with_pan(k, 0x32);
+    }
+}
+
+impl crate::zelda_rtl::SpriteUpdate<'_> {
+    pub(in crate::zelda_rtl) fn prep_mantle(&mut self, k: usize) {
+        let mut sprite = self.sprite_mut(k);
+        sprite.add_y_low(3);
+        sprite.add_x_low(8);
+    }
+
+    pub(in crate::zelda_rtl) fn prep_gibo(&mut self, k: usize) {
+        let mut sprite = self.sprite_mut(k);
+        sprite.set_z(16);
+        sprite.set_g(8);
+    }
+
+    pub(in crate::zelda_rtl) fn prep_catfish(&mut self, k: usize) {
+        self.prep_move_down_8px_right8px(k);
+        self.sprite_mut(k).subtract_y_low(12);
+        self.prep_ignore_projectiles(k);
+    }
+
+    pub(in crate::zelda_rtl) fn prep_vulture(&mut self, k: usize) {
+        self.sprite_mut(k).set_z(0);
+        let a = (self.sprite(k).x_low & 16) >> 4;
+        let mut sprite = self.sprite_mut(k);
+        sprite.set_a(a);
+        sprite.set_subtype(254);
+    }
+
+    pub(in crate::zelda_rtl) fn prep_poe(&mut self, k: usize) {
+        let mut sprite = self.sprite_mut(k);
+        sprite.set_z(12);
+        sprite.set_subtype(254);
+    }
+
+    pub(in crate::zelda_rtl) fn prep_snitches(&mut self, k: usize) {
+        let mut sprite = self.sprite_mut(k);
+        sprite.set_direction(2);
+        sprite.set_head_direction(2);
+        sprite.increment_ignore_projectile();
+        let x_low = self.sprite(k).x_low;
+        let x_high = self.sprite(k).x_high;
+        let mut sprite = self.sprite_mut(k);
+        sprite.set_a(x_low);
+        sprite.set_b(x_high);
+        sprite.set_x_velocity((-9i8) as u8);
+    }
+
+    pub(in crate::zelda_rtl) fn prep_running_man(&mut self, k: usize) {
+        let mut sprite = self.sprite_mut(k);
+        sprite.set_head_direction(2);
+        sprite.set_direction(2);
+        sprite.increment_ignore_projectile();
+    }
+
+    pub(in crate::zelda_rtl) fn prep_bomber(&mut self, k: usize) {
+        let mut sprite = self.sprite_mut(k);
+        sprite.set_z(16);
+        sprite.set_subtype(254);
     }
 }

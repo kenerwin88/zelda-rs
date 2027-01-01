@@ -300,8 +300,8 @@ impl ZeldaState {
         self.game_state.dungeon.savegame_state
             .clear_savegame_state_bits();
         self.follower_link_state_mut().clear_movement_velocity();
-        self.set_main_color_constant(0, 0x7fff);
-        self.set_main_color_constant(32, 0x7fff);
+        self.display_update().set_main_color_constant(0, 0x7fff);
+        self.display_update().set_main_color_constant(32, 0x7fff);
         self.ancilla_terminate_select_interactives(0);
         self.link_reset_properties_a();
     }
@@ -332,7 +332,8 @@ impl ZeldaState {
     fn kill_aghanim_func5(&mut self) {
         self.hdma_retarget_channel7_window();
         for i in 0..240 {
-            self.set_spotlight_hdma_table_dynamic_entry(i, 0xff00);
+            self.display_update()
+                .set_spotlight_hdma_table_dynamic_entry(i, 0xff00);
         }
         self.set_countdown(0);
         self.set_darkening_or_lightening_screen(0);
@@ -441,7 +442,11 @@ impl ZeldaState {
 
         let x = tilemap_pos & 0x3fff;
         self.room_draw_adjust_torch_lighting_change(x, 0x0eca, x);
-        let sfx = 42 | self.calculate_sfx_pan_arbitrary(((x & 0x7f) * 2) as u8);
+        let sfx = 42
+            | self
+                .game_state
+                .display
+                .calculate_sfx_pan_arbitrary(((x & 0x7f) * 2) as u8);
         self.set_sound_effect_1(sfx);
         self.request_nmi_copy_packets();
 
@@ -451,7 +456,7 @@ impl ZeldaState {
             if lit < 3 {
                 let color_plus = LIT_TORCH_COLOR_PLUS_BY_COUNT
                     [self.game_state.dungeon.torch.lit_torches() as usize];
-                self.set_sub_screen_layers(0);
+                self.display_update().set_sub_screen_layers(0);
                 self.set_overworld_fixed_color_adjustment(color_plus);
                 self.set_submodule(10);
                 self.set_subsubmodule(0);
@@ -602,36 +607,18 @@ impl ZeldaState {
             self.dungeon_load_palettes();
             self.set_screen_brightness(15);
             self.set_main_screen_layers(4);
-            self.set_sub_screen_layers(0);
+            self.display_update().set_sub_screen_layers(0);
             self.set_main_module(27);
         }
     }
 
     pub(super) fn load_dungeon_room_rebuild_hud(&mut self) {
         self.clear_mosaic_level();
-        self.set_mosaic_copy(7);
+        self.display_update().set_mosaic_copy(7);
         self.hud_search_for_equipped_item();
         self.hud_rebuild();
         self.hud_update_equipped_item();
         self.module_pre_dungeon();
-    }
-
-    pub(super) fn load_pre_dungeon_keys(&mut self) {
-        let d = self
-            .game_state
-            .inventory
-            .save_progress
-            .palace_index_x2_word();
-        let keys = if d != 0x00ff {
-            let index = if d == 2 { 0 } else { (d >> 1) as usize };
-            self.game_state
-                .inventory
-                .dungeon_key_slots
-                .keys_earned_slot(index)
-        } else {
-            0xff
-        };
-        self.game_state.inventory.player_resources.set_keys(keys);
     }
 
     pub(super) fn init_load_default_tile_attr(&mut self) {
@@ -656,7 +643,7 @@ impl ZeldaState {
     }
 
     pub(super) fn boss_victory_heal(&mut self) {
-        if !self.hud_refill_magic_power() {
+        if !self.game_state.inventory.hud_refill_magic_power() {
             self.increment_overworld_map_state();
         }
         if !self.hud_refill_health() {
@@ -813,7 +800,7 @@ impl ZeldaState {
         let item = self.game_state.player.follower_link.receive_item_index();
         self.follower_link_state_mut()
             .set_immobilized_flag(if item == 0x20 { 2 } else { 1 });
-        self.grant_initial_item_award(item);
+        self.game_state.inventory.grant_initial_item_award(item);
 
         let mut bottle_scan = true;
         if item == 0x1f {
@@ -918,7 +905,9 @@ impl ZeldaState {
             bottle_scan = true;
         }
         if bottle_scan {
-            self.item_receipt_give_bottled_item(item);
+            self.game_state
+                .inventory
+                .item_receipt_give_bottled_item(item);
         }
 
         let mut gfx = receive_item_gfx_misc(item);
@@ -1024,27 +1013,6 @@ impl ZeldaState {
         self.ancilla_set_xy(k, x, y);
     }
 
-    pub(super) fn item_receipt_give_bottled_item(&mut self, item: u8) {
-        if let Some(j) = ITEM_RECEIPT_BOTTLED_ITEM_IDS
-            .iter()
-            .position(|&candidate| candidate == item)
-        {
-            if self
-                .game_state.inventory.items
-                .fill_first_empty_bottle_with(j as u8 + 2)
-            {
-                return;
-            }
-        }
-        if let Some(j) = ITEM_RECEIPT_POTION_ITEM_IDS
-            .iter()
-            .position(|&candidate| candidate == item)
-        {
-            self.game_state.inventory.items
-                .replace_first_empty_bottle_with(j as u8 + 3);
-        }
-    }
-
     pub(super) fn module17_save_and_quit(&mut self) {
         if self.game_state.frame.submodule == 0 {
             self.increment_submodule();
@@ -1052,7 +1020,7 @@ impl ZeldaState {
         if self.game_state.frame.submodule == 1 {
             self.decrement_screen_brightness();
             if self.game_state.display.screen_brightness == 0 {
-                self.set_mosaic_copy(15);
+                self.display_update().set_mosaic_copy(15);
                 self.set_subsubmodule(1);
                 self.death_func15(false);
             }
@@ -1062,7 +1030,7 @@ impl ZeldaState {
     }
 
     pub(super) fn wall_master_send_player_to_last_entrance(&mut self) {
-        self.save_dungeon_keys_misc();
+        self.game_state.inventory.save_dungeon_keys_misc();
         self.dungeon_flag_room_data_quadrants();
         self.sprite_disable_all();
         self.sprite_reset_all_no_disable();
@@ -1086,18 +1054,6 @@ impl ZeldaState {
             );
             self.set_ambient_sound_effect(sfx);
         }
-    }
-
-    /// ROM: `SaveDungeonKeys_misc`
-    pub(super) fn save_dungeon_keys_misc(&mut self) {
-        let idx = self.game_state.inventory.save_progress.palace_index_x2();
-        if idx == 0xff {
-            return;
-        }
-        let slot = if idx == 2 { 0 } else { (idx >> 1) as usize };
-        let keys = self.game_state.inventory.player_resources.keys();
-        self.game_state.inventory.dungeon_key_slots
-            .set_keys_earned_slot(slot, keys);
     }
 
     pub(super) fn handle_item_tile_action_overworld(
@@ -1171,13 +1127,6 @@ impl ZeldaState {
     pub(super) fn ancilla_sfx3_near(&mut self, a: u8) {
         let panned = self.play_sfx_set_pan(a);
         self.set_sound_effect_2(panned);
-    }
-
-    pub(super) fn calculate_sfx_pan_arbitrary(&self, a: u8) -> u8 {
-        ARBITRARY_SFX_PAN_BY_SCREEN_COLUMN[((a
-            .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_h_copy2_low())
-            >> 5)
-            & 7) as usize]
     }
 
     pub(super) fn sprite_calculate_sfx_pan(&self, k: usize) -> u8 {
@@ -1363,5 +1312,53 @@ impl ZeldaState {
             27 => self.module1b_spawn_select(),
             _ => {}
         }
+    }
+}
+
+impl crate::game_state::DisplayState {
+    pub(super) fn calculate_sfx_pan_arbitrary(&self, a: u8) -> u8 {
+        ARBITRARY_SFX_PAN_BY_SCREEN_COLUMN
+            [((a.wrapping_sub(self.ppu_scroll_copy.bg2_h_copy2_low()) >> 5) & 7) as usize]
+    }
+}
+
+impl crate::game_state::InventoryState {
+    pub(super) fn load_pre_dungeon_keys(&mut self) {
+        let d = self.save_progress.palace_index_x2_word();
+        let keys = if d != 0x00ff {
+            let index = if d == 2 { 0 } else { (d >> 1) as usize };
+            self.dungeon_key_slots.keys_earned_slot(index)
+        } else {
+            0xff
+        };
+        self.player_resources.set_keys(keys);
+    }
+
+    pub(super) fn item_receipt_give_bottled_item(&mut self, item: u8) {
+        if let Some(j) = ITEM_RECEIPT_BOTTLED_ITEM_IDS
+            .iter()
+            .position(|&candidate| candidate == item)
+        {
+            if self.items.fill_first_empty_bottle_with(j as u8 + 2) {
+                return;
+            }
+        }
+        if let Some(j) = ITEM_RECEIPT_POTION_ITEM_IDS
+            .iter()
+            .position(|&candidate| candidate == item)
+        {
+            self.items.replace_first_empty_bottle_with(j as u8 + 3);
+        }
+    }
+
+    /// ROM: `SaveDungeonKeys_misc`
+    pub(super) fn save_dungeon_keys_misc(&mut self) {
+        let idx = self.save_progress.palace_index_x2();
+        if idx == 0xff {
+            return;
+        }
+        let slot = if idx == 2 { 0 } else { (idx >> 1) as usize };
+        let keys = self.player_resources.keys();
+        self.dungeon_key_slots.set_keys_earned_slot(slot, keys);
     }
 }

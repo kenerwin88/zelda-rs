@@ -78,7 +78,7 @@ impl ZeldaState {
         // $1E:CE39..CE47
 
         self.sprite_mut(k).increment_e();
-        self.poly_runtime_mut().add_angle_b(6);
+        self.game_state.poly.poly_runtime_mut().add_angle_b(6);
         if self.game_state.frame.submodule != 0 {
             return;
         }
@@ -91,13 +91,13 @@ impl ZeldaState {
             HIDE_BACKGROUND => {
                 // $1E:CE63 CrystalMaiden_DisableSubscreen.
 
-                self.set_sub_screen_layers(0);
+                self.display_update().set_sub_screen_layers(0);
                 self.sprite_mut(k).increment_ai_state();
             }
             SHOW_BACKGROUND => {
                 // $1E:CE69 CrystalMaiden_EnableSubscreen.
 
-                self.set_sub_screen_layers(1);
+                self.display_update().set_sub_screen_layers(1);
                 self.sprite_mut(k).increment_ai_state();
             }
             SHRINK_CRYSTAL => {
@@ -106,12 +106,12 @@ impl ZeldaState {
                 if self.game_state.poly.runtime.config1() < 6 {
                     // $1E:CE78..CE7E
 
-                    self.poly_runtime_mut().clear_config1();
+                    self.game_state.poly.poly_runtime_mut().clear_config1();
                     self.sprite_mut(k).increment_ai_state();
                 } else {
                     // BCS $CE7F taken, $1E:CE7F..CE86.
 
-                    self.poly_runtime_mut().subtract_config1(3);
+                    self.game_state.poly.poly_runtime_mut().subtract_config1(3);
                     if self.game_state.poly.runtime.config1() >= 64 {
                         self.ancilla_add_sword_charge_sparkle_from_ancilla(
                             self.sprite(k).a as usize,
@@ -168,7 +168,7 @@ impl ZeldaState {
             CHECK_ANSWER => {
                 // $1E:CF24 CrystalMaiden_GoodLuckKid.
 
-                if self.multiselect_choice().value() != 0 {
+                if self.game_state.messaging.multiselect_choice().value() != 0 {
                     // $1E:CF29..CF2E
 
                     self.sprite_mut(k).set_ai_state(TELL_STORY);
@@ -182,7 +182,7 @@ impl ZeldaState {
             EXIT_DUNGEON => {
                 // $1E:CF3B CrystalMaiden_KickOutOfDungeon.
 
-                self.set_sub_screen_layers(0);
+                self.display_update().set_sub_screen_layers(0);
                 self.prepare_dungeon_exit_from_boss_fight();
                 self.sprite_mut(k).clear();
             }
@@ -279,7 +279,7 @@ impl ZeldaState {
                 self.sprite_show_message_unconditional(0x25);
             }
             CHECK_ANSWER => {
-                if self.multiselect_choice().value() != 0 {
+                if self.game_state.messaging.multiselect_choice().value() != 0 {
                     self.sprite_mut(k).set_ai_state(EXPLAIN);
                 } else {
                     self.sprite_mut(k).increment_ai_state();
@@ -289,7 +289,7 @@ impl ZeldaState {
             FOLLOW_LINK => {
                 self.follower_link_state_mut().clear_immobilized();
                 self.game_state.inventory.save_progress.set_which_starting_point(2);
-                self.save_palace_deaths();
+                self.game_state.inventory.save_palace_deaths();
                 self.follower_state_mut().set_indicator(1);
                 self.dungeon_flag_room_data_quadrants();
                 self.sprite_become_follower(k);
@@ -337,7 +337,7 @@ impl ZeldaState {
                 self.sprite_mut(k).increment_ai_state();
                 self.follower_state_mut().set_zelda_rescue_cutscene_state(2);
                 self.game_state.inventory.save_progress.set_which_starting_point(1);
-                self.save_palace_deaths();
+                self.game_state.inventory.save_palace_deaths();
                 self.game_state.inventory.save_progress.set_progress_indicator(2);
                 self.sprite_load_graphics_properties_light_world_only();
             }
@@ -556,7 +556,7 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn uncle_draw(&mut self, k: usize) {
-        self.oam_allocate_from_region_b(0x18);
+        self.oam_update().allocate(OamRegion::B, 0x18);
         let direction = self.sprite(k).direction.raw();
         let graphics = self.sprite(k).graphics;
 

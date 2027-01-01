@@ -102,7 +102,7 @@ impl ZeldaState {
             });
         }
         self.increment_submodule();
-        self.follower_disable();
+        self.sprite_update().follower_disable();
     }
 
     pub(in crate::zelda_rtl) fn overworld_handle_transitions(&mut self) {
@@ -138,7 +138,7 @@ impl ZeldaState {
             self.overworld_check_special_switch_area();
             return;
         };
-        if direction.bits() != dir || self.link_check_for_edge_screen_transition() {
+        if direction.bits() != dir || self.player_update().check_for_edge_screen_transition() {
             self.overworld_check_special_switch_area();
             return;
         }
@@ -172,7 +172,11 @@ impl ZeldaState {
             self.game_state.inventory.items.moon_pearl() != 0
         };
         if has_music {
-            let music = self.overworld_config_table().music(new_area as usize);
+            let music = self
+                .game_state
+                .world
+                .overworld_config_table()
+                .music(new_area as usize);
             if music & 0xf0 == 0 {
                 self.set_ambient_sound_effect(5);
             }
@@ -212,13 +216,16 @@ impl ZeldaState {
         if mosaic {
             self.set_subsubmodule(0);
             self.set_submodule(13);
-            self.set_mosaic_copy(0);
+            self.display_update().set_mosaic_copy(0);
             self.clear_mosaic_level();
         } else {
             let sc = self.game_state.world.location.overworld_screen_index() as usize;
             self.overworld_load_palettes(
                 self.get_overworld_bg_palette(sc as u8),
-                self.overworld_config_table().sprite_palette(sc),
+                self.game_state
+                    .world
+                    .overworld_config_table()
+                    .sprite_palette(sc),
             );
 
             self.overworld_copy_palettes_to_cache();
@@ -453,14 +460,6 @@ impl ZeldaState {
         scroll
     }
 
-    fn set_transition_player_position(&mut self, horizontal: bool, position: u16) {
-        if horizontal {
-            self.follower_link_state_mut().set_x(position);
-        } else {
-            self.follower_link_state_mut().set_y(position);
-        }
-    }
-
     pub(in crate::zelda_rtl) fn overworld_scroll_transition(&mut self) -> i32 {
         self.increment_transition_counter();
         let index = usize::from(self.screen_transition());
@@ -473,7 +472,8 @@ impl ZeldaState {
         let mut position = if horizontal { link.x() } else { link.y() };
         if self.transition_counter() >= OVERWORLD_TRANSITION_PLAYER_MOVE_FRAMES[index] {
             position = position.wrapping_add_signed(delta);
-            self.set_transition_player_position(horizontal, position);
+            self.player_update()
+                .set_transition_player_position(horizontal, position);
         }
 
         let target = self
@@ -490,7 +490,8 @@ impl ZeldaState {
             self.set_bg2_y(scroll.wrapping_sub(2));
         }
         let aligned = position & !7;
-        self.set_transition_player_position(horizontal, aligned);
+        self.player_update()
+            .set_transition_player_position(horizontal, aligned);
         let camera_hi = aligned
             .wrapping_add_signed(OVERWORLD_TRANSITION_CAMERA_OFFSETS[index])
             .wrapping_add(11);
@@ -541,6 +542,8 @@ impl ZeldaState {
             self.set_submodule(0);
             self.set_subsubmodule(0);
             let m = self
+                .game_state
+                .world
                 .overworld_config_table()
                 .music(self.game_state.world.location.overworld_screen_index() as usize);
             self.set_ambient_sound_effect(m >> 4);
@@ -592,5 +595,15 @@ impl ZeldaState {
         self.set_main_module(16);
         self.set_submodule(0);
         self.set_subsubmodule(0);
+    }
+}
+
+impl crate::zelda_rtl::PlayerUpdate<'_> {
+    fn set_transition_player_position(&mut self, horizontal: bool, position: u16) {
+        if horizontal {
+            self.follower_link_state_mut().set_x(position);
+        } else {
+            self.follower_link_state_mut().set_y(position);
+        }
     }
 }

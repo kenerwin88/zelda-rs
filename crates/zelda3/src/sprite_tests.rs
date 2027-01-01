@@ -29,7 +29,7 @@ fn sprite_func3_sets_death_delay_and_flags() {
     s.sprite_mut(k).set_delay_main(0xaa);
     s.sprite_mut(k).set_flags2(0xbb);
 
-    s.sprite_func3(k);
+    s.sprite_update().start_death_animation(k);
 
     assert_eq!(s.sprite(k).state, 6);
     assert_eq!(s.sprite(k).delay_main.remaining(), 31);
@@ -239,7 +239,7 @@ fn sprite_add_xy_applies_signed_offsets_to_16_bit_coords() {
     s.sprite_mut(k).set_x(0x0100);
     s.sprite_mut(k).set_y(0x0200);
 
-    s.sprite_add_xy(k, -3, 5);
+    s.sprite_update().move_by(k, -3, 5);
 
     assert_eq!(s.sprite(k).x(), 0x00fd);
     assert_eq!(s.sprite(k).y(), 0x0205);
@@ -304,21 +304,21 @@ fn overworld_alloc_sprite_matches_start_slots_and_reuse_rule() {
     let mut s = fresh_state();
     s.sprite_system_mut().fill_live_states(1);
     s.sprite_mut(13).clear();
-    assert_eq!(s.overworld_alloc_sprite(0x01), 13);
+    assert_eq!(s.game_state.sprites.overworld_alloc_sprite(0x01), 13);
 
     s.sprite_mut(13).set_state(1);
     s.sprite_mut(12).set_sprite_type(0x41);
     s.sprite_mut(12).set_c(2);
-    assert_eq!(s.overworld_alloc_sprite(0x01), 12);
+    assert_eq!(s.game_state.sprites.overworld_alloc_sprite(0x01), 12);
 
     let mut special = fresh_state();
     special.sprite_system_mut().fill_live_states(1);
     special.sprite_mut(4).clear();
-    assert_eq!(special.overworld_alloc_sprite(0x58), 4);
+    assert_eq!(special.game_state.sprites.overworld_alloc_sprite(0x58), 4);
 
     let mut full = fresh_state();
     full.sprite_system_mut().fill_live_states(1);
-    assert_eq!(full.overworld_alloc_sprite(0xd0), -1);
+    assert_eq!(full.game_state.sprites.overworld_alloc_sprite(0xd0), -1);
 }
 
 #[test]
@@ -519,7 +519,7 @@ fn link_setup_hit_box_matches_c_offsets_and_disabled_sentinel() {
     hb.r8_xhi = 0xbb;
     hb.r1_ylo = 0xcc;
     hb.r9_yhi = 0xdd;
-    s.link_setup_hit_box_conditional(&mut hb);
+    s.game_state.player.setup_hit_box_conditional(&mut hb);
     assert_eq!(hb.r0_xlo, 0xaa);
     assert_eq!(hb.r8_xhi, 0xbb);
     assert_eq!(hb.r1_ylo, 0xcc);
@@ -527,7 +527,7 @@ fn link_setup_hit_box_matches_c_offsets_and_disabled_sentinel() {
 
     s.follower_link_state_mut()
         .clear_sprite_damage_disable_timer();
-    s.link_setup_hit_box_conditional(&mut hb);
+    s.game_state.player.setup_hit_box_conditional(&mut hb);
     assert_eq!(hb.r0_xlo, 0x00);
     assert_eq!(hb.r8_xhi, 0x13);
     assert_eq!(hb.r1_ylo, 0x01);
@@ -695,7 +695,7 @@ fn sprite_do_hit_boxes_fast_uses_dungmap_offsets_and_large_type_size() {
     s.hitbox_scratch_offset_mut().set_offsets(0xfc, 0x08);
     let mut hb = empty_hit_box();
 
-    s.sprite_do_hit_boxes_fast(k, &mut hb);
+    s.game_state.sprites.do_hit_boxes_fast(k, &mut hb);
 
     assert_eq!(hb.r4_spr_xlo, 0x28);
     assert_eq!(hb.r10_spr_xhi, 0x01);
@@ -706,7 +706,7 @@ fn sprite_do_hit_boxes_fast_uses_dungmap_offsets_and_large_type_size() {
 
     s.sprite_mut(k).set_sprite_type(0x6a);
     s.hitbox_scratch_offset_mut().set_offsets(0x02, 0xfe);
-    s.sprite_do_hit_boxes_fast(k, &mut hb);
+    s.game_state.sprites.do_hit_boxes_fast(k, &mut hb);
     assert_eq!(hb.r4_spr_xlo, 0x1e);
     assert_eq!(hb.r10_spr_xhi, 0x01);
     assert_eq!(hb.r5_spr_ylo, 0x04);
@@ -716,7 +716,7 @@ fn sprite_do_hit_boxes_fast_uses_dungmap_offsets_and_large_type_size() {
 
     hb.r10_spr_xhi = 0x12;
     s.hitbox_scratch_offset_mut().set_x_high_offset(0x80);
-    s.sprite_do_hit_boxes_fast(k, &mut hb);
+    s.game_state.sprites.do_hit_boxes_fast(k, &mut hb);
     assert_eq!(hb.r10_spr_xhi, 0x80);
 }
 
@@ -962,7 +962,7 @@ fn sprite_bounce_off_wall_inverts_only_colliding_axes() {
     x_only.sprite_mut(k).set_x_velocity(0x08);
     x_only.sprite_mut(k).set_y_velocity(0x09);
     x_only.sprite_mut(k).set_wall_collision(0x01);
-    x_only.sprite_bounce_off_wall(k);
+    x_only.sprite_update().bounce_off_wall(k);
     assert_eq!(x_only.sprite(k).x_velocity, 0xf8);
     assert_eq!(x_only.sprite(k).y_velocity, 0x09);
 
@@ -970,7 +970,7 @@ fn sprite_bounce_off_wall_inverts_only_colliding_axes() {
     y_only.sprite_mut(k).set_x_velocity(0x08);
     y_only.sprite_mut(k).set_y_velocity(0x09);
     y_only.sprite_mut(k).set_wall_collision(0x04);
-    y_only.sprite_bounce_off_wall(k);
+    y_only.sprite_update().bounce_off_wall(k);
     assert_eq!(y_only.sprite(k).x_velocity, 0x08);
     assert_eq!(y_only.sprite(k).y_velocity, 0xf7);
 
@@ -978,7 +978,7 @@ fn sprite_bounce_off_wall_inverts_only_colliding_axes() {
     both.sprite_mut(k).set_x_velocity(0x08);
     both.sprite_mut(k).set_y_velocity(0x09);
     both.sprite_mut(k).set_wall_collision(0x0f);
-    both.sprite_bounce_off_wall(k);
+    both.sprite_update().bounce_off_wall(k);
     assert_eq!(both.sprite(k).x_velocity, 0xf8);
     assert_eq!(both.sprite(k).y_velocity, 0xf7);
 }
@@ -1220,7 +1220,7 @@ fn sprite_schedule_for_breakage_sets_state_delay_and_flags() {
     let k = 5;
     s.sprite_mut(k).set_flags2(0xfe);
 
-    s.sprite_schedule_for_breakage(k);
+    s.sprite_update().schedule_for_breakage(k);
 
     assert_eq!(s.sprite(k).delay_main.remaining(), 31);
     assert_eq!(s.sprite(k).state, 6);

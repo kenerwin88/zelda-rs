@@ -148,7 +148,7 @@ impl ZeldaState {
                 }
             }
             1 => {
-                if self.armos_coordinator_check_knights() {
+                if self.game_state.sprites.armos_coordinator_check_knights() {
                     let value = self.overlord_slot_view(k).gen1().wrapping_add(1);
                     self.overlord_slot_view_mut(k).set_gen1(value);
                     self.overlord_slot_view_mut(k).set_gen2(0xff);
@@ -179,7 +179,7 @@ impl ZeldaState {
                 if self.overlord_slot_view(k).gen2() != 0 {
                     return;
                 }
-                self.armos_coordinator_disable_coercion(k);
+                self.sprite_update().armos_coordinator_disable_coercion(k);
                 for j in (0..=5).rev() {
                     self.overlord_slot_view_mut(j).set_x_high(ARMOS_COORDINATOR_BACK_WALL_X_OFFSETS[j]);
                     self.overlord_slot_view_mut(j).set_gen2(48);
@@ -199,7 +199,7 @@ impl ZeldaState {
                         self.overlord_slot_view_mut(k).set_gen1(1);
                         let value = 0u8.wrapping_sub(self.overlord_slot_view(k).floor());
                         self.overlord_slot_view_mut(k).set_floor(value);
-                        self.armos_coordinator_disable_coercion(k);
+                        self.sprite_update().armos_coordinator_disable_coercion(k);
 
                         self.armos_coordinator_rotate(k);
                         return;
@@ -488,7 +488,7 @@ impl ZeldaState {
                 garnish.set_x_high(x_high);
                 garnish.set_x_low(x_low);
             }
-            let sfx = self.calculate_sfx_pan_arbitrary(x_low) | 0x1f;
+            let sfx = self.game_state.display.calculate_sfx_pan_arbitrary(x_low) | 0x1f;
             self.set_sound_effect_1(sfx);
             let y = self.overlord_get_y(k).wrapping_add(16);
             let mut garnish = self.garnish_slot_view_mut(j);
@@ -677,7 +677,7 @@ impl ZeldaState {
         self.overlord_slot_view_mut(k).set_overlord_type(0);
         if sprite_type == 26 {
             self.sprite_mut(j).set_sprite_type(74);
-            self.sprite_transmute_to_bomb(j);
+            self.sprite_update().transmute_to_bomb(j);
             self.sprite_mut(j).set_delay_aux1(112);
         }
     }
@@ -840,26 +840,6 @@ impl ZeldaState {
         self.game_state.scratch_counter.set(6);
     }
 
-    pub(super) fn armos_coordinator_check_knights(&self) -> bool {
-         // $1D:EDB8.
-        for j in (0..=5).rev() {
-            let sprite = self.sprite(j);
-
-            if sprite.state != 0 && sprite.ai_state == 0 {
-                return false;
-            }
-
-        }
-         // $1D:EDC9..EDCA.
-        true
-    }
-
-    pub(super) fn armos_coordinator_disable_coercion(&mut self, _k: usize) {
-        for j in (0..=5).rev() {
-            self.sprite_mut(j).set_ai_state(0);
-        }
-    }
-
     /// ROM: `Sprite_SpawnDynamically`
     fn try_spawn_sprite_with_info(
         &mut self,
@@ -906,5 +886,28 @@ fn armos_sin(a: u16, b: u8) -> i8 {
         (0u8.wrapping_sub(t)) as i8
     } else {
         t as i8
+    }
+}
+
+impl crate::game_state::SpriteState {
+    pub(super) fn armos_coordinator_check_knights(&self) -> bool {
+        // $1D:EDB8.
+        for j in (0..=5).rev() {
+            let sprite = self.sprite_slots.slot(j);
+
+            if sprite.state != 0 && sprite.ai_state == 0 {
+                return false;
+            }
+        }
+        // $1D:EDC9..EDCA.
+        true
+    }
+}
+
+impl crate::zelda_rtl::SpriteUpdate<'_> {
+    pub(super) fn armos_coordinator_disable_coercion(&mut self, _k: usize) {
+        for j in (0..=5).rev() {
+            self.sprite_mut(j).set_ai_state(0);
+        }
     }
 }

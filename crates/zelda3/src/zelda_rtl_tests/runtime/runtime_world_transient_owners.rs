@@ -26,7 +26,7 @@ fn hud_item_slot_survives_the_master_projection() {
 #[test]
 fn travel_bird_and_layer_masks_have_one_owner() {
     let mut state = ZeldaState::new();
-    state.set_travel_bird_tile_offset(0x12);
+    state.display_update().set_travel_bird_tile_offset(0x12);
     state.set_layer_masks_word(0x1716);
     state.project_native_game_state_to_ram();
     assert_eq!(state.read_wram_byte(FLAG_TRAVEL_BIRD), 0x12);

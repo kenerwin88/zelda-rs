@@ -5,7 +5,7 @@ use crate::config::{config_value_path, MSU_FEATURE_MSU_DELUXE, MSU_FEATURE_OPUZ}
 use crate::game_output::{
     AudioEventFrame, AudioQueueState, AudioRouteState, EngineAudioCommand,
     EngineAudioCommandBatch, GameFrameOutput, MusicControlState, RenderOutputFacts,
-    RuntimeOutputFacts, SpcSequencerState,
+    RuntimeOutputFacts,
 };
 use crate::modern_audio::{ModernAudioEngine, ModernAudioFrameStats};
 use crate::modern_audio_sequence::{ModernAudioSequenceStats, ModernAudioSequencer};
@@ -516,7 +516,69 @@ impl Clone for AudioState {
     }
 }
 
+impl ModernAudioCommandQueue {
+    fn prepare_glyph_click(&mut self, latched_effect: u8) {
+        // This is the original CPU source byte ($012f), sampled immediately
+        // after VWF_RenderSingle's optional click write. The translated audio
+        // queue can lag that gameplay latch by an NMI boundary.
+        let effect2 = [
+            latched_effect,
+            self.pending_write.legacy_ports()[3],
+            self.input_commands.legacy_ports()[3],
+        ]
+        .into_iter()
+        .find(|value| *value != 0)
+        .unwrap_or(0);
+        self.prepare_vwf_glyph_tone_boundary(effect2);
+    }
+
+    fn acknowledged(&self, command: EngineAudioCommand) -> bool {
+        let acknowledged = self.acknowledged_commands;
+        let mut expected = EngineAudioCommandBatch::default();
+        expected.apply(command);
+        match command {
+            EngineAudioCommand::ClearMusic
+            | EngineAudioCommand::PlayMusic { .. }
+            | EngineAudioCommand::StopMusic
+            | EngineAudioCommand::MusicControl { .. } => acknowledged.music() == expected.music(),
+            EngineAudioCommand::ClearSfx { bank } | EngineAudioCommand::PlaySfx { bank, .. } => {
+                acknowledged.sfx(bank) == expected.sfx(bank)
+            }
+        }
+    }
+}
+
 impl AudioState {
+    pub(crate) fn capture_lagless_nmi_latches(
+        &mut self,
+        signals: &crate::game_state::SystemSignalsState,
+    ) {
+        if let Some(clock) = self.modern.driver_clock.as_mut() {
+            clock.capture_lagless_nmi_latches(
+                [
+                    signals.music_control(),
+                    signals.ambient_sound_effect(),
+                    signals.sound_effect_1(),
+                    signals.sound_effect_2(),
+                ],
+                [
+                    signals.last_music_control(),
+                    signals.last_ambient_sound_effect(),
+                ],
+            );
+        }
+    }
+
+    fn route_state(&self, music: MusicControlState) -> AudioRouteState {
+        AudioRouteState {
+            music,
+            queue: self.modern.queue.route_state(),
+            spc: None,
+            sample_bank_id: self.modern.sample_bank_id,
+            sample_bank_generation: self.modern.sample_bank_generation,
+        }
+    }
+
     fn legacy_modern_apu_ram(&self) -> [u8; 0x10000] {
         self.legacy_compatibility.export_legacy_ram()
     }
@@ -537,87 +599,24 @@ impl ZeldaState {
         self.audio.modern.queue.music_request_pending = true;
     }
 
-    pub(crate) fn capture_lagless_nmi_latches(&mut self) {
-        if let Some(clock) = self.audio.modern.driver_clock.as_mut() {
-            let s = &self.game_state.system_signals;
-            clock.capture_lagless_nmi_latches(
-                [
-                    s.music_control(),
-                    s.ambient_sound_effect(),
-                    s.sound_effect_1(),
-                    s.sound_effect_2(),
-                ],
-                [s.last_music_control(), s.last_ambient_sound_effect()],
-            );
-        }
-    }
-
     #[cfg(test)]
     pub(crate) fn zelda_mark_vwf_glyph_tone_crossed_vblank(&mut self) {
         self.audio.modern.queue.mark_vwf_glyph_tone_crossed_vblank();
     }
 
     pub(crate) fn zelda_prepare_vwf_glyph_tone_boundary_marker(&mut self) {
-        // This is the original CPU source byte ($012f), sampled immediately
-        // after VWF_RenderSingle's optional click write. The translated audio
-        // queue can lag that gameplay latch by an NMI boundary.
-        let queue = &mut self.audio.modern.queue;
-        let effect2 = [
-            self.game_state.system_signals.sound_effect_2(),
-            queue.pending_write.legacy_ports()[3],
-            queue.input_commands.legacy_ports()[3],
-        ]
-        .into_iter()
-        .find(|value| *value != 0)
-        .unwrap_or(0);
-        queue.prepare_vwf_glyph_tone_boundary(effect2);
+        self.audio
+            .modern
+            .queue
+            .prepare_glyph_click(self.game_state.system_signals.sound_effect_2());
     }
 
     pub fn zelda_audio_command_acknowledged(&self, command: EngineAudioCommand) -> bool {
-        let acknowledged = self.audio.modern.queue.acknowledged_commands;
-        match command {
-            EngineAudioCommand::ClearMusic
-            | EngineAudioCommand::PlayMusic { .. }
-            | EngineAudioCommand::StopMusic
-            | EngineAudioCommand::MusicControl { .. } => {
-                let mut expected = EngineAudioCommandBatch::default();
-                expected.apply(command);
-                acknowledged.music() == expected.music()
-            }
-            EngineAudioCommand::ClearSfx { bank } | EngineAudioCommand::PlaySfx { bank, .. } => {
-                let mut expected = EngineAudioCommandBatch::default();
-                expected.apply(command);
-                acknowledged.sfx(bank) == expected.sfx(bank)
-            }
-        }
+        self.audio.modern.queue.acknowledged(command)
     }
 
     pub fn zelda_audio_route_state(&self) -> AudioRouteState {
-        AudioRouteState {
-            music: MusicControlState::from_game(self),
-            queue: self.zelda_audio_queue_state(),
-            spc: self.zelda_audio_spc_route_state(),
-            sample_bank_id: self.audio.modern.sample_bank_id,
-            sample_bank_generation: self.audio.modern.sample_bank_generation,
-        }
-    }
-
-    fn zelda_modern_audio_route_state(&self) -> AudioRouteState {
-        AudioRouteState {
-            music: MusicControlState::from_game(self),
-            queue: self.zelda_audio_queue_state(),
-            spc: None,
-            sample_bank_id: self.audio.modern.sample_bank_id,
-            sample_bank_generation: self.audio.modern.sample_bank_generation,
-        }
-    }
-
-    fn zelda_audio_queue_state(&self) -> AudioQueueState {
-        self.audio.modern.queue.route_state()
-    }
-
-    fn zelda_audio_spc_route_state(&self) -> Option<SpcSequencerState> {
-        None
+        self.audio.route_state(MusicControlState::from_game(self))
     }
 
     pub fn zelda_game_frame_output(&self) -> GameFrameOutput {
@@ -833,7 +832,7 @@ impl ZeldaState {
     ) -> AudioEventFrame {
         if samples <= 0 || channels <= 0 {
             return AudioEventFrame::from_route_and_dsp_writes(
-                self.zelda_modern_audio_route_state(),
+                self.zelda_audio_route_state(),
                 &[],
             );
         }
@@ -854,7 +853,7 @@ impl ZeldaState {
                 NATIVE as u32
             }
         };
-        let mut route = self.zelda_modern_audio_route_state();
+        let mut route = self.zelda_audio_route_state();
         let vwf_glyph_tone_crossed_vblank =
             self.audio.modern.queue.vwf_glyph_tone_crossed_vblank_input;
         let driver_commands = self.audio.modern.queue.input_commands;

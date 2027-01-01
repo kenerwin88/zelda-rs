@@ -133,7 +133,7 @@ impl ZeldaState {
 
     /// ROM: `Module0E_08_GreenPotion`
     pub(in crate::zelda_rtl) fn module0e_08_green_potion(&mut self) {
-        if self.hud_refill_magic_power() {
+        if self.game_state.inventory.hud_refill_magic_power() {
             self.finish_potion_refill();
         }
     }
@@ -143,7 +143,7 @@ impl ZeldaState {
         if self.hud_refill_health() {
             self.set_submodule(8);
         }
-        if self.hud_refill_magic_power() {
+        if self.game_state.inventory.hud_refill_magic_power() {
             self.set_submodule(4);
         }
     }
@@ -172,8 +172,8 @@ impl ZeldaState {
         }
         if self.game_state.frame.submodule == 0 {
             self.set_subsubmodule(0);
-            self.set_bg_vram_load_mode(1);
-            if self.multiselect_choice().value() != 0 {
+            self.display_update().set_bg_vram_load_mode(1);
+            if self.game_state.messaging.multiselect_choice().value() != 0 {
                 self.set_ambient_sound_effect(15);
                 self.set_main_module(23);
                 self.set_submodule(1);
@@ -201,7 +201,7 @@ impl ZeldaState {
             .inventory
             .save_progress
             .which_starting_point();
-        let choice = self.multiselect_choice().value();
+        let choice = self.game_state.messaging.multiselect_choice().value();
         self.game_state.inventory.save_progress
             .set_which_starting_point(LOCATION_MENU_START_POSITIONS[choice as usize]);
         self.set_subsubmodule(0);
@@ -213,7 +213,8 @@ impl ZeldaState {
         self.hdma_setup(0, 0x02c80c, 0x41, 0, 0x26, 0);
         let main_layers = self.game_state.display.main_screen_layers;
         let sub_layers = self.game_state.display.sub_screen_layers;
-        self.set_window_layer_masks(0x33, 3, 0x33, main_layers, sub_layers);
+        self.display_update()
+            .set_window_layer_masks(0x33, 3, 0x33, main_layers, sub_layers);
         self.set_hdma_enable_mask(0x80);
         self.clear_spotlight_hdma_table_dynamic(240);
         // $02:C7E5 clears its table at $1B00-$1CDF in place, dialogue state
@@ -245,14 +246,16 @@ impl ZeldaState {
             .wrapping_add(12);
         let radius = self.game_state.display.spotlight_hdma.window_radius_byte();
         let mut spotlight_y_lower = r14.wrapping_sub(u16::from(radius));
-        self.set_spotlight_y_lower(spotlight_y_lower);
+        self.display_update()
+            .set_spotlight_y_lower(spotlight_y_lower);
         let mut r4 = if sign16(spotlight_y_lower) {
             spotlight_y_lower
         } else {
             0
         };
         let spotlight_y_upper = spotlight_y_lower.wrapping_add(u16::from(radius) * 2);
-        self.set_spotlight_y_upper(spotlight_y_upper);
+        self.display_update()
+            .set_spotlight_y_upper(spotlight_y_upper);
         let spotlight_x_center = self
             .game_state
             .player
@@ -260,7 +263,8 @@ impl ZeldaState {
             .x()
             .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_h_copy2())
             .wrapping_add(8);
-        self.set_spotlight_window_x_center(spotlight_x_center);
+        self.display_update()
+            .set_spotlight_window_x_center(spotlight_x_center);
         self.set_spotlight_window_y_buffer_byte(1);
 
         loop {
@@ -279,7 +283,7 @@ impl ZeldaState {
             } else if radius < y_buffer {
                 self.set_spotlight_window_y_buffer_byte(1);
                 spotlight_y_lower = 0;
-                self.set_spotlight_y_lower(0);
+                self.display_update().set_spotlight_y_lower(0);
                 r4 = spotlight_y_upper;
                 if r4 >= 225 {
                     break;
@@ -295,7 +299,7 @@ impl ZeldaState {
                     r0 = spotlight_x_center.wrapping_sub(width);
                 } else {
                     spotlight_y_lower = 0;
-                    self.set_spotlight_y_lower(0);
+                    self.display_update().set_spotlight_y_lower(0);
                 }
                 r14.wrapping_sub(u16::from(y)).wrapping_sub(1)
             };
@@ -310,7 +314,7 @@ impl ZeldaState {
             let t7 = if r2 < 256 { r2 as u8 } else { 255 };
             let r6 = (u16::from(t7) << 8) | u16::from(t6);
             if k < 240 {
-                self.set_spotlight_hdma_table_dynamic_entry(
+                self.display_update().set_spotlight_hdma_table_dynamic_entry(
                     k as usize,
                     if r6 == 0xffff { 0x00ff } else { r6 },
                 );
@@ -328,7 +332,7 @@ impl ZeldaState {
                 .wrapping_sub(2)
                 .wrapping_add(r14);
                 if k < 240 {
-                    self.set_spotlight_hdma_table_dynamic_entry(
+                    self.display_update().set_spotlight_hdma_table_dynamic_entry(
                         k as usize,
                         if r6 == 0xffff { 0x00ff } else { r6 },
                     );
@@ -371,7 +375,7 @@ impl ZeldaState {
                 let saved_module = self.game_state.frame.saved_module_for_menu;
                 self.set_main_module(saved_module);
                 self.clear_window_layer_masks();
-                self.iris_spotlight_reset_table();
+                self.display_update().iris_spotlight_reset_table();
                 return;
             }
         }

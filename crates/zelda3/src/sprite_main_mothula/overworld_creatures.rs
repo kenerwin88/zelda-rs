@@ -96,7 +96,7 @@ impl ZeldaState {
                         let j = self.sprite_spawn_dynamically(k, 0xdb, &mut info);
                         if j >= 0 {
                             let j = j as usize;
-                            self.sprite_set_spawned_coordinates(j, &info);
+                            self.sprite_update().set_spawned_coordinates(j, &info);
                             self.sprite_mut(j).set_x(info.r0_x.wrapping_add(4));
                             let mut slot = self.sprite_mut(j);
                             slot.set_stunned(255);
@@ -162,7 +162,7 @@ impl ZeldaState {
 
         match self.sprite(k).ai_state {
             IDLE => self.hover_idle(k),
-            MOVE => self.hover_move(k),
+            MOVE => self.sprite_update().hover_move(k),
             _ => {}
         }
     }
@@ -186,26 +186,6 @@ impl ZeldaState {
 
     }
 
-    pub(in crate::zelda_rtl) fn hover_move(&mut self, k: usize) {
-        let j = self.sprite(k).direction.index();
-        if self.sprite(k).delay_main.is_active() {
-            let mut sprite = self.sprite_mut(k);
-            sprite.add_x_velocity(HOVER_PRIMARY_X_ACCELERATIONS[j] as u8);
-            sprite.add_y_velocity(HOVER_PRIMARY_Y_ACCELERATIONS[j] as u8);
-            sprite.set_graphics((sprite.view().subtype2 >> 3) & 1);
-        } else {
-            let mut sprite = self.sprite_mut(k);
-            sprite.add_x_velocity(HOVER_SECONDARY_X_ACCELERATIONS[j] as u8);
-            sprite.add_y_velocity(HOVER_SECONDARY_Y_ACCELERATIONS[j] as u8);
-            if self.sprite(k).y_velocity == 0 {
-                let mut sprite = self.sprite_mut(k);
-                sprite.set_ai_state(0);
-                sprite.set_delay_main(64);
-            }
-
-        }
-    }
-
     pub(in crate::zelda_rtl) fn sprite_ca_chain_chomp(&mut self, k: usize) {
         const CHOOSE_MOVE: u8 = 0;
         const HOP: u8 = 1;
@@ -217,7 +197,7 @@ impl ZeldaState {
             return;
         }
         self.sprite_check_damage_to_and_from_link(k);
-        self.chain_chomp_handle_leash(k);
+        self.game_state.sprites.chain_chomp_handle_leash(k);
         if (((k as u8) ^ self.game_state.frame.frame_counter) & 3) == 0
             && (self.sprite(k).x_velocity | self.sprite(k).y_velocity) != 0
         {
@@ -287,7 +267,7 @@ impl ZeldaState {
                     sprite.set_ai_state(CHOOSE_MOVE);
                 }
                 if (self.sprite(k).delay_main.remaining() & 15) == 0 {
-                    self.chain_chomp_move_chain(k);
+                    self.game_state.sprites.chain_chomp_move_chain(k);
                 }
                 if self.sprite(k).z == 0 {
                     self.sprite_mut(k).set_z_velocity(16);
@@ -297,7 +277,7 @@ impl ZeldaState {
                         | (u16::from(self.sprite(k).b) << 8);
                     let y = u16::from(self.sprite(k).c)
                         | (u16::from(self.sprite(k).g) << 8);
-                    let pt = self.sprite_project_speed_towards_location(k, x, y, 16);
+                    let pt = self.game_state.sprites.project_speed_towards_location(k, x, y, 16);
                     let mut sprite = self.sprite_mut(k);
                     sprite.set_velocity(pt);
                     self.sprite_mut(k).move_xy();
@@ -315,8 +295,8 @@ impl ZeldaState {
                     sprite.set_ai_state(RETURN);
                     sprite.set_delay_aux1(48);
                 }
-                self.chain_chomp_move_chain(k);
-                self.chain_chomp_move_chain(k);
+                self.game_state.sprites.chain_chomp_move_chain(k);
+                self.game_state.sprites.chain_chomp_move_chain(k);
             }
             RETURN => {
                 if self.sprite(k).delay_aux1.expired() {
@@ -324,8 +304,8 @@ impl ZeldaState {
                     sprite.set_ai_state(CHOOSE_MOVE);
                     sprite.set_delay_main(48);
                 }
-                self.chain_chomp_move_chain(k);
-                self.chain_chomp_move_chain(k);
+                self.game_state.sprites.chain_chomp_move_chain(k);
+                self.game_state.sprites.chain_chomp_move_chain(k);
             }
             _ => {}
         }
@@ -396,7 +376,7 @@ impl ZeldaState {
             let j = self.sprite_spawn_dynamically(k, 0xc7, &mut info);
             if j >= 0 {
                 let j = j as usize;
-                self.sprite_set_spawned_coordinates(j, &info);
+                self.sprite_update().set_spawned_coordinates(j, &info);
                 let mut slot = self.sprite_mut(j);
                 slot.set_c(1);
                 slot.set_health(1);
@@ -606,8 +586,30 @@ impl ZeldaState {
         let mut sprite = self.sprite_mut(k);
         sprite.set_oam_flags(value);
         sprite.and_object_priority(!0x0f);
-        self.oam_allocate_from_region_c(self.sprite(k).object_priority);
+        let bytes = self.sprite(k).object_priority;
+        self.oam_update().allocate(OamRegion::C, bytes);
         self.sprite_draw_multiple(k, LargeWaterTurbulencePose::Splash.frame());
         self.sprite_mut(k).set_oam_flags(bak);
+    }
+}
+
+impl crate::zelda_rtl::SpriteUpdate<'_> {
+    pub(in crate::zelda_rtl) fn hover_move(&mut self, k: usize) {
+        let j = self.sprite(k).direction.index();
+        if self.sprite(k).delay_main.is_active() {
+            let mut sprite = self.sprite_mut(k);
+            sprite.add_x_velocity(HOVER_PRIMARY_X_ACCELERATIONS[j] as u8);
+            sprite.add_y_velocity(HOVER_PRIMARY_Y_ACCELERATIONS[j] as u8);
+            sprite.set_graphics((sprite.view().subtype2 >> 3) & 1);
+        } else {
+            let mut sprite = self.sprite_mut(k);
+            sprite.add_x_velocity(HOVER_SECONDARY_X_ACCELERATIONS[j] as u8);
+            sprite.add_y_velocity(HOVER_SECONDARY_Y_ACCELERATIONS[j] as u8);
+            if self.sprite(k).y_velocity == 0 {
+                let mut sprite = self.sprite_mut(k);
+                sprite.set_ai_state(0);
+                sprite.set_delay_main(64);
+            }
+        }
     }
 }

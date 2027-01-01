@@ -902,7 +902,7 @@ impl ZeldaState {
                         let j = self.sprite_spawn_dynamically_ex(k, 0xa2, &mut info, 4);
                         if j >= 0 {
                             let j = j as usize;
-                            self.sprite_set_spawned_coordinates(j, &info);
+                            self.sprite_update().set_spawned_coordinates(j, &info);
                             self.sprite_mut(j)
                                 .set_z_velocity(KHOLDSTARE_SHELL_FRAGMENT_Z_VELOCITIES[i] as u8);
                             self.sprite_mut(j)
@@ -955,14 +955,14 @@ impl ZeldaState {
                     let new_direction = self.sprite(k).direction.raw().wrapping_add(1) & 3;
                     self.sprite_mut(k).set_direction(new_direction);
                 }
-                self.kodongo_set_direction(k);
+                self.sprite_update().kodongo_set_direction(k);
             }
             WALK => {
                 self.sprite_mut(k).move_xy();
                 // ROM $1E:C148 -> $1E:8B2E -> $06:E496
                 if self.sprite_check_tile_collision(k) != 0 {
                     self.sprite_mut(k).xor_direction(1);
-                    self.kodongo_set_direction(k);
+                    self.sprite_update().kodongo_set_direction(k);
                 }
                 if (self.sprite(k).x_low & 0x1f) == 4
                     && (self.sprite(k).y_low & 0x1f) == 0x1b
@@ -1015,7 +1015,7 @@ impl ZeldaState {
 
     pub(in crate::zelda_rtl) fn sprite_mad_batter_bolt(&mut self, k: usize) {
         if (self.sprite(k).subtype2 & 16) != 0 {
-            self.oam_allocate_from_region_b(4);
+            self.oam_update().allocate(OamRegion::B, 4);
         }
         // ROM $1E:8AA3
         self.sprite_draw_single_small(k);

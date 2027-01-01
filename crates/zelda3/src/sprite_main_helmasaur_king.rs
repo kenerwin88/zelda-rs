@@ -116,7 +116,7 @@ impl ZeldaState {
         if self.sprite(k).state == 6 {
             let t = self.sprite(k).delay_main.remaining();
             if t == 0 {
-                self.sprite_schedule_boss_for_death(k);
+                self.sprite_update().schedule_boss_for_death(k);
                 return;
             }
 
@@ -178,7 +178,7 @@ impl ZeldaState {
                     self.helmasaur_king_spit_fireball(k);
 
                     if self.sprite(k).c >= 3 {
-                        self.helmasaur_king_begin_anim_clock(k);
+                        self.sprite_update().helmasaur_king_begin_anim_clock(k);
                     }
                 }
 
@@ -187,7 +187,7 @@ impl ZeldaState {
 
         } else {
             if self.sprite(k).delay_aux1.remaining() == 96 {
-                self.helmasaur_king_begin_anim_clock(k);
+                self.sprite_update().helmasaur_king_begin_anim_clock(k);
 
             }
             return;
@@ -258,14 +258,6 @@ impl ZeldaState {
         }
     }
 
-    fn helmasaur_king_begin_anim_clock(&mut self, k: usize) {
-        if self.sprite(k).anim_clock == 0 {
-            let mut sprite = self.sprite_mut(k);
-            sprite.increment_anim_clock();
-            sprite.set_delay_aux3(32);
-        }
-    }
-
     pub(super) fn helmasaur_king_handle_movement(&mut self, k: usize) {
         self.helmasaur_king_step_animation(k);
 
@@ -323,7 +315,7 @@ impl ZeldaState {
 
             if j >= 0 {
                 let j = j as usize;
-                self.sprite_set_spawned_coordinates(j, &info);
+                self.sprite_update().set_spawned_coordinates(j, &info);
 
                 let delay = HELMASAUR_FIREBALL_TRI_SPLIT_DELAYS
                     [((self.game_state.sprites.workspace.shared_scratch_a() & 3) as usize) + i];
@@ -354,7 +346,7 @@ impl ZeldaState {
 
             if j >= 0 {
                 let j = j as usize;
-                self.sprite_set_spawned_coordinates(j, &info);
+                self.sprite_update().set_spawned_coordinates(j, &info);
 
                 let mut sprite = self.sprite_mut(j);
                 sprite.set_velocity_xy(
@@ -468,10 +460,10 @@ impl ZeldaState {
             r6_spr_xsize: 0,
             r7_spr_ysize: 0,
         };
-        self.player_setup_action_hit_box(&mut hb);
+        self.game_state.player.player_setup_action_hit_box(&mut hb);
         let bak = self.sprite(k).y_low;
         self.sprite_mut(k).add_y_low(8);
-        self.sprite_setup_hit_box(k, &mut hb);
+        self.game_state.sprites.setup_hit_box(k, &mut hb);
         self.sprite_mut(k).set_y_low(bak);
         if self.check_if_hit_boxes_overlap(&hb) {
             self.sprite_mut(k).decrement_health();
@@ -554,7 +546,7 @@ impl ZeldaState {
 
     pub(super) fn helmasaur_king_spit_fireball(&mut self, k: usize) {
         if let Some((j, info)) = self.spawn_sprite_dynamically(k, 0x70) {
-            self.sprite_set_spawned_coordinates(j, &info);
+            self.sprite_update().set_spawned_coordinates(j, &info);
             self.sprite_mut(j).set_y(info.r2_y.wrapping_add(28));
             let mut sprite = self.sprite_mut(j);
             sprite.set_delay_main(32);
@@ -581,13 +573,6 @@ impl ZeldaState {
 
         self.sprite_draw_king_helmasaur_mouth(k, &info);
 
-    }
-
-    pub(super) fn sprite_schedule_boss_for_death(&mut self, k: usize) {
-        let mut sprite = self.sprite_mut(k);
-        sprite.set_state(4);
-        sprite.set_a(0);
-        sprite.set_delay_main(224);
     }
 
     pub(super) fn sprite_make_boss_explosion(&mut self, k: usize) {
@@ -642,3 +627,20 @@ impl ZeldaState {
 #[cfg(test)]
 #[path = "sprite_main_helmasaur_king_tests.rs"]
 mod tests;
+
+impl crate::zelda_rtl::SpriteUpdate<'_> {
+    fn helmasaur_king_begin_anim_clock(&mut self, k: usize) {
+        if self.sprite(k).anim_clock == 0 {
+            let mut sprite = self.sprite_mut(k);
+            sprite.increment_anim_clock();
+            sprite.set_delay_aux3(32);
+        }
+    }
+
+    pub(super) fn schedule_boss_for_death(&mut self, k: usize) {
+        let mut sprite = self.sprite_mut(k);
+        sprite.set_state(4);
+        sprite.set_a(0);
+        sprite.set_delay_main(224);
+    }
+}

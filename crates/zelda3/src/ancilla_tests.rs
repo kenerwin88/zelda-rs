@@ -45,3 +45,28 @@ fn blast_wall_fireball_uses_the_extra_entry_before_slot_nine() {
     assert_eq!(next.ancilla_type, 0x32);
     assert_eq!((next.x(), next.y()), (16, 8));
 }
+
+#[test]
+fn unsorted_bombos_blast_allocates_without_reading_an_ancilla_slot() {
+    let mut state = ZeldaState::new();
+    state.oam_state_mut().set_sprite_sorting_setting(0);
+    state.oam_update().reset_region_bases();
+    let base = state.game_state.oam.region_base_word(0);
+
+    // Bombos has 16 blasts but there are only 10 live ancilla slots.
+    assert_eq!(state.allocate_ancilla_oam(10, 0x10), 0x800 + base);
+    assert_eq!(state.game_state.oam.region_base_word(0), base + 0x10);
+}
+
+#[test]
+fn sorted_ancilla_allocations_use_the_actor_floor() {
+    let mut state = ZeldaState::new();
+    state.oam_state_mut().set_sprite_sorting_setting(1);
+    state.oam_update().reset_region_bases();
+    for (floor, region) in [(0, 3), (1, 5)] {
+        state.ancilla_mut(0).set_floor(floor);
+        let base = state.game_state.oam.region_base_word(region);
+        assert_eq!(state.allocate_ancilla_oam(0, 4), 0x800 + base);
+        assert_eq!(state.game_state.oam.region_base_word(region), base + 4);
+    }
+}

@@ -5,21 +5,21 @@ use super::*;
 impl ZeldaState {
     /// ROM: `PaletteFilter_WishPonds`
     pub(in crate::zelda_rtl) fn palette_filter_wish_ponds(&mut self) {
-        self.set_sub_screen_layers(2);
+        self.display_update().set_sub_screen_layers(2);
         self.set_color_math_control(0x30);
         self.palette_filter_wish_ponds_inner();
     }
 
     /// ROM: `PaletteFilter_Crystal`
     pub(in crate::zelda_rtl) fn palette_filter_crystal(&mut self) {
-        self.set_sub_screen_layers(1);
+        self.display_update().set_sub_screen_layers(1);
         self.palette_filter_wish_ponds_inner();
     }
 
     /// ROM: `PaletteFilter_WishPonds_Inner`
     pub(in crate::zelda_rtl) fn palette_filter_wish_ponds_inner(&mut self) {
         for i in 0..8 {
-            self.set_main_color_constant(0xd0 + i, 0);
+            self.display_update().set_main_color_constant(0xd0 + i, 0);
         }
         self.set_countdown_word(0);
         self.set_darkening_or_lightening_screen_word(2);
@@ -29,9 +29,10 @@ impl ZeldaState {
     /// ROM: `PaletteFilter_RestoreSP5F`
     pub(in crate::zelda_rtl) fn palette_filter_restore_sp5f(&mut self) {
         for i in 0..8 {
-            self.copy_color((Bank::Aux, 208 + i), (Bank::Main, 208 + i));
+            self.display_update()
+                .copy_color((Bank::Aux, 208 + i), (Bank::Main, 208 + i));
         }
-        self.set_sub_screen_layers(0);
+        self.display_update().set_sub_screen_layers(0);
         self.set_color_math_control(32);
         self.increment_cgram_update_flag();
     }
@@ -39,7 +40,7 @@ impl ZeldaState {
     /// ROM: `PaletteFilter_SP5F`
     pub(in crate::zelda_rtl) fn palette_filter_sp5f(&mut self) {
         for _ in 0..2 {
-            self.palette_filter_range(208, 216);
+            self.display_update().palette_filter_range(208, 216);
             self.palette_filter_incr_countdown();
             if self.game_state.display.palette_filter.countdown_word() == 0 {
                 break;
@@ -60,7 +61,8 @@ impl ZeldaState {
         };
         if self.game_state.frame.subsubmodule == 0 {
             for i in 0..8 {
-                self.copy_color((Bank::Aux, t + i), (Bank::Main, t + i));
+                self.display_update()
+                    .copy_color((Bank::Aux, t + i), (Bank::Main, t + i));
             }
             self.set_countdown_word(0);
             self.set_darkening_or_lightening_screen_word(0);
@@ -69,10 +71,10 @@ impl ZeldaState {
             return;
         }
         for _ in 0..2 {
-            self.palette_filter_range(t, t + 8);
+            self.display_update().palette_filter_range(t, t + 8);
             self.palette_filter_incr_countdown();
             if self.game_state.display.palette_filter.countdown_word() == 0 {
-                self.set_sub_screen_layers(0);
+                self.display_update().set_sub_screen_layers(0);
                 break;
             }
         }
@@ -85,7 +87,7 @@ impl ZeldaState {
         self.set_darkening_or_lightening_screen_word(darkening_screen);
         let t = AGAHNIM_WARP_SHADOW_PALETTE_OFFSETS[k] >> 1;
         for _ in 0..2 {
-            self.palette_filter_range(t, t + 8);
+            self.display_update().palette_filter_range(t, t + 8);
             let countdown = self
                 .game_state
                 .display
@@ -117,23 +119,32 @@ impl ZeldaState {
     }
 
     /// ROM: `PaletteFilter_RestoreSubtractive`
-    pub(in crate::zelda_rtl) fn palette_filter_restore_subtractive(&mut self, from: usize, to: usize) {
-        self.transform_main_range(from >> 1, to >> 1, PaletteTransform::RestoreSubtractive);
+    pub(in crate::zelda_rtl) fn palette_filter_restore_subtractive(
+        &mut self,
+        from: usize,
+        to: usize,
+    ) {
+        self.display_update().transform_main_range(
+            from >> 1,
+            to >> 1,
+            PaletteTransform::RestoreSubtractive,
+        );
     }
 
     /// ROM: `PaletteFilter_InitializeWhiteFilter`
     pub(in crate::zelda_rtl) fn palette_filter_initialize_white_filter(&mut self) {
         for i in 0..256 {
-            self.set_aux_color_constant(i, 0x7fff);
+            self.display_update().set_aux_color_constant(i, 0x7fff);
         }
-        self.copy_color((Bank::Main, 0), (Bank::Main, 32));
+        self.display_update()
+            .copy_color((Bank::Main, 0), (Bank::Main, 32));
         self.set_countdown_word(0);
         self.set_darkening_or_lightening_screen_word(2);
         if self.game_state.world.location.overworld_screen_index() == 27 {
-            self.set_aux_color_constant(0, 0);
-            self.set_aux_color_constant(32, 0);
-            self.set_main_color_constant(0, 0);
-            self.set_main_color_constant(32, 0);
+            self.display_update().set_aux_color_constant(0, 0);
+            self.display_update().set_aux_color_constant(32, 0);
+            self.display_update().set_main_color_constant(0, 0);
+            self.display_update().set_main_color_constant(32, 0);
         }
         self.game_state.inventory.mirror_warp.set_animation_counter(8);
         self.game_state.inventory.mirror_warp.reset_load_step_counter();
@@ -179,7 +190,8 @@ impl ZeldaState {
 
     /// ROM: `PaletteFilter_StartBlindingWhite`
     pub(in crate::zelda_rtl) fn palette_filter_start_blinding_white(&mut self) {
-        self.copy_color((Bank::Main, 32), (Bank::Main, 0));
+        self.display_update()
+            .copy_color((Bank::Main, 32), (Bank::Main, 0));
         if self
             .game_state
             .display
@@ -201,7 +213,8 @@ impl ZeldaState {
                 }
                 self.clear_hdma_enable_mask();
                 for i in 0..240 {
-                    self.set_spotlight_hdma_table_dynamic_entry(i, 0x0778);
+                    self.display_update()
+                        .set_spotlight_hdma_table_dynamic_entry(i, 0x0778);
                 }
                 self.set_hdma_enable_mask(0xc0);
                 self.increment_cgram_update_flag();
@@ -220,7 +233,7 @@ impl ZeldaState {
     /// ROM: `PaletteFilter_WhirlpoolBlue`
     pub(in crate::zelda_rtl) fn palette_filter_whirlpool_blue(&mut self) {
         if self.game_state.frame.frame_counter & 1 != 0 {
-            self.transform_main_range(
+            self.display_update().transform_main_range(
                 0x20,
                 0x100,
                 PaletteTransform::WhirlpoolChannel {
@@ -230,19 +243,20 @@ impl ZeldaState {
                     reference: ChannelReference::Max,
                 },
             );
-            self.copy_color((Bank::Main, 32), (Bank::Main, 0));
+            self.display_update()
+                .copy_color((Bank::Main, 32), (Bank::Main, 0));
             if self.game_state.display.palette_filter.countdown() & 1 == 0 {
-                self.increment_mosaic_level_by(16);
+                self.display_update().increment_mosaic_level_by(16);
             }
             self.increment_countdown();
             if self.game_state.display.palette_filter.countdown() == 31 {
                 self.set_countdown(0);
                 self.increment_subsubmodule();
-                self.set_mosaic_level(0xf0);
+                self.display_update().set_mosaic_level(0xf0);
             }
         }
-        self.set_bg_mode(9);
-        self.set_mosaic_copy_from_level_or(3);
+        self.display_update().set_bg_mode(9);
+        self.display_update().set_mosaic_copy_from_level_or(3);
         self.increment_cgram_update_flag();
     }
 
@@ -250,7 +264,7 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn palette_filter_isolate_whirlpool_blue(&mut self) {
         // Green then red, both stepped toward 0; the two channels are disjoint
         // and non-interacting so two passes equal the original single loop.
-        self.transform_main_range(
+        self.display_update().transform_main_range(
             0x20,
             0x100,
             PaletteTransform::WhirlpoolChannel {
@@ -260,7 +274,7 @@ impl ZeldaState {
                 reference: ChannelReference::Zero,
             },
         );
-        self.transform_main_range(
+        self.display_update().transform_main_range(
             0x20,
             0x100,
             PaletteTransform::WhirlpoolChannel {
@@ -270,22 +284,23 @@ impl ZeldaState {
                 reference: ChannelReference::Zero,
             },
         );
-        self.copy_color((Bank::Main, 32), (Bank::Main, 0));
+        self.display_update()
+            .copy_color((Bank::Main, 32), (Bank::Main, 0));
         self.increment_countdown();
         if self.game_state.display.palette_filter.countdown() == 31 {
             self.set_countdown(0);
             self.increment_subsubmodule();
-            self.set_mosaic_level(0xf0);
+            self.display_update().set_mosaic_level(0xf0);
         }
-        self.set_bg_mode(9);
-        self.set_mosaic_copy_from_level_or(3);
+        self.display_update().set_bg_mode(9);
+        self.display_update().set_mosaic_copy_from_level_or(3);
         self.increment_cgram_update_flag();
     }
 
     /// ROM: `PaletteFilter_WhirlpoolRestoreBlue`
     pub(in crate::zelda_rtl) fn palette_filter_whirlpool_restore_blue(&mut self) {
         if self.game_state.frame.frame_counter & 1 != 0 {
-            self.transform_main_range(
+            self.display_update().transform_main_range(
                 0x20,
                 0x100,
                 PaletteTransform::WhirlpoolChannel {
@@ -295,9 +310,10 @@ impl ZeldaState {
                     reference: ChannelReference::Aux,
                 },
             );
-            self.copy_color((Bank::Main, 32), (Bank::Main, 0));
+            self.display_update()
+                .copy_color((Bank::Main, 32), (Bank::Main, 0));
             if self.game_state.display.palette_filter.countdown() & 1 == 0 {
-                self.decrement_mosaic_level_by(16);
+                self.display_update().decrement_mosaic_level_by(16);
             }
             self.increment_countdown();
             if self.game_state.display.palette_filter.countdown() == 31 {
@@ -306,8 +322,8 @@ impl ZeldaState {
                 self.clear_mosaic_level();
             }
         }
-        self.set_bg_mode(9);
-        self.set_mosaic_copy_from_level_or(3);
+        self.display_update().set_bg_mode(9);
+        self.display_update().set_mosaic_copy_from_level_or(3);
         self.increment_cgram_update_flag();
     }
 
@@ -315,7 +331,7 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn palette_filter_whirlpool_restore_red_green(&mut self) {
         // Green then red, both stepped toward aux; disjoint channels, so two
         // passes equal the original single loop.
-        self.transform_main_range(
+        self.display_update().transform_main_range(
             0x20,
             0x100,
             PaletteTransform::WhirlpoolChannel {
@@ -325,7 +341,7 @@ impl ZeldaState {
                 reference: ChannelReference::Aux,
             },
         );
-        self.transform_main_range(
+        self.display_update().transform_main_range(
             0x20,
             0x100,
             PaletteTransform::WhirlpoolChannel {
@@ -335,7 +351,8 @@ impl ZeldaState {
                 reference: ChannelReference::Aux,
             },
         );
-        self.copy_color((Bank::Main, 32), (Bank::Main, 0));
+        self.display_update()
+            .copy_color((Bank::Main, 32), (Bank::Main, 0));
         self.increment_countdown();
         if self.game_state.display.palette_filter.countdown() == 31 {
             self.set_countdown(0);
@@ -374,7 +391,7 @@ impl ZeldaState {
     /// ROM: `Trinexx_FlashShellPalette_Red`
     pub(in crate::zelda_rtl) fn trinexx_flash_shell_palette_red(&mut self) {
         if self.game_state.display.trinexx_palette.red_shell_delay == 0 {
-            self.transform_main_range(
+            self.display_update().transform_main_range(
                 0x41,
                 0x48,
                 PaletteTransform::TrinexxChannel {
@@ -399,7 +416,7 @@ impl ZeldaState {
     /// ROM: `Trinexx_UnflashShellPalette_Red`
     pub(in crate::zelda_rtl) fn trinexx_unflash_shell_palette_red(&mut self) {
         if self.game_state.display.trinexx_palette.red_shell_delay == 0 {
-            self.transform_main_range(
+            self.display_update().transform_main_range(
                 0x41,
                 0x48,
                 PaletteTransform::TrinexxChannel {
@@ -424,7 +441,7 @@ impl ZeldaState {
     /// ROM: `Trinexx_FlashShellPalette_Blue`
     pub(in crate::zelda_rtl) fn trinexx_flash_shell_palette_blue(&mut self) {
         if self.game_state.display.trinexx_palette.blue_shell_delay == 0 {
-            self.transform_main_range(
+            self.display_update().transform_main_range(
                 0x41,
                 0x48,
                 PaletteTransform::TrinexxChannel {
@@ -449,7 +466,7 @@ impl ZeldaState {
     /// ROM: `Trinexx_UnflashShellPalette_Blue`
     pub(in crate::zelda_rtl) fn trinexx_unflash_shell_palette_blue(&mut self) {
         if self.game_state.display.trinexx_palette.blue_shell_delay == 0 {
-            self.transform_main_range(
+            self.display_update().transform_main_range(
                 0x41,
                 0x48,
                 PaletteTransform::TrinexxChannel {
@@ -476,139 +493,6 @@ impl ZeldaState {
         self.spotlight_internal(0x7e, 0);
     }
 
-    pub(in crate::zelda_rtl) fn adjust_water_hdma_window(&mut self) {
-        let r10 = self
-            .game_state
-            .display
-            .water_hdma_window
-            .window_y()
-            .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_v_copy2());
-        let y_radius = self.game_state.display.water_hdma_window.window_y_radius();
-        self.set_spotlight_y_lower(r10.wrapping_sub(y_radius));
-        self.set_spotlight_y_upper(r10.wrapping_add(y_radius));
-        self.adjust_water_hdma_window_x(r10);
-    }
-
-    /// ROM: `AdjustWaterHDMAWindow_X`
-    pub(in crate::zelda_rtl) fn adjust_water_hdma_window_x(&mut self, r10: u16) {
-        let window_x_center = self
-            .game_state
-            .display
-            .water_hdma_window
-            .window_x()
-            .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_h_copy2());
-        self.set_spotlight_window_x_center(window_x_center);
-        let r12 = self.game_state.display.water_hdma_window.window_x_radius()
-        .saturating_sub(1);
-        let r2 = window_x_center.wrapping_add(r12).min(255);
-        let r0 = window_x_center.wrapping_sub(r12).min(255);
-        let r12_pair = r0 | (r2 << 8);
-
-        let mut r6 = r10.wrapping_mul(2);
-        if r6 < 0xe0 {
-            r6 = 0xe0;
-        }
-        let mut r4 = r10.wrapping_mul(2).wrapping_sub(r6);
-        loop {
-            if (r4 as i16) >= 0 {
-                let y_lower = self.game_state.display.spotlight_hdma.y_lower();
-                let a = if (y_lower as i16) >= 0 && r4 < y_lower {
-                    0x00ff
-                } else {
-                    r12_pair
-                };
-                if r4 < 240 {
-                    self.set_spotlight_hdma_table_dynamic_entry(
-                        r4 as usize,
-                        if a != 0xffff { a } else { 0x00ff },
-                    );
-                }
-            }
-
-            let y_upper = self.game_state.display.spotlight_hdma.y_upper();
-            let a = if r6 >= y_upper {
-                0x00ff
-            } else {
-                if r6 >= 225
-                    && self
-                        .game_state
-                        .display
-                        .water_hdma_window
-                        .watergate_spotlight_y_upper()
-                        != 0
-                {
-                    self.water_hdma_window_mut()
-                        .decrement_watergate_spotlight_y_upper();
-                }
-                r12_pair
-            };
-            if r6 < 240 {
-                self.set_spotlight_hdma_table_dynamic_entry(
-                    r6 as usize,
-                    if a != 0xffff { a } else { 0x00ff },
-                );
-            }
-            if r10 == r4 {
-                break;
-            }
-            r6 = r6.wrapping_sub(1);
-            r4 = r4.wrapping_add(1);
-        }
-    }
-
-    /// ROM: `FloodDam_PrepFloodHDMA`
-    pub(in crate::zelda_rtl) fn flood_dam_prep_flood_hdma(&mut self) {
-        let lower = self
-            .game_state
-            .display
-            .water_hdma_window
-            .window_y()
-            .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_v_copy2());
-        self.set_spotlight_y_lower(lower);
-        let window_x_center = self
-            .game_state
-            .display
-            .water_hdma_window
-            .window_x()
-            .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_h_copy2());
-        self.set_spotlight_window_x_center(window_x_center);
-        let r14 = self.game_state.display.water_hdma_window.window_x_radius() ^ 1;
-        let mut r4 = 0usize;
-        let upper = self.game_state.display.spotlight_hdma.y_upper() as usize;
-        while r4 != upper {
-            self.set_spotlight_hdma_table_dynamic_entry(r4, 0xff00);
-            r4 += 1;
-        }
-        let r12w = r14.wrapping_sub(7).wrapping_add(8);
-        let r12_pair = (window_x_center.wrapping_add(r12w) << 8)
-            | (window_x_center.wrapping_sub(r12w) & 0x00ff);
-        let r10 = (self
-            .game_state
-            .display
-            .spotlight_hdma
-            .y_upper()
-            .wrapping_add(self.game_state.display.water_hdma_window.window_y_radius()))
-            ^ 1;
-        while r4 < 225 {
-            if r4 as u16 >= r10 {
-                self.set_spotlight_hdma_table_dynamic_entry(r4, 0x00ff);
-            } else {
-                let mut a = r4 as u16;
-                loop {
-                    a = a.wrapping_mul(2);
-                    if a < 480 {
-                        break;
-                    }
-                }
-                self.set_spotlight_hdma_table_dynamic_entry(
-                    a as usize >> 1,
-                    if r12_pair == 0xffff { 0x00ff } else { r12_pair },
-                );
-            }
-            r4 += 1;
-        }
-    }
-
     pub(in crate::zelda_rtl) fn reset_star_tile_graphics(&mut self) {
         self.dungeon_room_effects_mut().clear_star_tile_phase();
         self.dungeon_restore_star_tile_chr();
@@ -616,38 +500,15 @@ impl ZeldaState {
 
     /// ROM: `Dungeon_RestoreStarTileChr`
     pub(in crate::zelda_rtl) fn dungeon_restore_star_tile_chr(&mut self) {
-        let (xx, yy) = self.dungeon_star_tile_restore_source_offsets();
+        let (xx, yy) = self
+            .game_state
+            .dungeon
+            .dungeon_star_tile_restore_source_offsets();
         let src0 = 0xbdc0 + xx;
         let src1 = 0xbdc0 + yy;
-        self.copy_graphics_message_rows(0, src0, src1, 32);
+        self.messaging_update()
+            .copy_graphics_message_rows(0, src0, src1, 32);
         self.set_pending_nmi_subroutine(0x18);
-    }
-
-    /// ROM: `LinkZap_HandleMosaic`
-    pub(in crate::zelda_rtl) fn link_zap_handle_mosaic(&mut self) {
-        let mut level = self.game_state.display.mosaic_level;
-        if self.game_state.display.mosaic_direction == 0 {
-            level = level.wrapping_add(0x10);
-            if level == 0xc0 {
-                self.set_mosaic_direction(1);
-            }
-        } else {
-            level = level.wrapping_sub(0x10);
-            if level == 0 {
-                self.clear_mosaic_direction();
-            }
-        }
-        self.set_mosaic_level(level);
-        self.set_mosaic_copy((level >> 1) | 3);
-        self.set_bg_mode(9);
-    }
-
-    /// ROM: `Player_SetCustomMosaicLevel`
-    pub(in crate::zelda_rtl) fn player_set_custom_mosaic_level(&mut self, level: u8) {
-        self.clear_mosaic_direction();
-        self.set_mosaic_level(level);
-        self.set_mosaic_copy((level >> 1) | 3);
-        self.set_bg_mode(9);
     }
 
     /// ROM: `Module07_16_UpdatePegs_Step1`
@@ -745,5 +606,158 @@ impl ZeldaState {
         self.palette_load_sp5l();
         self.palette_load_sp6l();
         self.increment_subsubmodule();
+    }
+}
+
+impl crate::zelda_rtl::DisplayUpdate<'_> {
+    pub(in crate::zelda_rtl) fn adjust_water_hdma_window(&mut self) {
+        let r10 = self
+            .state
+            .water_hdma_window
+            .window_y()
+            .wrapping_sub(self.state.ppu_scroll_copy.bg2_v_copy2());
+        let y_radius = self.state.water_hdma_window.window_y_radius();
+        self.set_spotlight_y_lower(r10.wrapping_sub(y_radius));
+        self.set_spotlight_y_upper(r10.wrapping_add(y_radius));
+        self.adjust_water_hdma_window_x(r10);
+    }
+
+    /// ROM: `AdjustWaterHDMAWindow_X`
+    pub(in crate::zelda_rtl) fn adjust_water_hdma_window_x(&mut self, r10: u16) {
+        let window_x_center = self
+            .state
+            .water_hdma_window
+            .window_x()
+            .wrapping_sub(self.state.ppu_scroll_copy.bg2_h_copy2());
+        self.set_spotlight_window_x_center(window_x_center);
+        let r12 = self
+            .state
+            .water_hdma_window
+            .window_x_radius()
+            .saturating_sub(1);
+        let r2 = window_x_center.wrapping_add(r12).min(255);
+        let r0 = window_x_center.wrapping_sub(r12).min(255);
+        let r12_pair = r0 | (r2 << 8);
+
+        let mut r6 = r10.wrapping_mul(2);
+        if r6 < 0xe0 {
+            r6 = 0xe0;
+        }
+        let mut r4 = r10.wrapping_mul(2).wrapping_sub(r6);
+        loop {
+            if (r4 as i16) >= 0 {
+                let y_lower = self.state.spotlight_hdma.y_lower();
+                let a = if (y_lower as i16) >= 0 && r4 < y_lower {
+                    0x00ff
+                } else {
+                    r12_pair
+                };
+                if r4 < 240 {
+                    self.set_spotlight_hdma_table_dynamic_entry(
+                        r4 as usize,
+                        if a != 0xffff { a } else { 0x00ff },
+                    );
+                }
+            }
+
+            let y_upper = self.state.spotlight_hdma.y_upper();
+            let a = if r6 >= y_upper {
+                0x00ff
+            } else {
+                if r6 >= 225 && self.state.water_hdma_window.watergate_spotlight_y_upper() != 0 {
+                    self.water_hdma_window_mut()
+                        .decrement_watergate_spotlight_y_upper();
+                }
+                r12_pair
+            };
+            if r6 < 240 {
+                self.set_spotlight_hdma_table_dynamic_entry(
+                    r6 as usize,
+                    if a != 0xffff { a } else { 0x00ff },
+                );
+            }
+            if r10 == r4 {
+                break;
+            }
+            r6 = r6.wrapping_sub(1);
+            r4 = r4.wrapping_add(1);
+        }
+    }
+
+    /// ROM: `FloodDam_PrepFloodHDMA`
+    pub(in crate::zelda_rtl) fn flood_dam_prep_flood_hdma(&mut self) {
+        let lower = self
+            .state
+            .water_hdma_window
+            .window_y()
+            .wrapping_sub(self.state.ppu_scroll_copy.bg2_v_copy2());
+        self.set_spotlight_y_lower(lower);
+        let window_x_center = self
+            .state
+            .water_hdma_window
+            .window_x()
+            .wrapping_sub(self.state.ppu_scroll_copy.bg2_h_copy2());
+        self.set_spotlight_window_x_center(window_x_center);
+        let r14 = self.state.water_hdma_window.window_x_radius() ^ 1;
+        let mut r4 = 0usize;
+        let upper = self.state.spotlight_hdma.y_upper() as usize;
+        while r4 != upper {
+            self.set_spotlight_hdma_table_dynamic_entry(r4, 0xff00);
+            r4 += 1;
+        }
+        let r12w = r14.wrapping_sub(7).wrapping_add(8);
+        let r12_pair = (window_x_center.wrapping_add(r12w) << 8)
+            | (window_x_center.wrapping_sub(r12w) & 0x00ff);
+        let r10 = (self
+            .state
+            .spotlight_hdma
+            .y_upper()
+            .wrapping_add(self.state.water_hdma_window.window_y_radius()))
+            ^ 1;
+        while r4 < 225 {
+            if r4 as u16 >= r10 {
+                self.set_spotlight_hdma_table_dynamic_entry(r4, 0x00ff);
+            } else {
+                let mut a = r4 as u16;
+                loop {
+                    a = a.wrapping_mul(2);
+                    if a < 480 {
+                        break;
+                    }
+                }
+                self.set_spotlight_hdma_table_dynamic_entry(
+                    a as usize >> 1,
+                    if r12_pair == 0xffff { 0x00ff } else { r12_pair },
+                );
+            }
+            r4 += 1;
+        }
+    }
+
+    /// ROM: `LinkZap_HandleMosaic`
+    pub(in crate::zelda_rtl) fn link_zap_handle_mosaic(&mut self) {
+        let mut level = self.state.mosaic_level;
+        if self.state.mosaic_direction == 0 {
+            level = level.wrapping_add(0x10);
+            if level == 0xc0 {
+                self.set_mosaic_direction(1);
+            }
+        } else {
+            level = level.wrapping_sub(0x10);
+            if level == 0 {
+                self.clear_mosaic_direction();
+            }
+        }
+        self.set_mosaic_level(level);
+        self.set_mosaic_copy((level >> 1) | 3);
+        self.set_bg_mode(9);
+    }
+
+    /// ROM: `Player_SetCustomMosaicLevel`
+    pub(in crate::zelda_rtl) fn player_set_custom_mosaic_level(&mut self, level: u8) {
+        self.clear_mosaic_direction();
+        self.set_mosaic_level(level);
+        self.set_mosaic_copy((level >> 1) | 3);
+        self.set_bg_mode(9);
     }
 }

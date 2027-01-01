@@ -44,14 +44,8 @@ impl ZeldaState {
         } else {
             a = a.wrapping_sub(1);
         }
-        self.dungeon_approach_fixed_color_variable(a);
-    }
-
-    /// ROM: `Dungeon_ApproachFixedColor_variable`
-    pub(in crate::zelda_rtl) fn dungeon_approach_fixed_color_variable(&mut self, a: u8) {
-        self.set_fixed_color_red(a | 0x20);
-        self.set_fixed_color_green(a | 0x40);
-        self.set_fixed_color_blue(a | 0x80);
+        self.display_update()
+            .dungeon_approach_fixed_color_variable(a);
     }
 
     /// ROM: `Dungeon_DoubleApplyAndIncrementGrayscale`
@@ -110,7 +104,7 @@ impl ZeldaState {
                 }
                 self.game_state.dungeon.moving_floor
                     .increment_water_transition_counter();
-                self.adjust_water_hdma_window();
+                self.display_update().adjust_water_hdma_window();
             }
             1 => {
                 let tile = self.tile_word(0x01e0, 0);
@@ -155,7 +149,7 @@ impl ZeldaState {
                 self.set_object_color_window_selection(0);
                 self.set_main_screen_window_layers(22);
                 self.set_sub_screen_window_layers(1);
-                self.set_sub_screen_layers(1);
+                self.display_update().set_sub_screen_layers(1);
                 self.set_color_window_selection(2);
                 self.set_color_math_control(98);
                 self.game_state.dungeon.moving_floor
@@ -209,7 +203,7 @@ impl ZeldaState {
                 }
                 self.game_state.dungeon.moving_floor
                     .increment_water_transition_counter();
-                self.adjust_water_hdma_window();
+                self.display_update().adjust_water_hdma_window();
             }
             _ => {}
         }
@@ -241,15 +235,15 @@ impl ZeldaState {
         let lower = 0x0688u16
             .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_v_copy2())
             .wrapping_sub(self.game_state.display.water_hdma_window.window_y_radius());
-        self.set_spotlight_y_lower(lower);
+        self.display_update().set_spotlight_y_lower(lower);
         let upper = lower.wrapping_add(y_span);
-        self.set_spotlight_y_upper(upper);
-        self.adjust_water_hdma_window_x(upper);
+        self.display_update().set_spotlight_y_upper(upper);
+        self.display_update().adjust_water_hdma_window_x(upper);
     }
 
     /// ROM: `Module07_0D_FloodDam`
     pub(in crate::zelda_rtl) fn module07_0d_flood_dam(&mut self) {
-        self.flood_dam_prep_flood_hdma();
+        self.display_update().flood_dam_prep_flood_hdma();
         match self.game_state.frame.subsubmodule {
             0 => self.flood_dam_prep_tiles_init(),
             1..=3 => self.watergate_main_state1(),
@@ -332,20 +326,24 @@ impl ZeldaState {
         for i in 0..4u16 {
             let col = base_dsto.wrapping_add(i);
             let vram_addr = self.dungeon_map_vram_addr(col);
-            self.write_vram_upload_absolute_word(upload, vram_addr);
-            self.write_vram_upload_absolute_word(upload + 2, 0x0980);
+            self.display_update()
+                .write_vram_upload_absolute_word(upload, vram_addr);
+            self.display_update()
+                .write_vram_upload_absolute_word(upload + 2, 0x0980);
             for y in 0..5usize {
                 let tile = self
                     .game_state
                     .dungeon
                     .room_tilemaps
                     .bg2_tile(col as usize + y * 64);
-                self.write_vram_upload_absolute_word(upload + 4 + y * 2, tile);
+                self.display_update()
+                    .write_vram_upload_absolute_word(upload + 4 + y * 2, tile);
             }
             upload += 14;
         }
-        self.write_vram_upload_absolute_word(upload, 0xffff);
-        self.set_bg_vram_load_mode(1);
+        self.display_update()
+            .write_vram_upload_absolute_word(upload, 0xffff);
+        self.display_update().set_bg_vram_load_mode(1);
     }
 
     /// ROM: `FloodDam_Expand`
@@ -402,7 +400,7 @@ impl ZeldaState {
             self.set_submodule(0);
             self.set_subsubmodule(0);
             self.clear_window_main_sub_masks();
-            self.iris_spotlight_reset_table();
+            self.display_update().iris_spotlight_reset_table();
         }
     }
 
@@ -515,7 +513,7 @@ impl ZeldaState {
             2 => self.module07_16_update_pegs_step2(),
             3 => self.recover_peg_gfx_from_mapping(),
             4 => {
-                self.dungeon_flip_crystal_peg_attribute();
+                self.dungeon_update().dungeon_flip_crystal_peg_attribute();
                 self.set_subsubmodule(0);
                 self.set_submodule(0);
             }
@@ -550,7 +548,7 @@ impl ZeldaState {
         match self.game_state.frame.subsubmodule {
             0 => {
                 self.palette_filter_restore_bg_substractive_strict();
-                self.copy_color(
+                self.display_update().copy_color(
                     (zelda3_palette::Bank::Main, 32),
                     (zelda3_palette::Bank::Main, 0),
                 );
@@ -578,7 +576,7 @@ impl ZeldaState {
             }
             1 => {
                 self.palette_filter_crystal();
-                self.set_sub_screen_layers(1);
+                self.display_update().set_sub_screen_layers(1);
                 self.follower_link_state_mut().set_immobilized_flag(2);
                 let room = self.game_state.world.location.dungeon_room();
                 let j = DUNGEON_BOSS_ROOMS
@@ -618,7 +616,8 @@ impl ZeldaState {
 
     /// ROM: `Module07_19_MirrorFade`
     pub(in crate::zelda_rtl) fn module07_19_mirror_fade(&mut self) {
-        self.overworld_reset_mosaic_always_increase();
+        self.display_update()
+            .overworld_reset_mosaic_always_increase();
         self.decrement_screen_brightness();
         if self.game_state.display.screen_brightness != 0 {
             return;
@@ -680,19 +679,22 @@ impl ZeldaState {
 
         self.dungeon_prep_overlay_dma_watergate(0, 0x01d8, 0x0881, 8);
         if self.game_state.frame.subsubmodule == 16 {
-            self.write_attr2(xy(44, 5), TilePair::repeated(NativeTile::SOLID_WALL));
-            self.write_attr2(xy(44, 6), TilePair::repeated(NativeTile::SOLID_WALL));
-            self.write_attr2(
+            self.dungeon_update()
+                .write_attr2(xy(44, 5), TilePair::repeated(NativeTile::SOLID_WALL));
+            self.dungeon_update()
+                .write_attr2(xy(44, 6), TilePair::repeated(NativeTile::SOLID_WALL));
+            self.dungeon_update().write_attr2(
                 xy(50, 5),
                 TilePair([NativeTile::GROUND, NativeTile::SOLID_WALL]),
             );
-            self.write_attr2(
+            self.dungeon_update().write_attr2(
                 xy(50, 6),
                 TilePair([NativeTile::GROUND, NativeTile::SOLID_WALL]),
             );
             for i in (0..6).step_by(2) {
                 for y in 0..7 {
-                    self.write_attr2(xy(45 + i, y), TilePair::repeated(NativeTile::GROUND));
+                    self.dungeon_update()
+                        .write_attr2(xy(45 + i, y), TilePair::repeated(NativeTile::GROUND));
                 }
             }
             self.room_bounds_mut().set_y_bound(0, (-64i16) as u16);
@@ -736,7 +738,7 @@ impl ZeldaState {
             self.dungeon_torch_mut().decrement_lit_torches();
             if self.game_state.dungeon.torch.lit_torches() < 3 {
                 if self.game_state.dungeon.torch.lit_torches() == 0 {
-                    self.set_sub_screen_layers(1);
+                    self.display_update().set_sub_screen_layers(1);
                 }
                 let torch = self.game_state.dungeon.torch.lit_torches() as usize;
                 self.dungeon_room_effects_mut()
@@ -825,7 +827,7 @@ impl ZeldaState {
             0 | 1 => self.layer_effect_nothing(),
             2 => self.layer_effect_scroll(),
             3 => self.layer_effect_water_rapids(),
-            4 => self.layer_effect_trinexx(),
+            4 => self.game_state.dungeon.layer_effect_trinexx(),
             5 => self.layer_effect_agahnim2(),
             6 => self.layer_effect_invisible_floor(),
             7 => self.layer_effect_ganon(),
@@ -895,58 +897,38 @@ impl ZeldaState {
         }
     }
 
-    /// ROM: `LayerEffect_Trinexx`
-    pub(super) fn layer_effect_trinexx(&mut self) {
-        let x = self
-            .game_state
-            .dungeon
-            .moving_floor
-            .floor_x_offset()
-            .wrapping_add(self.game_state.dungeon.moving_floor.floor_x_velocity());
-        let y = self
-            .game_state
-            .dungeon
-            .moving_floor
-            .floor_y_offset()
-            .wrapping_add(self.game_state.dungeon.moving_floor.floor_y_velocity());
-        self.game_state.dungeon.moving_floor.set_floor_x_offset(x);
-        self.game_state.dungeon.moving_floor.set_floor_y_offset(y);
-        self.game_state.dungeon.moving_floor.set_floor_x_velocity(0);
-        self.game_state.dungeon.moving_floor.set_floor_y_velocity(0);
-    }
-
     /// ROM: `LayerEffect_Agahnim2`
     pub(super) fn layer_effect_agahnim2(&mut self) {
         let j = self.game_state.frame.frame_counter & 0x7f;
         // The ROM tests 3, 5, 36, 38 in that order, sharing the two palette tails.
 
         if j == 3 || j == 36 {
-            self.set_main_color_constant(0x6d, 0x1d59);
-            self.set_main_color_constant(0x6e, 0x25ff);
-            self.set_main_color_constant(0x6f, 0x001a);
-            self.set_main_color_constant(0x77, 0x001a);
+            self.display_update().set_main_color_constant(0x6d, 0x1d59);
+            self.display_update().set_main_color_constant(0x6e, 0x25ff);
+            self.display_update().set_main_color_constant(0x6f, 0x001a);
+            self.display_update().set_main_color_constant(0x77, 0x001a);
             self.increment_cgram_update_flag();
         } else if j == 5 || j == 38 {
-            self.copy_color(
+            self.display_update().copy_color(
                 (zelda3_palette::Bank::Aux, 0x6d),
                 (zelda3_palette::Bank::Main, 0x6d),
             );
-            self.copy_color(
+            self.display_update().copy_color(
                 (zelda3_palette::Bank::Aux, 0x6e),
                 (zelda3_palette::Bank::Main, 0x6e),
             );
-            self.copy_color(
+            self.display_update().copy_color(
                 (zelda3_palette::Bank::Aux, 0x6f),
                 (zelda3_palette::Bank::Main, 0x6f),
             );
-            self.copy_color(
+            self.display_update().copy_color(
                 (zelda3_palette::Bank::Aux, 0x6f),
                 (zelda3_palette::Bank::Main, 0x77),
             );
             self.increment_cgram_update_flag();
         }
 
-        self.set_sub_screen_layers(2);
+        self.display_update().set_sub_screen_layers(2);
     }
 
     /// ROM: `LayerEffect_InvisibleFloor`
@@ -969,16 +951,16 @@ impl ZeldaState {
         let (x, y) = if count == 0 { (0, 0) } else { (0x2940, 0x4e60) };
 
         if self.game_state.display.palette_buffer.aux_color(0x7b) != x {
-            self.set_main_color_constant(0x7b, x);
-            self.set_aux_color_constant(0x7b, x);
-            self.set_main_color_constant(0x7c, y);
-            self.set_aux_color_constant(0x7c, y);
+            self.display_update().set_main_color_constant(0x7b, x);
+            self.display_update().set_aux_color_constant(0x7b, x);
+            self.display_update().set_main_color_constant(0x7c, y);
+            self.display_update().set_aux_color_constant(0x7c, y);
             if self.increment_cgram_update_flag() == 0 {
                 self.game_state.system_signals.increment_hud_update_flag();
             }
         }
 
-        self.set_sub_screen_layers(2);
+        self.display_update().set_sub_screen_layers(2);
     }
 
     /// ROM: `LayerEffect_Ganon`
@@ -1001,13 +983,13 @@ impl ZeldaState {
 
         self.dungeon_torch_mut().set_ganon_torch_count(count);
         if count == 0 {
-            self.set_sub_screen_layers(0);
+            self.display_update().set_sub_screen_layers(0);
             self.set_color_math_control(0xb3);
         } else if count == 1 {
-            self.set_sub_screen_layers(2);
+            self.display_update().set_sub_screen_layers(2);
             self.set_color_math_control(0x70);
         } else {
-            self.set_sub_screen_layers(0);
+            self.display_update().set_sub_screen_layers(0);
             self.set_color_math_control(0x70);
         }
     }
@@ -1021,8 +1003,8 @@ impl ZeldaState {
 
     /// ROM: `Module07_15_01_ApplyMosaicAndFilter`
     pub(super) fn module07_15_01_apply_mosaic_and_filter(&mut self) {
-        self.conditional_mosaic_control();
-        self.set_mosaic_copy_from_level_or(3);
+        self.display_update().conditional_mosaic_control();
+        self.display_update().set_mosaic_copy_from_level_or(3);
         self.apply_palette_filter_bounce();
     }
 
@@ -1043,7 +1025,7 @@ impl ZeldaState {
             ts = 0;
         }
         self.set_main_screen_layers(tm);
-        self.set_sub_screen_layers(ts);
+        self.display_update().set_sub_screen_layers(ts);
         self.water_flood_build_one_quadrant_for_vram();
         self.increment_subsubmodule();
     }
@@ -1053,10 +1035,10 @@ impl ZeldaState {
         if self.game_state.display.palette_filter.countdown() & 1 != 0
             && self.game_state.display.mosaic_level != 0
         {
-            self.decrement_mosaic_level_by(0x10);
+            self.display_update().decrement_mosaic_level_by(0x10);
         }
-        self.set_bg_mode(9);
-        self.set_mosaic_copy_from_level_or(3);
+        self.display_update().set_bg_mode(9);
+        self.display_update().set_mosaic_copy_from_level_or(3);
         self.apply_palette_filter_bounce();
     }
 
@@ -1069,4 +1051,31 @@ impl ZeldaState {
         }
     }
 
+}
+
+impl crate::game_state::DungeonState {
+    /// ROM: `LayerEffect_Trinexx`
+    pub(super) fn layer_effect_trinexx(&mut self) {
+        let x = self
+            .moving_floor
+            .floor_x_offset()
+            .wrapping_add(self.moving_floor.floor_x_velocity());
+        let y = self
+            .moving_floor
+            .floor_y_offset()
+            .wrapping_add(self.moving_floor.floor_y_velocity());
+        self.moving_floor.set_floor_x_offset(x);
+        self.moving_floor.set_floor_y_offset(y);
+        self.moving_floor.set_floor_x_velocity(0);
+        self.moving_floor.set_floor_y_velocity(0);
+    }
+}
+
+impl crate::zelda_rtl::DisplayUpdate<'_> {
+    /// ROM: `Dungeon_ApproachFixedColor_variable`
+    pub(in crate::zelda_rtl) fn dungeon_approach_fixed_color_variable(&mut self, a: u8) {
+        self.set_fixed_color_red(a | 0x20);
+        self.set_fixed_color_green(a | 0x40);
+        self.set_fixed_color_blue(a | 0x80);
+    }
 }

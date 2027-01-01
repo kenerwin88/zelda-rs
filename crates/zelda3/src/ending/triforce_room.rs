@@ -51,7 +51,7 @@ impl ZeldaState {
         if self.game_state.world.location.overworld_screen_index() >= 128 {
             self.palette_set_ow_bg_color();
         }
-        self.set_bg_mode(9);
+        self.display_update().set_bg_mode(9);
         self.increment_subsubmodule();
     }
 
@@ -113,13 +113,16 @@ impl ZeldaState {
         );
         self.sprite_system_mut()
             .set_graphics_index(ENDING_SPRITE_PACKS[i]);
-        self.select_dungeon_area_palettes(ENDING_SPRITE_PALETTES[i] & 0x3f);
-        self.game_state.world.palette_theme
+        self.display_update()
+            .select_dungeon_area_palettes(ENDING_SPRITE_PALETTES[i] & 0x3f);
+        self.game_state
+            .world
+            .palette_theme
             .set_misc_sprites_graphics_index(10);
         self.initialize_tilesets();
         self.set_sp6r_indoors(EnvironmentPalette::AmberAndClay as u8);
         self.dungeon_load_palettes();
-        self.set_bg_mode(9);
+        self.display_update().set_bg_mode(9);
         self.ending_scratch_mut().clear_primary_word();
         self.set_screen_brightness(0);
         self.increment_submodule();
@@ -148,7 +151,7 @@ impl ZeldaState {
             0 => {
                 self.dungeon_handle_layer_effect();
                 self.call_for_duck_indoors();
-                self.save_dungeon_keys();
+                self.game_state.inventory.save_dungeon_keys();
                 self.increment_overworld_map_state();
                 self.follower_link_state_mut().increment_immobilized_flag();
             }
@@ -221,7 +224,7 @@ impl ZeldaState {
                 self.reset_transition_props_and_advance_reset_interface();
             }
             1 => {
-                self.conditional_mosaic_control();
+                self.display_update().conditional_mosaic_control();
                 self.apply_palette_filter_bounce();
             }
             2 => {
@@ -256,7 +259,7 @@ impl ZeldaState {
                 self.set_bg1_h_high(1);
                 self.set_color_window_selection(2);
                 self.set_color_math_control(50);
-                self.set_mosaic_level(240);
+                self.display_update().set_mosaic_level(240);
                 {
                     let mut player = self.follower_link_state_mut();
                     player.set_y_low(236);
@@ -282,10 +285,10 @@ impl ZeldaState {
                 if self.game_state.display.palette_filter.countdown() & 1 == 0
                     && self.game_state.display.mosaic_level != 0
                 {
-                    self.decrement_mosaic_level_by(0x10);
+                    self.display_update().decrement_mosaic_level_by(0x10);
                 }
-                self.set_bg_mode(9);
-                self.set_mosaic_copy_from_level_or(7);
+                self.display_update().set_bg_mode(9);
+                self.display_update().set_mosaic_copy_from_level_or(7);
                 self.apply_palette_filter_bounce();
             }
             7 => {
@@ -397,14 +400,14 @@ impl ZeldaState {
 
     #[rustfmt::skip]
     pub(super) fn animate_scene_sprite_add_objects_to_oam_buffer_with_offset(&mut self, k: usize, entries: &[IntroSpriteEnt], x_delta: i16, y_delta: i16) {
-        let x = self.intro_actor(k).x();
-        let y = self.intro_actor(k).y();
+        let x = self.game_state.ending.intro_actor(k).x();
+        let y = self.game_state.ending.intro_actor(k).y();
         let mut oam = self.allocate_intro_sprite_oam_entries(entries.len());
         for &(x_off, y_off, charnum, flags, ext) in entries {
             let obj_x = x.wrapping_add((x_off as i16).wrapping_add(x_delta) as u16);
             let obj_y = y.wrapping_add((y_off as i16).wrapping_add(y_delta) as u16);
 
-            self.set_oam_helper0_at(oam, obj_x, obj_y, charnum, flags, ext);
+            self.oam_update().set_oam_helper0_at(oam, obj_x, obj_y, charnum, flags, ext);
             oam += 4;
         }
     }
@@ -414,12 +417,12 @@ impl ZeldaState {
             .set_misc_sprites_graphics_index(8);
         self.load_common_sprites();
         self.intro_init_gfx_helper();
-        self.intro_actor_mut(0).set_init_phase(1);
-        self.intro_actor_mut(1).set_init_phase(1);
-        self.intro_actor_mut(2).set_init_phase(1);
-        self.intro_actor_mut(0).set_subtype(4);
-        self.intro_actor_mut(1).set_subtype(5);
-        self.intro_actor_mut(2).set_subtype(6);
+        self.game_state.ending.intro_actor_mut(0).set_init_phase(1);
+        self.game_state.ending.intro_actor_mut(1).set_init_phase(1);
+        self.game_state.ending.intro_actor_mut(2).set_init_phase(1);
+        self.game_state.ending.intro_actor_mut(0).set_subtype(4);
+        self.game_state.ending.intro_actor_mut(1).set_subtype(5);
+        self.game_state.ending.intro_actor_mut(2).set_subtype(6);
         self.set_screen_brightness(15);
         self.increment_submodule();
     }
@@ -429,10 +432,10 @@ impl ZeldaState {
             .set_misc_sprites_graphics_index(8);
         self.load_common_sprites();
         self.intro_init_gfx_helper();
-        self.poly_runtime_mut().clear_config1();
+        self.game_state.poly.poly_runtime_mut().clear_config1();
         for k in 0..3 {
-            self.intro_actor_mut(k).set_init_phase(1);
-            self.intro_actor_mut(k).set_subtype(7);
+            self.game_state.ending.intro_actor_mut(k).set_init_phase(1);
+            self.game_state.ending.intro_actor_mut(k).set_subtype(7);
         }
         self.set_screen_brightness(15);
         self.increment_submodule();
@@ -451,46 +454,46 @@ impl ZeldaState {
         }
         match self.game_state.ending.attract_scene.intro_step_index() {
             0 => {
-                self.poly_runtime_mut().subtract_config1(2);
+                self.game_state.poly.poly_runtime_mut().subtract_config1(2);
                 if self.game_state.poly.runtime.config1() < 2 {
-                    self.poly_runtime_mut().clear_config1();
+                    self.game_state.poly.poly_runtime_mut().clear_config1();
                     self.attract_scene_mut().increment_intro_step_index();
                     self.increment_subsubmodule();
                 }
                 if self.game_state.frame.subsubmodule >= 10 {
                     self.attract_scene_mut().increment_intro_step_index();
-                    self.intro_actor_mut(1).set_y_velocity(5);
+                    self.game_state.ending.intro_actor_mut(1).set_y_velocity(5);
                 }
-                self.poly_runtime_mut().add_angle_b(2);
-                self.poly_runtime_mut().add_angle_a(1);
+                self.game_state.poly.poly_runtime_mut().add_angle_b(2);
+                self.game_state.poly.poly_runtime_mut().add_angle_a(1);
             }
             1 => {
                 if self.game_state.frame.subsubmodule >= 10 {
                     self.attract_scene_mut().increment_intro_step_index();
-                    self.intro_actor_mut(1).set_y_velocity(5);
+                    self.game_state.ending.intro_actor_mut(1).set_y_velocity(5);
                 }
-                self.poly_runtime_mut().add_angle_b(2);
-                self.poly_runtime_mut().add_angle_a(1);
+                self.game_state.poly.poly_runtime_mut().add_angle_b(2);
+                self.game_state.poly.poly_runtime_mut().add_angle_a(1);
             }
             2 => {
                 self.start_triforce_countdown(0x1c0);
                 if self.game_state.poly.runtime.config1() < 128 {
-                    self.poly_runtime_mut().increment_config1();
+                    self.game_state.poly.poly_runtime_mut().increment_config1();
                 } else if (self.game_state.poly.runtime.angle_b().wrapping_sub(10) & 0x7f) >= 92
                     && self.game_state.poly.runtime.angle_a().wrapping_sub(11) >= 220
                 {
-                    self.poly_runtime_mut().clear_angles();
+                    self.game_state.poly.poly_runtime_mut().clear_angles();
                     self.increment_subsubmodule();
                     self.attract_scene_mut().increment_intro_step_index();
                     self.set_sound_effect_1(44);
-                    self.set_main_color_constant(0xd7, 0x7fff);
+                    self.display_update().set_main_color_constant(0xd7, 0x7fff);
                     self.increment_cgram_update_flag();
                     self.attract_scene_mut().set_intro_step_timer(6);
                     break_triforce_handle_poly(self);
                     return;
                 }
-                self.poly_runtime_mut().add_angle_b(5);
-                self.poly_runtime_mut().add_angle_a(3);
+                self.game_state.poly.poly_runtime_mut().add_angle_b(5);
+                self.game_state.poly.poly_runtime_mut().add_angle_a(3);
             }
             3 => {
                 self.attract_scene_mut().decrement_intro_step_timer();
@@ -511,15 +514,108 @@ impl ZeldaState {
         self.attract_scene_mut().increment_intro_frame_counter();
         self.activate_nmi_thread();
         if self.game_state.ending.attract_scene.intro_did_run_step() == 0 {
-            self.poly_runtime_mut().add_angle_b(3);
-            self.poly_runtime_mut().add_angle_a(1);
+            self.game_state.poly.poly_runtime_mut().add_angle_b(3);
+            self.game_state.poly.poly_runtime_mut().add_angle_a(1);
             self.mark_poly_thread_go();
         }
         self.scene_animate_every_sprite();
     }
 
-    pub(in crate::zelda_rtl) fn initialize_scene_sprite_triforce_room_triangle(&mut self, k: usize) {
-         // $0C:CBE8..CC12, M8/X8.
+    pub(in crate::zelda_rtl) fn intro_sprite_type_b_456(&mut self, k: usize) {
+        self.intro_copy_sprite_type4_to_oam(k);
+        if self
+            .game_state
+            .ending
+            .intro_scene
+            .triangle_motion_is_paused()
+        {
+            return;
+        }
+        self.game_state.ending.animate_scene_sprite_move_triangle(k);
+        match self.game_state.ending.attract_scene.intro_step_index() {
+            0 => {
+                if self.game_state.ending.attract_scene.intro_frame_counter() & 7 == 0 {
+                    self.game_state.ending.intro_actor_mut(k).add_x_velocity(
+                        ANIMATE_SCENE_SPRITE_CREDITS_TRIANGLE_X_ACCELERATION[k] as u8,
+                    );
+                }
+                if self.game_state.ending.attract_scene.intro_frame_counter() & 3 == 0 {
+                    self.game_state
+                        .ending
+                        .intro_actor_mut(k)
+                        .add_y_velocity(INTRO_SPRITE_TYPE_B_456_Y_ACCELERATION[k] as u8);
+                }
+            }
+            1 => {
+                self.game_state.ending.intro_actor_mut(k).set_x_velocity(0);
+                self.game_state.ending.intro_actor_mut(k).set_y_velocity(0);
+            }
+            2 => {
+                if self.game_state.ending.attract_scene.intro_frame_counter() & 3 == 0 {
+                    self.game_state
+                        .ending
+                        .animate_triforce_room_triangle_handle_contracting(k);
+                }
+                if ANIMATE_TRIFORCE_ROOM_TRIANGLE_HANDLE_CONTRACTING_FINAL_X[k]
+                    == self.game_state.ending.intro_actor(k).x_low()
+                {
+                    self.game_state.ending.intro_actor_mut(k).set_x_velocity(0);
+                }
+                if ANIMATE_TRIFORCE_ROOM_TRIANGLE_HANDLE_CONTRACTING_FINAL_Y[k]
+                    == self.game_state.ending.intro_actor(k).y_low()
+                {
+                    self.game_state.ending.intro_actor_mut(k).set_y_velocity(0);
+                }
+            }
+            3 | 4 => {
+                let ctr = self.game_state.ending.intro_scene.triforce_countdown;
+                if ctr == 0 {
+                    self.game_state
+                        .ending
+                        .intro_actor_mut(k)
+                        .set_y_low(INTRO_SPRITE_TYPE_B_456_FINAL_Y2[k]);
+                } else {
+                    self.decrement_triforce_countdown();
+                }
+            }
+            _ => {}
+        }
+    }
+
+    pub(in crate::zelda_rtl) fn animate_scene_sprite_credits_triangle(&mut self, k: usize) {
+        self.load_triforce_sprite_palette();
+        self.intro_copy_sprite_type4_to_oam(k);
+        self.game_state.ending.animate_scene_sprite_move_triangle(k);
+        if self.game_state.frame.submodule != 36 {
+            self.game_state.ending.intro_actor_mut(k).set_state(0);
+            return;
+        }
+        if self.game_state.ending.intro_actor(k).state() != 80 {
+            self.game_state.ending.intro_actor_mut(k).increment_state();
+            self.game_state
+                .ending
+                .intro_actor_mut(k)
+                .add_x_velocity(ANIMATE_SCENE_SPRITE_CREDITS_TRIANGLE_X_ACCELERATION[k] as u8);
+            self.game_state
+                .ending
+                .intro_actor_mut(k)
+                .add_y_velocity(ANIMATE_SCENE_SPRITE_CREDITS_TRIANGLE_Y_ACCELERATION[k] as u8);
+        }
+    }
+}
+
+fn break_triforce_handle_poly(state: &mut ZeldaState) {
+    state.mark_poly_thread_go();
+    state.resume_intro_triangle_motion();
+    state.attract_scene_mut().increment_intro_frame_counter();
+}
+
+impl crate::game_state::EndingState {
+    pub(in crate::zelda_rtl) fn initialize_scene_sprite_triforce_room_triangle(
+        &mut self,
+        k: usize,
+    ) {
+        // $0C:CBE8..CC12, M8/X8.
         self.write_intro_x(
             k,
             INITIALIZE_SCENE_SPRITE_TRIFORCE_ROOM_TRIANGLE_X_OFFSETS[k],
@@ -535,62 +631,10 @@ impl ZeldaState {
         self.intro_actor_mut(k).increment_init_phase();
     }
 
-    pub(in crate::zelda_rtl) fn intro_sprite_type_b_456(&mut self, k: usize) {
-        self.intro_copy_sprite_type4_to_oam(k);
-        if self
-            .game_state
-            .ending
-            .intro_scene
-            .triangle_motion_is_paused()
-        {
-            return;
-        }
-        self.animate_scene_sprite_move_triangle(k);
-        match self.game_state.ending.attract_scene.intro_step_index() {
-            0 => {
-                if self.game_state.ending.attract_scene.intro_frame_counter() & 7 == 0 {
-                    self.intro_actor_mut(k).add_x_velocity(
-                        ANIMATE_SCENE_SPRITE_CREDITS_TRIANGLE_X_ACCELERATION[k] as u8,
-                    );
-                }
-                if self.game_state.ending.attract_scene.intro_frame_counter() & 3 == 0 {
-                    self.intro_actor_mut(k)
-                        .add_y_velocity(INTRO_SPRITE_TYPE_B_456_Y_ACCELERATION[k] as u8);
-                }
-            }
-            1 => {
-                self.intro_actor_mut(k).set_x_velocity(0);
-                self.intro_actor_mut(k).set_y_velocity(0);
-            }
-            2 => {
-                if self.game_state.ending.attract_scene.intro_frame_counter() & 3 == 0 {
-                    self.animate_triforce_room_triangle_handle_contracting(k);
-                }
-                if ANIMATE_TRIFORCE_ROOM_TRIANGLE_HANDLE_CONTRACTING_FINAL_X[k]
-                    == self.intro_actor(k).x_low()
-                {
-                    self.intro_actor_mut(k).set_x_velocity(0);
-                }
-                if ANIMATE_TRIFORCE_ROOM_TRIANGLE_HANDLE_CONTRACTING_FINAL_Y[k]
-                    == self.intro_actor(k).y_low()
-                {
-                    self.intro_actor_mut(k).set_y_velocity(0);
-                }
-            }
-            3 | 4 => {
-                let ctr = self.game_state.ending.intro_scene.triforce_countdown;
-                if ctr == 0 {
-                    self.intro_actor_mut(k)
-                        .set_y_low(INTRO_SPRITE_TYPE_B_456_FINAL_Y2[k]);
-                } else {
-                    self.decrement_triforce_countdown();
-                }
-            }
-            _ => {}
-        }
-    }
-
-    pub(in crate::zelda_rtl) fn animate_triforce_room_triangle_handle_contracting(&mut self, k: usize) {
+    pub(in crate::zelda_rtl) fn animate_triforce_room_triangle_handle_contracting(
+        &mut self,
+        k: usize,
+    ) {
         let xv = self.intro_actor(k).x_velocity().wrapping_add(
             if self.intro_actor(k).x_low()
                 <= ANIMATE_TRIFORCE_ROOM_TRIANGLE_HANDLE_CONTRACTING_FINAL_X[k]
@@ -622,7 +666,7 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn initialize_scene_sprite_credits_triangle(&mut self, k: usize) {
-         // $0C:CD19..CD37.
+        // $0C:CD19..CD37.
         self.intro_actor_mut(k).set_x(i16::from(
             INITIALIZE_SCENE_SPRITE_CREDITS_TRIANGLE_X_OFFSETS[k],
         ));
@@ -631,27 +675,4 @@ impl ZeldaState {
         ));
         self.intro_actor_mut(k).increment_init_phase();
     }
-
-    pub(in crate::zelda_rtl) fn animate_scene_sprite_credits_triangle(&mut self, k: usize) {
-        self.load_triforce_sprite_palette();
-        self.intro_copy_sprite_type4_to_oam(k);
-        self.animate_scene_sprite_move_triangle(k);
-        if self.game_state.frame.submodule != 36 {
-            self.intro_actor_mut(k).set_state(0);
-            return;
-        }
-        if self.intro_actor(k).state() != 80 {
-            self.intro_actor_mut(k).increment_state();
-            self.intro_actor_mut(k)
-                .add_x_velocity(ANIMATE_SCENE_SPRITE_CREDITS_TRIANGLE_X_ACCELERATION[k] as u8);
-            self.intro_actor_mut(k)
-                .add_y_velocity(ANIMATE_SCENE_SPRITE_CREDITS_TRIANGLE_Y_ACCELERATION[k] as u8);
-        }
-    }
-}
-
-fn break_triforce_handle_poly(state: &mut ZeldaState) {
-    state.mark_poly_thread_go();
-    state.resume_intro_triangle_motion();
-    state.attract_scene_mut().increment_intro_frame_counter();
 }

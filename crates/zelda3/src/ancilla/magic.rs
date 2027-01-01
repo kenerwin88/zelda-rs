@@ -14,8 +14,8 @@ impl ZeldaState {
                     [self.ancilla(k).step as usize]
                 == 0
             {
-                self.ancilla_move_x(k);
-                self.ancilla_move_y(k);
+                self.sprite_update().ancilla_move_x(k);
+                self.sprite_update().ancilla_move_y(k);
             }
             if self.ancilla(k).timer.expired() {
                 self.ancilla_mut(k).set_timer(3);
@@ -467,7 +467,7 @@ impl ZeldaState {
     }
 
     fn ether_spell_handle_lightning_stroke(&mut self, k: usize) {
-        self.ancilla_move_y(k);
+        self.sprite_update().ancilla_move_y(k);
         let y = self.ancilla(k).y();
 
         if self.game_state.sprites.ether_orbit.beam_top_bucket() != (y & 0xf0) as u8 {
@@ -531,7 +531,7 @@ impl ZeldaState {
         } else {
             let radius = self.game_state.sprites.ether_orbit.radius();
             self.ancilla_mut(k).set_x(u16::from(radius));
-            self.ancilla_move_x(k);
+            self.sprite_update().ancilla_move_x(k);
             let radius = self.ancilla(k).x() as u8;
             self.ether_orbit_mut().set_radius(radius);
             if self.game_state.sprites.ether_orbit.radius() == 0x40 {
@@ -576,7 +576,7 @@ impl ZeldaState {
 
         if self.game_state.world.location.overworld_screen_index() == 0x70
             && self.game_state.world.overworld.event_info.event_info(0x70) & 0x20 == 0
-            && self.ancilla_check_for_entrance_trigger(2)
+            && self.game_state.player.ancilla_check_for_entrance_trigger(2)
         {
             self.set_special_entrance_trigger(3);
             self.set_subsubmodule(0);
@@ -1115,7 +1115,7 @@ impl ZeldaState {
             {
                 if self.ancilla(k).k() != 3 {
                     self.ancilla_latch_link_coordinates(k, 3);
-                    self.ancilla_latch_altitude_above_link(k);
+                    self.sprite_update().ancilla_latch_altitude_above_link(k);
                     self.ancilla_mut(k).set_k(3);
                 }
                 self.ancilla_latch_carried_position(k);
@@ -1183,7 +1183,7 @@ impl ZeldaState {
                 .clear_somaria_block_switch_counter();
         }
 
-        let mut old_y = self.ancilla_latch_y_coord_to_z(k);
+        let mut old_y = self.sprite_update().ancilla_latch_y_coord_to_z(k);
         let s1a = self.ancilla(k).direction.raw();
         let mut s1b = self.ancilla(k).object_priority;
         self.ancilla_mut(k).set_object_priority(0);
@@ -1305,7 +1305,7 @@ impl ZeldaState {
                         return;
                     }
                 } else if matches!(a, 0x68..=0x6b) {
-                    self.ancilla_apply_conveyor(k);
+                    self.sprite_update().ancilla_apply_conveyor(k);
                     old_y = self.ancilla(k).y();
                 } else {
                     let timer =
@@ -1384,7 +1384,7 @@ impl ZeldaState {
         self.set_bg1_y_offset(0);
         if self.game_state.world.location.overworld_screen_index() == 0x47
             && self.game_state.world.overworld.event_info.event_info(0x47) & 0x20 == 0
-            && self.ancilla_check_for_entrance_trigger(3)
+            && self.game_state.player.ancilla_check_for_entrance_trigger(3)
         {
             self.set_special_entrance_trigger(4);
             self.set_subsubmodule(0);
@@ -1406,34 +1406,27 @@ impl ZeldaState {
         let pending_step = self.ancilla(k).step;
         self.quake_spell_scratch_mut()
             .set_pending_step(pending_step);
-        let mut j = self.game_state.effects.quake_spell.active_bolt_limit() as i32;
-        loop {
-            let uj = j as usize;
-            if self.game_state.effects.quake_bolts.slot(uj).phase() != QUAKE_BOLT_TARGET_PHASES[uj]
-            {
-                let timer = self.quake_bolt_mut(uj).tick_timer();
-                if sign8(timer) {
-                    self.quake_bolt_mut(uj).set_timer(1);
-                    let phase = self.quake_bolt_mut(uj).advance_phase();
-                    if phase != QUAKE_BOLT_TARGET_PHASES[uj] {
-                        if j == 0 && phase == 2 {
-                            self.ancilla_sfx2_near(0x0c);
-                            self.quake_spell_scratch_mut().set_active_bolt_limit(1);
-                        } else if j == 1 && phase == 2 {
-                            self.quake_spell_scratch_mut().set_active_bolt_limit(4);
-                        } else if j == 4 && phase == 7 {
-                            self.quake_spell_scratch_mut().set_pending_step(1);
-                        }
-                        self.ancilla_draw_quake_initial_bolts(uj);
-                    }
-                } else {
-                    self.ancilla_draw_quake_initial_bolts(uj);
+        let last = usize::from(self.game_state.effects.quake_spell.active_bolt_limit());
+        for slot in (0..=last).rev() {
+            let target = QUAKE_BOLT_TARGET_PHASES[slot];
+            if self.game_state.effects.quake_bolts.slot(slot).phase() == target {
+                continue;
+            }
+            match self.quake_bolt_mut(slot).tick_animation(target) {
+                BoltStep::Finished => continue,
+                BoltStep::Advanced(2) if slot == 0 => {
+                    self.ancilla_sfx2_near(0x0c);
+                    self.quake_spell_scratch_mut().set_active_bolt_limit(1);
                 }
+                BoltStep::Advanced(2) if slot == 1 => {
+                    self.quake_spell_scratch_mut().set_active_bolt_limit(4);
+                }
+                BoltStep::Advanced(7) if slot == 4 => {
+                    self.quake_spell_scratch_mut().set_pending_step(1);
+                }
+                _ => {}
             }
-            j -= 1;
-            if j < 0 {
-                break;
-            }
+            self.ancilla_draw_quake_initial_bolts(slot);
         }
         let step = self.game_state.effects.quake_spell.pending_step();
         self.ancilla_mut(k).set_step(step);
@@ -1533,7 +1526,9 @@ impl ZeldaState {
                 .wrapping_add(1);
             self.oam_state_mut().set_current_pointer(cur);
             self.oam_state_mut().set_current_extended_pointer(ext);
-            oam = self.ancilla_allocate_oam_from_custom_region(oam + 4);
+            oam = self
+                .oam_update()
+                .ancilla_allocate_oam_from_custom_region(oam + 4);
         }
     }
 
@@ -1575,7 +1570,8 @@ impl ZeldaState {
             0x3c,
             2,
         );
-        self.ancilla_allocate_oam_from_custom_region(oam + 4)
+        self.oam_update()
+            .ancilla_allocate_oam_from_custom_region(oam + 4)
     }
 
     fn ancilla_draw_ether_blitz_segment(
@@ -1630,7 +1626,8 @@ impl ZeldaState {
             ANCILLA_DRAW_ETHER_BLITZ_SEGMENT_ETHER_SPLITTING_BLITZ_SEGMENT_FLAGS[t * 2 + 1],
             2,
         );
-        self.ancilla_allocate_oam_from_custom_region(oam + 8)
+        self.oam_update()
+            .ancilla_allocate_oam_from_custom_region(oam + 8)
     }
 
     fn ancilla_draw_ether_blitz(&mut self, k: usize) {
@@ -1689,7 +1686,9 @@ impl ZeldaState {
                 2,
             );
             oam += 4;
-            oam = self.ancilla_allocate_oam_from_custom_region(oam);
+            oam = self
+                .oam_update()
+                .ancilla_allocate_oam_from_custom_region(oam);
             x = x.wrapping_add(16);
             if i == 1 {
                 x = x.wrapping_sub(32);
@@ -1699,7 +1698,7 @@ impl ZeldaState {
     }
 
     fn ancilla_draw_bombos_fire_column(&mut self, kk: usize) {
-        self.ancilla_allocate_oam_from_region_a_or_d_or_f(kk, 0x10);
+        self.allocate_ancilla_oam(kk, 0x10);
         let mut oam = self.game_state.oam.current_pointer_usize();
         for _ in 0..1 {
             let mut k = self.game_state.effects.bombos_spell.fire_column(kk).phase() as usize;
@@ -1729,7 +1728,9 @@ impl ZeldaState {
                     );
                     oam += 4;
                 }
-                oam = self.ancilla_allocate_oam_from_custom_region(oam);
+                oam = self
+                    .oam_update()
+                    .ancilla_allocate_oam_from_custom_region(oam);
                 k = k.wrapping_sub(1);
             }
         }
@@ -1742,7 +1743,7 @@ impl ZeldaState {
             return;
         }
 
-        self.ancilla_allocate_oam_from_region_a_or_d_or_f(k, 0x10);
+        self.allocate_ancilla_oam(k, 0x10);
         let mut oam = self.game_state.oam.current_pointer_usize();
 
         let mut t = self.game_state.effects.bombos_spell.blast(k).phase() as usize * 4 + 3;
@@ -1764,7 +1765,9 @@ impl ZeldaState {
                 );
                 oam += 4;
             }
-            oam = self.ancilla_allocate_oam_from_custom_region(oam);
+            oam = self
+                .oam_update()
+                .ancilla_allocate_oam_from_custom_region(oam);
             t = t.wrapping_sub(1);
         }
     }
@@ -1809,7 +1812,9 @@ impl ZeldaState {
                 self.ancilla_mut(k).set_work_byte_25(value);
             }
         }
-        self.ancilla_allocate_oam_from_region_b_or_e(self.ancilla(k).num_sprites);
+        let sprite_count = self.ancilla(k).num_sprites;
+        self.oam_update()
+            .ancilla_allocate_oam_from_region_b_or_e(sprite_count);
         self.ancilla_magic_powder_draw(k);
     }
 
@@ -1822,8 +1827,8 @@ impl ZeldaState {
                 continue;
             }
 
-            let mut hb = self.ancilla_setup_basic_hit_box(k);
-            self.sprite_setup_hit_box(j, &mut hb);
+            let mut hb = self.game_state.sprites.ancilla_setup_basic_hit_box(k);
+            self.game_state.sprites.setup_hit_box(j, &mut hb);
             if !self.check_if_hit_boxes_overlap(&hb) {
                 continue;
             }
@@ -2090,7 +2095,9 @@ impl ZeldaState {
             && self.ancilla(k).k() != 3
             && self.game_state.player.follower_link.facing() == 0
         {
-            self.ancilla_allocate_oam_from_region_b_or_e(self.ancilla(k).num_sprites);
+            let sprite_count = self.ancilla(k).num_sprites;
+            self.oam_update()
+                .ancilla_allocate_oam_from_region_b_or_e(sprite_count);
         } else if self.game_state.oam.has_sprite_sorting()
             && self.ancilla(k).floor != 0
             && (self.ancilla(k).l() != 0
@@ -2134,7 +2141,7 @@ impl ZeldaState {
             oam += 4;
         }
 
-        if self.somarian_block_check_empty(oam_org) {
+        if self.game_state.oam.somarian_block_check_empty(oam_org) {
             self.dungeon_environment_mut()
                 .clear_somaria_block_switch_counter();
             self.ancilla_mut(k).clear();
@@ -2202,21 +2209,6 @@ impl ZeldaState {
         self.ancilla2_d_somaria_block_fizz(k);
     }
 
-    fn somarian_block_check_empty(&self, oam: usize) -> bool {
-        for i in 0..4 {
-            if self.game_state.oam.entry_y(oam + i * 4) == 0xf0 {
-                continue;
-            }
-            for i in 0..4 {
-                if self.game_state.oam.extended_byte((oam - OAM_BUF) / 4 + i) & 1 == 0 {
-                    return false;
-                }
-            }
-            break;
-        }
-        true
-    }
-
     fn medallion_check_sprite_damage(&mut self, k: usize) {
         let ancilla_type = self.ancilla(k).ancilla_type;
         self.game_state.scratch_counter.set(ancilla_type);
@@ -2233,4 +2225,42 @@ impl ZeldaState {
         }
     }
 
+}
+
+impl crate::game_state::OamState {
+    fn somarian_block_check_empty(&self, oam: usize) -> bool {
+        for i in 0..4 {
+            if self.entry_y(oam + i * 4) == 0xf0 {
+                continue;
+            }
+            for i in 0..4 {
+                if self.extended_byte((oam - OAM_BUF) / 4 + i) & 1 == 0 {
+                    return false;
+                }
+            }
+            break;
+        }
+        true
+    }
+}
+
+enum BoltStep {
+    Hold,
+    Advanced(u8),
+    Finished,
+}
+
+impl crate::game_state::NativeQuakeBoltBridgeMut<'_> {
+    fn tick_animation(&mut self, target: u8) -> BoltStep {
+        if !sign8(self.tick_timer()) {
+            return BoltStep::Hold;
+        }
+        self.set_timer(1);
+        let phase = self.advance_phase();
+        if phase == target {
+            BoltStep::Finished
+        } else {
+            BoltStep::Advanced(phase)
+        }
+    }
 }

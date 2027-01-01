@@ -7,11 +7,6 @@ mod attract_shared;
 pub(super) use attract_shared::*;
 
 impl ZeldaState {
-    fn select_attract_sprite_palettes(&mut self) {
-        self.set_sp0l(AccentPalette::RoseAndSage as u8);
-        self.set_sp5l(AreaPalette::MossAndRose as u8);
-        self.set_sp6l(AreaPalette::GreenAndGold as u8);
-    }
 
     pub(super) fn module14_attract(&mut self) {
         let mut state = self.game_state.ending.attract_scene.state();
@@ -66,7 +61,7 @@ impl ZeldaState {
         self.palette_load_ow_bg_main();
         self.palette_load_hud();
         self.palette_load_link_armor_and_gloves();
-        self.set_main_color_constant(0x1d, 0x3800);
+        self.display_update().set_main_color_constant(0x1d, 0x3800);
         self.increment_cgram_update_flag();
         self.set_bg3_v_copy2_low(20);
         self.attract_build_backgrounds();
@@ -83,9 +78,9 @@ impl ZeldaState {
         self.set_object_color_window_selection(0xb0);
         self.set_main_screen_window_layers(3);
         self.set_sub_screen_window_layers(0);
-        self.set_fixed_color_red(0x25);
-        self.set_fixed_color_green(0x45);
-        self.set_fixed_color_blue(0x85);
+        self.display_update().set_fixed_color_red(0x25);
+        self.display_update().set_fixed_color_green(0x45);
+        self.display_update().set_fixed_color_blue(0x85);
         self.set_color_window_selection(0x10);
         self.set_color_math_control(0xa3);
         self.set_music_control(6);
@@ -115,7 +110,7 @@ impl ZeldaState {
         self.zelda_ppu_write(0x2108, 0x03);
         self.set_color_window_selection(0x80);
         self.set_color_math_control(0x21);
-        self.set_bg_mode(7);
+        self.display_update().set_bg_mode(7);
         self.world_map_load_light_world_map();
         self.set_mode7_center_y(0x00ed);
         self.set_mode7_center_x(0x0100);
@@ -144,10 +139,10 @@ impl ZeldaState {
             .set_bg2_vofs_backup(attract_bg2_vofs_backup);
 
         self.set_palette_main_indoors(0);
-        self.select_attract_sprite_palettes();
+        self.display_update().select_attract_sprite_palettes();
         self.dungeon_save_and_load_load_all_palettes(0, 0x7e);
 
-        self.set_main_color_constant(0x1d, 0x3800);
+        self.display_update().set_main_color_constant(0x1d, 0x3800);
         self.messaging_state_mut().clear_module();
         self.game_state.messaging.dialogue_message_index.set_value(0x113);
         self.attract_scene_mut().set_scene_timer(2);
@@ -169,9 +164,9 @@ impl ZeldaState {
             .set_bg2_vofs_backup(attract_bg2_vofs_backup);
 
         self.set_palette_main_indoors(2);
-        self.select_attract_sprite_palettes();
+        self.display_update().select_attract_sprite_palettes();
         self.dungeon_save_and_load_load_all_palettes(1, 0x7f);
-        self.set_main_color_constant(0x1d, 0x3800);
+        self.display_update().set_main_color_constant(0x1d, 0x3800);
 
         self.messaging_state_mut().clear_module();
         self.game_state.messaging.dialogue_message_index.set_value(0x114);
@@ -197,7 +192,7 @@ impl ZeldaState {
             .set_bg2_vofs_backup(attract_bg2_vofs_backup);
 
         self.set_palette_main_indoors(0);
-        self.select_attract_sprite_palettes();
+        self.display_update().select_attract_sprite_palettes();
         self.clear_overworld_aux_or_main_offset();
         self.palette_load_sp0l();
         self.palette_load_sprite_main();
@@ -207,8 +202,8 @@ impl ZeldaState {
         self.palette_load_hud();
         self.palette_load_dungeon_set();
         self.dungeon_save_and_load_load_all_palettes(2, 0x7f);
-        self.set_aux_color_constant(0x1d, 0x3800);
-        self.set_main_color_constant(0x1d, 0x3800);
+        self.display_update().set_aux_color_constant(0x1d, 0x3800);
+        self.display_update().set_main_color_constant(0x1d, 0x3800);
 
         self.messaging_state_mut().clear_module();
         self.game_state.messaging.dialogue_message_index.set_value(0x115);
@@ -242,7 +237,7 @@ impl ZeldaState {
         // world map's ($0A:BDCF, indirect bank $0A) for later effects.
         self.hdma_setup(0, 0x0abddd, 0x42, 0x1b, 0x1e, 0);
         self.set_hdma_enable_mask(0x80);
-        self.set_bg_mode(9);
+        self.display_update().set_bg_mode(9);
         self.clear_core_update_disable_flag();
     }
 
@@ -306,7 +301,7 @@ impl ZeldaState {
     pub(super) fn attract_control_map_zoom(&mut self) {
         let zoom = u16::from(self.mode7_zoom_timer());
         for (i, value) in ATTRACT_MAP_ZOOM_HDMA_BASES.iter().enumerate() {
-            self.set_spotlight_hdma_table_dynamic_entry(
+            self.display_update().set_spotlight_hdma_table_dynamic_entry(
                 i,
                 ((*value as u32 * zoom as u32) >> 8) as u16,
             );
@@ -361,7 +356,7 @@ impl ZeldaState {
             }
         } else {
             self.enable_force_blank();
-            self.set_bg_mode(9);
+            self.display_update().set_bg_mode(9);
             self.erase_tile_maps_normal();
             self.attract_scene_mut().increment_sequence();
             self.attract_scene_mut().subtract_state(2);
@@ -434,15 +429,7 @@ impl ZeldaState {
         self.follower_link_state_mut().set_filtered_joypad_l(0);
         self.follower_link_state_mut().set_filtered_joypad_h(0);
         self.render_text();
-        self.tick_attract_timed_text_priority();
-    }
-
-    fn tick_attract_timed_text_priority(&mut self) {
-        let priority = self.game_state.oam.priority_word();
-        if priority != 0 {
-            self.oam_state_mut()
-                .set_priority_word(priority.wrapping_sub(1));
-        }
+        self.oam_update().tick_attract_timed_text_priority();
     }
 
     pub(super) fn attract_draw_sprite_set2_slice(&mut self, entries: &[AttractOamInfo]) {
@@ -462,7 +449,8 @@ impl ZeldaState {
                 .attract_scene
                 .y_base()
                 .wrapping_add_signed(y);
-            self.set_oam_plain(64 + start + slot, obj_x, obj_y, charnum, flags, big);
+            self.oam_update()
+                .set_oam_plain(64 + start + slot, obj_x, obj_y, charnum, flags, big);
         }
     }
 
@@ -493,7 +481,7 @@ impl ZeldaState {
         }
 
         match self.game_state.ending.attract_scene.scene_substep() {
-            0 => self.attract_maiden_warp_case0(),
+            0 => self.ending_update().attract_maiden_warp_case0(),
             1 => self.attract_maiden_warp_case1(),
             2 => self.attract_maiden_warp_case2(),
             3 => self.attract_maiden_warp_case3(),
@@ -559,12 +547,6 @@ impl ZeldaState {
         self.attract_draw_sprite_set2_slice(
             &ATTRACT_AGAHNIM_ALTAR_MAIDEN_WARP_ENTRIES[k * 6..k * 6 + 6],
         );
-    }
-
-    pub(super) fn attract_maiden_warp_case0(&mut self) {
-        if self.game_state.ending.attract_scene.substep_delay_counter() != 0 {
-            self.attract_scene_mut().increment_scene_substep();
-        }
     }
 
     pub(super) fn attract_maiden_warp_case1(&mut self) {
@@ -731,22 +713,24 @@ impl ZeldaState {
 
     pub(super) fn attract_draw_zelda(&mut self) {
         let start = self.game_state.ending.attract_scene.oam_index() as usize;
-        self.set_oam_plain(
+        let screen_y = self.game_state.ending.attract_scene.x_base();
+        self.oam_update().set_oam_plain(
             64 + start,
             0x60,
-            self.game_state.ending.attract_scene.x_base(),
+            screen_y,
             0x28,
             0x29,
             2,
         );
-        self.set_oam_plain(
-            65 + start,
-            0x60,
-            self.game_state
+        let screen_y = self.game_state
                 .ending
                 .attract_scene
                 .x_base()
-                .wrapping_add(10),
+                .wrapping_add(10);
+        self.oam_update().set_oam_plain(
+            65 + start,
+            0x60,
+            screen_y,
             0x2a,
             0x29,
             2,
@@ -762,26 +746,30 @@ impl ZeldaState {
             2
         };
         let j = (self.game_state.ending.attract_scene.anim_step_counter() >> 3) & 1;
-        self.set_oam_plain(
-            64 + start,
-            self.game_state.ending.attract_scene.x_base(),
-            self.game_state
+        let screen_x = self.game_state.ending.attract_scene.x_base();
+        let screen_y = self.game_state
                 .ending
                 .attract_scene
                 .y_base()
-                .wrapping_add(j),
+                .wrapping_add(j);
+        self.oam_update().set_oam_plain(
+            64 + start,
+            screen_x,
+            screen_y,
             6,
             0x3d,
             ext,
         );
-        self.set_oam_plain(
-            65 + start,
-            self.game_state.ending.attract_scene.x_base(),
-            self.game_state
+        let screen_x = self.game_state.ending.attract_scene.x_base();
+        let screen_y = self.game_state
                 .ending
                 .attract_scene
                 .y_base()
-                .wrapping_add(10),
+                .wrapping_add(10);
+        self.oam_update().set_oam_plain(
+            65 + start,
+            screen_x,
+            screen_y,
             if j != 0 { 10 } else { 8 },
             0x3d,
             ext,
@@ -879,7 +867,7 @@ impl ZeldaState {
     }
 
     fn sprite_get_16_bit_coords(&mut self, k: usize) {
-        self.sprite_get16_bit_coords(k);
+        self.sprite_update().load_coordinates(k);
     }
 
     pub(super) fn sprite_draw_shadow_custom_attract(
@@ -940,13 +928,13 @@ impl ZeldaState {
         };
         let len = data.len().min(self.vram_upload_buffer_remaining_len());
         self.copy_vram_upload_buffer_bytes(0, &data[..len]);
-        self.set_bg_vram_load_mode(1);
+        self.display_update().set_bg_vram_load_mode(1);
     }
 
     pub(super) fn attract_build_backgrounds(&mut self) {
-        self.set_bg_mode(9);
+        self.display_update().set_bg_mode(9);
         self.set_main_screen_layers(0x17);
-        self.set_sub_screen_layers(0);
+        self.display_update().set_sub_screen_layers(0);
         self.zelda_ppu_write(0x2107, 0x10);
         self.zelda_ppu_write(0x2108, 0x00);
 
@@ -955,7 +943,7 @@ impl ZeldaState {
         loop {
             let mut j = k & 3;
             loop {
-                self.write_vram_upload_buffer_word(
+                self.display_update().write_vram_upload_buffer_word(
                     4 + k * 2,
                     ATTRACT_BACKGROUND_TILE_PATTERN[p + j],
                 );
@@ -979,7 +967,7 @@ impl ZeldaState {
             let mut j = k & 1;
             let p = (k & 0x20) >> 4;
             loop {
-                self.write_vram_upload_buffer_word(
+                self.display_update().write_vram_upload_buffer_word(
                     4 + k * 2,
                     ATTRACT_BACKGROUND_CORNER_TILES[p + j],
                 );
@@ -1003,6 +991,32 @@ impl ZeldaState {
             for i in 0..0x80 {
                 self.ppu.vram[dst + i] = self.vram_upload_buffer_word(4 + i * 2);
             }
+        }
+    }
+}
+
+impl crate::zelda_rtl::DisplayUpdate<'_> {
+    fn select_attract_sprite_palettes(&mut self) {
+        self.set_sp0l(AccentPalette::RoseAndSage as u8);
+        self.set_sp5l(AreaPalette::MossAndRose as u8);
+        self.set_sp6l(AreaPalette::GreenAndGold as u8);
+    }
+}
+
+impl crate::zelda_rtl::EndingUpdate<'_> {
+    pub(super) fn attract_maiden_warp_case0(&mut self) {
+        if self.state.attract_scene.substep_delay_counter() != 0 {
+            self.attract_scene_mut().increment_scene_substep();
+        }
+    }
+}
+
+impl crate::zelda_rtl::OamUpdate<'_> {
+    fn tick_attract_timed_text_priority(&mut self) {
+        let priority = self.state.priority_word();
+        if priority != 0 {
+            self.oam_state_mut()
+                .set_priority_word(priority.wrapping_sub(1));
         }
     }
 }

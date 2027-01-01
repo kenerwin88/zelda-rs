@@ -39,11 +39,12 @@ impl ZeldaState {
         for (i, (&tile_pos, &tile)) in positions.iter().zip(tiles.iter()).enumerate() {
             let base = dst + i * 6;
             let addr = self.dungeon_map_vram_addr(tile_pos);
-            self.write_vram_upload_single_tile_stripe_packet(base, addr, tile);
+            self.display_update()
+                .write_vram_upload_single_tile_stripe_packet(base, addr, tile);
         }
         self.write_vram_upload_tile_stripe_sentinel(dst + 24);
         self.advance_vram_upload_cursor_by(24);
-        self.set_bg_vram_load_mode(1);
+        self.display_update().set_bg_vram_load_mode(1);
     }
 
     /// ROM: `Dungeon_UpdateTileMapWithCommonTile`
@@ -52,7 +53,7 @@ impl ZeldaState {
             self.dungeon_prep_sprite_induced_dma(x.wrapping_add(16), y, v + 2);
         }
         self.dungeon_prep_sprite_induced_dma(x, y, v);
-        self.set_bg_vram_load_mode(1);
+        self.display_update().set_bg_vram_load_mode(1);
     }
 
     /// ROM: `Dungeon_PrepSpriteInducedDma`
@@ -82,7 +83,8 @@ impl ZeldaState {
         for (i, (&tile_pos, &tile)) in tile_positions.iter().zip(tiles.iter()).enumerate() {
             let base = dst + i * 6;
             let vram_addr = self.dungeon_map_vram_addr(tile_pos);
-            self.write_vram_upload_single_tile_stripe_packet(base, vram_addr, tile);
+            self.display_update()
+                .write_vram_upload_single_tile_stripe_packet(base, vram_addr, tile);
         }
         self.write_vram_upload_tile_stripe_sentinel(dst + 24);
         self.advance_vram_upload_cursor_by(24);
@@ -815,13 +817,17 @@ impl ZeldaState {
         for (i, &tile_pos) in positions.iter().enumerate() {
             let base = dst + i * 6;
             let vram_addr = self.dungeon_map_vram_addr(tile_pos);
-            self.write_vram_upload_absolute_word(base, vram_addr);
-            self.write_vram_upload_absolute_word(base + 2, 0x0100);
-            self.write_vram_upload_absolute_word(base + 4, src[i]);
+            self.display_update()
+                .write_vram_upload_absolute_word(base, vram_addr);
+            self.display_update()
+                .write_vram_upload_absolute_word(base + 2, 0x0100);
+            self.display_update()
+                .write_vram_upload_absolute_word(base + 4, src[i]);
         }
-        self.write_vram_upload_absolute_word(dst + 24, 0xffff);
+        self.display_update()
+            .write_vram_upload_absolute_word(dst + 24, 0xffff);
         let next_upload = self.game_state.display.vram_upload_cursor.wrapping_add(24);
-        self.set_vram_upload_cursor(next_upload);
+        self.display_update().set_vram_upload_cursor(next_upload);
 
         let old_choice = self
             .game_state
@@ -854,7 +860,7 @@ impl ZeldaState {
         };
         self.scratch_word_mut()
             .set_minigame_previous_chest_choice(choice);
-        self.set_bg_vram_load_mode(1);
+        self.display_update().set_bg_vram_load_mode(1);
         self.set_sound_effect_2(14);
         Some((item, pos * 2))
     }

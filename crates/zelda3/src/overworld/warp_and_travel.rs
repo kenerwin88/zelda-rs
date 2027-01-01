@@ -49,15 +49,6 @@ impl ZeldaState {
         self.set_bg1_y((bg1_y & 0xff) | (u16::from(high_y) << 8));
     }
 
-    /// ROM: `Overworld_ResetMosaicDown`
-    pub(in crate::zelda_rtl) fn overworld_reset_mosaic_down(&mut self) {
-        if self.game_state.display.palette_filter.countdown() & 1 != 0 {
-            self.decrement_mosaic_level_by(0x10);
-        }
-        self.set_bg_mode(9);
-        self.set_mosaic_copy_from_level_or(7);
-    }
-
     /// ROM: `Overworld_Func1D`
     pub(in crate::zelda_rtl) fn overworld_func1d(&mut self) {
         // Overworld_Func1D is an assert-only dispatch slot in the C port.
@@ -125,13 +116,15 @@ impl ZeldaState {
         // $00:FE3E..FE55: X=$3E down to zero, seven interleaved stores.
         for i in (0..32).rev() {
             for stripe in 0..7 {
-                self.set_spotlight_hdma_table_dynamic_entry(i + stripe * 32, value);
+                self.display_update()
+                    .set_spotlight_hdma_table_dynamic_entry(i + stripe * 32, value);
             }
 
         }
         // Preserve native off-screen padding; it has no ROM instructions.
         for i in 224..240 {
-            self.set_spotlight_hdma_table_dynamic_entry(i, value);
+            self.display_update()
+                .set_spotlight_hdma_table_dynamic_entry(i, value);
         }
 
         self.set_hdma_enable_mask(0xc0);
@@ -153,7 +146,8 @@ impl ZeldaState {
         loop {
             let value = self.spotlight_hdma_table_dynamic_entry(y - 8);
             for off in [0usize, 2, 4, 6] {
-                self.set_spotlight_hdma_table_dynamic_entry(y + off, value);
+                self.display_update()
+                    .set_spotlight_hdma_table_dynamic_entry(y + off, value);
             }
             y -= 8;
             if y == 0 {
@@ -196,7 +190,8 @@ impl ZeldaState {
 
         let value = t.wrapping_add(self.game_state.display.ppu_scroll_copy.bg2_h_copy2());
         for off in [0usize, 2, 4, 6] {
-            self.set_spotlight_hdma_table_dynamic_entry(off, value);
+            self.display_update()
+                .set_spotlight_hdma_table_dynamic_entry(off, value);
         }
     }
 
@@ -215,7 +210,8 @@ impl ZeldaState {
         loop {
             let value = self.spotlight_hdma_table_dynamic_entry(y - 8);
             for off in [0usize, 2, 4, 6] {
-                self.set_spotlight_hdma_table_dynamic_entry(y + off, value);
+                self.display_update()
+                    .set_spotlight_hdma_table_dynamic_entry(y + off, value);
             }
             y -= 8;
             if y == 0 {
@@ -248,7 +244,7 @@ impl ZeldaState {
     /// ROM: `MirrorWarp_FinalizeAndLoadDestination`
     pub(in crate::zelda_rtl) fn mirror_warp_finalize_and_load_destination(&mut self) {
         self.hdma_retarget_channel7_window();
-        self.iris_spotlight_reset_table();
+        self.display_update().iris_spotlight_reset_table();
         self.set_countdown_word(0);
         self.set_darkening_or_lightening_screen_word(0);
         self.reload_previously_loaded_sheets();
@@ -261,7 +257,7 @@ impl ZeldaState {
         self.set_hdma_enable_mask(0x80);
 
         let screen = self.game_state.world.location.overworld_screen_index() as usize;
-        let music = self.overworld_config_table().music(screen);
+        let music = self.game_state.world.overworld_config_table().music(screen);
         self.set_music_control(music & 0x0f);
         self.set_ambient_sound_effect(music >> 4);
         if self.game_state.world.location.overworld_screen_index() < 0x40 {
@@ -336,7 +332,7 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn overworld_draw_screen_at_current_mirror_position(&mut self) {
         let bak_src_off = self.overworld_map16_src_off();
         let bak_dst_off = self.overworld_map16_dst_off();
-        let bak_y_unit = self.overworld_map16_y_unit();
+        let bak_y_unit = self.game_state.world.overworld_map16_y_unit();
         if self.overworld_map_is_small() {
             self.set_small_overworld_mirror_map_position();
         }
@@ -362,7 +358,7 @@ impl ZeldaState {
     pub(super) fn mirror_warp_load_sprites_map16_palettes_and_reset(&mut self) {
         let bak_src_off = self.overworld_map16_src_off();
         let bak_dst_off = self.overworld_map16_dst_off();
-        let bak_y_unit = self.overworld_map16_y_unit();
+        let bak_y_unit = self.game_state.world.overworld_map16_y_unit();
         if self.overworld_map_is_small() {
             self.set_small_overworld_mirror_map_position();
         }
@@ -375,22 +371,26 @@ impl ZeldaState {
         let sc = self.game_state.world.location.overworld_screen_index() as usize;
         self.overworld_load_palettes(
             self.get_overworld_bg_palette(sc as u8),
-            self.overworld_config_table().sprite_palette(sc),
+            self.game_state
+                .world
+                .overworld_config_table()
+                .sprite_palette(sc),
         );
         self.palette_special_ow();
         self.overworld_set_fixed_col_and_scroll();
         if self.game_state.world.location.overworld_screen_index() == 0x1b
             || self.game_state.world.location.overworld_screen_index() == 0x5b
         {
-            self.set_sub_screen_layers(1);
+            self.display_update().set_sub_screen_layers(1);
         }
         for i in 0..16 * 6 {
-            self.set_main_color_constant(32 + i, 0x7fff);
+            self.display_update()
+                .set_main_color_constant(32 + i, 0x7fff);
         }
-        self.set_main_color_constant(0, 0x7fff);
+        self.display_update().set_main_color_constant(0, 0x7fff);
         if u16::from(self.game_state.world.location.overworld_screen_index()) == 0x5b {
-            self.set_main_color_constant(0, 0);
-            self.set_main_color_constant(32, 0);
+            self.display_update().set_main_color_constant(0, 0);
+            self.display_update().set_main_color_constant(32, 0);
         }
         self.sprite_reset_all();
     }
@@ -399,7 +399,7 @@ impl ZeldaState {
     /// torch/player reset, and the portal spawn.
     pub(super) fn mirror_warp_load_sprites_reload_and_portal(&mut self) {
         self.sprite_reload_all_overworld();
-        self.link_item_reset_from_overworld_things();
+        self.player_update().item_reset_from_overworld_things();
         self.dungeon_reset_torch_background_and_player_inner();
         self.follower_link_state_mut().set_handler_state(20);
         if self.game_state.world.location.overworld_screen_index() & 0x40 == 0 {
@@ -421,7 +421,7 @@ impl ZeldaState {
             1 => self.palette_filter_whirlpool_blue(),
             2 => self.palette_filter_isolate_whirlpool_blue(),
             3 => {
-                self.set_fixed_color_blue(0x9f);
+                self.display_update().set_fixed_color_blue(0x9f);
                 self.clear_overworld_aux_or_main_offset();
                 self.set_hud_palette(0);
                 self.find_partner_whirlpool_exit();
@@ -465,12 +465,15 @@ impl ZeldaState {
                 let sc = self.game_state.world.location.overworld_screen_index() as usize;
                 self.overworld_load_palettes(
                     self.get_overworld_bg_palette(sc as u8),
-                    self.overworld_config_table().sprite_palette(sc),
+                    self.game_state
+                        .world
+                        .overworld_config_table()
+                        .sprite_palette(sc),
                 );
                 self.palette_set_ow_bg_color();
                 self.overworld_set_fixed_col_and_scroll();
                 self.load_new_sprite_gfx_set();
-                self.set_fixed_color_blue(0x80);
+                self.display_update().set_fixed_color_blue(0x80);
                 self.set_screen_brightness(0x0f);
                 self.increment_core_update_disable_flag();
                 self.increment_subsubmodule();
@@ -490,6 +493,8 @@ impl ZeldaState {
                 self.reload_previously_loaded_sheets();
                 self.set_hdma_enable_mask(0x80);
                 let music = self
+                    .game_state
+                    .world
                     .overworld_config_table()
                     .music(self.game_state.world.location.overworld_screen_index() as usize);
                 self.set_ambient_sound_effect(music >> 4);
@@ -513,7 +518,7 @@ impl ZeldaState {
         self.decrement_submodule();
         self.set_pending_nmi_subroutine(12);
         self.clear_cgram_update_flag();
-        self.set_fixed_color_blue(0x80);
+        self.display_update().set_fixed_color_blue(0x80);
         self.set_screen_brightness(0x0f);
         self.increment_core_update_disable_flag();
         self.increment_subsubmodule();
@@ -542,7 +547,7 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn open_spotlight_next2(&mut self) {
         if self.game_state.frame.main_module != 9 {
             self.enable_force_blank();
-            self.link_item_reset_from_overworld_things();
+            self.player_update().item_reset_from_overworld_things();
         }
 
         if self.game_state.frame.main_module == 9 {
@@ -581,14 +586,14 @@ impl ZeldaState {
 
         match self.game_state.world.location.overworld_screen_index() {
             3 | 5 | 7 => {
-                self.set_fixed_color_red(0x26);
-                self.set_fixed_color_green(0x4c);
-                self.set_fixed_color_blue(0x8c);
+                self.display_update().set_fixed_color_red(0x26);
+                self.display_update().set_fixed_color_green(0x4c);
+                self.display_update().set_fixed_color_blue(0x8c);
             }
             0x43 | 0x45 | 0x47 => {
-                self.set_fixed_color_red(0x26);
-                self.set_fixed_color_green(0x4a);
-                self.set_fixed_color_blue(0x87);
+                self.display_update().set_fixed_color_red(0x26);
+                self.display_update().set_fixed_color_green(0x4a);
+                self.display_update().set_fixed_color_blue(0x87);
             }
             _ => {}
         }
@@ -704,13 +709,6 @@ impl ZeldaState {
         self.follower_link_state_mut().clear_immobilized();
     }
 
-    /// ROM: `Overworld_ResetMosaic_alwaysIncrease`
-    pub(in crate::zelda_rtl) fn overworld_reset_mosaic_always_increase(&mut self) {
-        self.increment_mosaic_level_by(0x10);
-        self.set_bg_mode(9);
-        self.set_mosaic_copy_from_level_or(7);
-    }
-
     /// ROM: `FluteMenu_LoadTransport`
     pub(in crate::zelda_rtl) fn flute_menu_load_transport(&mut self) {
         self.memorized_tile_mut().clear_count();
@@ -763,7 +761,11 @@ impl ZeldaState {
         self.overworld_load_screens_palette_set();
         let sc = self.game_state.world.location.overworld_screen_index() as usize;
         let bg = self.get_overworld_bg_palette(sc as u8);
-        let spr = self.overworld_config_table().sprite_palette(sc);
+        let spr = self
+            .game_state
+            .world
+            .overworld_config_table()
+            .sprite_palette(sc);
         self.overworld_load_palettes(bg, spr);
         self.palette_set_ow_bg_color();
         self.overworld_load_palettes_inner();
@@ -920,7 +922,10 @@ impl ZeldaState {
         let sc = self.game_state.world.location.overworld_screen_index() as usize;
         self.overworld_load_palettes(
             self.get_overworld_bg_palette(sc as u8),
-            self.overworld_config_table().sprite_palette(sc),
+            self.game_state
+                .world
+                .overworld_config_table()
+                .sprite_palette(sc),
         );
         self.palette_special_ow();
         self.follower_link_state_mut().set_quadrants(0, 2);
@@ -931,7 +936,7 @@ impl ZeldaState {
             self.follower_link_state_mut().set_z_low(0xff);
             self.follower_link_state_mut().set_actual_z_velocity(0xff);
         }
-        self.link_reset_swimming_state();
+        self.player_update().reset_swimming_state();
         self.overworld_load_gfx_and_screen_size();
         self.set_overworld_right_bottom_bound_low(228);
         self.clear_overworld_big_area_high();
@@ -941,7 +946,11 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn overworld_load_gfx_and_screen_size(&mut self) {
         let i = self.game_state.world.location.overworld_screen_index() as usize;
         self.reset_incremental_vram_upload_counter();
-        let graphics_index = self.overworld_config_table().sprite_graphics(i);
+        let graphics_index = self
+            .game_state
+            .world
+            .overworld_config_table()
+            .sprite_graphics(i);
         self.sprite_system_mut().set_graphics_index(graphics_index);
         let aux_tile_theme_index = self.asset_u8(108, i);
         self.game_state.world.palette_theme
@@ -1002,5 +1011,23 @@ impl ZeldaState {
         self.set_left_right_scroll_target_end(
             left_right.wrapping_add(OVERWORLD_HORIZONTAL_SCROLL_SPANS_BY_SIZE[big]),
         );
+    }
+}
+
+impl crate::zelda_rtl::DisplayUpdate<'_> {
+    /// ROM: `Overworld_ResetMosaicDown`
+    pub(in crate::zelda_rtl) fn overworld_reset_mosaic_down(&mut self) {
+        if self.state.palette_filter.countdown() & 1 != 0 {
+            self.decrement_mosaic_level_by(0x10);
+        }
+        self.set_bg_mode(9);
+        self.set_mosaic_copy_from_level_or(7);
+    }
+
+    /// ROM: `Overworld_ResetMosaic_alwaysIncrease`
+    pub(in crate::zelda_rtl) fn overworld_reset_mosaic_always_increase(&mut self) {
+        self.increment_mosaic_level_by(0x10);
+        self.set_bg_mode(9);
+        self.set_mosaic_copy_from_level_or(7);
     }
 }

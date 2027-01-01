@@ -3,17 +3,6 @@
 use super::*;
 
 impl ZeldaState {
-    pub(crate) fn set_spotlight_y_lower(&mut self, value: u16) {
-        self.spotlight_hdma_mut().set_y_lower(value);
-    }
-
-    pub(crate) fn set_spotlight_y_upper(&mut self, value: u16) {
-        self.spotlight_hdma_mut().set_y_upper(value);
-    }
-
-    pub(crate) fn set_spotlight_window_x_center(&mut self, value: u16) {
-        self.spotlight_hdma_mut().set_window_x_center(value);
-    }
 
     pub(crate) fn set_spotlight_window_state(&mut self, value: u16) {
         self.spotlight_hdma_mut().set_window_state(value);
@@ -62,11 +51,6 @@ impl ZeldaState {
             .hdma_table_dynamic_entry(index)
     }
 
-    pub(crate) fn set_spotlight_hdma_table_dynamic_entry(&mut self, index: usize, value: u16) {
-        self.spotlight_hdma_mut()
-            .set_hdma_table_dynamic_entry(index, value);
-    }
-
     pub(crate) fn clear_spotlight_hdma_table_dynamic(&mut self, count: usize) {
         self.spotlight_hdma_mut().clear_hdma_table_dynamic(count);
     }
@@ -74,6 +58,30 @@ impl ZeldaState {
     pub(crate) fn clear_spotlight_hdma_table_dynamic_range(&mut self, start: usize, count: usize) {
         self.spotlight_hdma_mut()
             .clear_hdma_table_dynamic_range(start, count);
+    }
+
+    pub(super) fn backup_spotlight_hdma_to_saveload_buffer(&mut self) {
+        self.spotlight_hdma_mut()
+            .backup_dynamic_table_to_saveload_buffer(224);
+    }
+}
+
+impl crate::zelda_rtl::DisplayUpdate<'_> {
+    pub(crate) fn set_spotlight_y_lower(&mut self, value: u16) {
+        self.spotlight_hdma_mut().set_y_lower(value);
+    }
+
+    pub(crate) fn set_spotlight_y_upper(&mut self, value: u16) {
+        self.spotlight_hdma_mut().set_y_upper(value);
+    }
+
+    pub(crate) fn set_spotlight_window_x_center(&mut self, value: u16) {
+        self.spotlight_hdma_mut().set_window_x_center(value);
+    }
+
+    pub(crate) fn set_spotlight_hdma_table_dynamic_entry(&mut self, index: usize, value: u16) {
+        self.spotlight_hdma_mut()
+            .set_hdma_table_dynamic_entry(index, value);
     }
 
     pub(super) fn restore_spotlight_hdma_from_saveload_buffer(&mut self) {
@@ -85,11 +93,6 @@ impl ZeldaState {
         // sync_native_game_state_from_ram reloads the native table from this ram.
         self.spotlight_hdma_mut()
             .copy_saveload_buffer_to_dynamic_table_ram(224);
-    }
-
-    pub(super) fn backup_spotlight_hdma_to_saveload_buffer(&mut self) {
-        self.spotlight_hdma_mut()
-            .backup_dynamic_table_to_saveload_buffer(224);
     }
 
     pub(crate) fn project_spotlight_dynamic_hdma_table_range_to_reserved(

@@ -11,16 +11,16 @@ fn simple_sprite_prep_offsets_and_flags_match_c() {
     let k = 2;
     s.sprite_mut(k).set_x_low(0xf9);
     s.sprite_mut(k).set_y_low(0xfb);
-    s.sprite_prep_mantle(k);
+    s.sprite_update().prep_mantle(k);
     assert_eq!(s.sprite(k).x_low, 1);
     assert_eq!(s.sprite(k).y_low, 0xfe);
 
-    s.sprite_prep_move_down_8px_right8px(k);
+    s.sprite_update().prep_move_down_8px_right8px(k);
     assert_eq!(s.sprite(k).x_low, 9);
     assert_eq!(s.sprite(k).y_low, 6);
 
     s.sprite_mut(k).set_ignore_projectile(0xff);
-    s.sprite_prep_ignore_projectiles(k);
+    s.sprite_update().prep_ignore_projectiles(k);
     assert_eq!(s.sprite(k).ignore_projectile, 0);
 }
 
@@ -48,7 +48,7 @@ fn position_snapshot_prep_copies_low_high_coords() {
     s.sprite_mut(k).set_x_high(0x01);
     s.sprite_mut(k).set_y_low(0x34);
     s.sprite_mut(k).set_y_high(0x02);
-    s.sprite_prep_kyameron(k);
+    s.sprite_update().prep_kyameron(k);
     assert_eq!(s.sprite(k).a, 0x12);
     assert_eq!(s.sprite(k).b, 0x01);
     assert_eq!(s.sprite(k).c, 0x34);
@@ -134,7 +134,7 @@ fn rupee_pull_and_grate_shift_x_16_bit_left() {
     let mut s = fresh_state();
     let k = 8;
     s.sprite_mut(k).set_x(0x0104);
-    s.sprite_prep_rupee_pull(k);
+    s.sprite_update().prep_rupee_pull(k);
     assert_eq!(s.sprite(k).x(), 0x00fc);
     assert_eq!(s.sprite(k).ignore_projectile, 1);
 
@@ -172,7 +172,7 @@ fn armos_desert_and_big_spike_prep_update_state() {
     s.sprite_mut(k).set_x_low(0x2f);
     s.sprite_mut(k).set_y_low(0x40);
     s.sprite_system_mut().set_limit_instance(5);
-    s.sprite_prep_desert_statue(k);
+    s.sprite_update().prep_desert_statue(k);
     assert_eq!(s.sprite(k).a, 5);
     assert_eq!(s.game_state.sprites.system.limit_instance(), 6);
     assert_eq!(s.sprite(k).direction.raw(), 3); // after +8, x is now 0x37.
@@ -209,7 +209,7 @@ fn barrier_catfish_and_mini_vitreous_prep_match_simple_branches() {
     s.sprite_mut(k).set_x_low(0x30);
     s.sprite_mut(k).set_y_low(0x40);
     s.sprite_mut(k).set_ignore_projectile(0);
-    s.sprite_prep_catfish(k);
+    s.sprite_update().prep_catfish(k);
     assert_eq!(s.sprite(k).x_low, 0x38);
     assert_eq!(s.sprite(k).y_low, 0x3c);
     assert_eq!(s.sprite(k).ignore_projectile, 1);
@@ -348,7 +348,7 @@ fn moldorm_and_chainchomp_history_buffers_are_seeded_from_sprite_position() {
 
     s.sprite_workspace_mut().set_current_sprite_x(0x1234);
     s.sprite_workspace_mut().set_current_sprite_y(0x5678);
-    s.sprite_prep_chainchomp_bounce(k);
+    s.sprite_update().prep_chainchomp_bounce(k);
     let hist = k * 8;
     let image = s.wram_image();
     assert_eq!(
@@ -367,7 +367,7 @@ fn moldorm_and_chainchomp_history_buffers_are_seeded_from_sprite_position() {
     leash.sprite_workspace_mut().set_current_sprite_y(0x0200);
     leash.game_state.sprites.chain_chomp_history.set_x(hist + 1, 0x0120);
     leash.game_state.sprites.chain_chomp_history.set_y(hist + 1, 0x01e0);
-    leash.chain_chomp_handle_leash(k);
+    leash.game_state.sprites.chain_chomp_handle_leash(k);
     let leash_image = leash.wram_image();
     assert_eq!(
         read_le_u16(&leash_image, CHAINCHOMP_X_HIST_PREP + hist * 2),
@@ -399,7 +399,7 @@ fn moldorm_and_chainchomp_history_buffers_are_seeded_from_sprite_position() {
     moving_chain
         .game_state.sprites.chain_chomp_history
         .set_y(hist + 1, 0x0230);
-    moving_chain.chain_chomp_move_chain(k);
+    moving_chain.game_state.sprites.chain_chomp_move_chain(k);
     let moving_image = moving_chain.wram_image();
     assert_eq!(
         read_le_u16(&moving_image, CHAINCHOMP_X_HIST_PREP + (hist + 1) * 2),
@@ -589,7 +589,7 @@ fn snitch_running_man_and_mushroom_prep_match_simple_gates() {
     let mut snitch = fresh_state();
     snitch.sprite_mut(k).set_x_low(0x34);
     snitch.sprite_mut(k).set_x_high(0x12);
-    snitch.sprite_prep_snitches(k);
+    snitch.sprite_update().prep_snitches(k);
     assert_eq!(snitch.sprite(k).direction.raw(), 2);
     assert_eq!(snitch.sprite(k).head_direction, 2);
     assert_eq!(snitch.sprite(k).ignore_projectile, 1);
@@ -605,7 +605,7 @@ fn snitch_running_man_and_mushroom_prep_match_simple_gates() {
     assert_eq!(bounce.sprite(k).ignore_projectile, 2);
 
     let mut runner = fresh_state();
-    runner.sprite_prep_running_man(k);
+    runner.sprite_update().prep_running_man(k);
     assert_eq!(runner.sprite(k).direction.raw(), 2);
     assert_eq!(runner.sprite(k).head_direction, 2);
     assert_eq!(runner.sprite(k).ignore_projectile, 1);
@@ -874,7 +874,9 @@ fn blind_maiden_and_old_man_prep_follow_follower_gates() {
             .indicator(),
         4,
     );
-    old_man_prefix.sprite_prep_old_man_after_follower_graphics(true);
+    old_man_prefix
+        .sprite_update()
+        .prep_old_man_after_follower_graphics(true);
     assert_eq!(
         old_man_prefix
             .game_state
@@ -1209,7 +1211,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
 
     let mut fire_bat = fresh_state();
     fire_bat.sprite_mut(k).set_subtype2(3);
-    fire_bat.fire_bat_animate(k);
+    fire_bat.sprite_update().fire_bat_animate(k);
     assert_eq!(fire_bat.sprite(k).subtype2, 4);
     assert_eq!(fire_bat.sprite(k).graphics, 5);
 
@@ -1570,7 +1572,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     for (idx, ty) in [0x2a, 0x21, 0x30, 0x19, 0x0c].into_iter().enumerate() {
         sparkle.ancilla_mut(idx).set_ancilla_type(ty);
     }
-    sparkle.ancilla_terminate_sparkle_objects();
+    sparkle.sprite_update().ancilla_terminate_sparkle_objects();
     assert_eq!(sparkle.ancilla(0).ancilla_type, 0);
     assert_eq!(sparkle.ancilla(1).ancilla_type, 0x21);
     assert_eq!(sparkle.ancilla(2).ancilla_type, 0);
@@ -1579,7 +1581,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
 
     let mut kodongo = fresh_state();
     kodongo.sprite_mut(k).set_direction(2);
-    kodongo.kodongo_set_direction(k);
+    kodongo.sprite_update().kodongo_set_direction(k);
     assert_eq!(kodongo.sprite(k).x_velocity, 0);
     assert_eq!(kodongo.sprite(k).y_velocity, 16);
 
@@ -1688,7 +1690,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     let mut pink = fresh_state();
     pink.sprite_mut(k).set_x_velocity(10);
     pink.sprite_mut(k).set_y_velocity((-10i8) as u8);
-    pink.pink_ball_handle_deceleration(k);
+    pink.sprite_update().pink_ball_handle_deceleration(k);
     assert_eq!(pink.sprite(k).x_velocity, 8);
     assert_eq!(pink.sprite(k).y_velocity, (-8i8) as u8);
     pink.oam_state_mut().set_current_pointer(0x0800);
@@ -1838,7 +1840,7 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     let mut transmute = fresh_state();
     transmute.sprite_mut(k).set_sprite_type(0xd8);
     transmute.sprite_mut(k).set_health(7);
-    transmute.sprite_transmute_to_bomb(k);
+    transmute.sprite_update().transmute_to_bomb(k);
     assert_eq!(transmute.sprite(k).sprite_type, 0x4a);
     assert_eq!(transmute.sprite(k).c, 1);
     assert_eq!(transmute.sprite(k).delay_aux1.remaining(), 255);
@@ -1945,28 +1947,42 @@ fn bully_hobo_and_talking_tree_prep_spawn_helper_sprites() {
     assert_eq!(laser.garnish_slot_view(28).floor(), 2);
 
     let mut logic = fresh_state();
-    assert!(!logic.octoballoon_find());
+    assert!(!logic.game_state.sprites.octoballoon_find());
     logic.sprite_mut(10).set_state(9);
     logic.sprite_mut(10).set_sprite_type(0x10);
-    assert!(logic.octoballoon_find());
+    assert!(logic.game_state.sprites.octoballoon_find());
 
-    assert!(!logic.potion_cauldron_check_bottles());
+    assert!(!logic.game_state.inventory.potion_cauldron_check_bottles());
     logic.game_state.inventory.items.set_bottle(2, 2);
-    assert!(logic.potion_cauldron_check_bottles());
+    assert!(logic.game_state.inventory.potion_cauldron_check_bottles());
     logic.potion_cauldron_go_beep(k);
     assert_eq!(
         logic.game_state.system_signals.sound_effect_1() & 0x3f,
         0x3c
     );
 
-    logic.game_state.inventory.player_resources.set_rupees_goal(19);
-    assert!(!logic.dark_world_hint_npc_handle_payment());
+    logic
+        .game_state
+        .inventory
+        .player_resources
+        .set_rupees_goal(19);
+    assert!(!logic
+        .game_state
+        .inventory
+        .dark_world_hint_npc_handle_payment());
     assert_eq!(
         logic.game_state.inventory.player_resources.rupees_goal(),
         19
     );
-    logic.game_state.inventory.player_resources.set_rupees_goal(20);
-    assert!(logic.dark_world_hint_npc_handle_payment());
+    logic
+        .game_state
+        .inventory
+        .player_resources
+        .set_rupees_goal(20);
+    assert!(logic
+        .game_state
+        .inventory
+        .dark_world_hint_npc_handle_payment());
     assert_eq!(logic.game_state.inventory.player_resources.rupees_goal(), 0);
     logic.sprite_mut(k).set_ai_state(0);
     logic.dark_world_hint_npc_idle(k);
@@ -2222,7 +2238,9 @@ fn shopkeeper_and_antifairy_circle_prep_spawn_expected_helpers() {
     terminate.ram[ANCILLA_AUX_TIMER] = 9;
     terminate.ram[ANCILLA_AUX_TIMER + 1] = 9;
     terminate.ram[ANCILLA_AUX_TIMER + 4] = 9;
-    terminate.shop_keeper_rapid_terminate_receive_item();
+    terminate
+        .sprite_update()
+        .shop_keeper_rapid_terminate_receive_item();
     assert_eq!(terminate.ram[ANCILLA_AUX_TIMER], 1);
     assert_eq!(terminate.ram[ANCILLA_AUX_TIMER + 1], 9);
     assert_eq!(terminate.ram[ANCILLA_AUX_TIMER + 4], 1);

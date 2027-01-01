@@ -729,6 +729,8 @@ fn upper_bitmask(index: usize) -> u16 {
 // Topical split of this module (see zelda_rtl/*.rs).
 mod rtl_asset_pack;
 mod rtl_bridges;
+mod updates;
+use updates::*;
 mod rtl_recorder;
 mod rtl_runtime;
 use rtl_asset_pack::*;

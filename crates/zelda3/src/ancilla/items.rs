@@ -276,7 +276,7 @@ impl ZeldaState {
         if self.game_state.frame.submodule == 0 {
             if self.ancilla(k).step != 3 {
                 self.ancilla_mut(k).add_z_velocity((-2i8) as u8);
-                self.ancilla_move_x(k);
+                self.sprite_update().ancilla_move_x(k);
                 self.ancilla_move_z(k);
                 let z = self.ancilla(k).z;
                 if sign8(z) || z >= 0xf0 {
@@ -439,7 +439,7 @@ impl ZeldaState {
                              // BRA to the shared movement branch.
                         }
                          // BRL movement.
-                        self.ancilla22_item_receipt_move_label_b(k);
+                        self.sprite_update().ancilla22_item_receipt_move_label_b(k);
                     }
                 } else if self.ancilla(k).item_to_link == 1
                     && self.ancilla(k).step != 2
@@ -576,7 +576,7 @@ impl ZeldaState {
                 || room == 0x011f
             {
                  // SEP : BRA movement.
-                self.ancilla22_item_receipt_move_label_b(k);
+                self.sprite_update().ancilla22_item_receipt_move_label_b(k);
                 return;
             }
         }
@@ -621,19 +621,6 @@ impl ZeldaState {
              // JSL Main_ShowTextMessage.
             self.main_show_text_message();
              // BRA drawing after the call returns.
-        }
-    }
-
-    fn ancilla22_item_receipt_move_label_b(&mut self, k: usize) {
-         // Aux timer : CMP #24 : BCC.
-        if self.ancilla(k).aux_timer().remaining() >= 24 {
-             // Velocity decrement and lower-bound test.
-            let a = self.ancilla(k).y_velocity.wrapping_sub(1);
-            if a >= 248 {
-                self.ancilla_mut(k).set_y_velocity(a);
-            }
-             // JSR MoveY.
-            self.ancilla_move_y(k);
         }
     }
 
@@ -729,7 +716,7 @@ impl ZeldaState {
             yy = 0xf0;
         }
         self.ancilla_mut(k).set_y_velocity(yy);
-        self.ancilla_move_y(k);
+        self.sprite_update().ancilla_move_y(k);
 
         let y = self
             .ancilla(k).y()
@@ -890,15 +877,15 @@ impl ZeldaState {
     }
 
     pub(super) fn ancilla28_wish_pond_item(&mut self, k: usize) {
-        self.ancilla_allocate_oam_from_region_a_or_d_or_f(k, 0x10);
+        self.allocate_ancilla_oam(k, 0x10);
 
         if self.game_state.frame.submodule == 0 && self.ancilla(k).timer.expired() {
             self.follower_link_state_mut().set_picking_throw_state(2);
             self.follower_link_state_mut().clear_state_bits();
             self.ancilla_mut(k).add_z_velocity((-2i8) as u8);
             self.ancilla_move_z(k);
-            self.ancilla_move_y(k);
-            self.ancilla_move_x(k);
+            self.sprite_update().ancilla_move_y(k);
+            self.sprite_update().ancilla_move_x(k);
             if sign8(self.ancilla(k).z) && self.ancilla(k).z < 228 {
                 self.ancilla_mut(k).set_z(228);
                 let j = self.ancilla(k).item_to_link as usize;
@@ -954,7 +941,7 @@ impl ZeldaState {
     }
 
     fn hapiness_pond_rupees_execute_rupee(&mut self, k: usize, i: usize) {
-        self.ancilla_allocate_oam_from_region_a_or_d_or_f(k, 0x10);
+        self.allocate_ancilla_oam(k, 0x10);
         self.hapiness_pond_rupees_get_state(k, i);
 
         if self.ancilla(k).step != 0 {
@@ -972,8 +959,8 @@ impl ZeldaState {
             }
         } else if self.game_state.frame.submodule == 0 && self.ancilla(k).timer.expired() {
             self.ancilla_mut(k).add_z_velocity((-2i8) as u8);
-            self.ancilla_move_y(k);
-            self.ancilla_move_x(k);
+            self.sprite_update().ancilla_move_y(k);
+            self.sprite_update().ancilla_move_x(k);
             self.ancilla_move_z(k);
             if sign8(self.ancilla(k).z) && self.ancilla(k).z < 0xe4 {
                 self.ancilla_mut(k).set_z(0xe4);
@@ -1049,7 +1036,11 @@ impl ZeldaState {
         if (self.game_state.inventory.player_resources.current_health()
             == self.game_state.inventory.player_resources.health_capacity()
             || self.game_state.inventory.player_resources.current_health() == 0x38)
-            && !self.hud_state().is_doing_heart_animation()
+            && !self
+                .game_state
+                .display
+                .hud_state()
+                .is_doing_heart_animation()
         {
             if self.game_state.player.follower_link.is_in_deep_water() {
                 self.follower_link_state_mut().set_swim_direction_flags(4);
@@ -1118,9 +1109,9 @@ impl ZeldaState {
         let value = 0;
         self.ancilla_mut(k).set_work_byte_3(value);
         if !self.game_state.oam.has_sprite_sorting() {
-            self.oam_allocate_from_region_a(16);
+            self.oam_update().allocate(OamRegion::A, 16);
         } else {
-            self.oam_allocate_from_region_d(16);
+            self.oam_update().allocate(OamRegion::D, 16);
         }
         self.ancilla_mut(k).tick_aux_timer();
         if sign8(self.ancilla(k).aux_timer().remaining()) {
@@ -1204,7 +1195,7 @@ impl ZeldaState {
                 if self.ancilla(k).x_velocity < 16 {
                     self.ancilla_mut(k).add_x_velocity(1);
                 }
-                self.ancilla_move_x(k);
+                self.sprite_update().ancilla_move_x(k);
                 self.ancilla_move_z(k);
                 false
             }
@@ -1213,7 +1204,7 @@ impl ZeldaState {
         };
 
         if !skip_draw {
-            self.oam_allocate_from_region_c(12);
+            self.oam_update().allocate(OamRegion::C, 12);
             let (x, y) = self.ancilla_prep_oam_coord(k);
             let oam = self.game_state.oam.current_pointer_usize();
             let mut t =
@@ -1270,4 +1261,19 @@ impl ZeldaState {
         true
     }
 
+}
+
+impl crate::zelda_rtl::SpriteUpdate<'_> {
+    fn ancilla22_item_receipt_move_label_b(&mut self, k: usize) {
+        // Aux timer : CMP #24 : BCC.
+        if self.ancilla(k).aux_timer().remaining() >= 24 {
+            // Velocity decrement and lower-bound test.
+            let a = self.ancilla(k).y_velocity.wrapping_sub(1);
+            if a >= 248 {
+                self.ancilla_mut(k).set_y_velocity(a);
+            }
+            // JSR MoveY.
+            self.ancilla_move_y(k);
+        }
+    }
 }

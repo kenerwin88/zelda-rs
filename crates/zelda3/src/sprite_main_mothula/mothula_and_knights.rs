@@ -294,7 +294,7 @@ impl ZeldaState {
             self.sprite_laser_beam(k);
             return false;
         }
-        self.laser_eye_draw_prologue(k);
+        self.sprite_update().laser_eye_draw_prologue(k);
         true
     }
 
@@ -380,7 +380,7 @@ impl ZeldaState {
                 if sign8(old_z ^ self.sprite(k).z)
                     && sign8(self.sprite(k).z)
                 {
-                    self.stalfos_knight_set_to_ground(k);
+                    self.sprite_update().stalfos_knight_set_to_ground(k);
                 }
             }
             STAND => {
@@ -446,7 +446,7 @@ impl ZeldaState {
                         sprite.set_z(0);
                         sprite.set_z_velocity(0);
                         if self.sprite(k).delay_main.expired() {
-                            self.stalfos_knight_set_to_ground(k);
+                            self.sprite_update().stalfos_knight_set_to_ground(k);
                             return;
                         }
                         self.sprite_mut(k).set_delay_aux1(16);
@@ -475,7 +475,7 @@ impl ZeldaState {
             }
             REASSEMBLE => {
                 if self.sprite(k).delay_main.expired() {
-                    self.stalfos_knight_set_to_ground(k);
+                    self.sprite_update().stalfos_knight_set_to_ground(k);
                 } else {
                     let value = STALFOS_KNIGHT_CASE7_GRAPHICS
                         [((self.sprite(k).delay_main.remaining() >> 2) & 1) as usize];
@@ -506,7 +506,7 @@ impl ZeldaState {
             let random = self.get_random_number();
 
             if (random & 1) != 0 {
-                self.stalfos_knight_set_to_ground(k);
+                self.sprite_update().stalfos_knight_set_to_ground(k);
             } else {
                 let mut sprite = self.sprite_mut(k);
                 sprite.set_ai_state(7);
@@ -675,7 +675,7 @@ impl ZeldaState {
             return;
         }
 
-        self.oam_allocate_from_region_b(4);
+        self.oam_update().allocate(OamRegion::B, 4);
 
         // ROM $1E:BCED, $1E:BD29 JSL $06:DBF0
         self.sprite_draw_single_large(k);
@@ -740,7 +740,7 @@ impl ZeldaState {
             self.sprite_mut(k).move_xy();
 
             if self.sprite(k).delay_aux1.expired() {
-                self.sprite_get16_bit_coords(k);
+                self.sprite_update().load_coordinates(k);
 
                 // ROM $1E:BCFA -> $1E:8B2E, $1E:BDBA -> $1E:8B2E -> $06:E496
                 let collision = self.sprite_check_tile_collision(k);
@@ -854,7 +854,8 @@ impl ZeldaState {
             let oam = oam_base + (10 + step) * 4;
             let x = info_x.wrapping_add(MOTHULA_DRAW_X_OFFSETS[g * 9 + i] as i16 as u16);
             let y = info_y.wrapping_add(16);
-            self.set_oam_helper0_at(oam, x, y, 0x6c, 0x24, 2);
+            self.oam_update()
+                .set_oam_helper0_at(oam, x, y, 0x6c, 0x24, 2);
         }
     }
 
@@ -987,7 +988,7 @@ impl ZeldaState {
         for i in (0..=2usize).rev() {
             if let Some((j, info)) = self.spawn_sprite_dynamically(k, 0x89)
             {
-                self.sprite_set_spawned_coordinates(j, &info);
+                self.sprite_update().set_spawned_coordinates(j, &info);
                 self.sprite_mut(j)
                     .set_y_low((info.r2_y as u8).wrapping_sub(info.r4_z).wrapping_add(3));
                 let mut slot = self.sprite_mut(j);
@@ -1045,7 +1046,7 @@ impl ZeldaState {
         let mut slot = self.sprite_mut(j);
         slot.set_y_high(value);
         slot.set_x_velocity(1);
-        self.sprite_get16_bit_coords(j);
+        self.sprite_update().load_coordinates(j);
         // ROM $1E:C0E0
         self.sprite_check_tile_collision(j);
         let mut slot = self.sprite_mut(j);
@@ -1089,7 +1090,7 @@ impl ZeldaState {
                 let j = self.sprite_spawn_dynamically(k, 0xea, &mut info);
                 if j >= 0 {
                     let ju = j as usize;
-                    self.sprite_set_spawned_coordinates(ju, &info);
+                    self.sprite_update().set_spawned_coordinates(ju, &info);
                     let mut slot = self.sprite_mut(ju);
                     slot.set_z_velocity(32);
                     slot.set_a(1);
@@ -1167,7 +1168,10 @@ impl ZeldaState {
                 let home = self.armos_knight_home_position(k);
                 let x = home.x();
                 let y = home.y();
-                let pt = self.sprite_project_speed_towards_location(k, x, y, 16);
+                let pt = self
+                    .game_state
+                    .sprites
+                    .project_speed_towards_location(k, x, y, 16);
                 let mut sprite = self.sprite_mut(k);
                 sprite.set_velocity(pt);
                 let cur_x = u16::from(self.sprite(k).x_low)
@@ -1314,6 +1318,9 @@ impl ZeldaState {
         sprite.set_c(0x80);
     }
 
+}
+
+impl crate::zelda_rtl::SpriteUpdate<'_> {
     pub(super) fn stalfos_knight_set_to_ground(&mut self, k: usize) {
         let mut sprite = self.sprite_mut(k);
         sprite.set_ai_state(2);

@@ -80,7 +80,10 @@ fn bottled_item_receipt_fills_first_open_bottle() {
     state.game_state.inventory.items.set_bottle(0, 2);
     state.game_state.inventory.items.set_bottle(1, 4);
 
-    state.item_receipt_give_bottled_item(0x2f);
+    state
+        .game_state
+        .inventory
+        .item_receipt_give_bottled_item(0x2f);
 
     assert_eq!(link_test_byte(&state, LINK_ITEM_BOTTLE_INFO), 4);
     assert_eq!(state.read_wram_byte(LINK_ITEM_BOTTLE_INFO + 1), 4);

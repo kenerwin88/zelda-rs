@@ -115,7 +115,11 @@ impl ZeldaState {
         self.overworld_load_overlays2();
         self.decrement_submodule();
         self.set_sound_effect_2(16);
-        let m = self.overworld_config_table().current_music();
+        let m = self
+            .game_state
+            .world
+            .overworld_config_table()
+            .current_music();
         self.set_ambient_sound_effect(m >> 4);
         let track = m & 0x0f;
         let music = if self.zelda_is_playing_music_track(track) {
@@ -182,7 +186,7 @@ impl ZeldaState {
         let hdmaen = self.game_state.display.hdma_enable_mask;
         self.set_mapbak_hdmaen(hdmaen);
         self.enable_force_blank();
-        self.set_mosaic_copy(3);
+        self.display_update().set_mosaic_copy(3);
         self.increment_overworld_map_state();
         // C backs up MAPBAK_TM:MAPBAK_TS from the RAM word TM_COPY:TS_COPY.
         let tm_ts = read_le_u16(&self.ram, crate::game_state::constants::TM_COPY);
@@ -216,7 +220,7 @@ impl ZeldaState {
         self.set_sound_effect_2(16);
         self.set_ambient_sound_effect(5);
         self.set_music_control(0xf2);
-        self.set_bg_mode(7);
+        self.display_update().set_bg_mode(7);
     }
 
     /// ROM: `WorldMap_LoadDarkWorldMap`
@@ -336,7 +340,7 @@ impl ZeldaState {
             .palette_buffer
             .aux_full_slice()
             .to_vec();
-        self.copy_main_full_from_tagged(
+        self.display_update().copy_main_full_from_tagged(
             &aux,
             crate::game_state::PaletteSliceSource::MirrorBank(zelda3_palette::Bank::Aux),
         );
@@ -379,7 +383,7 @@ impl ZeldaState {
         // world map's ($0A:BDCF, indirect bank $0A) for later effects.
         self.hdma_setup(0, 0x0abddd, 0x42, 0x1b, 0x1e, 0);
         self.set_hdma_enable_mask(0x80);
-        self.set_bg_mode(9);
+        self.display_update().set_bg_mode(9);
         self.clear_core_update_disable_flag();
     }
 
@@ -398,7 +402,11 @@ impl ZeldaState {
         self.clear_vram_upload_cursor();
         let hdma_enable_mask = self.game_state.display.ppu_scroll_copy.mapbak_hdmaen();
         self.set_hdma_enable_mask(hdma_enable_mask);
-        let music = self.overworld_config_table().current_music();
+        let music = self
+            .game_state
+            .world
+            .overworld_config_table()
+            .current_music();
         self.set_ambient_sound_effect(music >> 4);
         self.set_sound_effect_2(0x10);
         self.set_music_control(0xf3);
@@ -480,10 +488,17 @@ impl ZeldaState {
         }
         for crystal in 0..7 {
             let have_marker = if crystal < 3 {
-                self.overworld_map_check_for_pendant(crystal)
-                    || self.overworld_map_check_for_crystal(crystal)
+                self.game_state
+                    .inventory
+                    .overworld_map_check_for_pendant(crystal)
+                    || self
+                        .game_state
+                        .inventory
+                        .overworld_map_check_for_crystal(crystal)
             } else {
-                self.overworld_map_check_for_crystal(crystal)
+                self.game_state
+                    .inventory
+                    .overworld_map_check_for_crystal(crystal)
             };
             if have_marker || (OVERWORLD_MAP_CRYSTAL_ICON_X_POSITIONS[crystal][k] as i16) < 0 {
                 continue;
@@ -639,30 +654,22 @@ impl ZeldaState {
         {
             big |= ((x >> 8) as u8) & 1;
         }
-        self.set_oam_plain(spr, x as u8, y as u8, ch, flags, big);
+        self.oam_update()
+            .set_oam_plain(spr, x as u8, y as u8, ch, flags, big);
     }
 
+}
+
+impl crate::game_state::InventoryState {
     /// ROM: `OverworldMap_CheckForPendant`
     pub(in crate::zelda_rtl) fn overworld_map_check_for_pendant(&self, k: usize) -> bool {
-        self.game_state
-            .inventory
-            .save_progress
-            .map_icons_indicator()
-            == 3
-            && self.game_state.inventory.player_resources.pendant_flags()
-                & OVERWORLD_MAP_PENDANT_BIT_MASKS[k]
-                != 0
+        self.save_progress.map_icons_indicator() == 3
+            && self.player_resources.pendant_flags() & OVERWORLD_MAP_PENDANT_BIT_MASKS[k] != 0
     }
 
     /// ROM: `OverworldMap_CheckForCrystal`
     pub(in crate::zelda_rtl) fn overworld_map_check_for_crystal(&self, k: usize) -> bool {
-        self.game_state
-            .inventory
-            .save_progress
-            .map_icons_indicator()
-            == 7
-            && self.game_state.inventory.player_resources.crystal_flags()
-                & OVERWORLD_MAP_CRYSTAL_BIT_MASKS[k]
-                != 0
+        self.save_progress.map_icons_indicator() == 7
+            && self.player_resources.crystal_flags() & OVERWORLD_MAP_CRYSTAL_BIT_MASKS[k] != 0
     }
 }

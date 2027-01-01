@@ -19,7 +19,7 @@ fn screen_layer_helpers_write_the_display_owner_through() {
     state.sync_native_game_state_from_ram();
 
     state.set_main_screen_layers(0x16);
-    state.set_sub_screen_layers(0x01);
+    state.display_update().set_sub_screen_layers(0x01);
     state.set_quadrant_fullsize_x(2);
 
     assert_eq!(state.game_state.display.main_screen_layers, 0x16);
@@ -162,7 +162,7 @@ fn ledge_hop_timer_restores_previous_position_until_triggered() {
     set_link_test_byte(&mut state, LINK_SUBPIXEL_X, 4);
     set_link_test_byte(&mut state, LINK_TIMER_JUMP_LEDGE, 2);
 
-    assert!(!state.run_ledge_hop_timer());
+    assert!(!state.player_update().run_ledge_hop_timer());
     assert_eq!(link_test_word(&state, LINK_Y_COORD), 0x100);
     assert_eq!(link_test_word(&state, LINK_X_COORD), 0x200);
     assert_eq!(link_test_byte(&state, LINK_SUBPIXEL_Y), 0);
@@ -346,13 +346,13 @@ fn swim_accels_start_ramp_and_snap_to_table() {
     state.game_state.player.swim_acceleration.set_acceleration(2, 260);
     state.game_state.player.swim_acceleration.set_max_speed(2, 384);
 
-    state.link_handle_swim_accels();
+    state.game_state.player.update_swim_acceleration();
 
     assert_eq!(state.game_state.player.swim_acceleration.acceleration(0), 1);
     assert_eq!(state.game_state.player.swim_acceleration.max_speed(0), 240);
     assert_eq!(state.game_state.player.swim_acceleration.max_speed(2), 288);
 
-    state.link_handle_swim_accels();
+    state.game_state.player.update_swim_acceleration();
     assert_eq!(state.game_state.player.swim_acceleration.max_speed(0), 384);
 }
 
@@ -367,7 +367,7 @@ fn swim_momentum_sets_direction_and_starting_accel() {
     set_link_test_byte(&mut state, LINK_DIRECTION, 0x08);
     state.game_state.player.swim_acceleration.set_max_speed(2, 0x1234);
 
-    state.link_set_momentum();
+    state.player_update().set_momentum();
 
     assert_eq!(read_le_u16(&state.wram_image(), SWIM_STROKE_FRAME_COUNTER), 8);
     assert_eq!(state.game_state.player.swim_acceleration.mode(0), 2);

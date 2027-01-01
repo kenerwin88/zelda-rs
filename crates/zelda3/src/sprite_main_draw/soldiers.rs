@@ -18,7 +18,7 @@ impl ZeldaState {
         let y = info.y.wrapping_sub(9);
 
         let flags = info.flags | CHAIN_BALL_TROOPER_HEAD_FLAGS[j];
-        self.set_oam_helper0_at(
+        self.oam_update().set_oam_helper0_at(
             oam,
             info.x,
             y,
@@ -49,7 +49,7 @@ impl ZeldaState {
                 .y
                 .wrapping_add(FLAIL_TROOPER_BODY_Y_OFFSETS[j] as i16 as u16);
 
-            self.set_oam_helper0_at(
+            self.oam_update().set_oam_helper0_at(
                 oam,
                 x,
                 y,
@@ -116,7 +116,8 @@ impl ZeldaState {
         let dv7_hibyte = info.y as u8;
         let x0 = hib_dv8.wrapping_add(dv7_byte);
         let y0 = lob_dv8.wrapping_add(dv7_hibyte);
-        self.set_oam_plain_at(oam, x0, y0, 0x2a, 0x2d, 2);
+        self.oam_update()
+            .set_oam_plain_at(oam, x0, y0, 0x2a, 0x2d, 2);
 
         let mut oam_cur = oam + 4;
         // for (int i = 3; i >= 0; i--, oam++) {
@@ -135,7 +136,8 @@ impl ZeldaState {
                 ty = 0u8.wrapping_sub(ty);
             }
             let y = ty.wrapping_add(dv7_hibyte).wrapping_add(r13);
-            self.set_oam_plain_at(oam_cur, x, y, 0x3f, 0x2d, 0);
+            self.oam_update()
+                .set_oam_plain_at(oam_cur, x, y, 0x3f, 0x2d, 0);
             oam_cur += 4;
             i -= 1;
             if i < 0 {
@@ -161,7 +163,7 @@ impl ZeldaState {
             let y = info
                 .y
                 .wrapping_add(METAL_BALL_LARGE_Y_OFFSETS[i as usize] as i16 as u16);
-            self.set_oam_helper0_at(
+            self.oam_update().set_oam_helper0_at(
                 oam,
                 x,
                 y,
@@ -250,7 +252,8 @@ impl ZeldaState {
 
             let charnum = SOLDIER_THROWING_DRAW_CHARS[j].wrapping_sub(char_off);
             let flags = ((SOLDIER_THROWING_DRAW_FLAGS[j] | info.flags) & 0xf1) | 8;
-            self.set_oam_helper0_at(oam, x, y, charnum, flags, 0);
+            self.oam_update()
+                .set_oam_helper0_at(oam, x, y, charnum, flags, 0);
             oam += 4;
             i -= 1;
 
@@ -289,7 +292,7 @@ impl ZeldaState {
                 .y
                 .wrapping_add(ARCHER_SOLDIER_DRAW_Y_OFFSETS[j] as i16 as u16);
 
-            self.set_oam_helper0_at(
+            self.oam_update().set_oam_helper0_at(
                 oam,
                 x,
                 y,
@@ -381,7 +384,7 @@ impl ZeldaState {
         } else {
             if self.sprite(k).a != 0 {
                 self.sprite_sfx_queue_sfx2_with_pan(k, 0x5);
-                self.sprite_schedule_for_breakage(k);
+                self.sprite_update().schedule_for_breakage(k);
                 self.sprite_place_weapon_tink(k);
 
             } else {
@@ -407,7 +410,7 @@ impl ZeldaState {
         for i in (0..2).rev() {
             let j = r6 + i;
 
-            self.set_oam_helper0_at(
+            self.oam_update().set_oam_helper0_at(
                 oam,
                 x.wrapping_add(ENEMY_ARROW_DRAW_X_OFFSETS[j] as u16),
                 y.wrapping_add(ENEMY_ARROW_DRAW_Y_OFFSETS[j] as u16),
@@ -433,7 +436,7 @@ impl ZeldaState {
             if TUTORIAL_SOLDIER_DRAW_CHARS[j] < 0x40 {
                 flags = (flags & 0xf1) | 8;
             }
-            self.set_oam_helper0_at(
+            self.oam_update().set_oam_helper0_at(
                 oam,
                 x.wrapping_add_signed(TUTORIAL_SOLDIER_DRAW_X_OFFSETS[j]),
                 y.wrapping_add_signed(TUTORIAL_SOLDIER_DRAW_Y_OFFSETS[j]),
@@ -591,7 +594,7 @@ impl ZeldaState {
     // -----------------------------------------------------------------------
     pub(super) fn sprite_45_hog_spear_man(&mut self, k: usize) {
         if self.hog_spear_man_through_body_increments(k) {
-            self.guard_update_body_graphics(k);
+            self.sprite_update().guard_update_body_graphics(k);
         }
     }
 
@@ -612,7 +615,7 @@ impl ZeldaState {
         if self.sprite_return_if_recoiling(k) {
             return false;
         }
-        self.soldier_move_if_clear(k);
+        self.sprite_update().soldier_move_if_clear(k);
         self.sprite_check_tile_collision(k);
         self.sprite_check_damage_to_link(k);
         if (((k as u8) ^ self.game_state.frame.frame_counter) & 15) == 0 {
@@ -645,7 +648,7 @@ impl ZeldaState {
             return;
         }
 
-        self.soldier_move_if_clear(k);
+        self.sprite_update().soldier_move_if_clear(k);
         // ROM $05:CC78 -> $05:B88D -> $06:E496
 
         self.sprite_check_tile_collision(k);
@@ -853,7 +856,7 @@ impl ZeldaState {
                     }
                     self.sprite_apply_speed_towards_link(k, 8);
                 }
-                self.ball_n_chain_animate(k);
+                self.sprite_update().ball_n_chain_animate(k);
             }
             WIND_UP => {
                 self.sprite_mut(k).stop_moving_y_first();
@@ -876,7 +879,7 @@ impl ZeldaState {
                     sprite.set_delay_aux2(31);
                 }
                 self.sprite_mut(k).add_subtype2(1);
-                self.ball_n_chain_animate(k);
+                self.sprite_update().ball_n_chain_animate(k);
                 if (((k as u8) ^ self.game_state.frame.frame_counter) & 0x0f) == 0 {
                     self.sprite_sfx_queue_sfx3_with_pan(k, 6);
                 }
@@ -888,30 +891,20 @@ impl ZeldaState {
                     let mut sprite = self.sprite_mut(k);
                     sprite.set_ai_state(APPROACH);
                     sprite.add_subtype2(1);
-                    self.ball_n_chain_animate(k);
+                    self.sprite_update().ball_n_chain_animate(k);
                 } else if t >= 0x10 {
                     self.sprite_mut(k).add_subtype2(1);
-                    self.ball_n_chain_animate(k);
+                    self.sprite_update().ball_n_chain_animate(k);
                     if (((k as u8) ^ self.game_state.frame.frame_counter) & 0x0f) == 0 {
                         self.sprite_sfx_queue_sfx3_with_pan(k, 6);
                     }
                 } else {
                     self.sprite_mut(k).add_subtype2(1);
-                    self.ball_n_chain_animate(k);
+                    self.sprite_update().ball_n_chain_animate(k);
                 }
             }
             _ => {}
         }
-    }
-
-    // -----------------------------------------------------------------------
-    pub(super) fn ball_n_chain_animate(&mut self, k: usize) {
-        self.sprite_mut(k).add_subtype2(1);
-        let j = usize::from(
-            self.sprite(k).direction.raw() * 8
-                + ((self.sprite(k).subtype2 >> 2) & 7),
-        );
-        self.sprite_mut(k).set_graphics(FLAIL_TROOPER_GRAPHICS[j]);
     }
 
     // -----------------------------------------------------------------------
@@ -945,17 +938,9 @@ impl ZeldaState {
 
     // -----------------------------------------------------------------------
     pub(super) fn sprite_4_b_green_knife_guard(&mut self, k: usize) {
-        self.green_knife_guard_before_recruit_oam_prep(k);
+        self.sprite_update()
+            .green_knife_guard_before_recruit_oam_prep(k);
         self.green_knife_guard_from_recruit_draw(k);
-    }
-
-    pub(in crate::zelda_rtl) fn green_knife_guard_before_recruit_oam_prep(&mut self, k: usize) {
-        let value = RECRUIT_GRAPHICS[usize::from(
-            self.sprite(k)
-                .direction.raw()
-                .wrapping_add((self.sprite(k).subtype2 >> 1) & 4),
-        )];
-        self.sprite_mut(k).set_graphics(value);
     }
 
     pub(in crate::zelda_rtl) fn green_knife_guard_from_recruit_draw(&mut self, k: usize) {
@@ -1022,7 +1007,7 @@ impl ZeldaState {
                 | usize::from(self.sprite(k).subtype2))
                 & 7;
             let oam = self.game_state.oam.current_pointer_usize();
-            self.set_oam_helper0_at(
+            self.oam_update().set_oam_helper0_at(
                 oam,
                 info.x
                     .wrapping_add(BOMB_TROOPER_DRAW_ARM_X_OFFSETS[j] as i16 as u16),
@@ -1052,7 +1037,7 @@ impl ZeldaState {
                 flags = (flags & !0x0e) | info_flags;
             }
 
-            self.set_oam_helper0_at(
+            self.oam_update().set_oam_helper0_at(
                 oam,
                 info_x,
                 info_y.wrapping_add(BUSH_SOLDIER_COMMON_DRAW_Y_OFFSETS[j] as i16 as u16),
@@ -1063,5 +1048,25 @@ impl ZeldaState {
             oam += 4;
         }
 
+    }
+}
+
+impl crate::zelda_rtl::SpriteUpdate<'_> {
+    // -----------------------------------------------------------------------
+    pub(super) fn ball_n_chain_animate(&mut self, k: usize) {
+        self.sprite_mut(k).add_subtype2(1);
+        let j =
+            usize::from(self.sprite(k).direction.raw() * 8 + ((self.sprite(k).subtype2 >> 2) & 7));
+        self.sprite_mut(k).set_graphics(FLAIL_TROOPER_GRAPHICS[j]);
+    }
+
+    pub(in crate::zelda_rtl) fn green_knife_guard_before_recruit_oam_prep(&mut self, k: usize) {
+        let value = RECRUIT_GRAPHICS[usize::from(
+            self.sprite(k)
+                .direction
+                .raw()
+                .wrapping_add((self.sprite(k).subtype2 >> 1) & 4),
+        )];
+        self.sprite_mut(k).set_graphics(value);
     }
 }

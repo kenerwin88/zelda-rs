@@ -152,7 +152,13 @@ impl ZeldaState {
             self.overworld_animate_entrance();
         }
         self.link_main();
-        if self.hud_state().super_bomb_indicator_timer() != 0xff {
+        if self
+            .game_state
+            .display
+            .hud_state()
+            .super_bomb_indicator_timer()
+            != 0xff
+        {
             self.hud_super_bomb_indicator();
         }
         let area = ((self.game_state.player.follower_link.y() & 0x1e00) >> 5)
@@ -189,7 +195,7 @@ impl ZeldaState {
                 self.overworld_draw_map16_persist(pos, 0x0da4);
                 self.overworld_draw_map16_persist(pos.wrapping_add(2), 0x0da6);
                 self.set_sound_effect_2(21);
-                self.set_bg_vram_load_mode(1);
+                self.display_update().set_bg_vram_load_mode(1);
                 return;
             }
             if a != 0x0149 && a != 0x0169 {
@@ -201,7 +207,7 @@ impl ZeldaState {
                     self.overworld_draw_map16_persist(pos, 0x0da4);
                     self.overworld_draw_map16_persist(pos.wrapping_add(2), 0x0da6);
                     self.set_sound_effect_2(21);
-                    self.set_bg_vram_load_mode(1);
+                    self.display_update().set_bg_vram_load_mode(1);
                     return;
                 }
                 if a == 0x4149 || a == 0x4169 {
@@ -301,7 +307,7 @@ impl ZeldaState {
         for &(pos, tile) in entries {
             self.overworld_draw_map16_persist(pos, tile);
         }
-        self.set_bg_vram_load_mode(1);
+        self.display_update().set_bg_vram_load_mode(1);
     }
 
     /// ROM: `OverworldEntrance_AdvanceAndBoom`
@@ -329,7 +335,7 @@ impl ZeldaState {
         for (i, pos) in TURTLE_ROCK_ENTRANCE_DRAW_POSITIONS.into_iter().enumerate() {
             self.overworld_draw_map16_persist(pos, 0x0e78 + i as u16);
         }
-        self.set_bg_vram_load_mode(1);
+        self.display_update().set_bg_vram_load_mode(1);
         self.set_core_update_disable_flag(1);
     }
 
@@ -459,7 +465,7 @@ impl ZeldaState {
         for (i, pos) in MIRE_ENTRANCE_BODY_POSITIONS.into_iter().enumerate() {
             self.overworld_draw_map16_persist(pos, start + i as u16);
         }
-        self.set_bg_vram_load_mode(1);
+        self.display_update().set_bg_vram_load_mode(1);
     }
 
     pub(super) fn draw_mire_row(&mut self, row: u16, start: u16) -> u16 {
@@ -493,7 +499,7 @@ impl ZeldaState {
                     self.set_subsubmodule(1);
                     self.clear_entrance_sequence_counter();
                 }
-                self.set_sub_screen_layers(u8::from(
+                self.display_update().set_sub_screen_layers(u8::from(
                     MIRE_ENTRANCE_MASK_BITS[(j >> 3) as usize] & (0x80 >> (j & 7)) != 0,
                 ));
             }
@@ -550,7 +556,8 @@ impl ZeldaState {
             0 => {
                 let screen = self.game_state.world.location.overworld_screen_index() as usize;
                 self.set_overworld_event_bits(screen, 0x20);
-                self.dungeon_approach_fixed_color_variable(0);
+                self.display_update()
+                    .dungeon_approach_fixed_color_variable(0);
                 self.turtle_rock_vram_common(0x10);
             }
             1 => self.turtle_rock_vram_common(0x14),
@@ -558,8 +565,8 @@ impl ZeldaState {
             3 => self.turtle_rock_vram_common(0x1c),
             4 => {
                 for i in 0..8 {
-                    self.set_main_color_constant(0x58 + i, 0);
-                    self.set_aux_color_constant(0x68 + i, 0);
+                    self.display_update().set_main_color_constant(0x58 + i, 0);
+                    self.display_update().set_aux_color_constant(0x68 + i, 0);
                 }
                 self.copy_bg2_live_to_bg1_live();
                 self.increment_subsubmodule();
@@ -567,18 +574,19 @@ impl ZeldaState {
             }
             5 => {
                 self.overworld_entrance_draw_many_tr();
-                self.set_sub_screen_layers(1);
+                self.display_update().set_sub_screen_layers(1);
                 self.set_color_window_selection(2);
                 self.set_color_math_control(0x22);
                 let end = self.game_state.display.vram_upload_cursor_usize();
                 let mut off = 0usize;
                 while off != end {
                     let v0 = self.vram_upload_buffer_word(off) | 0x10;
-                    self.write_vram_upload_buffer_word(off, v0);
+                    self.display_update().write_vram_upload_buffer_word(off, v0);
                     for word in [2usize, 3] {
                         let offset = off + word * 2;
                         if self.vram_upload_buffer_word(offset) == 0x08aa {
-                            self.write_vram_upload_buffer_word(offset, 0x01e3);
+                            self.display_update()
+                                .write_vram_upload_buffer_word(offset, 0x01e3);
                         }
                     }
                     off += 8;
@@ -610,7 +618,7 @@ impl ZeldaState {
                 self.decrement_entrance_sequence_counter();
                 if self.entrance_sequence_counter() == 0 {
                     self.overworld_entrance_draw_many_tr();
-                    self.set_sub_screen_layers(0);
+                    self.display_update().set_sub_screen_layers(0);
                     self.set_color_window_selection(0x82);
                     self.set_color_math_control(0x20);
                     self.increment_subsubmodule();
@@ -623,12 +631,15 @@ impl ZeldaState {
     }
 
     pub(super) fn turtle_rock_vram_common(&mut self, first: u16) {
-        self.write_vram_upload_buffer_word(0, first);
-        self.write_vram_upload_buffer_word(2, 0xfe47);
-        self.write_vram_upload_buffer_word(4, 0x01e3);
+        self.display_update()
+            .write_vram_upload_buffer_word(0, first);
+        self.display_update()
+            .write_vram_upload_buffer_word(2, 0xfe47);
+        self.display_update()
+            .write_vram_upload_buffer_word(4, 0x01e3);
         self.write_vram_upload_buffer_byte(6, 0xff);
         self.increment_subsubmodule();
-        self.set_bg_vram_load_mode(1);
+        self.display_update().set_bg_vram_load_mode(1);
     }
 
     /// ROM: `Overworld_AnimateEntrance_GanonsTower`
@@ -642,7 +653,7 @@ impl ZeldaState {
             2 => {
                 self.ganon_tower_entrance_func1();
                 if self.game_state.display.sub_screen_layers == 0 {
-                    self.set_sub_screen_layers(1);
+                    self.display_update().set_sub_screen_layers(1);
                     self.increment_entrance_sequence_counter();
                     if self.entrance_sequence_counter() == 3 {
                         self.clear_entrance_sequence_counter();
@@ -944,7 +955,9 @@ impl ZeldaState {
             .dungeon
             .room_tilemaps
             .bg2_tile_by_byte_pos(pos);
-        self.price_overworld_tool_tile_prefix(attr);
+        self.game_state
+            .player
+            .price_overworld_tool_tile_prefix(attr);
         // The selection prefix retains its early exits. This scope owns only
         // the mutation suffix; secret, packet and spawn children stay separate.
 
@@ -1025,11 +1038,12 @@ impl ZeldaState {
 
             self.dungeon_room_tilemaps_mut()
                 .set_bg2_tile_by_byte_pos(pos, yv);
-            self.overworld_memorize_map16_change(pos, yv);
+            self.memorized_tiles_update()
+                .overworld_memorize_map16_change(pos, yv);
 
             self.overworld_draw_map16(pos, yv);
 
-            self.set_bg_vram_load_mode(1);
+            self.display_update().set_bg_vram_load_mode(1);
         }
 
         let map8_index = attr as usize * 4 + (((y & 8) >> 2) | (x & 1)) as usize;
@@ -1059,35 +1073,6 @@ impl ZeldaState {
         }
 
         tile_attr
-    }
-
-    // $1B:BD82..BE48 is the selection prefix, before any terrain mutation
-    // or secret child. BF1A is owned only on the prefix's actual early exit.
-    pub(super) fn price_overworld_tool_tile_prefix(&self, attr: u16) {
-        let hand = self.game_state.player.follower_link.item_in_hand();
-        if hand & 2 != 0 {
-            return;
-        }
-
-        if hand & 0x40 != 0 {
-            return;
-        }
-
-        for (value, _pc, _branch) in [(0x34,0x1bbdef,0x1bbdf7),(0x71,0x1bbdf9,0x1bbdfc),
-            (0x35,0x1bbdfe,0x1bbe01),(0x10d,0x1bbe03,0x1bbe06),(0x10f,0x1bbe08,0x1bbe0b),
-            (0xe1,0x1bbe0d,0x1bbe10),(0xe2,0x1bbe12,0x1bbe15),(0xda,0x1bbe17,0x1bbe1a),
-            (0xf8,0x1bbe1c,0x1bbe1f),(0x10e,0x1bbe21,0x1bbe24)] {
-            if attr == value {
-                return;
-            }
-        }
-
-        if attr == 0x37e {  return; }
-
-        if attr == 0x36 {  return; }
-
-        if attr == 0x72a {}
-
     }
 
     /// ROM: `Overworld_PickHammerSfx`
@@ -1174,4 +1159,46 @@ fn overworld_transition_phases_share_handlers_across_routes() {
     assert_eq!(TransitionPhase::decode(22), Some(FadeIn));
     assert_eq!(TransitionPhase::decode(0), None);
     assert_eq!(TransitionPhase::decode(255), None);
+}
+
+impl crate::game_state::PlayerState {
+    // $1B:BD82..BE48 is the selection prefix, before any terrain mutation
+    // or secret child. BF1A is owned only on the prefix's actual early exit.
+    pub(super) fn price_overworld_tool_tile_prefix(&self, attr: u16) {
+        let hand = self.follower_link.item_in_hand();
+        if hand & 2 != 0 {
+            return;
+        }
+
+        if hand & 0x40 != 0 {
+            return;
+        }
+
+        for (value, _pc, _branch) in [
+            (0x34, 0x1bbdef, 0x1bbdf7),
+            (0x71, 0x1bbdf9, 0x1bbdfc),
+            (0x35, 0x1bbdfe, 0x1bbe01),
+            (0x10d, 0x1bbe03, 0x1bbe06),
+            (0x10f, 0x1bbe08, 0x1bbe0b),
+            (0xe1, 0x1bbe0d, 0x1bbe10),
+            (0xe2, 0x1bbe12, 0x1bbe15),
+            (0xda, 0x1bbe17, 0x1bbe1a),
+            (0xf8, 0x1bbe1c, 0x1bbe1f),
+            (0x10e, 0x1bbe21, 0x1bbe24),
+        ] {
+            if attr == value {
+                return;
+            }
+        }
+
+        if attr == 0x37e {
+            return;
+        }
+
+        if attr == 0x36 {
+            return;
+        }
+
+        if attr == 0x72a {}
+    }
 }

@@ -58,8 +58,12 @@ impl ZeldaState {
             self.sprite_mut(k).set_z_velocity(z_velocity);
         }
         // ROM $1E:E361
-        let pt = self.sprite_project_speed_towards_location(k, 0xcf5, 0x6fe, 16);
-        self.sprite_mut(k).set_velocity_xy(pt.x.wrapping_shl(1), pt.y.wrapping_shl(1));
+        let pt = self
+            .game_state
+            .sprites
+            .project_speed_towards_location(k, 0xcf5, 0x6fe, 16);
+        self.sprite_mut(k)
+            .set_velocity_xy(pt.x.wrapping_shl(1), pt.y.wrapping_shl(1));
         self.follower_state_mut().and_event_flags(!3);
         let mut px = pt.x as i8;
         let mut py = pt.y as i8;
@@ -111,8 +115,8 @@ impl ZeldaState {
                 self.sprite_mut(k).increment_ai_state();
             }
             CHECK_PAYMENT => {
-                let choice = self.multiselect_choice().value_word();
-                if choice == 0 && self.shop_item_handle_cost(10) {
+                let choice = self.game_state.messaging.multiselect_choice().value_word();
+                if choice == 0 && self.game_state.inventory.shop_item_handle_cost(10) {
                     self.sprite_show_message_unconditional(0x11f);
                     self.follower_state_mut().or_event_flags(3);
                     self.sprite_mut(k).clear();
@@ -126,7 +130,10 @@ impl ZeldaState {
             }
             RUN_AWAY => {
                 self.sprite_mut(k).increment_ai_state();
-                let pt = self.sprite_project_speed_towards_location(k, 0xc45, 0x6fe, 9);
+                let pt = self
+                    .game_state
+                    .sprites
+                    .project_speed_towards_location(k, 0xc45, 0x6fe, 9);
                 let mut sprite = self.sprite_mut(k);
                 sprite.set_velocity_yx(pt.y, pt.x);
                 sprite.set_direction((pt.x >> 7) ^ 3);
@@ -180,8 +187,8 @@ impl ZeldaState {
                 self.sprite_mut(k).increment_ai_state();
             }
             CHECK_PAYMENT => {
-                let choice = self.multiselect_choice().value_word();
-                if choice != 0 || !self.shop_item_handle_cost(100) {
+                let choice = self.game_state.messaging.multiselect_choice().value_word();
+                if choice != 0 || !self.game_state.inventory.shop_item_handle_cost(100) {
                     self.sprite_show_message_unconditional(0x11c);
                     self.sprite_mut(k).set_subtype2(3);
                 } else {
@@ -210,7 +217,7 @@ impl ZeldaState {
                     self.sprite_sfx_queue_sfx2_with_pan(k, 0x21);
                     return;
                 }
-                let pt = self.sprite_project_speed_towards_location(
+                let pt = self.game_state.sprites.project_speed_towards_location(
                     k,
                     KIKI_LEAVE_X[j],
                     KIKI_LEAVE_Y[j],
@@ -611,7 +618,7 @@ impl ZeldaState {
                 }
             }
             CHECK_OFFER => {
-                if self.multiselect_choice().value_word() == 0 {
+                if self.game_state.messaging.multiselect_choice().value_word() == 0 {
                     self.sprite_show_message_unconditional(0xd9);
                     self.sprite_mut(k).set_ai_state(CHECK_SWORD);
                 } else {
@@ -620,7 +627,7 @@ impl ZeldaState {
                 }
             }
             CHECK_SWORD => {
-                if self.multiselect_choice().value_word() == 0 {
+                if self.game_state.messaging.multiselect_choice().value_word() == 0 {
                     if self.game_state.inventory.items.sword_type() < 3 {
                         self.sprite_show_message_unconditional(0xda);
                         self.sprite_mut(k).set_ai_state(CHECK_PAYMENT);
@@ -634,7 +641,7 @@ impl ZeldaState {
                 }
             }
             CHECK_PAYMENT => {
-                let choice = self.multiselect_choice().value_word();
+                let choice = self.game_state.messaging.multiselect_choice().value_word();
                 let rupees = self.game_state.inventory.player_resources.rupees_goal();
                 if choice != 0 || rupees < 10 {
                     self.sprite_show_message_unconditional(0xdc);
@@ -723,7 +730,7 @@ impl ZeldaState {
         let Some((j, _)) = self.spawn_sprite_dynamically(k, 0x1a) else {
             return -1;
         };
-        let (rx, ry) = self.spawn_info_for_dn();
+        let (rx, ry) = self.game_state.sprites.spawn_info_for_dn();
         self.sprite_mut(j).set_xy(rx, ry);
         let x_low = self.sprite(j).x_low.wrapping_add(0x2C);
         let mut slot = self.sprite_mut(j);
@@ -763,7 +770,7 @@ impl ZeldaState {
 
     pub(in crate::zelda_rtl) fn smithy_spawn_spark(&mut self, k: usize) {
         if let Some((j, _)) = self.spawn_sprite_dynamically(k, 0x1a) {
-            let (rx, ry) = self.spawn_info_for_dn();
+            let (rx, ry) = self.game_state.sprites.spawn_info_for_dn();
             self.sprite_mut(j).set_xy(rx, ry);
             let delta: i8 = if self.sprite(k).direction.raw() != 0 {
                 -15
@@ -779,18 +786,20 @@ impl ZeldaState {
         }
     }
 
-    pub(super) fn spawn_info_for_dn(&self) -> (u16, u16) {
-        (
-            self.game_state.sprites.workspace.current_sprite_x(),
-            self.game_state.sprites.workspace.current_sprite_y(),
-        )
-    }
-
     pub(super) fn thief_draw_apply_head_overrides_for_dn(&mut self, k: usize) {
         let oam = self.game_state.oam.current_pointer_usize();
         let j = self.sprite(k).head_direction as usize;
         self.oam_state_mut().set_entry_char(oam, THIEF_DRAW_CHAR[j]);
         self.oam_state_mut()
             .merge_entry_flags(oam, !0x40, THIEF_DRAW_FLAGS[j]);
+    }
+}
+
+impl crate::game_state::SpriteState {
+    pub(super) fn spawn_info_for_dn(&self) -> (u16, u16) {
+        (
+            self.workspace.current_sprite_x(),
+            self.workspace.current_sprite_y(),
+        )
     }
 }

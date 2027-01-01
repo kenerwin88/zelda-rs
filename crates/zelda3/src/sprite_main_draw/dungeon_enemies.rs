@@ -19,7 +19,7 @@ impl ZeldaState {
             .wrapping_add(self.sprite(k).c as u16)
             .wrapping_sub(12);
 
-        self.set_oam_helper0_at(
+        self.oam_update().set_oam_helper0_at(
             oam,
             info.x,
             y,
@@ -42,7 +42,7 @@ impl ZeldaState {
         let ch = POE_DRAW_CHARS[((self.sprite(k).subtype2 >> 3) & 3) as usize];
         let oam = self.game_state.oam.current_pointer_usize();
 
-        self.set_oam_helper0_at(
+        self.oam_update().set_oam_helper0_at(
             oam,
             x.wrapping_add(POE_DRAW_X_OFFSETS[d] as i16 as u16),
             y.wrapping_add(9),
@@ -248,7 +248,7 @@ impl ZeldaState {
         }
 
         if self.sprite(k).delay_aux4.is_active() {
-            self.oam_allocate_from_region_b(8);
+            self.oam_update().allocate(OamRegion::B, 8);
         }
 
         if self.sprite(k).ai_state == 0 {
@@ -395,7 +395,7 @@ impl ZeldaState {
         if j >= 0 {
             let j = j as usize;
             self.sprite_mut(j).set_a(1);
-            self.sprite_set_spawned_coordinates(j, &info);
+            self.sprite_update().set_spawned_coordinates(j, &info);
             self.sprite_apply_speed_towards_link(j, 32);
             let mut slot = self.sprite_mut(j);
             slot.set_flags2(0x21);
@@ -478,7 +478,7 @@ impl ZeldaState {
 
         if self.game_state.sprites.system.chr_halfslot_state() < 3 {
             if self.sprite(k).ai_state == WAIT_FOR_CONTACT {
-                self.oam_allocate_from_region_b(4);
+                self.oam_update().allocate(OamRegion::B, 4);
             }
             self.stal_draw(k);
         }
@@ -579,18 +579,6 @@ impl ZeldaState {
         self.sprite_draw_multiple(k, GIBO_DRAW_FRAMES[frame]);
     }
 
-    // -----------------------------------------------------------------------
-    /// `LaserEye_Draw` before its `Sprite_DrawMultiple`: the graphics and
-    /// object-priority stores.
-    pub(in crate::zelda_rtl) fn laser_eye_draw_prologue(&mut self, k: usize) {
-        if self.sprite(k).head_direction != 0 {
-            let graphics = u8::from(self.sprite(k).delay_aux4.expired());
-            self.sprite_mut(k).set_graphics(graphics);
-        }
-
-        self.sprite_mut(k).set_object_priority(0x30);
-    }
-
     /// `LaserEye_Draw`'s `Sprite_DrawMultiple`.
     pub(in crate::zelda_rtl) fn laser_eye_draw_multiple(&mut self, k: usize) {
         let frame = self.two_frame_direction_index(k);
@@ -653,7 +641,7 @@ impl ZeldaState {
         let (_, pt) = self.sprite_direction_and_offset_to_face_link_bank5(k);
 
         if pt.y.wrapping_add(0x20) < 0x40 && pt.x.wrapping_add(0x20) < 0x40 {
-            self.oam_allocate_from_region_b(16);
+            self.oam_update().allocate(OamRegion::B, 16);
         }
 
         self.debirando_pit_draw(k);
@@ -837,7 +825,7 @@ impl ZeldaState {
         for i in (0..4).rev() {
             let j = g * 4 + i;
 
-            self.set_oam_helper0_at(
+            self.oam_update().set_oam_helper0_at(
                 oam,
                 info_x.wrapping_add(DEBIRANDO_PIT_DRAW_X_OFFSETS[j] as u16),
                 info_y.wrapping_add(DEBIRANDO_PIT_DRAW_Y_OFFSETS[j] as u16),
@@ -871,7 +859,7 @@ impl ZeldaState {
             let f = DEBIRANDO_DRAW_FL[j];
 
             let flags = (f ^ info_flags) & if (f & 0x0f) == 0 { 0xf0 } else { 0xff };
-            self.set_oam_helper0_at(
+            self.oam_update().set_oam_helper0_at(
                 oam,
                 info_x.wrapping_add(DEBIRANDO_DRAW_X_OFFSETS[j] as i16 as u16),
                 info_y.wrapping_add(DEBIRANDO_DRAW_Y_OFFSETS[j] as i16 as u16),
@@ -891,7 +879,7 @@ impl ZeldaState {
 
         self.sprite_mut(k).set_floor(value);
         if self.sprite(k).delay_aux1.is_active() {
-            self.oam_allocate_from_region_c(8);
+            self.oam_update().allocate(OamRegion::C, 8);
         }
         let j = usize::from((self.sprite(k).subtype2 >> 3) & 3);
         let value =
@@ -1268,17 +1256,8 @@ impl ZeldaState {
 
     // -----------------------------------------------------------------------
     pub(super) fn sprite_6_d_rat(&mut self, k: usize) {
-        let flags = self.rat_animation_until_oam_flags_store(k);
+        let flags = self.sprite_update().rat_animation_until_oam_flags_store(k);
         self.complete_rat_animation_after_graphics(k, flags);
-    }
-
-    /// $05:A8B0-A8BE publishes graphics and computes the pending flags byte.
-    /// The byte belongs to this native call, including across an NMI before
-    /// $05:A8C1's store; the flags and drawing have not been published yet.
-    pub(in crate::zelda_rtl) fn rat_animation_until_oam_flags_store(&mut self, k: usize) -> u8 {
-        let j = usize::from(self.sprite(k).a);
-        self.sprite_mut(k).set_graphics(RAT_GRAPHICS_BY_ANIM_STATE[j]);
-        self.sprite(k).oam_flags.without_flips() | RAT_OAM_FLIP_BY_ANIM_STATE[j]
     }
 
     pub(in crate::zelda_rtl) fn complete_rat_animation_after_graphics(&mut self, k: usize, flags: u8) {
@@ -1691,9 +1670,34 @@ impl ZeldaState {
                 .y(pos)
                 .wrapping_add(r8)
                 .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_v_copy2());
-            self.set_oam_helper0_at(oam, x, y, 0x8b, (flags & 0xf0) | 0x0d, 0);
+            self.oam_update()
+                .set_oam_helper0_at(oam, x, y, 0x8b, (flags & 0xf0) | 0x0d, 0);
             pos += 1;
             oam += 4;
         }
+    }
+}
+
+impl crate::zelda_rtl::SpriteUpdate<'_> {
+    // -----------------------------------------------------------------------
+    /// `LaserEye_Draw` before its `Sprite_DrawMultiple`: the graphics and
+    /// object-priority stores.
+    pub(in crate::zelda_rtl) fn laser_eye_draw_prologue(&mut self, k: usize) {
+        if self.sprite(k).head_direction != 0 {
+            let graphics = u8::from(self.sprite(k).delay_aux4.expired());
+            self.sprite_mut(k).set_graphics(graphics);
+        }
+
+        self.sprite_mut(k).set_object_priority(0x30);
+    }
+
+    /// $05:A8B0-A8BE publishes graphics and computes the pending flags byte.
+    /// The byte belongs to this native call, including across an NMI before
+    /// $05:A8C1's store; the flags and drawing have not been published yet.
+    pub(in crate::zelda_rtl) fn rat_animation_until_oam_flags_store(&mut self, k: usize) -> u8 {
+        let j = usize::from(self.sprite(k).a);
+        self.sprite_mut(k)
+            .set_graphics(RAT_GRAPHICS_BY_ANIM_STATE[j]);
+        self.sprite(k).oam_flags.without_flips() | RAT_OAM_FLIP_BY_ANIM_STATE[j]
     }
 }

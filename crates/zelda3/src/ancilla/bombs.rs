@@ -107,7 +107,7 @@ impl ZeldaState {
                 r6_spr_xsize: 0,
                 r7_spr_ysize: 0,
             };
-            self.sprite_setup_hit_box(j, &mut hb);
+            self.game_state.sprites.setup_hit_box(j, &mut hb);
 
             let overlaps = self.check_if_hit_boxes_overlap(&hb);
 
@@ -257,7 +257,7 @@ impl ZeldaState {
             {
                 if self.ancilla(k).k() != 3 {
                     self.ancilla_latch_link_coordinates(k, 3);
-                    self.ancilla_latch_altitude_above_link(k);
+                    self.sprite_update().ancilla_latch_altitude_above_link(k);
                     self.ancilla_mut(k).set_k(3);
                 }
                 self.ancilla_latch_carried_position(k);
@@ -267,7 +267,7 @@ impl ZeldaState {
         }
         self.ancilla_handle_lift_logic(k);
 
-        let mut old_y = self.ancilla_latch_y_coord_to_z(k);
+        let mut old_y = self.sprite_update().ancilla_latch_y_coord_to_z(k);
         let s1a = self.ancilla(k).direction.raw();
         let s1b = self.ancilla(k).object_priority;
         self.ancilla_mut(k).set_object_priority(0);
@@ -384,7 +384,7 @@ impl ZeldaState {
                         return;
                     }
                 } else if matches!(a, 0x68..=0x6b) {
-                    self.ancilla_apply_conveyor(k);
+                    self.sprite_update().ancilla_apply_conveyor(k);
                     old_y = self.ancilla(k).y();
                 } else {
                     let timer = if self.ancilla(k).l() != 0 {
@@ -629,7 +629,7 @@ impl ZeldaState {
                 .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_v_copy2());
 
             if x < 256 && y < 256 {
-                self.ancilla_allocate_oam_from_region_a_or_d_or_f(j * 2, 0x18);
+                self.allocate_ancilla_oam(j * 2, 0x18);
 
                 let base_oam = self.game_state.oam.current_pointer_usize();
                 let oam = base_oam + yy;
@@ -828,8 +828,8 @@ impl ZeldaState {
                     || self.ancilla(k).k() != 3
                         && self.game_state.player.follower_link.facing() == 0)
             {
-                self.ancilla_allocate_oam_from_region_b_or_e(12);
-
+                self.oam_update()
+                    .ancilla_allocate_oam_from_region_b_or_e(12);
             } else if self.game_state.oam.has_sprite_sorting()
                 && self.ancilla(k).floor != 0
                 && (self.ancilla(k).l() != 0
@@ -888,8 +888,8 @@ impl ZeldaState {
                 .y_velocity
                 .wrapping_add(self.ancilla(k).item_to_link);
             self.ancilla_mut(k).set_y_velocity(value);
-            self.ancilla_move_y(k);
-            self.ancilla_move_x(k);
+            self.sprite_update().ancilla_move_y(k);
+            self.sprite_update().ancilla_move_x(k);
             let timer = self.blast_wall_fireball_mut(k).tick_timer();
             if sign8(timer) {
                 self.ancilla_mut(k).clear();
@@ -898,9 +898,9 @@ impl ZeldaState {
         }
 
         if self.game_state.oam.has_sprite_sorting() {
-            self.oam_allocate_from_region_d(4);
+            self.oam_update().allocate(OamRegion::D, 4);
         } else {
-            self.oam_allocate_from_region_a(4);
+            self.oam_update().allocate(OamRegion::A, 4);
         }
 
         let (x, y) = self.ancilla_prep_oam_coord(k);
@@ -1046,9 +1046,9 @@ impl ZeldaState {
     fn ancilla_draw_blast_wall_blast(&mut self, k: usize, x: u16, y: u16) {
         self.oam_state_mut().set_priority_word(0x3000);
         if self.game_state.oam.has_sprite_sorting() {
-            self.oam_allocate_from_region_d(0x18);
+            self.oam_update().allocate(OamRegion::D, 0x18);
         } else {
-            self.oam_allocate_from_region_a(0x18);
+            self.oam_update().allocate(OamRegion::A, 0x18);
         }
         let oam = self.game_state.oam.current_pointer_usize();
         let i = self

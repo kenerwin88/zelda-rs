@@ -6,10 +6,10 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn fade_music_and_reset_sram_mirror(&mut self) {
         self.set_irq_control_flag(0xff);
         self.set_main_screen_layers(0x15);
-        self.set_sub_screen_layers(0);
+        self.display_update().set_sub_screen_layers(0);
         self.set_indoor_flag(0);
         self.set_music_control(0xf1);
-        self.set_backdrop_color_black();
+        self.display_update().set_backdrop_color_black();
         self.follower_link_state_mut()
             .clear_link_state_block_for_ending();
         self.clear_live_save();
@@ -72,7 +72,7 @@ impl ZeldaState {
             self.intro_setup_sword_and_intro_flash();
         } else if self.game_state.display.palette_filter.countdown() == 13 {
             self.set_main_screen_layers(0x15);
-            self.set_sub_screen_layers(0);
+            self.display_update().set_sub_screen_layers(0);
         }
     }
 
@@ -92,7 +92,7 @@ impl ZeldaState {
             self.set_color_window_selection(2);
             self.set_color_math_control(0x22);
             self.set_countdown_word(31);
-            self.set_sub_screen_layers(2);
+            self.display_update().set_sub_screen_layers(2);
         }
     }
 
@@ -137,7 +137,7 @@ impl ZeldaState {
             self.intro_sword_mut().decrement_sparkle_timer();
         }
          // $0C:FE5F..FE62: separately owned backdrop call.
-        self.set_backdrop_color_black();
+        self.display_update().set_backdrop_color_black();
          // $0C:FE63..FE67: flash guard.
         if self
             .game_state
@@ -184,7 +184,7 @@ impl ZeldaState {
              // $0C:FEB0..FEBA: Y store and loop.
 
             let visible_y = if y & 0xff00 != 0 { 0xf8u8 } else { y as u8 }.wrapping_sub(8);
-            self.set_oam_plain(
+            self.oam_update().set_oam_plain(
                 0x52 + j,
                 INTRO_PERIODIC_SWORD_AND_INTRO_FLASH_X_OFFSETS[j],
                 visible_y,
@@ -240,12 +240,13 @@ impl ZeldaState {
                     self.intro_sword_mut().set_sparkle_timer(timer);
                 }
 
-                self.set_oam_plain(
+                let tile_number = INTRO_PERIODIC_SWORD_AND_INTRO_FLASH_SPARKLE_CHARS
+                        [self.game_state.intro_sword.sparkle_step() as usize];
+                self.oam_update().set_oam_plain(
                     0x50,
                     0x44,
                     0x43,
-                    INTRO_PERIODIC_SWORD_AND_INTRO_FLASH_SPARKLE_CHARS
-                        [self.game_state.intro_sword.sparkle_step() as usize],
+                    tile_number,
                     0x25,
                     0,
                 );
@@ -260,7 +261,7 @@ impl ZeldaState {
                 let y = y_base
                     .wrapping_add(self.game_state.intro_sword.ypos() as u8)
                     .wrapping_add(0x31);
-                self.set_oam_plain(
+                self.oam_update().set_oam_plain(
                     0x50,
                     0x42,
                     y,
@@ -268,7 +269,7 @@ impl ZeldaState {
                     0x23,
                     0,
                 );
-                self.set_oam_plain(
+                self.oam_update().set_oam_plain(
                     0x51,
                     0x42,
                     y.wrapping_add(8),
@@ -308,7 +309,7 @@ impl ZeldaState {
         self.set_core_update_disable_flag(0x80);
         self.enable_force_blank();
         self.set_main_screen_layers(16);
-        self.set_sub_screen_layers(0);
+        self.display_update().set_sub_screen_layers(0);
         self.intro_initialize_background_settings();
         self.set_color_window_selection(0x20);
         self.zelda_ppu_write(0x2101, 0x02);
@@ -318,7 +319,8 @@ impl ZeldaState {
         self.load_ow_music_if_needed();
 
         for i in 0..17 {
-            self.set_main_color_constant(144 + i, 0x7fff);
+            self.display_update()
+                .set_main_color_constant(144 + i, 0x7fff);
             self.ppu.vram[0x27f0 + i] = 0;
         }
 
@@ -328,21 +330,21 @@ impl ZeldaState {
 
     pub(in crate::zelda_rtl) fn intro_initialize_background_settings(&mut self) {
         self.zelda_ppu_write(0x2133, 0x00);
-        self.set_bg_mode(9);
-        self.set_mosaic_copy(0);
+        self.display_update().set_bg_mode(9);
+        self.display_update().set_mosaic_copy(0);
         self.zelda_ppu_write(0x2107, 0x13);
         self.zelda_ppu_write(0x2108, 0x03);
         self.zelda_ppu_write(0x2109, 0x63);
         self.zelda_ppu_write(0x210b, 0x22);
         self.zelda_ppu_write(0x210c, 0x07);
         self.set_color_math_control(32);
-        self.set_fixed_color_red(32);
-        self.set_fixed_color_green(64);
-        self.set_fixed_color_blue(128);
+        self.display_update().set_fixed_color_red(32);
+        self.display_update().set_fixed_color_green(64);
+        self.display_update().set_fixed_color_blue(128);
     }
 
     pub(in crate::zelda_rtl) fn intro_init_continue(&mut self) {
-        self.intro_display_logo();
+        self.oam_update().intro_display_logo();
         let t = self.game_state.frame.subsubmodule;
         self.increment_subsubmodule();
         match t {
@@ -393,14 +395,14 @@ impl ZeldaState {
             .set_misc_sprites_graphics_index(8);
         self.load_common_sprites();
         self.intro_init_gfx_helper();
-        self.intro_actor_mut(0).set_init_phase(1);
-        self.intro_actor_mut(1).set_init_phase(1);
-        self.intro_actor_mut(2).set_init_phase(1);
-        self.intro_actor_mut(0).set_subtype(0);
-        self.intro_actor_mut(1).set_subtype(0);
-        self.intro_actor_mut(2).set_subtype(0);
-        self.intro_actor_mut(4).set_init_phase(1);
-        self.intro_actor_mut(4).set_subtype(2);
+        self.game_state.ending.intro_actor_mut(0).set_init_phase(1);
+        self.game_state.ending.intro_actor_mut(1).set_init_phase(1);
+        self.game_state.ending.intro_actor_mut(2).set_init_phase(1);
+        self.game_state.ending.intro_actor_mut(0).set_subtype(0);
+        self.game_state.ending.intro_actor_mut(1).set_subtype(0);
+        self.game_state.ending.intro_actor_mut(2).set_subtype(0);
+        self.game_state.ending.intro_actor_mut(4).set_init_phase(1);
+        self.game_state.ending.intro_actor_mut(4).set_subtype(2);
         self.set_screen_brightness(15);
         self.increment_submodule();
     }
@@ -409,14 +411,17 @@ impl ZeldaState {
         self.polyhedral_initialize_thread();
         self.load_triforce_sprite_palette();
         self.set_vertical_irq_trigger(0x90);
-        self.poly_runtime_mut().set_config1(0xff);
-        self.poly_runtime_mut().set_base_x(32);
-        self.poly_runtime_mut().set_base_y(32);
-        self.poly_runtime_mut().set_shape_depth_bias_low(32);
-        self.poly_runtime_mut().set_angle_a(0xa0);
-        self.poly_runtime_mut().set_angle_b(0x60);
-        self.poly_runtime_mut().set_color_mode(1);
-        self.poly_runtime_mut().set_model(1);
+        self.game_state.poly.poly_runtime_mut().set_config1(0xff);
+        self.game_state.poly.poly_runtime_mut().set_base_x(32);
+        self.game_state.poly.poly_runtime_mut().set_base_y(32);
+        self.game_state
+            .poly
+            .poly_runtime_mut()
+            .set_shape_depth_bias_low(32);
+        self.game_state.poly.poly_runtime_mut().set_angle_a(0xa0);
+        self.game_state.poly.poly_runtime_mut().set_angle_b(0x60);
+        self.game_state.poly.poly_runtime_mut().set_color_mode(1);
+        self.game_state.poly.poly_runtime_mut().set_model(1);
         self.activate_nmi_thread();
         self.mark_poly_thread_go();
         self.attract_scene_mut().clear_intro_step_state_block();
@@ -460,20 +465,20 @@ impl ZeldaState {
                     self.attract_scene_mut().increment_intro_step_index();
                 }
 
-                self.poly_runtime_mut().add_angle_b(5);
-                self.poly_runtime_mut().add_angle_a(3);
+                self.game_state.poly.poly_runtime_mut().add_angle_b(5);
+                self.game_state.poly.poly_runtime_mut().add_angle_a(3);
             }
             1 => {
                 if self.game_state.poly.runtime.config1() < 2 {
-                    self.poly_runtime_mut().clear_config1();
+                    self.game_state.poly.poly_runtime_mut().clear_config1();
                     self.attract_scene_mut().increment_intro_step_index();
                     self.attract_scene_mut().set_intro_step_timer(64);
                     return;
                 }
 
-                self.poly_runtime_mut().subtract_config1(2);
-                self.poly_runtime_mut().add_angle_b(5);
-                self.poly_runtime_mut().add_angle_a(3);
+                self.game_state.poly.poly_runtime_mut().subtract_config1(2);
+                self.game_state.poly.poly_runtime_mut().add_angle_b(5);
+                self.game_state.poly.poly_runtime_mut().add_angle_a(3);
                 if self.game_state.poly.runtime.config1() < 225 {
                     self.set_submodule(4);
                 }
@@ -488,8 +493,8 @@ impl ZeldaState {
                 if self.game_state.ending.attract_scene.intro_step_timer() == 0 {
                     self.attract_scene_mut().increment_intro_step_index();
                 } else {
-                    self.poly_runtime_mut().add_angle_b(5);
-                    self.poly_runtime_mut().add_angle_a(3);
+                    self.game_state.poly.poly_runtime_mut().add_angle_b(5);
+                    self.game_state.poly.poly_runtime_mut().add_angle_a(3);
                 }
             }
             3 => {
@@ -499,25 +504,25 @@ impl ZeldaState {
                     self.attract_scene_mut().increment_intro_step_index();
                     self.attract_scene_mut().set_intro_step_timer(32);
                 } else {
-                    self.poly_runtime_mut().add_angle_b(5);
-                    self.poly_runtime_mut().add_angle_a(3);
+                    self.game_state.poly.poly_runtime_mut().add_angle_b(5);
+                    self.game_state.poly.poly_runtime_mut().add_angle_a(3);
                 }
             }
             4 => {
-                self.poly_runtime_mut().set_angle_b(0);
-                self.poly_runtime_mut().set_angle_a(0);
+                self.game_state.poly.poly_runtime_mut().set_angle_b(0);
+                self.game_state.poly.poly_runtime_mut().set_angle_a(0);
                 self.attract_scene_mut().decrement_intro_step_timer();
                 if self.game_state.ending.attract_scene.intro_step_timer() == 0 {
                     self.attract_scene_mut().increment_intro_step_index();
-                    self.intro_actor_mut(5).set_init_phase(1);
-                    self.intro_actor_mut(5).set_subtype(3);
+                    self.game_state.ending.intro_actor_mut(5).set_init_phase(1);
+                    self.game_state.ending.intro_actor_mut(5).set_subtype(3);
                     self.set_main_screen_layers(0x10);
-                    self.set_sub_screen_layers(5);
+                    self.display_update().set_sub_screen_layers(5);
                     self.set_color_window_selection(2);
                     self.set_color_math_control(0x31);
                     self.set_subsubmodule(0);
                     self.increment_cgram_update_flag();
-                    self.set_bg_vram_load_mode(3);
+                    self.display_update().set_bg_vram_load_mode(3);
                     self.increment_submodule();
                 }
 
@@ -536,17 +541,23 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn intro_anim_one_obj(&mut self, k: usize) {
-        match self.intro_actor(k).init_phase() {
-            1 => match self.intro_actor(k).subtype() {
-                0 => self.intro_sprite_type_a_0(k),
+        match self.game_state.ending.intro_actor(k).init_phase() {
+            1 => match self.game_state.ending.intro_actor(k).subtype() {
+                0 => self.game_state.ending.intro_sprite_type_a_0(k),
                 1 => self.exit_0_cca90(k),
-                2 => self.initialize_scene_sprite_copyright(k),
-                3 => self.initialize_scene_sprite_sparkle(k),
-                4..=6 => self.initialize_scene_sprite_triforce_room_triangle(k),
-                7 => self.initialize_scene_sprite_credits_triangle(k),
+                2 => self.game_state.ending.initialize_scene_sprite_copyright(k),
+                3 => self.game_state.ending.initialize_scene_sprite_sparkle(k),
+                4..=6 => self
+                    .game_state
+                    .ending
+                    .initialize_scene_sprite_triforce_room_triangle(k),
+                7 => self
+                    .game_state
+                    .ending
+                    .initialize_scene_sprite_credits_triangle(k),
                 _ => {}
             },
-            2 => match self.intro_actor(k).subtype() {
+            2 => match self.game_state.ending.intro_actor(k).subtype() {
                 0 => self.intro_sprite_type_b_0(k),
                 1 => self.exit_0_cca90(k),
                 2 => self.animate_scene_sprite_copyright(k),
@@ -559,6 +570,78 @@ impl ZeldaState {
         }
     }
 
+    pub(in crate::zelda_rtl) fn intro_sprite_type_b_0(&mut self, k: usize) {
+        self.animate_scene_sprite_draw_triangle(k);
+        self.game_state.ending.animate_scene_sprite_move_triangle(k);
+        if self.game_state.ending.attract_scene.intro_step_index() != 5 {
+            if self.game_state.ending.attract_scene.intro_frame_counter() & 31 == 0 {
+                self.game_state
+                    .ending
+                    .intro_actor_mut(k)
+                    .add_x_velocity(INTRO_SPRITE_TYPE_A_0_X_VELOCITIES[k] as u8);
+                self.game_state
+                    .ending
+                    .intro_actor_mut(k)
+                    .add_y_velocity(INTRO_SPRITE_TYPE_A_0_Y_VELOCITIES[k] as u8);
+            }
+            if self.game_state.ending.intro_actor(k).x_low() == INTRO_SPRITE_TYPE_B_0_X_LIMITS[k] {
+                self.game_state.ending.intro_actor_mut(k).set_x_velocity(0);
+            }
+            if self.game_state.ending.intro_actor(k).y_low() == INTRO_SPRITE_TYPE_B_0_Y_LIMITS[k] {
+                self.game_state.ending.intro_actor_mut(k).set_y_velocity(0);
+            }
+        } else {
+            self.game_state.ending.intro_actor_mut(k).set_x_velocity(0);
+            self.game_state.ending.intro_actor_mut(k).set_y_velocity(0);
+        }
+    }
+
+    pub(in crate::zelda_rtl) fn animate_scene_sprite_copyright(&mut self, k: usize) {
+        self.animate_scene_sprite_add_objects_to_oam_buffer(
+            k,
+            &ANIMATE_SCENE_SPRITE_COPYRIGHT_SPRITE_ENTRIES,
+        );
+    }
+
+    pub(in crate::zelda_rtl) fn animate_scene_sprite_sparkle(&mut self, k: usize) {
+        let state = self.game_state.ending.intro_actor(k).state();
+        if state < 4 {
+            self.animate_scene_sprite_add_objects_to_oam_buffer(
+                k,
+                &ANIMATE_SCENE_SPRITE_SPARKLE_SPRITE_ENTRIES[state as usize..state as usize + 1],
+            );
+        }
+
+        let next_state = ANIMATE_SCENE_SPRITE_SPARKLE_STATES
+            [(self.game_state.ending.attract_scene.intro_frame_counter() >> 2 & 7) as usize];
+        self.game_state
+            .ending
+            .intro_actor_mut(k)
+            .set_state(next_state);
+        let j = (self.game_state.ending.attract_scene.intro_frame_counter() >> 5 & 3) as usize;
+        self.game_state
+            .ending
+            .intro_actor_mut(k)
+            .set_x_low(INITIALIZE_SCENE_SPRITE_SPARKLE_X_OFFSETS[j]);
+        self.game_state
+            .ending
+            .intro_actor_mut(k)
+            .set_y_low(INITIALIZE_SCENE_SPRITE_SPARKLE_Y_OFFSETS[j]);
+    }
+
+    pub(in crate::zelda_rtl) fn animate_scene_sprite_draw_triangle(&mut self, k: usize) {
+        self.animate_scene_sprite_add_objects_to_oam_buffer(
+            k,
+            if k == 2 {
+                &ANIMATE_SCENE_SPRITE_DRAW_TRIANGLE_RIGHT_ENTRIES
+            } else {
+                &ANIMATE_SCENE_SPRITE_DRAW_TRIANGLE_LEFT_ENTRIES
+            },
+        );
+    }
+}
+
+impl crate::game_state::EndingState {
     pub(in crate::zelda_rtl) fn intro_sprite_type_a_0(&mut self, k: usize) {
         self.write_intro_x(k, INTRO_SPRITE_TYPE_A_0_X_OFFSETS[k]);
         self.write_intro_y(k, INTRO_SPRITE_TYPE_A_0_Y_OFFSETS[k]);
@@ -575,72 +658,13 @@ impl ZeldaState {
         self.intro_actor_mut(k).increment_init_phase();
     }
 
-    pub(in crate::zelda_rtl) fn intro_sprite_type_b_0(&mut self, k: usize) {
-        self.animate_scene_sprite_draw_triangle(k);
-        self.animate_scene_sprite_move_triangle(k);
-        if self.game_state.ending.attract_scene.intro_step_index() != 5 {
-            if self.game_state.ending.attract_scene.intro_frame_counter() & 31 == 0 {
-                self.intro_actor_mut(k)
-                    .add_x_velocity(INTRO_SPRITE_TYPE_A_0_X_VELOCITIES[k] as u8);
-                self.intro_actor_mut(k)
-                    .add_y_velocity(INTRO_SPRITE_TYPE_A_0_Y_VELOCITIES[k] as u8);
-            }
-            if self.intro_actor(k).x_low() == INTRO_SPRITE_TYPE_B_0_X_LIMITS[k] {
-                self.intro_actor_mut(k).set_x_velocity(0);
-            }
-            if self.intro_actor(k).y_low() == INTRO_SPRITE_TYPE_B_0_Y_LIMITS[k] {
-                self.intro_actor_mut(k).set_y_velocity(0);
-            }
-        } else {
-            self.intro_actor_mut(k).set_x_velocity(0);
-            self.intro_actor_mut(k).set_y_velocity(0);
-        }
-    }
-
-    pub(in crate::zelda_rtl) fn animate_scene_sprite_copyright(&mut self, k: usize) {
-        self.animate_scene_sprite_add_objects_to_oam_buffer(
-            k,
-            &ANIMATE_SCENE_SPRITE_COPYRIGHT_SPRITE_ENTRIES,
-        );
-    }
-
     pub(in crate::zelda_rtl) fn initialize_scene_sprite_sparkle(&mut self, k: usize) {
-        let j = (self.game_state.ending.attract_scene.intro_frame_counter() >> 5 & 3) as usize;
+        let j = (self.attract_scene.intro_frame_counter() >> 5 & 3) as usize;
         self.intro_actor_mut(k)
             .set_x_low(INITIALIZE_SCENE_SPRITE_SPARKLE_X_OFFSETS[j]);
         self.intro_actor_mut(k)
             .set_y_low(INITIALIZE_SCENE_SPRITE_SPARKLE_Y_OFFSETS[j]);
         self.intro_actor_mut(k).increment_init_phase();
-    }
-
-    pub(in crate::zelda_rtl) fn animate_scene_sprite_sparkle(&mut self, k: usize) {
-        let state = self.intro_actor(k).state();
-        if state < 4 {
-            self.animate_scene_sprite_add_objects_to_oam_buffer(
-                k,
-                &ANIMATE_SCENE_SPRITE_SPARKLE_SPRITE_ENTRIES[state as usize..state as usize + 1],
-            );
-        }
-
-        let next_state = ANIMATE_SCENE_SPRITE_SPARKLE_STATES
-            [(self.game_state.ending.attract_scene.intro_frame_counter() >> 2 & 7) as usize];
-        self.intro_actor_mut(k).set_state(next_state);
-        let j = (self.game_state.ending.attract_scene.intro_frame_counter() >> 5 & 3) as usize;
-        self.intro_actor_mut(k)
-            .set_x_low(INITIALIZE_SCENE_SPRITE_SPARKLE_X_OFFSETS[j]);
-        self.intro_actor_mut(k)
-            .set_y_low(INITIALIZE_SCENE_SPRITE_SPARKLE_Y_OFFSETS[j]);
-    }
-
-    pub(in crate::zelda_rtl) fn animate_scene_sprite_draw_triangle(&mut self, k: usize) {
-        self.animate_scene_sprite_add_objects_to_oam_buffer(
-            k,
-            if k == 2 {
-                &ANIMATE_SCENE_SPRITE_DRAW_TRIANGLE_RIGHT_ENTRIES
-            } else {
-                &ANIMATE_SCENE_SPRITE_DRAW_TRIANGLE_LEFT_ENTRIES
-            },
-        );
     }
 
     pub(in crate::zelda_rtl) fn animate_scene_sprite_move_triangle(&mut self, k: usize) {
@@ -651,7 +675,9 @@ impl ZeldaState {
             self.intro_actor_mut(k).move_y();
         }
     }
+}
 
+impl crate::zelda_rtl::OamUpdate<'_> {
     pub(in crate::zelda_rtl) fn intro_display_logo(&mut self) {
         for i in 0..4 {
             self.set_oam_plain(

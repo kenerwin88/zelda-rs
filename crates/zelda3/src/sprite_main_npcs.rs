@@ -67,7 +67,7 @@ impl ZeldaState {
         let j = self.sprite_spawn_dynamically(k, 0x79, &mut info);
         if j >= 0 {
             let ju = j as usize;
-            self.sprite_set_spawned_coordinates(ju, &info);
+            self.sprite_update().set_spawned_coordinates(ju, &info);
             self.initialize_spawned_bee(ju);
         }
     }
@@ -169,7 +169,10 @@ impl ZeldaState {
                 .y()
                 .wrapping_add(u16::from(self.get_random_number() & 3) * 5);
             // ROM $1E:DDC9
-            let pt = self.sprite_project_speed_towards_location(k, x, y, 20);
+            let pt = self
+                .game_state
+                .sprites
+                .project_speed_towards_location(k, x, y, 20);
             let oam_flags = self.sprite(k).oam_flags.bits();
             let delay = (k as u8).wrapping_add(self.sprite(k).a);
             let mut sprite = self.sprite_mut(k);
@@ -336,7 +339,10 @@ impl ZeldaState {
                 if (((k as u8) ^ self.game_state.frame.frame_counter) & 7) != 0 {
                     return;
                 }
-                let pt = self.sprite_project_speed_towards_location(k, pt2.x, pt2.y, 32);
+                let pt = self
+                    .game_state
+                    .sprites
+                    .project_speed_towards_location(k, pt2.x, pt2.y, 32);
                 let oam_flags = self.sprite(k).oam_flags.bits();
                 let mut sprite = self.sprite_mut(k);
                 sprite.set_velocity(pt);
@@ -352,7 +358,7 @@ impl ZeldaState {
         let j = self.sprite_spawn_dynamically(k, 0x79, &mut info);
         if j >= 0 {
             let ju = j as usize;
-            self.sprite_set_spawned_coordinates(ju, &info);
+            self.sprite_update().set_spawned_coordinates(ju, &info);
             let x_velocity =
                 BEE_SPAWN_INITIAL_VELOCITIES[(self.get_random_number() & 7) as usize] as u8;
             let y_velocity =
@@ -378,8 +384,8 @@ impl ZeldaState {
         if self.sprite_return_if_inactive(k) {
             return;
         }
-        if self.multiselect_choice().value() == 0 {
-            let j = self.sprite_find_empty_bottle();
+        if self.game_state.messaging.multiselect_choice().value() == 0 {
+            let j = self.game_state.inventory.sprite_find_empty_bottle();
             if j >= 0 {
                 let value = 7u8.wrapping_add(self.sprite(k).head_direction);
                 self.game_state.inventory.items.set_bottle(j as usize, value);
@@ -392,15 +398,6 @@ impl ZeldaState {
         let mut sprite = self.sprite_mut(k);
         sprite.set_delay_aux4(64);
         sprite.set_ai_state(1);
-    }
-
-    pub(super) fn sprite_find_empty_bottle(&self) -> i32 {
-        for i in 0..4 {
-            if self.game_state.inventory.items.bottle(i) == 2 {
-                return i as i32;
-            }
-        }
-        -1
     }
 
     pub(super) fn sprite_bottle_vendor(&mut self, k: usize) {
@@ -446,7 +443,7 @@ impl ZeldaState {
                 }
             }
             CHECK_PURCHASE => {
-                if self.multiselect_choice().value() == 0
+                if self.game_state.messaging.multiselect_choice().value() == 0
                     && self.game_state.inventory.player_resources.rupees_goal() >= 100
                 {
                     self.sprite_show_message_unconditional(0xd2);
@@ -527,7 +524,7 @@ impl ZeldaState {
                     r6_spr_xsize: 0,
                     r7_spr_ysize: 0,
                 };
-                self.sprite_setup_hit_box(i, &mut hb);
+                self.game_state.sprites.setup_hit_box(i, &mut hb);
                 if self.check_if_hit_boxes_overlap(&hb) {
                     self.sprite_mut(k).set_e(0x80 | i as u8);
                 }
@@ -547,7 +544,7 @@ impl ZeldaState {
             if j < 0 {
                 return;
             }
-            self.initialize_bottle_merchant_reward(
+            self.sprite_update().initialize_bottle_merchant_reward(
                 j as usize,
                 &info,
                 BOTTLE_MERCHANT_REWARD_X_VELOCITIES[i],
@@ -568,7 +565,7 @@ impl ZeldaState {
             let mut info = SpriteSpawnInfo::default();
             let j = self.sprite_spawn_dynamically(k, 0xdb, &mut info);
             if j >= 0 {
-                self.initialize_bottle_merchant_reward(
+                self.sprite_update().initialize_bottle_merchant_reward(
                     j as usize,
                     &info,
                     BOTTLE_MERCHANT_REWARD_X_VELOCITIES[i],
@@ -582,22 +579,6 @@ impl ZeldaState {
         }
     }
 
-    fn initialize_bottle_merchant_reward(
-        &mut self,
-        j: usize,
-        info: &SpriteSpawnInfo,
-        xvel: i8,
-        yvel: i8,
-    ) {
-        self.sprite_set_spawned_coordinates(j, info);
-        let mut sprite = self.sprite_mut(j);
-        sprite.add_x_low(4);
-        sprite.set_stunned(0xff);
-        sprite.set_velocity_xy(xvel as u8, yvel as u8);
-        sprite.set_z_velocity(32);
-        sprite.set_delay_aux4(32);
-    }
-
     // ----- Cucco cluster -------------------------------------------------
 
     pub(super) fn cucco_draw_panic(&mut self, k: usize) {
@@ -606,8 +587,8 @@ impl ZeldaState {
         };
 
         let time = self.game_state.frame.frame_counter;
-        self.sprite_draw_distress_custom(info.0, info.1, time);
-
+        self.oam_update()
+            .sprite_draw_distress_custom(info.0, info.1, time);
     }
 
     // ----- Internal helpers ported to back the above handlers -----------
@@ -634,3 +615,32 @@ impl ZeldaState {
 #[cfg(test)]
 #[path = "sprite_main_npcs_tests.rs"]
 mod tests;
+
+impl crate::game_state::InventoryState {
+    pub(super) fn sprite_find_empty_bottle(&self) -> i32 {
+        for i in 0..4 {
+            if self.items.bottle(i) == 2 {
+                return i as i32;
+            }
+        }
+        -1
+    }
+}
+
+impl crate::zelda_rtl::SpriteUpdate<'_> {
+    fn initialize_bottle_merchant_reward(
+        &mut self,
+        j: usize,
+        info: &SpriteSpawnInfo,
+        xvel: i8,
+        yvel: i8,
+    ) {
+        self.set_spawned_coordinates(j, info);
+        let mut sprite = self.sprite_mut(j);
+        sprite.add_x_low(4);
+        sprite.set_stunned(0xff);
+        sprite.set_velocity_xy(xvel as u8, yvel as u8);
+        sprite.set_z_velocity(32);
+        sprite.set_delay_aux4(32);
+    }
+}

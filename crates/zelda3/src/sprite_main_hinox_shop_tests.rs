@@ -65,7 +65,7 @@ fn hinox_throw_bomb_is_noop() {
 fn shop_item_handle_cost_succeeds_when_affordable() {
     let mut s = fresh_state();
     s.game_state.inventory.player_resources.set_rupees_goal(200);
-    assert!(s.shop_item_handle_cost(150));
+    assert!(s.game_state.inventory.shop_item_handle_cost(150));
     assert_eq!(s.game_state.inventory.player_resources.rupees_goal(), 50);
 }
 
@@ -73,7 +73,7 @@ fn shop_item_handle_cost_succeeds_when_affordable() {
 fn shop_item_handle_cost_rejects_when_too_expensive() {
     let mut s = fresh_state();
     s.game_state.inventory.player_resources.set_rupees_goal(50);
-    assert!(!s.shop_item_handle_cost(150));
+    assert!(!s.game_state.inventory.shop_item_handle_cost(150));
     assert_eq!(
         s.game_state.inventory.player_resources.rupees_goal(),
         50,

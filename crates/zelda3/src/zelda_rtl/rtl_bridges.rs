@@ -44,7 +44,6 @@ macro_rules! zelda_bridge_accessors {
     };
 }
 
-
 impl ZeldaState {
     /// Single definition of regression state (ledger schema 3, state domain v2).
     /// Hashes WRAM and SRAM, then explicit native owners/control fields using
@@ -362,25 +361,6 @@ pub(crate) fn spotlight_hdma_mut() -> NativeSpotlightHdmaBridgeMut {
         fn set_mapbak_hdmaen(value: u8);
     }
 
-    pub(crate) fn multiselect_choice(&self) -> MultiselectChoiceRead<'_> {
-        MultiselectChoiceRead::new(
-            &self.game_state.messaging.multiselect_choice,
-            &self.game_state.messaging.runtime,
-        )
-    }
-
-    pub(crate) fn inventory_item(&self, index: usize) -> u8 {
-        match index {
-            3 => self.game_state.inventory.player_resources.bombs(),
-            15 => self
-                .game_state
-                .inventory
-                .player_resources
-                .equipped_bottle_index(),
-            _ => self.game_state.inventory.items.inventory_item(index),
-        }
-    }
-
     pub(crate) fn set_main_module(&mut self, value: u8) {
         self.game_state.frame.set_main_module(value);
     }
@@ -529,16 +509,6 @@ pub(crate) fn spotlight_hdma_mut() -> NativeSpotlightHdmaBridgeMut {
     pub(crate) fn set_custom_spell_animation_active(&mut self) {
         self.world_transient_mut()
             .set_custom_spell_animation_active();
-    }
-
-    pub(crate) fn set_flag_travel_bird(&mut self, value: u8) {
-        // FLAG_TRAVEL_BIRD (0xaf4) is one byte but was modeled by TWO native fields:
-        // world.travel_bird_flag (set here, no readers) and display.travel_bird_tile_offset
-        // (read for the DMA tile source in misc.rs / has_travel_bird_tile_upload, and projected
-        // LAST in GameState::write_to_ram). Writing world.travel_bird_flag let display's stale
-        // copy re-project over the duck's per-frame cycling value (f533517, travel-bird duck).
-        // Target the display field that actually owns the byte so the write survives.
-        self.set_travel_bird_tile_offset(value);
     }
 
     pub(crate) fn clear_tile_interaction_shared_flag(&mut self) {
@@ -823,10 +793,6 @@ pub(crate) fn spotlight_hdma_mut() -> NativeSpotlightHdmaBridgeMut {
         self.display_core_mut().increment_core_update_disable_flag()
     }
 
-    pub(crate) fn set_bg_mode(&mut self, value: u8) {
-        self.display_core_mut().set_bg_mode(value);
-    }
-
     pub(crate) fn set_main_screen_layers(&mut self, value: u8) {
         self.display_core_mut().set_main_screen_layers(value);
     }
@@ -837,10 +803,6 @@ pub(crate) fn spotlight_hdma_mut() -> NativeSpotlightHdmaBridgeMut {
 
     pub(crate) fn or_main_screen_layers(&mut self, value: u8) {
         self.display_core_mut().or_main_screen_layers(value);
-    }
-
-    pub(crate) fn set_sub_screen_layers(&mut self, value: u8) {
-        self.display_core_mut().set_sub_screen_layers(value);
     }
 
     pub(crate) fn clear_sub_screen_layers_word(&mut self) {
@@ -867,32 +829,12 @@ pub(crate) fn spotlight_hdma_mut() -> NativeSpotlightHdmaBridgeMut {
         self.display_core_mut().set_vertical_irq_trigger(value);
     }
 
-    pub(crate) fn set_mosaic_copy(&mut self, value: u8) {
-        self.display_core_mut().set_mosaic_copy(value);
-    }
-
-    pub(crate) fn set_mosaic_copy_from_level_or(&mut self, mask: u8) {
-        self.display_core_mut().set_mosaic_copy_from_level_or(mask);
-    }
-
-    pub(crate) fn set_mosaic_level(&mut self, value: u8) {
-        self.display_core_mut().set_mosaic_level(value);
-    }
-
     pub(crate) fn clear_mosaic_level(&mut self) {
         self.display_core_mut().clear_mosaic_level();
     }
 
     pub(crate) fn clear_mosaic_level_word(&mut self) {
         self.display_core_mut().clear_mosaic_level_word();
-    }
-
-    pub(crate) fn increment_mosaic_level_by(&mut self, value: u8) -> u8 {
-        self.display_core_mut().increment_mosaic_level_by(value)
-    }
-
-    pub(crate) fn decrement_mosaic_level_by(&mut self, value: u8) -> u8 {
-        self.display_core_mut().decrement_mosaic_level_by(value)
     }
 
     pub(crate) fn set_mosaic_target_level(&mut self, value: u8) {
@@ -909,14 +851,6 @@ pub(crate) fn spotlight_hdma_mut() -> NativeSpotlightHdmaBridgeMut {
 
     pub(crate) fn clear_mosaic_target_level_word(&mut self) {
         self.display_core_mut().clear_mosaic_target_level_word();
-    }
-
-    pub(crate) fn set_mosaic_direction(&mut self, value: u8) {
-        self.display_core_mut().set_mosaic_direction(value);
-    }
-
-    pub(crate) fn clear_mosaic_direction(&mut self) {
-        self.display_core_mut().clear_mosaic_direction();
     }
 
     pub(crate) fn reset_bg_tile_animation_countdown(&mut self, value: u16) {
@@ -955,10 +889,6 @@ pub(crate) fn spotlight_hdma_mut() -> NativeSpotlightHdmaBridgeMut {
 
     pub(super) fn set_link_z_coord_mirror_low_ff(&mut self) {
         self.follower_link_state_mut().force_z_mirror_low_ff();
-    }
-
-    pub(crate) fn set_travel_bird_tile_offset(&mut self, value: u8) {
-        self.display_core_mut().set_travel_bird_tile_offset(value);
     }
 
     pub(crate) fn cache_exit_tile_themes(&mut self) {
@@ -1019,88 +949,8 @@ pub(crate) fn scratch_word_mut() -> NativeDungeonScratchWordBridgeMut {
         self.palette_buffer_mut().set_aux_color_asset(index, value);
     }
 
-    /// Literal constant the game writes (0 clears, white fills, fixed colors).
-    pub(crate) fn set_main_color_constant(&mut self, index: usize, value: u16) {
-        self.palette_buffer_mut()
-            .set_main_color_constant(index, value);
-    }
-
-    pub(crate) fn set_aux_color_constant(&mut self, index: usize, value: u16) {
-        self.palette_buffer_mut()
-            .set_aux_color_constant(index, value);
-    }
-
-    /// Copy one palette word between shadow banks, mirroring provenance.
-    pub(crate) fn copy_color(
-        &mut self,
-        from: (zelda3_palette::Bank, usize),
-        to: (zelda3_palette::Bank, usize),
-    ) {
-        self.palette_buffer_mut().copy_color(from, to);
-    }
-
-    /// Swap two palette words within one shadow bank, mirroring provenance.
-    pub(crate) fn swap_colors(
-        &mut self,
-        a: (zelda3_palette::Bank, usize),
-        b: (zelda3_palette::Bank, usize),
-    ) {
-        self.palette_buffer_mut().swap_colors(a, b);
-    }
-
-    /// Apply one of the game's pure palette transforms to a main-bank word
-    /// range, updating shadow, RAM, and mirror with the same math.
-    pub(crate) fn transform_main_range(
-        &mut self,
-        from_word: usize,
-        to_word: usize,
-        transform: crate::game_state::PaletteTransform,
-    ) {
-        self.palette_buffer_mut()
-            .transform_main_range(from_word, to_word, transform);
-    }
-
     pub(crate) fn clear_main_full(&mut self) {
         self.palette_buffer_mut().clear_main_full();
-    }
-
-    pub(crate) fn copy_aux_visible_from_tagged(
-        &mut self,
-        palette: &[u8],
-        source: crate::game_state::PaletteSliceSource,
-    ) {
-        self.palette_buffer_mut()
-            .copy_aux_visible_from_tagged(palette, source);
-    }
-
-    pub(crate) fn copy_aux_full_from_tagged(
-        &mut self,
-        palette: &[u8],
-        source: crate::game_state::PaletteSliceSource,
-    ) {
-        self.palette_buffer_mut()
-            .copy_aux_full_from_tagged(palette, source);
-    }
-
-    pub(crate) fn copy_main_full_from_tagged(
-        &mut self,
-        palette: &[u8],
-        source: crate::game_state::PaletteSliceSource,
-    ) {
-        self.palette_buffer_mut()
-            .copy_main_full_from_tagged(palette, source);
-    }
-
-    pub(crate) fn set_sp0l(&mut self, value: u8) {
-        self.palette_buffer_mut().set_sp0l(value);
-    }
-
-    pub(crate) fn set_sp5l(&mut self, value: u8) {
-        self.palette_buffer_mut().set_sp5l(value);
-    }
-
-    pub(crate) fn set_sp6l(&mut self, value: u8) {
-        self.palette_buffer_mut().set_sp6l(value);
     }
 
     pub(crate) fn set_bg_tile_animation_countdown(&mut self, value: u16) {
@@ -1143,10 +993,6 @@ pub(crate) fn scratch_word_mut() -> NativeDungeonScratchWordBridgeMut {
         self.palette_filter_mut().set_color_math_control(value);
     }
 
-    pub(crate) fn set_fixed_color_red(&mut self, value: u8) {
-        self.palette_filter_mut().set_fixed_color_red(value);
-    }
-
     pub(crate) fn or_fixed_color_red(&mut self, value: u8) {
         self.palette_filter_mut().or_fixed_color_red(value);
     }
@@ -1155,20 +1001,12 @@ pub(crate) fn scratch_word_mut() -> NativeDungeonScratchWordBridgeMut {
         self.palette_filter_mut().subtract_fixed_color_red(value);
     }
 
-    pub(crate) fn set_fixed_color_green(&mut self, value: u8) {
-        self.palette_filter_mut().set_fixed_color_green(value);
-    }
-
     pub(crate) fn or_fixed_color_green(&mut self, value: u8) {
         self.palette_filter_mut().or_fixed_color_green(value);
     }
 
     pub(crate) fn subtract_fixed_color_green(&mut self, value: u8) {
         self.palette_filter_mut().subtract_fixed_color_green(value);
-    }
-
-    pub(crate) fn set_fixed_color_blue(&mut self, value: u8) {
-        self.palette_filter_mut().set_fixed_color_blue(value);
     }
 
     pub(crate) fn or_fixed_color_blue(&mut self, value: u8) {
@@ -1182,13 +1020,6 @@ pub(crate) fn scratch_word_mut() -> NativeDungeonScratchWordBridgeMut {
     pub(crate) fn or_fixed_color_component(&mut self, index: usize, value: u8) {
         self.palette_filter_mut()
             .or_fixed_color_component(index, value);
-    }
-
-    pub(crate) fn hud_state(&self) -> HudStateRead<'_> {
-        HudStateRead::new(
-            &self.game_state.display.hud_runtime,
-            &self.game_state.display.hud_tilemap,
-        )
     }
 
     pub(crate) fn set_super_bomb_indicator_timer(&mut self, value: u8) {
@@ -1356,14 +1187,6 @@ pub(crate) fn scratch_word_mut() -> NativeDungeonScratchWordBridgeMut {
             .background_character_half_buffer(&self.ram)
     }
 
-    pub(crate) fn intro_actor(&self, slot: usize) -> IntroActorRead<'_> {
-        IntroActorRead::new(&self.game_state.ending.intro_actors, slot)
-    }
-
-    pub(crate) fn poly_runtime_mut(&mut self) -> &mut PolyRuntimeState {
-        &mut self.game_state.poly.runtime
-    }
-
     pub(crate) fn set_poly_bitmap_word(&mut self, offset: usize, value: u16) {
         crate::types::write_le_u16(&mut self.ram, offset, value);
     }
@@ -1376,10 +1199,6 @@ pub(crate) fn scratch_word_mut() -> NativeDungeonScratchWordBridgeMut {
     pub(crate) fn clear_poly_buffer(&mut self) {
         let base = crate::game_state::constants::POLYHEDRAL_BUFFER;
         self.ram[base..base + 0x800].fill(0);
-    }
-
-    pub(crate) fn intro_actor_mut(&mut self, slot: usize) -> IntroActorMut<'_> {
-        IntroActorMut::new(&mut self.game_state.ending.intro_actors, slot)
     }
 
     pub(crate) fn quake_bolt_mut(&mut self, slot: usize) -> NativeQuakeBoltBridgeMut<'_> {
@@ -1481,29 +1300,6 @@ pub(crate) fn scratch_word_mut() -> NativeDungeonScratchWordBridgeMut {
         )
     }
 
-    pub(crate) fn set_messaging_render_buffer_word(&mut self, index: usize, value: u16) {
-        self.messaging_render_buffer_mut().set_word(index, value);
-    }
-
-    pub(crate) fn set_messaging_render_buffer_word_at_byte_offset(
-        &mut self,
-        byte_offset: usize,
-        value: u16,
-    ) {
-        self.messaging_render_buffer_mut()
-            .set_word_at_byte_offset(byte_offset, value);
-    }
-
-    pub(crate) fn fill_messaging_render_buffer_word_range(
-        &mut self,
-        start_index: usize,
-        count: usize,
-        value: u16,
-    ) {
-        self.messaging_render_buffer_mut()
-            .fill_word_range(start_index, count, value);
-    }
-
     pub(crate) fn arrghus_puff_home_position(&self, puff_slot: usize) -> BossHomePositionRead {
         // Puff homes reuse the overlord work bank, offset by seven slots.
         // Read the current bytes; BossHomePositionRead keeps a value snapshot.
@@ -1556,4 +1352,211 @@ pub(crate) fn scratch_word_mut() -> NativeDungeonScratchWordBridgeMut {
     /// load, both restore them to RAM and re-sync the native model directly from
     /// them, making the spotlight backing byte-faithful.
     pub const HDMA_DYNAMIC_TABLE_LEN: usize = SpotlightHdmaState::DYNAMIC_TABLE_LEN;
+}
+
+impl crate::game_state::DisplayState {
+    pub(crate) fn hud_state(&self) -> HudStateRead<'_> {
+        HudStateRead::new(&self.hud_runtime, &self.hud_tilemap)
+    }
+}
+
+impl crate::game_state::EndingState {
+    pub(crate) fn intro_actor(&self, slot: usize) -> IntroActorRead<'_> {
+        IntroActorRead::new(&self.intro_actors, slot)
+    }
+
+    pub(crate) fn intro_actor_mut(&mut self, slot: usize) -> IntroActorMut<'_> {
+        IntroActorMut::new(&mut self.intro_actors, slot)
+    }
+}
+
+impl crate::game_state::InventoryState {
+    pub(crate) fn inventory_item(&self, index: usize) -> u8 {
+        match index {
+            3 => self.player_resources.bombs(),
+            15 => self.player_resources.equipped_bottle_index(),
+            _ => self.items.inventory_item(index),
+        }
+    }
+}
+
+impl crate::game_state::MessagingState {
+    pub(crate) fn multiselect_choice(&self) -> MultiselectChoiceRead<'_> {
+        MultiselectChoiceRead::new(&self.multiselect_choice, &self.runtime)
+    }
+}
+
+impl crate::game_state::PolyState {
+    pub(crate) fn poly_runtime_mut(&mut self) -> &mut PolyRuntimeState {
+        &mut self.runtime
+    }
+}
+
+impl crate::zelda_rtl::DisplayUpdate<'_> {
+    pub(crate) fn set_flag_travel_bird(&mut self, value: u8) {
+        // FLAG_TRAVEL_BIRD (0xaf4) is one byte but was modeled by TWO native fields:
+        // world.travel_bird_flag (set here, no readers) and display.travel_bird_tile_offset
+        // (read for the DMA tile source in misc.rs / has_travel_bird_tile_upload, and projected
+        // LAST in GameState::write_to_ram). Writing world.travel_bird_flag let display's stale
+        // copy re-project over the duck's per-frame cycling value (f533517, travel-bird duck).
+        // Target the display field that actually owns the byte so the write survives.
+        self.set_travel_bird_tile_offset(value);
+    }
+
+    pub(crate) fn set_bg_mode(&mut self, value: u8) {
+        self.display_core_mut().set_bg_mode(value);
+    }
+
+    pub(crate) fn set_sub_screen_layers(&mut self, value: u8) {
+        self.display_core_mut().set_sub_screen_layers(value);
+    }
+
+    pub(crate) fn set_mosaic_copy(&mut self, value: u8) {
+        self.display_core_mut().set_mosaic_copy(value);
+    }
+
+    pub(crate) fn set_mosaic_copy_from_level_or(&mut self, mask: u8) {
+        self.display_core_mut().set_mosaic_copy_from_level_or(mask);
+    }
+
+    pub(crate) fn set_mosaic_level(&mut self, value: u8) {
+        self.display_core_mut().set_mosaic_level(value);
+    }
+
+    pub(crate) fn increment_mosaic_level_by(&mut self, value: u8) -> u8 {
+        self.display_core_mut().increment_mosaic_level_by(value)
+    }
+
+    pub(crate) fn decrement_mosaic_level_by(&mut self, value: u8) -> u8 {
+        self.display_core_mut().decrement_mosaic_level_by(value)
+    }
+
+    pub(crate) fn set_mosaic_direction(&mut self, value: u8) {
+        self.display_core_mut().set_mosaic_direction(value);
+    }
+
+    pub(crate) fn clear_mosaic_direction(&mut self) {
+        self.display_core_mut().clear_mosaic_direction();
+    }
+
+    pub(crate) fn set_travel_bird_tile_offset(&mut self, value: u8) {
+        self.display_core_mut().set_travel_bird_tile_offset(value);
+    }
+
+    /// Literal constant the game writes (0 clears, white fills, fixed colors).
+    pub(crate) fn set_main_color_constant(&mut self, index: usize, value: u16) {
+        self.palette_buffer_mut()
+            .set_main_color_constant(index, value);
+    }
+
+    pub(crate) fn set_aux_color_constant(&mut self, index: usize, value: u16) {
+        self.palette_buffer_mut()
+            .set_aux_color_constant(index, value);
+    }
+
+    /// Copy one palette word between shadow banks, mirroring provenance.
+    pub(crate) fn copy_color(
+        &mut self,
+        from: (zelda3_palette::Bank, usize),
+        to: (zelda3_palette::Bank, usize),
+    ) {
+        self.palette_buffer_mut().copy_color(from, to);
+    }
+
+    /// Swap two palette words within one shadow bank, mirroring provenance.
+    pub(crate) fn swap_colors(
+        &mut self,
+        a: (zelda3_palette::Bank, usize),
+        b: (zelda3_palette::Bank, usize),
+    ) {
+        self.palette_buffer_mut().swap_colors(a, b);
+    }
+
+    /// Apply one of the game's pure palette transforms to a main-bank word
+    /// range, updating shadow, RAM, and mirror with the same math.
+    pub(crate) fn transform_main_range(
+        &mut self,
+        from_word: usize,
+        to_word: usize,
+        transform: crate::game_state::PaletteTransform,
+    ) {
+        self.palette_buffer_mut()
+            .transform_main_range(from_word, to_word, transform);
+    }
+
+    pub(crate) fn copy_aux_visible_from_tagged(
+        &mut self,
+        palette: &[u8],
+        source: crate::game_state::PaletteSliceSource,
+    ) {
+        self.palette_buffer_mut()
+            .copy_aux_visible_from_tagged(palette, source);
+    }
+
+    pub(crate) fn copy_aux_full_from_tagged(
+        &mut self,
+        palette: &[u8],
+        source: crate::game_state::PaletteSliceSource,
+    ) {
+        self.palette_buffer_mut()
+            .copy_aux_full_from_tagged(palette, source);
+    }
+
+    pub(crate) fn copy_main_full_from_tagged(
+        &mut self,
+        palette: &[u8],
+        source: crate::game_state::PaletteSliceSource,
+    ) {
+        self.palette_buffer_mut()
+            .copy_main_full_from_tagged(palette, source);
+    }
+
+    pub(crate) fn set_sp0l(&mut self, value: u8) {
+        self.palette_buffer_mut().set_sp0l(value);
+    }
+
+    pub(crate) fn set_sp5l(&mut self, value: u8) {
+        self.palette_buffer_mut().set_sp5l(value);
+    }
+
+    pub(crate) fn set_sp6l(&mut self, value: u8) {
+        self.palette_buffer_mut().set_sp6l(value);
+    }
+
+    pub(crate) fn set_fixed_color_red(&mut self, value: u8) {
+        self.palette_filter_mut().set_fixed_color_red(value);
+    }
+
+    pub(crate) fn set_fixed_color_green(&mut self, value: u8) {
+        self.palette_filter_mut().set_fixed_color_green(value);
+    }
+
+    pub(crate) fn set_fixed_color_blue(&mut self, value: u8) {
+        self.palette_filter_mut().set_fixed_color_blue(value);
+    }
+}
+
+impl crate::zelda_rtl::MessagingUpdate<'_> {
+    pub(crate) fn set_messaging_render_buffer_word(&mut self, index: usize, value: u16) {
+        self.messaging_render_buffer_mut().set_word(index, value);
+    }
+
+    pub(crate) fn set_messaging_render_buffer_word_at_byte_offset(
+        &mut self,
+        byte_offset: usize,
+        value: u16,
+    ) {
+        self.messaging_render_buffer_mut()
+            .set_word_at_byte_offset(byte_offset, value);
+    }
+
+    pub(crate) fn fill_messaging_render_buffer_word_range(
+        &mut self,
+        start_index: usize,
+        count: usize,
+        value: u16,
+    ) {
+        self.messaging_render_buffer_mut()
+            .fill_word_range(start_index, count, value);
+    }
 }

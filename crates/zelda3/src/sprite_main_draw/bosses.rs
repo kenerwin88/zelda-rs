@@ -56,7 +56,8 @@ impl ZeldaState {
                     info.y
                         .wrapping_add(trinexx_mult_draw(yb, TRINEXX_SCALE_MULTIPLIERS[i as usize])
                             as i8 as i16 as u16);
-                self.set_oam_plain_at(oam, xv as u8, yv as u8, 0x28, info.flags, 2);
+                self.oam_update()
+                    .set_oam_plain_at(oam, xv as u8, yv as u8, 0x28, info.flags, 2);
                 oam += 4;
                 i -= 1;
                 if i < 0 {
@@ -95,8 +96,9 @@ impl ZeldaState {
             let x = xb.wrapping_add(xshift).wrapping_add(off_x as u8);
             let y = yb.wrapping_sub(8).wrapping_add(off_y as i16 as u16) as u8;
             let f = info.flags | (if i != 0 { 0 } else { 0x40 });
-            self.set_oam_plain_at(oam, x, y, 0xc, f, 2);
-            self.set_oam_plain_at(oam + 4, x, y.wrapping_add(16), 0x2a, f, 2);
+            self.oam_update().set_oam_plain_at(oam, x, y, 0xc, f, 2);
+            self.oam_update()
+                .set_oam_plain_at(oam + 4, x, y.wrapping_add(16), 0x2a, f, 2);
             oam += 8;
             i -= 1;
             if i < 0 {
@@ -117,7 +119,8 @@ impl ZeldaState {
                 .wrapping_sub(TRINEXX_DRAW_Y_OFFSETS[jc] as u16)
                 .wrapping_sub(0x20)
                 .wrapping_add(ov7);
-            self.set_oam_helper0_at(oam, x as u16, y, chr, info.flags, 2);
+            self.oam_update()
+                .set_oam_helper0_at(oam, x as u16, y, chr, info.flags, 2);
             oam += 4;
         }
         self.game_state.scratch_counter.set(0xff);
@@ -130,7 +133,7 @@ impl ZeldaState {
     // -----------------------------------------------------------------------
     pub(super) fn sprite_draw_cutscene_agahnim_spell(&mut self, k: usize, info: &PrepOamCoordsRet) {
         // 28-entry table compiled below. Layout: (x:i8, y:i8, charnum, flags).
-        self.oam_allocate_from_region_a(0x38);
+        self.oam_update().allocate(OamRegion::A, 0x38);
         let mut data_off: usize = 0;
         if self.game_state.frame.frame_counter & 2 == 0 {
             data_off += 14;
@@ -151,7 +154,8 @@ impl ZeldaState {
             let big = TELEWARP_DRAW_SIZES[big_idx % 14];
             let x = info.x.wrapping_add(dx as i16 as u16) as u8;
             let y = info.y.wrapping_add(dy as i16 as u16).wrapping_sub(8) as u8;
-            self.set_oam_plain_at(cur_oam, x, y, ch, fl | 0x31, big);
+            self.oam_update()
+                .set_oam_plain_at(cur_oam, x, y, ch, fl | 0x31, big);
             data_idx = data_idx.wrapping_add(1);
             big_idx = big_idx.wrapping_add(1);
             cur_oam += 4;
@@ -164,7 +168,7 @@ impl ZeldaState {
 
     // -----------------------------------------------------------------------
     pub(super) fn sprite_draw_altar_zelda_warp(&mut self, k: usize) {
-        self.oam_allocate_from_region_a(8);
+        self.oam_update().allocate(OamRegion::A, 8);
         let frame = (self.sprite(k).delay_main.remaining() >> 2) as usize;
         let frame = frame.min(ALTAR_ZELDA_WARP_DRAW_FRAMES.len() - 1);
         self.sprite_draw_multiple(k, ALTAR_ZELDA_WARP_DRAW_FRAMES[frame]);
@@ -181,7 +185,7 @@ impl ZeldaState {
                 return;
             }
         }
-        self.oam_allocate_from_region_a(8);
+        self.oam_update().allocate(OamRegion::A, 8);
         let frame = usize::from(self.sprite(k).graphics);
         let frame = frame.min(ALTAR_ZELDA_DRAW_FRAMES.len() - 1);
         let info = self.sprite_draw_multiple(k, ALTAR_ZELDA_DRAW_FRAMES[frame]);
@@ -314,7 +318,7 @@ impl ZeldaState {
                     self.set_sound_effect_2(0x28);
                 }
                 self.sprite_mut(k).set_y_velocity((-32i8) as u8);
-                self.sprite_move_axis(k, false);
+                self.sprite_update().move_axis(k, false);
                 if self.sprite(k).y_low < 48 {
                     let mut sprite = self.sprite_mut(k);
                     sprite.set_delay_aux4(66);
@@ -344,20 +348,10 @@ impl ZeldaState {
         let mut info = SpriteSpawnInfo::default();
         let j = self.sprite_spawn_dynamically(k, 0xc1, &mut info);
         if j >= 0 {
-            self.agahnim_motion_blur_after_spawn(k, j as usize, &info);
+            self.sprite_update()
+                .agahnim_motion_blur_after_spawn(k, j as usize, &info);
         }
         j
-    }
-
-    /// `Sprite_Agahnim_ApplyMotionBlur` after its spawn selected `j`.
-    fn agahnim_motion_blur_after_spawn(&mut self, k: usize, ju: usize, info: &SpriteSpawnInfo) {
-        self.sprite_set_spawned_coordinates(ju, info);
-        let graphics = self.sprite(k).graphics;
-        let mut slot = self.sprite_mut(ju);
-        slot.set_graphics(graphics);
-        slot.set_delay_main(32);
-        slot.set_ignore_projectile(32);
-        slot.set_c(32);
     }
 
     pub(super) fn agahnim_perform_attack(&mut self, k: usize) {
@@ -413,7 +407,7 @@ impl ZeldaState {
         for i in (0..=3).rev() {
             let j = g * 4 + i;
 
-            self.set_oam_plain_at(
+            self.oam_update().set_oam_plain_at(
                 oam,
                 info_x.wrapping_add(AGAHNIM_DRAW_X_OFFSETS_0[j] as i16 as u16) as u8,
                 info_y.wrapping_add(AGAHNIM_DRAW_Y_OFFSETS_0[j] as i16 as u16) as u8,
@@ -444,10 +438,10 @@ impl ZeldaState {
         };
 
         if self.sprite(k).direction.raw() != 0 {
-            self.oam_allocate_from_region_c(8);
+            self.oam_update().allocate(OamRegion::C, 8);
 
         } else {
-            self.oam_allocate_from_region_b(8);
+            self.oam_update().allocate(OamRegion::B, 8);
         }
         let mut oam = self.game_state.oam.current_pointer_usize();
 
@@ -461,7 +455,7 @@ impl ZeldaState {
         for i in (0..=1).rev() {
             let j = g * 2 + i;
 
-            self.set_oam_plain_at(
+            self.oam_update().set_oam_plain_at(
                 oam,
                 info_x.wrapping_add(AGAHNIM_DRAW_X_OFFSETS_1[j] as i16 as u16) as u8,
                 info_y.wrapping_add(AGAHNIM_DRAW_Y_OFFSETS_1[j] as i16 as u16) as u8,
@@ -648,7 +642,7 @@ impl ZeldaState {
                     | u16::from(self.sprite(k).c);
                 let y = (u16::from(self.sprite(k).y_high) << 8)
                     | u16::from(self.sprite(k).e);
-                let pt = self.sprite_project_speed_towards_location(
+                let pt = self.game_state.sprites.project_speed_towards_location(
                     k,
                     x,
                     y,
@@ -700,7 +694,7 @@ impl ZeldaState {
                         let j = self.sprite_spawn_dynamically_ex(k, 0x7a, &mut info, 2);
                         if j >= 0 {
                             let ju = j as usize;
-                            self.sprite_set_spawned_coordinates(ju, &info);
+                            self.sprite_update().set_spawned_coordinates(ju, &info);
                             let mut slot = self.sprite_mut(ju);
                             slot.set_flags3(CLONE_FLAGS3_BY_SLOT[ju.saturating_sub(1).min(1)]);
                             slot.set_anim_clock(slot.view().flags3 & 15);
@@ -743,7 +737,10 @@ impl ZeldaState {
                 {
                     self.sprite_mut(k).clear();
                 }
-                let pt = self.sprite_project_speed_towards_location(k, x, y, 0x20);
+                let pt = self
+                    .game_state
+                    .sprites
+                    .project_speed_towards_location(k, x, y, 0x20);
                 self.sprite_mut(k).set_velocity_yx(pt.y, pt.x);
                 self.sprite_mut(k).move_xy();
                 self.sprite_agahnim_apply_motion_blur(k);
@@ -756,7 +753,7 @@ impl ZeldaState {
                 if self.sprite(k).delay_main.remaining() < 16 {
                     self.set_color_math_control(0x7f);
                     self.set_main_screen_layers(6);
-                    self.set_sub_screen_layers(0x10);
+                    self.display_update().set_sub_screen_layers(0x10);
                     self.palette_filter_sp5f();
                 }
                 if self.sprite(k).z_velocity != 0xff {
@@ -869,7 +866,7 @@ impl ZeldaState {
                 r6_spr_xsize: 0,
                 r7_spr_ysize: 0,
             };
-            self.sprite_setup_hit_box(0, &mut hb);
+            self.game_state.sprites.setup_hit_box(0, &mut hb);
 
             let overlap = self.check_if_hit_boxes_overlap(&hb);
 
@@ -927,7 +924,7 @@ impl ZeldaState {
         }
 
         let ju = j as usize;
-        self.sprite_set_spawned_coordinates(ju, &info);
+        self.sprite_update().set_spawned_coordinates(ju, &info);
 
         let mut slot = self.sprite_mut(ju);
         slot.set_delay_main(15);
@@ -1118,7 +1115,7 @@ impl ZeldaState {
         self.giant_moldorm_incremental_segment_explosion(k);
 
         {
-            self.sprite_get16_bit_coords(k);
+            self.sprite_update().load_coordinates(k);
 
         }
 
@@ -1264,7 +1261,7 @@ impl ZeldaState {
             let y = moldorm_eye_oam_y(info.y, GIANT_MOLDORM_EYE_Y_OFFSETS[idx] as u16);
 
             let cf_idx = ((r6 + r7 as i32) & 0xf) as usize;
-            self.set_oam_helper1_at(
+            self.oam_update().set_oam_helper1_at(
                 oam,
                 x,
                 y,
@@ -1298,7 +1295,7 @@ impl ZeldaState {
                 .x
                 .wrapping_add(HELMASAUR_KING_MASK_X_OFFSETS[i as usize] as i16 as u16);
             let y = info.y.wrapping_add(0x14);
-            self.set_oam_plain_at(
+            self.oam_update().set_oam_plain_at(
                 oam,
                 x as u8,
                 y as u8,
@@ -1355,7 +1352,7 @@ impl ZeldaState {
                 .wrapping_add(self.overlord_slot_view(i as usize).x_low() as u16)
                 as u8;
             let f = HELMASAUR_KING_EXPLOSION_FLAGS[i as usize] ^ info.flags;
-            self.set_oam_plain_at(
+            self.oam_update().set_oam_plain_at(
                 oam,
                 x,
                 y,
@@ -1363,7 +1360,7 @@ impl ZeldaState {
                 f,
                 2,
             );
-            self.set_oam_plain_at(
+            self.oam_update().set_oam_plain_at(
                 oam + 4,
                 x,
                 y.wrapping_add(16),
@@ -1402,13 +1399,13 @@ impl ZeldaState {
 
         let yd_idx = (self.sprite(k).delay_aux2.remaining() >> 2) as usize;
         let yd = HELMASAUR_KING_FIREBALL_Y_OFFSETS[yd_idx];
-        self.oam_allocate_from_region_b(4);
+        self.oam_update().allocate(OamRegion::B, 4);
 
         let oam = self.game_state.oam.current_pointer_usize();
         let x = info.x as u8;
         let y = (info.y as u8).wrapping_add(yd).wrapping_add(0x13);
-        self.set_oam_plain_at(oam, x, y, 0xaa, info.flags ^ 0xb, 2);
-
+        self.oam_update()
+            .set_oam_plain_at(oam, x, y, 0xaa, info.flags ^ 0xb, 2);
     }
 
     pub(in crate::zelda_rtl) fn king_helmasaur_mask(&mut self, k: usize, info: &mut PrepOamCoordsRet) {
@@ -1465,7 +1462,7 @@ impl ZeldaState {
             r6_spr_xsize: 0,
             r7_spr_ysize: 0,
         };
-        self.sprite_setup_hit_box(k, &mut hb);
+        self.game_state.sprites.setup_hit_box(k, &mut hb);
         let bomb = self.ancilla(j);
         let x = (((bomb.x_high as u16) << 8) | bomb.x_low as u16).wrapping_sub(6);
         let y = (((bomb.y_high as u16) << 8) | bomb.y_low as u16).wrapping_sub(bomb.z as u16);
@@ -1666,7 +1663,7 @@ impl ZeldaState {
                 }
 
                 self.sprite_mut(k).subtract_y_velocity(2);
-                self.sprite_move_axis(k, false);
+                self.sprite_update().move_axis(k, false);
 
             }
             SPLIT_IN_THREE => {
@@ -1709,7 +1706,7 @@ impl ZeldaState {
         let g = self.sprite(k).graphics as usize;
         for i in (0..4).rev() {
             let j = g * 4 + i;
-            self.set_oam_helper0_at(
+            self.oam_update().set_oam_helper0_at(
                 oam,
                 x.wrapping_add(ARMOS_KNIGHT_DRAW_X_OFFSETS[j] as i16 as u16),
                 y.wrapping_add(ARMOS_KNIGHT_DRAW_Y_OFFSETS[j] as i16 as u16),
@@ -1734,7 +1731,7 @@ impl ZeldaState {
         let y = self
             .sprite(k).y()
             .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_v_copy2());
-        self.set_oam_helper0_at(
+        self.oam_update().set_oam_helper0_at(
             oam + 16,
             x.wrapping_sub(8).wrapping_add(z as u16),
             y.wrapping_add(12),
@@ -1742,7 +1739,7 @@ impl ZeldaState {
             0x25,
             2,
         );
-        self.set_oam_helper0_at(
+        self.oam_update().set_oam_helper0_at(
             oam + 20,
             x.wrapping_add(8).wrapping_sub(z as u16),
             y.wrapping_add(12),
@@ -1759,7 +1756,7 @@ impl ZeldaState {
         };
         let oam = self.game_state.oam.current_pointer_usize();
         let j = usize::from(self.sprite(k).a);
-        self.set_oam_helper0_at(
+        self.oam_update().set_oam_helper0_at(
             oam,
             info_x.wrapping_add(KHOLDSTARE_DRAW_X_OFFSETS[j] as i16 as u16),
             info_y.wrapping_add(KHOLDSTARE_DRAW_Y_OFFSETS[j] as i16 as u16),
@@ -1796,7 +1793,7 @@ impl ZeldaState {
 
             let y = moldorm_eye_oam_y(info_y, MOLDORM_DRAW_Y_OFFSETS[idx] as i16 as u16);
 
-            self.set_oam_helper1_at(
+            self.oam_update().set_oam_helper1_at(
                 oam,
                 info_x.wrapping_add(MOLDORM_DRAW_X_OFFSETS[idx] as i16 as u16),
                 y,
@@ -1837,7 +1834,7 @@ impl ZeldaState {
                 .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_v_copy2())
                 .wrapping_add(MOLDORM_DRAW_XY[i] as i16 as u16);
 
-            self.set_oam_helper0_at(
+            self.oam_update().set_oam_helper0_at(
                 oam,
                 x,
                 y,
@@ -1893,7 +1890,7 @@ impl ZeldaState {
                     sprite.set_z_velocity(24);
                     sprite.set_anim_clock(0);
                     sprite.set_g(0);
-                    self.lanmola_store_burrow_anchor(k);
+                    self.sprite_update().lanmola_store_burrow_anchor(k);
                 }
             }
             ASCEND => {
@@ -1927,7 +1924,10 @@ impl ZeldaState {
                 {
                     self.sprite_mut(k).set_ai_state(DESCEND);
                 }
-                let pt = self.sprite_project_speed_towards_location(k, x2, y2, 10);
+                let pt = self
+                    .game_state
+                    .sprites
+                    .project_speed_towards_location(k, x2, y2, 10);
                 let mut sprite = self.sprite_mut(k);
                 sprite.set_velocity_yx(pt.y, pt.x);
                 self.sprite_mut(k).move_xy();
@@ -1943,7 +1943,7 @@ impl ZeldaState {
                     let mut sprite = self.sprite_mut(k);
                     sprite.set_ai_state(REPOSITION);
                     sprite.set_delay_main(128);
-                    self.lanmola_store_burrow_anchor(k);
+                    self.sprite_update().lanmola_store_burrow_anchor(k);
                 }
             }
             REPOSITION => {
@@ -1966,7 +1966,7 @@ impl ZeldaState {
                         debug_assert!(j >= 0);
                         if j >= 0 {
                             let j = j as usize;
-                            self.sprite_set_spawned_coordinates(j, &info);
+                            self.sprite_update().set_spawned_coordinates(j, &info);
                             let mut slot = self.sprite_mut(j);
                             slot.set_z_velocity(32);
                             slot.set_a(3);
@@ -2024,13 +2024,6 @@ impl ZeldaState {
             }
             _ => {}
         }
-    }
-
-    fn lanmola_store_burrow_anchor(&mut self, k: usize) {
-        let mut sprite = self.sprite_mut(k);
-        sprite.set_direction(sprite.view().x_low);
-        sprite.set_wall_collision(sprite.view().y_low);
-        sprite.set_delay_aux1(74);
     }
 
     // -----------------------------------------------------------------------
@@ -2147,21 +2140,25 @@ impl ZeldaState {
         }
 
         if self.sprite(k).ai_state == 1 {
-            self.oam_allocate_from_region_b(4);
+            self.oam_update().allocate(OamRegion::B, 4);
 
             let oam = self.game_state.oam.current_pointer_usize();
             let j = usize::from(
                 LANMOLA_DRAW_BODY_FRAME_INDICES
                     [usize::from(self.sprite(k).delay_main.remaining() >> 3).min(15)],
             );
-            self.set_oam_plain_at(
+            let screen_x = self
+                .sprite(k)
+                .x_low
+                .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_h_copy2_low());
+            let screen_y = self
+                .sprite(k)
+                .y_low
+                .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_v_copy2_low());
+            self.oam_update().set_oam_plain_at(
                 oam,
-                self.sprite(k)
-                    .x_low
-                    .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_h_copy2_low()),
-                self.sprite(k)
-                    .y_low
-                    .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_v_copy2_low()),
+                screen_x,
+                screen_y,
                 LANMOLA_DRAW_BODY_CHARS[j],
                 LANMOLA_DRAW_BODY_FLAGS[j] | 0x31,
                 2,
@@ -2175,10 +2172,10 @@ impl ZeldaState {
                 & 2)
                 != 0
             {
-                self.oam_allocate_from_region_b(8);
+                self.oam_update().allocate(OamRegion::B, 8);
 
             } else {
-                self.oam_allocate_from_region_c(8);
+                self.oam_update().allocate(OamRegion::C, 8);
             }
 
             let mut oam = self.game_state.oam.current_pointer_usize();
@@ -2193,7 +2190,7 @@ impl ZeldaState {
                 .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_v_copy2_low());
             for i in (0..=1).rev() {
                 let j = i + r6;
-                self.set_oam_plain_at(
+                self.oam_update().set_oam_plain_at(
                     oam,
                     x.wrapping_add(LANMOLA_DRAW_SPLASH_X_OFFSETS[j] as u8),
                     y.wrapping_add(LANMOLA_DRAW_SPLASH_Y_OFFSETS[j] as u8),
@@ -2207,5 +2204,25 @@ impl ZeldaState {
         }
 
         }
+    }
+}
+
+impl crate::zelda_rtl::SpriteUpdate<'_> {
+    /// `Sprite_Agahnim_ApplyMotionBlur` after its spawn selected `j`.
+    fn agahnim_motion_blur_after_spawn(&mut self, k: usize, ju: usize, info: &SpriteSpawnInfo) {
+        self.set_spawned_coordinates(ju, info);
+        let graphics = self.sprite(k).graphics;
+        let mut slot = self.sprite_mut(ju);
+        slot.set_graphics(graphics);
+        slot.set_delay_main(32);
+        slot.set_ignore_projectile(32);
+        slot.set_c(32);
+    }
+
+    fn lanmola_store_burrow_anchor(&mut self, k: usize) {
+        let mut sprite = self.sprite_mut(k);
+        sprite.set_direction(sprite.view().x_low);
+        sprite.set_wall_collision(sprite.view().y_low);
+        sprite.set_delay_aux1(74);
     }
 }

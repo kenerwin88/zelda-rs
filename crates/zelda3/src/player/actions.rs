@@ -6,12 +6,11 @@ use crate::game_state::{CollisionAxis, CollisionDirection, MovementProbeKind};
 impl ZeldaState {
     pub(in crate::zelda_rtl) fn link_state_recoil(&mut self) {
 
-
         let old_x = self.game_state.player.follower_link.x();
         let old_y = self.game_state.player.follower_link.y();
         self.store_link_safe_return_position(old_x, old_y);
 
-        self.link_handle_change_in_z_velocity();
+        self.player_update().handle_change_in_z_velocity();
 
         self.follower_link_state_mut().clear_direction_lock();
         self.follower_link_state_mut()
@@ -29,7 +28,7 @@ impl ZeldaState {
             if self.game_state.player.tile_detection.deepwater() & 1 != 0 {
                 self.follower_link_state_mut().set_handler_state(4);
                 self.link_set_to_deep_water();
-                self.link_reset_sword_and_item_usage();
+                self.player_update().reset_sword_and_item_usage();
                 self.ancilla_add_splash(21, 0);
                 self.link_handle_recoil_and_timer(true);
             } else {
@@ -101,7 +100,7 @@ impl ZeldaState {
 
     pub(in crate::zelda_rtl) fn link_state_zapped(&mut self) {
         self.cache_camera_properties_if_outdoors();
-        self.link_zap_handle_mosaic();
+        self.display_update().link_zap_handle_mosaic();
 
         let delay = self
             .follower_link_state_mut()
@@ -126,7 +125,7 @@ impl ZeldaState {
                 .clear_sprite_damage_disable_timer();
             self.follower_link_state_mut().clear_electrocute_on_touch();
             self.follower_link_state_mut().clear_auxiliary_state();
-            self.player_set_custom_mosaic_level(0);
+            self.display_update().player_set_custom_mosaic_level(0);
         }
     }
 
@@ -147,13 +146,6 @@ impl ZeldaState {
             self.follower_link_state_mut().increment_dash_countdown();
         }
         self.link_handle_moving_animation_full_long_entry();
-    }
-
-    pub(in crate::zelda_rtl) fn reset_all_acceleration(&mut self) {
-        let acceleration = &mut self.game_state.player.swim_acceleration;
-        acceleration.clear_axis_motion(0);
-        acceleration.clear_axis_motion(2);
-        self.follower_link_state_mut().clear_swim_stroke_counters();
     }
 
     pub(super) fn link_state_pits(&mut self) {
@@ -288,11 +280,11 @@ impl ZeldaState {
             self.follower_link_state_mut().enter_deep_water_state();
             self.follower_link_state_mut()
                 .set_swim_flags_from_last_direction();
-            self.link_reset_swimming_state();
+            self.player_update().reset_swimming_state();
             self.follower_link_state_mut().mark_lower_level();
             self.ancilla_add_splash(0x15, 1);
             self.follower_link_state_mut().set_handler_state(4);
-            self.link_force_unequip_cape_quietly();
+            self.player_update().force_unequip_cape_quietly();
             self.follower_link_state_mut()
                 .clear_state_item_and_grab_flags();
             self.follower_link_state_mut().set_speed_setting(0);
@@ -328,9 +320,9 @@ impl ZeldaState {
             self.follower_link_state_mut().set_speed_setting(0);
             if self.game_state.player.follower_link.electrocute_on_touch() != 0 {
                 if self.game_state.player.follower_link.is_cape_active() {
-                    self.link_force_unequip_cape_quietly();
+                    self.player_update().force_unequip_cape_quietly();
                 }
-                self.link_reset_sword_and_item_usage();
+                self.player_update().reset_sword_and_item_usage();
                 self.follower_link_state_mut()
                     .set_sprite_damage_disable_timer(1);
                 self.follower_link_state_mut().clear_action_handler_timer();
@@ -555,7 +547,7 @@ impl ZeldaState {
             }
             self.follower_link_state_mut()
                 .set_swim_flags_from_last_direction();
-            self.link_reset_swimming_state();
+            self.player_update().reset_swimming_state();
             self.follower_link_state_mut().clear_grabbing_wall();
             self.follower_link_state_mut().set_speed_setting(0);
         }
@@ -734,7 +726,7 @@ impl ZeldaState {
                     self.follower_link_state_mut().clear_swimming_countdown();
                     self.follower_link_state_mut().set_speed_setting(0);
                     self.follower_link_state_mut().clear_grabbing_wall();
-                    self.reset_all_acceleration();
+                    self.player_update().reset_all_acceleration();
                 }
                 break;
             }
@@ -769,7 +761,7 @@ impl ZeldaState {
     pub(super) fn link_state_hopping_diagonally_up_ow(&mut self) {
         self.follower_link_state_mut()
             .clear_water_ripple_or_grass_state();
-        self.player_change_z(2);
+        self.player_update().player_change_z(2);
         self.link_move_position();
         if self.game_state.player.follower_link.is_z_low_negative() {
             self.link_splash_upon_landing();
@@ -911,7 +903,7 @@ impl ZeldaState {
             self.follower_link_state_mut().set_auxiliary_state(2);
             self.follower_link_state_mut()
                 .set_swim_flags_from_last_direction();
-            self.link_reset_swimming_state();
+            self.player_update().reset_swimming_state();
             self.follower_link_state_mut().set_speed_setting(0);
             self.follower_link_state_mut().clear_grabbing_wall();
         }
@@ -963,7 +955,7 @@ impl ZeldaState {
                     if self.game_state.player.tile_detection.deepwater() as u8 & 1 != 0 {
                         self.follower_link_state_mut().set_handler_state(4);
                         self.link_set_to_deep_water();
-                        self.link_reset_sword_and_item_usage();
+                        self.player_update().reset_sword_and_item_usage();
                         self.ancilla_add_splash(21, 0);
                     } else if self.game_state.player.tile_detection.pit_tile() & 1 != 0 {
                         self.follower_link_state_mut().mark_pit_landing_oam_state();
@@ -1055,10 +1047,10 @@ impl ZeldaState {
 
                 if self.game_state.player.follower_link.is_cape_active() {
 
-                    self.link_force_unequip_cape_quietly();
+                    self.player_update().force_unequip_cape_quietly();
                 }
 
-                self.link_reset_sword_and_item_usage();
+                self.player_update().reset_sword_and_item_usage();
 
                 self.follower_link_state_mut()
                     .set_sprite_damage_disable_timer(1);
@@ -1077,7 +1069,6 @@ impl ZeldaState {
             }
             return;
         }
-
 
         let mut a = self.game_state.player.follower_link.dash_countdown();
         if a == 0 {
@@ -1159,7 +1150,7 @@ impl ZeldaState {
             self.store_link_safe_return_position(org_x, org_y);
             self.link_handle_moving_floor();
 
-            self.link_apply_conveyor();
+            self.player_update().apply_conveyor();
 
             if self
                 .game_state
@@ -1181,8 +1172,6 @@ impl ZeldaState {
 
             return;
         }
-
-
 
         self.follower_link_state_mut()
             .clear_animation_step_if_at_least(6);
@@ -1288,9 +1277,7 @@ impl ZeldaState {
     pub(super) fn link_handle_sword_cooldown(&mut self) {
         // $07:9AC2..9AE5; sword-swing/control children own their bodies.
 
-
         if (self.follower_link_state_mut().decrement_sword_delay_timer() as i8) >= 0 {
-
 
             return;
         }
@@ -1303,7 +1290,6 @@ impl ZeldaState {
             .has_item_or_position_mode()
         {
 
-
             return;
         }
 
@@ -1315,7 +1301,6 @@ impl ZeldaState {
 
             }
         } else {
-
 
             self.handle_sword_controls();
         }
@@ -1354,7 +1339,6 @@ impl ZeldaState {
 
     pub(super) fn link_check_for_sword_swing(&mut self) {
 
-
         if self.game_state.player.follower_link.y_button_action_flags() & 0x10 != 0 {
 
             return;
@@ -1387,7 +1371,6 @@ impl ZeldaState {
             self.follower_link_state_mut().clear_animation_step();
         }
 
-
         if self.game_state.player.follower_link.joypad1h_last() & 0x80 == 0 {
 
             self.follower_link_state_mut().add_button_mask_b_y_bits(1);
@@ -1414,13 +1397,11 @@ impl ZeldaState {
             let sword = self.game_state.inventory.items.sword_type();
             if frames == 5 {
 
-
                 if sword != 0 && sword != 1 && sword != 0xff {
                     self.ancilla_add_sword_swing_sparkle(0x26, 4);
                 }
 
                 if sword != 0 && sword != 0xff {
-
 
                     self.tile_detect_main_handler(if sword == 1 { 1 } else { 6 });
 
@@ -1451,7 +1432,6 @@ impl ZeldaState {
 
     pub(super) fn handle_sword_controls(&mut self) {
 
-
         if self.game_state.player.follower_link.joypad1h_last() & 0x80 != 0 {
 
             self.player_sword_spin_attack_jerks_hold_down();
@@ -1465,10 +1445,10 @@ impl ZeldaState {
             < 48
         {
 
-            self.link_reset_sword_and_item_usage();
+            self.player_update().reset_sword_and_item_usage();
         } else {
 
-            self.link_reset_sword_and_item_usage();
+            self.player_update().reset_sword_and_item_usage();
 
             self.follower_link_state_mut()
                 .clear_spin_attack_step_counter();
@@ -1478,7 +1458,6 @@ impl ZeldaState {
     }
 
     pub(super) fn player_sword_spin_attack_jerks_hold_down(&mut self) {
-
 
         let _defense = self.game_state.player.follower_link.defense_flags();
 
@@ -1510,7 +1489,6 @@ impl ZeldaState {
                         if kind == 0x30 {  break; }
 
                         if kind == 0x31 {  break; }
-
 
                     }
                     if (0..5)
@@ -1564,7 +1542,7 @@ impl ZeldaState {
 
             if self.game_state.sprite_battle.damaging_enemies_timer() == 1 {
 
-                self.link_reset_sword_and_item_usage();
+                self.player_update().reset_sword_and_item_usage();
                 return;
             }
         }
@@ -1707,7 +1685,7 @@ impl ZeldaState {
         }
 
         if self.game_state.player.follower_link.defense_flags() & 9 != 0 {
-            self.link_state_tree_pull_reset_to_normal();
+            self.player_update().state_tree_pull_reset_to_normal();
             return;
         }
         if self.game_state.player.follower_link.item_action_step_var() == 9 {
@@ -1732,11 +1710,11 @@ impl ZeldaState {
             self.follower_link_state_mut().set_y_button_action_timer(2);
             self.follower_link_state_mut().set_actual_y_velocity(48);
             if j == 9 {
-                self.link_state_tree_pull_reset_to_normal();
+                self.player_update().state_tree_pull_reset_to_normal();
                 return;
             }
         }
-        self.flag67_with_directions();
+        self.player_update().flag67_with_directions();
         if self.game_state.player.follower_link.direction() & 3 == 0 {
             self.follower_link_state_mut().clear_actual_x_velocity();
         }
@@ -1753,7 +1731,7 @@ impl ZeldaState {
             self.follower_link_state_mut().clear_page_movement_deltas();
             self.follower_link_state_mut()
                 .clear_orthogonal_direction_count();
-            self.link_handle_recoiling();
+            self.player_update().handle_recoiling();
 
             if self
                 .follower_link_state_mut()
@@ -1797,7 +1775,7 @@ impl ZeldaState {
                                 self.ancilla_sfx2_near(33);
                             }
                             if self.game_state.player.follower_link.handler_state() == 4 {
-                                self.link_force_unequip_cape_quietly();
+                                self.player_update().force_unequip_cape_quietly();
                                 if self.game_state.world.location.is_indoors()
                                     && old_state != 2
                                     && self.game_state.inventory.items.has_flippers()
@@ -1818,7 +1796,7 @@ impl ZeldaState {
                             if self.game_state.player.tile_detection.deepwater() & 1 != 0 {
                                 self.follower_link_state_mut().set_handler_state(4);
                                 self.link_set_to_deep_water();
-                                self.link_reset_sword_and_item_usage();
+                                self.player_update().reset_sword_and_item_usage();
                                 self.ancilla_add_splash(21, 0);
                             }
                         }
@@ -1833,7 +1811,6 @@ impl ZeldaState {
             self.follower_link_state_mut().clear_animation_step();
             self.follower_link_state_mut().set_incapacitated_timer(0);
         }
-
 
         if self.game_state.player.follower_link.handler_state() == 5 {  }
         else {
@@ -1850,7 +1827,6 @@ impl ZeldaState {
                 >= 0
             {
 
-
                 self.handle_indoor_camera_and_doors();
                 // The original shared tail still probes Z after the camera;
                 // this early semantic return has no such child admission.
@@ -1862,8 +1838,7 @@ impl ZeldaState {
                 .reset_incapacitated_camera_timer_from_incapacitated();
         }
 
-
-        self.flag67_with_directions();
+        self.player_update().flag67_with_directions();
 
         if self.game_state.player.follower_link.handler_state() != 6 {
 
@@ -1881,7 +1856,6 @@ impl ZeldaState {
         }
 
         self.link_move_position_long_entry();
-
 
         if self.game_state.player.follower_link.handler_state() != 6 {
 
@@ -1915,98 +1889,6 @@ impl ZeldaState {
         }
 
         self.follower_link_state_mut().clear_z_high();
-    }
-
-    pub(super) fn link_handle_recoiling(&mut self) {
-
-
-        self.follower_link_state_mut().set_direction(0);
-        if self.game_state.player.follower_link.actual_y_velocity() != 0 {
-
-            let direction = if self
-                .game_state
-                .player
-                .follower_link
-                .actual_y_velocity_signed()
-                .is_negative()
-            {
-
-                8
-            } else {
-
-                4
-            };
-
-            self.follower_link_state_mut()
-                .add_direction_flags(direction);
-            self.follower_link_state_mut()
-                .set_last_direction_from_current_direction();
-
-
-            self.player_handle_incapacitated_inner2();
-        }
-
-        if self.game_state.player.follower_link.actual_x_velocity() != 0 {
-
-            let direction = if self
-                .game_state
-                .player
-                .follower_link
-                .actual_x_velocity_signed()
-                .is_negative()
-            {
-
-                2
-            } else {
-
-                1
-            };
-
-            self.follower_link_state_mut()
-                .add_direction_flags(direction);
-            self.follower_link_state_mut()
-                .set_last_direction_from_current_direction();
-        }
-        self.player_handle_incapacitated_inner2();
-    }
-
-    pub(super) fn player_handle_incapacitated_inner2(&mut self) {
-
-        let diag = self.game_state.player.follower_link.moving_against_diag_tile();
-
-        if diag & 0x0c == 0 {  }
-        else {
-
-            if diag & 3 == 0 {  }
-            else {
-
-                if self.game_state.player.follower_link.handler_state() != 2 {  }
-            }
-        }
-        if self
-            .game_state
-            .player
-            .follower_link
-            .is_moving_against_diag_tile_on_both_axes()
-            && self.game_state.player.follower_link.handler_state() == 2
-        {
-            self.follower_link_state_mut().invert_actual_velocity_xy();
-        }
-
-        if self.game_state.player.follower_link.doorway_state() == 1 {
-
-            self.follower_link_state_mut().mask_last_direction(0x0c);
-            self.follower_link_state_mut().mask_direction(0x0c);
-            self.follower_link_state_mut().clear_actual_x_velocity();
-        }
-
-        if self.game_state.player.follower_link.doorway_state() == 2 {
-
-            self.follower_link_state_mut().mask_last_direction(3);
-            self.follower_link_state_mut().mask_direction(3);
-            self.follower_link_state_mut().clear_actual_y_velocity();
-        }
-
     }
 
     pub(in crate::zelda_rtl) fn handle_layer_of_destination(&mut self) {
@@ -2050,5 +1932,88 @@ impl ZeldaState {
         self.follower_link_state_mut().set_visibility_status(0);
         self.ancilla_terminate_select_interactives(0);
         self.link_reset_properties_a();
+    }
+}
+
+impl crate::zelda_rtl::PlayerUpdate<'_> {
+    pub(in crate::zelda_rtl) fn reset_all_acceleration(&mut self) {
+        let acceleration = &mut self.state.swim_acceleration;
+        acceleration.clear_axis_motion(0);
+        acceleration.clear_axis_motion(2);
+        self.follower_link_state_mut().clear_swim_stroke_counters();
+    }
+
+    pub(super) fn handle_recoiling(&mut self) {
+        self.follower_link_state_mut().set_direction(0);
+        if self.state.follower_link.actual_y_velocity() != 0 {
+            let direction = if self
+                .state
+                .follower_link
+                .actual_y_velocity_signed()
+                .is_negative()
+            {
+                8
+            } else {
+                4
+            };
+
+            self.follower_link_state_mut()
+                .add_direction_flags(direction);
+            self.follower_link_state_mut()
+                .set_last_direction_from_current_direction();
+
+            self.player_handle_incapacitated_inner2();
+        }
+
+        if self.state.follower_link.actual_x_velocity() != 0 {
+            let direction = if self
+                .state
+                .follower_link
+                .actual_x_velocity_signed()
+                .is_negative()
+            {
+                2
+            } else {
+                1
+            };
+
+            self.follower_link_state_mut()
+                .add_direction_flags(direction);
+            self.follower_link_state_mut()
+                .set_last_direction_from_current_direction();
+        }
+        self.player_handle_incapacitated_inner2();
+    }
+
+    pub(super) fn player_handle_incapacitated_inner2(&mut self) {
+        let diag = self.state.follower_link.moving_against_diag_tile();
+
+        if diag & 0x0c == 0 {
+        } else {
+            if diag & 3 == 0 {
+            } else {
+                if self.state.follower_link.handler_state() != 2 {}
+            }
+        }
+        if self
+            .state
+            .follower_link
+            .is_moving_against_diag_tile_on_both_axes()
+            && self.state.follower_link.handler_state() == 2
+        {
+            self.follower_link_state_mut().invert_actual_velocity_xy();
+        }
+
+        if self.state.follower_link.doorway_state() == 1 {
+            self.follower_link_state_mut().mask_last_direction(0x0c);
+            self.follower_link_state_mut().mask_direction(0x0c);
+            self.follower_link_state_mut().clear_actual_x_velocity();
+        }
+
+        if self.state.follower_link.doorway_state() == 2 {
+            self.follower_link_state_mut().mask_last_direction(3);
+            self.follower_link_state_mut().mask_direction(3);
+            self.follower_link_state_mut().clear_actual_y_velocity();
+        }
     }
 }

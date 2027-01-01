@@ -47,7 +47,7 @@ impl ZeldaState {
         let sprite = self.sprite(k);
         let dir = sprite.head_direction as usize;
         let graphics = sprite.graphics as usize;
-        self.set_sprite_main_guard_oam(
+        self.oam_update().set_sprite_main_guard_oam(
             oam_offs as usize,
             poc.x,
             poc.y.wrapping_sub(SOLDIER_DRAW1_YD[graphics] as i16 as u16),
@@ -97,7 +97,7 @@ impl ZeldaState {
         } else if SOLDIER_DRAW2_BIG[j] == 0 {
             flags = flags & 0xf1 | 8;
         }
-        self.set_sprite_main_guard_oam(
+        self.oam_update().set_sprite_main_guard_oam(
             oam_offset,
             poc.x.wrapping_add(SOLDIER_DRAW2_XD[j] as i16 as u16),
             poc.y.wrapping_add(SOLDIER_DRAW2_YD[j] as i16 as u16),
@@ -125,7 +125,7 @@ impl ZeldaState {
         let j = i + g;
         self.hitbox_scratch_offset_mut()
             .set_offsets(SOLDIER_DRAW3_YD[j] as u8, SOLDIER_DRAW3_XD[j] as u8);
-        self.set_sprite_main_guard_oam(
+        self.oam_update().set_sprite_main_guard_oam(
             oam_idx as usize + (1 - i),
             poc.x.wrapping_add(SOLDIER_DRAW3_XD[j] as i16 as u16),
             poc.y.wrapping_add(SOLDIER_DRAW3_YD[j] as i16 as u16),
@@ -135,6 +135,13 @@ impl ZeldaState {
         );
     }
 
+}
+
+#[cfg(test)]
+#[path = "sprite_main_tests.rs"]
+mod tests;
+
+impl crate::zelda_rtl::OamUpdate<'_> {
     fn set_sprite_main_guard_oam(
         &mut self,
         offset: usize,
@@ -144,12 +151,8 @@ impl ZeldaState {
         flags: u8,
         big: u8,
     ) {
-        let oam_cur = self.game_state.oam.current_pointer_usize();
+        let oam_cur = self.state.current_pointer_usize();
         let index = (oam_cur - OAM_BUF) / 4 + offset;
         self.set_oam_helper0_index(index, x, y, charnum, flags, big);
     }
 }
-
-#[cfg(test)]
-#[path = "sprite_main_tests.rs"]
-mod tests;

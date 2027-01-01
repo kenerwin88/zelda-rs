@@ -20,7 +20,7 @@ impl ZeldaState {
         let mut k = self.game_state.minigame.flag_boomerang_in_place() as usize;
         self.sprite_system_mut().set_cur_object_index(k as u8);
         self.ancilla_mut(k).set_x_velocity(0x80);
-        self.ancilla_move_x(k);
+        self.sprite_update().ancilla_move_x(k);
         if self.ancilla(k).x() < u16::from(GAME_OVER_SWEEP_LEFT_X_TARGETS[k]) {
             self.ancilla_mut(k)
                 .set_x_low(GAME_OVER_SWEEP_LEFT_X_TARGETS[k]);
@@ -57,7 +57,7 @@ impl ZeldaState {
         let mut k = self.game_state.minigame.flag_boomerang_in_place() as usize;
         self.sprite_system_mut().set_cur_object_index(k as u8);
         self.ancilla_mut(k).set_x_velocity(0x60);
-        self.ancilla_move_x(k);
+        self.sprite_update().ancilla_move_x(k);
         let j = self.game_state.messaging.runtime.game_over_letter_cursor() as usize;
         if self.ancilla(k).x() >= u16::from(GAME_OVER_UNFURL_RIGHT_X_TARGETS[j]) {
             self.ancilla_mut(j)
@@ -144,7 +144,7 @@ impl ZeldaState {
             .palette_buffer
             .aux_visible_slice()
             .to_vec();
-        self.backup_overworld_palette_from_tagged(
+        self.display_update().backup_overworld_palette_from_tagged(
             &palette[..palette.len().min(256)],
             crate::game_state::PaletteSliceSource::MirrorBank(zelda3_palette::Bank::Aux),
         );
@@ -182,7 +182,7 @@ impl ZeldaState {
     /// ROM: `GameOver_IrisWipe`
     pub(in crate::zelda_rtl) fn game_over_iris_wipe(&mut self) {
         self.palette_filter_restore_bg_substractive_strict();
-        self.copy_color(
+        self.display_update().copy_color(
             (zelda3_palette::Bank::Main, 32),
             (zelda3_palette::Bank::Main, 0),
         );
@@ -196,14 +196,15 @@ impl ZeldaState {
         for store in 0..96 {
             let color = store / bases.len();
             let base = bases[store % bases.len()];
-            self.set_main_color_constant(base + color, 0x18);
+            self.display_update()
+                .set_main_color_constant(base + color, 0x18);
         }
-        self.set_main_color_constant(0, 0x18);
-        self.set_main_color_constant(32, 0x18);
-        self.iris_spotlight_reset_table();
-        self.set_fixed_color_red(32);
-        self.set_fixed_color_green(64);
-        self.set_fixed_color_blue(128);
+        self.display_update().set_main_color_constant(0, 0x18);
+        self.display_update().set_main_color_constant(32, 0x18);
+        self.display_update().iris_spotlight_reset_table();
+        self.display_update().set_fixed_color_red(32);
+        self.display_update().set_fixed_color_green(64);
+        self.display_update().set_fixed_color_blue(128);
         self.set_bg12_window_selection(0);
         self.set_bg34_window_selection(0);
         self.set_object_color_window_selection(0);
@@ -211,7 +212,7 @@ impl ZeldaState {
         self.increment_cgram_update_flag();
         self.set_screen_brightness(15);
         self.set_main_screen_layers(20);
-        self.set_sub_screen_layers(0);
+        self.display_update().set_sub_screen_layers(0);
         self.set_color_math_control(32);
         self.set_menu_timer(64);
         self.set_countdown(0);
@@ -225,7 +226,7 @@ impl ZeldaState {
             return;
         }
         self.palette_filter_restore_bg_substractive_strict();
-        self.copy_color(
+        self.display_update().copy_color(
             (zelda3_palette::Bank::Main, 32),
             (zelda3_palette::Bank::Main, 0),
         );
@@ -239,8 +240,8 @@ impl ZeldaState {
             return;
         }
         self.clear_mosaic_level();
-        self.clear_mosaic_direction();
-        self.set_mosaic_copy(3);
+        self.display_update().clear_mosaic_direction();
+        self.display_update().set_mosaic_copy(3);
         for i in 0..4 {
             if self.game_state.inventory.items.bottle(i) == 6 {
                 self.game_state.inventory.items.set_bottle(i, 2);
@@ -460,11 +461,13 @@ impl ZeldaState {
 
     /// ROM: `GameOver_AnimateChoiceFairy`
     pub(in crate::zelda_rtl) fn game_over_animate_choice_fairy(&mut self) {
-        self.set_oam_plain(
+        let screen_y = DEATH_SPR_Y0[self.game_state.frame.subsubmodule as usize];
+        let tile_number = DEATH_SPR_CHAR0[(self.game_state.frame.frame_counter >> 3 & 1) as usize];
+        self.oam_update().set_oam_plain(
             0x14,
             0x34,
-            DEATH_SPR_Y0[self.game_state.frame.subsubmodule as usize],
-            DEATH_SPR_CHAR0[(self.game_state.frame.frame_counter >> 3 & 1) as usize],
+            screen_y,
+            tile_number,
             0x78,
             2,
         );
@@ -492,12 +495,12 @@ impl ZeldaState {
                 .palette_buffer
                 .overworld_palette_backup()[..256]
                 .to_vec();
-            self.copy_aux_visible_from_tagged(
+            self.display_update().copy_aux_visible_from_tagged(
                 &palette,
                 crate::game_state::PaletteSliceSource::MirrorBank(zelda3_palette::Bank::Backup),
             );
             self.clear_main_visible_subpalettes();
-            self.set_main_color_constant(0, 0);
+            self.display_update().set_main_color_constant(0, 0);
             self.set_countdown_word(0);
             self.set_darkening_or_lightening_screen_word(2);
             let cgwsel = self.game_state.display.ppu_scroll_copy.mapbak_cgwsel_word();
@@ -510,11 +513,17 @@ impl ZeldaState {
 
     /// ROM: `GameOver_Restore0D`
     pub(in crate::zelda_rtl) fn game_over_restore0d(&mut self) {
-        if !self.hud_state().is_doing_heart_animation() {
+        if !self
+            .game_state
+            .display
+            .hud_state()
+            .is_doing_heart_animation()
+        {
             self.set_chr_halfslot_request(1);
             self.graphics_load_chr_half_slot();
             let fixed_color = self.game_state.dungeon.room_effects.fixed_color_plusminus();
-            self.dungeon_approach_fixed_color_variable(fixed_color);
+            self.display_update()
+                .dungeon_approach_fixed_color_variable(fixed_color);
             self.increment_submodule();
         }
         self.revival_fairy_main();
@@ -525,14 +534,15 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn game_over_restore0e(&mut self) {
         self.graphics_load_chr_half_slot();
         let sub_screen_layers = self.game_state.display.ppu_scroll_copy.mapbak_ts();
-        self.set_sub_screen_layers(sub_screen_layers);
+        self.display_update()
+            .set_sub_screen_layers(sub_screen_layers);
         self.increment_submodule();
     }
 
     /// ROM: `GameOver_ResituateLink`
     pub(in crate::zelda_rtl) fn game_over_resituate_link(&mut self) {
         self.palette_filter_restore_bg_additive_strict();
-        self.copy_color(
+        self.display_update().copy_color(
             (zelda3_palette::Bank::Main, 32),
             (zelda3_palette::Bank::Main, 0),
         );
@@ -543,7 +553,8 @@ impl ZeldaState {
             self.overworld_set_fixed_col_and_scroll();
         }
         let sub_screen_layers = self.game_state.display.ppu_scroll_copy.mapbak_ts();
-        self.set_sub_screen_layers(sub_screen_layers);
+        self.display_update()
+            .set_sub_screen_layers(sub_screen_layers);
         let saved_module = self.game_state.frame.saved_module_for_menu;
         self.set_main_module(saved_module);
         self.set_submodule(0);

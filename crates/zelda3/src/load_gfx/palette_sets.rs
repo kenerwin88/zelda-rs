@@ -29,7 +29,7 @@ impl ZeldaState {
         } else {
             AccentPalette::SalmonAndMoss
         };
-        self.set_sp0l(sp0l as u8);
+        self.display_update().set_sp0l(sp0l as u8);
         self.palette_load_sp0l();
         self.palette_load_hud();
         self.palette_load_ow_bg_main();
@@ -38,15 +38,16 @@ impl ZeldaState {
     /// ROM: `SpecialOverworld_CopyPalettesToCache`
     pub(in crate::zelda_rtl) fn special_overworld_copy_palettes_to_cache(&mut self) {
         for i in 32..(32 * 8) {
-            self.set_main_color_constant(i, 0);
+            self.display_update().set_main_color_constant(i, 0);
         }
         for i in 0..8 {
             for base in [0x00, 0x08, 0x10, 0x18, 0xd8, 0xe8, 0xf0, 0xf8] {
-                self.copy_color((Bank::Aux, base + i), (Bank::Main, base + i));
+                self.display_update()
+                    .copy_color((Bank::Aux, base + i), (Bank::Main, base + i));
             }
         }
-        self.set_mosaic_copy(0xf7);
-        self.set_mosaic_level(0xf7);
+        self.display_update().set_mosaic_copy(0xf7);
+        self.display_update().set_mosaic_level(0xf7);
         self.increment_cgram_update_flag();
     }
 
@@ -64,8 +65,8 @@ impl ZeldaState {
             self.set_overworld_palette_aux3_lo(OW_BG_PAL_INFO[bg_base + 2] as u8);
         }
         if let Some((slot5, slot6)) = OW_SPR_PAL_INFO[usize::from(spr)] {
-            self.set_sp5l(slot5 as u8);
-            self.set_sp6l(slot6 as u8);
+            self.display_update().set_sp5l(slot5 as u8);
+            self.display_update().set_sp6l(slot6 as u8);
         }
     }
 
@@ -81,16 +82,16 @@ impl ZeldaState {
 
     /// ROM: `Palette_SetOwBgColor`
     pub(in crate::zelda_rtl) fn palette_set_ow_bg_color(&mut self) {
-        let color = self.palette_get_ow_bg_color();
-        self.palette_set_bg_and_fixed_color(color);
+        let color = self.game_state.world.palette_get_ow_bg_color();
+        self.display_update().palette_set_bg_and_fixed_color(color);
     }
 
     /// ROM: `Palette_SpecialOw`
     pub(in crate::zelda_rtl) fn palette_special_ow(&mut self) {
-        let color = self.palette_get_ow_bg_color();
-        self.set_aux_color_constant(0, color);
-        self.set_aux_color_constant(32, color);
-        self.set_backdrop_color_black();
+        let color = self.game_state.world.palette_get_ow_bg_color();
+        self.display_update().set_aux_color_constant(0, color);
+        self.display_update().set_aux_color_constant(32, color);
+        self.display_update().set_backdrop_color_black();
     }
 
     /// ROM: `Palette_AssertTranslucencySwap`
@@ -198,9 +199,9 @@ impl ZeldaState {
 
     /// ROM: `ApplyPaletteFilter_bounce`
     pub(in crate::zelda_rtl) fn apply_palette_filter_bounce(&mut self) {
-        self.palette_filter_range(0, 1);
-        self.palette_filter_range(0x20, 0xd8);
-        self.palette_filter_range(0xe0, 0xf0);
+        self.display_update().palette_filter_range(0, 1);
+        self.display_update().palette_filter_range(0x20, 0xd8);
+        self.display_update().palette_filter_range(0xe0, 0xf0);
         self.increment_cgram_update_flag();
 
         let countdown = self.game_state.display.palette_filter.countdown_word();
@@ -251,9 +252,9 @@ impl ZeldaState {
         let sub_screen = self.game_state.display.sub_screen_layers;
         self.set_sub_screen_window_layers(sub_screen);
         if self.game_state.world.location.is_outdoors() {
-            self.set_fixed_color_red(0x20);
-            self.set_fixed_color_green(0x40);
-            self.set_fixed_color_blue(0x80);
+            self.display_update().set_fixed_color_red(0x20);
+            self.display_update().set_fixed_color_green(0x40);
+            self.display_update().set_fixed_color_blue(0x80);
         }
         self.iris_spotlight_configure_table();
         self.set_hdma_enable_mask(0x80);
@@ -270,8 +271,10 @@ impl ZeldaState {
             .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_v_copy2())
             .wrapping_add(12);
         let radius = self.game_state.display.spotlight_hdma.window_radius();
-        self.set_spotlight_y_lower(r14.wrapping_sub(radius));
-        self.set_spotlight_y_upper(r14.wrapping_add(radius));
+        self.display_update()
+            .set_spotlight_y_lower(r14.wrapping_sub(radius));
+        self.display_update()
+            .set_spotlight_y_upper(r14.wrapping_add(radius));
         let x_center = self
             .game_state
             .player
@@ -279,7 +282,8 @@ impl ZeldaState {
             .x()
             .wrapping_sub(self.game_state.display.ppu_scroll_copy.bg2_h_copy2())
             .wrapping_add(8);
-        self.set_spotlight_window_x_center(x_center);
+        self.display_update()
+            .set_spotlight_window_x_center(x_center);
         self.set_spotlight_window_y_buffer(radius);
 
         let mut r6 = r14.wrapping_mul(2).max(224);
@@ -294,15 +298,19 @@ impl ZeldaState {
                 if self.game_state.display.spotlight_hdma.window_y_buffer() != 0 {
                     self.decrement_spotlight_window_y_buffer();
                 }
-                self.iris_spotlight_calculate_circle_value(t)
+                self.game_state
+                    .display
+                    .iris_spotlight_calculate_circle_value(t)
             } else {
                 0x00ff
             };
             if r4 < 224 {
-                self.set_spotlight_hdma_table_dynamic_entry(r4 as usize, r8);
+                self.display_update()
+                    .set_spotlight_hdma_table_dynamic_entry(r4 as usize, r8);
             }
             if r6 < 224 {
-                self.set_spotlight_hdma_table_dynamic_entry(r6 as usize, r8);
+                self.display_update()
+                    .set_spotlight_hdma_table_dynamic_entry(r6 as usize, r8);
             }
             if r4 == r14 {
                 break;
@@ -312,7 +320,8 @@ impl ZeldaState {
         }
 
         self.clear_spotlight_hdma_table_dynamic_range(224, 16);
-        self.project_spotlight_dynamic_hdma_table_range_to_reserved(0, 224);
+        self.display_update()
+            .project_spotlight_dynamic_hdma_table_range_to_reserved(0, 224);
 
         let idx = (self.game_state.display.spotlight_hdma.window_state() >> 1) as usize;
         let delta = SPOTLIGHT_DELTA_SIZE[idx] as i16 as u16;
@@ -330,14 +339,19 @@ impl ZeldaState {
         if self.game_state.display.spotlight_hdma.window_state() == 0 {
             self.set_screen_brightness(0x80);
         } else {
-            self.iris_spotlight_reset_table();
+            self.display_update().iris_spotlight_reset_table();
         }
         self.set_subsubmodule(0);
         self.set_submodule(0);
         let main_module = self.game_state.frame.main_module;
         if main_module == 7 || main_module == 16 {
             if self.game_state.world.location.is_outdoors() {
-                let ambient = self.overworld_config_table().current_music() >> 4;
+                let ambient = self
+                    .game_state
+                    .world
+                    .overworld_config_table()
+                    .current_music()
+                    >> 4;
                 self.set_ambient_sound_effect(ambient);
             }
             if self.game_state.system_signals.queued_music_control() != 0xff {
@@ -353,46 +367,11 @@ impl ZeldaState {
         true
     }
 
-    pub(in crate::zelda_rtl) fn iris_spotlight_calculate_circle_value(&self, a: u8) -> u16 {
-        let radius = self.game_state.display.spotlight_hdma.window_radius() as u8;
-        let div = if radius == 0 {
-            0xffff
-        } else {
-            ((a as u16) << 8) / radius as u16
-        };
-        let t = (div >> 1) as usize;
-        let r10 = SPOTLIGHT_CIRCLE_X_RADIUS_CURVE[t];
-        let p = 2 * ((((r10 as u16) * (radius as u16)) >> 8) as u8 as u16);
-        if r10 == 0 {
-            return 0x00ff;
-        }
-        let x_center = self.game_state.display.spotlight_hdma.window_x_center();
-        let r2 = x_center.wrapping_add(p).min(255);
-        let r0_raw = x_center.wrapping_sub(p);
-        let r0 = if (r0_raw as i16) < 0 {
-            0
-        } else {
-            r0_raw.min(255)
-        };
-        let result = r0 | (r2 << 8);
-        if result == 0xffff {
-            0x00ff
-        } else {
-            result
-        }
-    }
-
-    /// ROM: `IrisSpotlight_ResetTable`
-    pub(in crate::zelda_rtl) fn iris_spotlight_reset_table(&mut self) {
-        for i in 0..240 {
-            self.set_spotlight_hdma_table_dynamic_entry(i, 0xff00);
-        }
-    }
-
     /// ROM: `Overworld_CopyPalettesToCache`
     pub(in crate::zelda_rtl) fn overworld_copy_palettes_to_cache(&mut self) {
         for index in 0..256 {
-            self.copy_color((Bank::Aux, index), (Bank::Main, index));
+            self.display_update()
+                .copy_color((Bank::Aux, index), (Bank::Main, index));
         }
         self.increment_cgram_update_flag();
     }
@@ -411,39 +390,7 @@ impl ZeldaState {
     // Port of zelda3/src/load_gfx.c:1820-1856 plus LoadGearPalette at 1913.
 
     pub(in crate::zelda_rtl) fn palette_bg_and_fixed_color_black(&mut self) {
-        self.palette_set_bg_and_fixed_color(0);
-    }
-
-    /// ROM: `Palette_SetBgAndFixedColor`
-    pub(in crate::zelda_rtl) fn palette_set_bg_and_fixed_color(&mut self, color: u16) {
-        self.set_main_color_constant(0, color);
-        self.set_main_color_constant(32, color);
-        self.set_aux_color_constant(0, color);
-        self.set_aux_color_constant(32, color);
-        self.set_backdropcolor_black();
-    }
-
-    pub(in crate::zelda_rtl) fn set_backdropcolor_black(&mut self) {
-        self.set_fixed_color_red(0x20);
-        self.set_fixed_color_green(0x40);
-        self.set_fixed_color_blue(0x80);
-    }
-
-    /// ROM: `Palette_GetOwBgColor`
-    pub(in crate::zelda_rtl) fn palette_get_ow_bg_color(&self) -> u16 {
-        let ow_screen = u16::from(self.game_state.world.location.overworld_screen_index());
-        if ow_screen < 0x80 {
-            return if ow_screen & 0x40 != 0 {
-                0x2A32
-            } else {
-                0x2669
-            };
-        }
-        let room = self.game_state.world.location.dungeon_room();
-        if room == 0x180 || room == 0x182 || room == 0x183 {
-            return 0x19C6;
-        }
-        0x2669
+        self.display_update().palette_set_bg_and_fixed_color(0);
     }
 
     pub(in crate::zelda_rtl) fn palette_assert_translucency_swap(&mut self) {
@@ -465,9 +412,12 @@ impl ZeldaState {
                 (0xb8 + i, 0xd8 + i),
             ];
             for (low, high) in pairs {
-                self.swap_colors((Bank::Aux, low), (Bank::Aux, high));
-                self.copy_color((Bank::Aux, low), (Bank::Main, low));
-                self.copy_color((Bank::Aux, high), (Bank::Main, high));
+                self.display_update()
+                    .swap_colors((Bank::Aux, low), (Bank::Aux, high));
+                self.display_update()
+                    .copy_color((Bank::Aux, low), (Bank::Main, low));
+                self.display_update()
+                    .copy_color((Bank::Aux, high), (Bank::Main, high));
             }
         }
         self.increment_cgram_update_flag();
@@ -476,5 +426,79 @@ impl ZeldaState {
     /// ROM: `Palette_RevertTranslucencySwap`
     pub(in crate::zelda_rtl) fn palette_revert_translucency_swap(&mut self) {
         self.palette_set_translucency_swap(false);
+    }
+}
+
+impl crate::game_state::DisplayState {
+    pub(in crate::zelda_rtl) fn iris_spotlight_calculate_circle_value(&self, a: u8) -> u16 {
+        let radius = self.spotlight_hdma.window_radius() as u8;
+        let div = if radius == 0 {
+            0xffff
+        } else {
+            ((a as u16) << 8) / radius as u16
+        };
+        let t = (div >> 1) as usize;
+        let r10 = SPOTLIGHT_CIRCLE_X_RADIUS_CURVE[t];
+        let p = 2 * ((((r10 as u16) * (radius as u16)) >> 8) as u8 as u16);
+        if r10 == 0 {
+            return 0x00ff;
+        }
+        let x_center = self.spotlight_hdma.window_x_center();
+        let r2 = x_center.wrapping_add(p).min(255);
+        let r0_raw = x_center.wrapping_sub(p);
+        let r0 = if (r0_raw as i16) < 0 {
+            0
+        } else {
+            r0_raw.min(255)
+        };
+        let result = r0 | (r2 << 8);
+        if result == 0xffff {
+            0x00ff
+        } else {
+            result
+        }
+    }
+}
+
+impl crate::game_state::WorldState {
+    /// ROM: `Palette_GetOwBgColor`
+    pub(in crate::zelda_rtl) fn palette_get_ow_bg_color(&self) -> u16 {
+        let ow_screen = u16::from(self.location.overworld_screen_index());
+        if ow_screen < 0x80 {
+            return if ow_screen & 0x40 != 0 {
+                0x2A32
+            } else {
+                0x2669
+            };
+        }
+        let room = self.location.dungeon_room();
+        if room == 0x180 || room == 0x182 || room == 0x183 {
+            return 0x19C6;
+        }
+        0x2669
+    }
+}
+
+impl crate::zelda_rtl::DisplayUpdate<'_> {
+    /// ROM: `IrisSpotlight_ResetTable`
+    pub(in crate::zelda_rtl) fn iris_spotlight_reset_table(&mut self) {
+        for i in 0..240 {
+            self.set_spotlight_hdma_table_dynamic_entry(i, 0xff00);
+        }
+    }
+
+    /// ROM: `Palette_SetBgAndFixedColor`
+    pub(in crate::zelda_rtl) fn palette_set_bg_and_fixed_color(&mut self, color: u16) {
+        self.set_main_color_constant(0, color);
+        self.set_main_color_constant(32, color);
+        self.set_aux_color_constant(0, color);
+        self.set_aux_color_constant(32, color);
+        self.set_backdropcolor_black();
+    }
+
+    pub(in crate::zelda_rtl) fn set_backdropcolor_black(&mut self) {
+        self.set_fixed_color_red(0x20);
+        self.set_fixed_color_green(0x40);
+        self.set_fixed_color_blue(0x80);
     }
 }

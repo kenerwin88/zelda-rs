@@ -102,17 +102,6 @@ impl ZeldaState {
         self.game_state.system_signals.clear_cgram_update_flag();
     }
 
-    pub(crate) fn copy_overworld_sprite_palette_range(
-        &mut self,
-        dst: usize,
-        data: &[u8],
-        src: usize,
-        len: usize,
-    ) {
-        self.game_state.world.overworld.config_table
-            .copy_sprite_palette_range(dst, data, src, len);
-    }
-
     pub(crate) fn clear_aux_visible_subpalettes(&mut self) {
         self.palette_buffer_mut().clear_aux_visible_subpalettes();
     }
@@ -133,16 +122,6 @@ impl ZeldaState {
     pub(crate) fn initialize_palette_mirror_from_buffers(&mut self) {
         self.palette_buffer_mut()
             .initialize_mirror_from_buffers();
-    }
-
-    pub(crate) fn copy_main_palette_bytes_tagged(
-        &mut self,
-        src: &[u8],
-        len: usize,
-        source: crate::game_state::PaletteSliceSource,
-    ) {
-        self.palette_buffer_mut()
-            .copy_main_palette_bytes_tagged(src, len, source);
     }
 
     pub(crate) fn set_palette_main_indoors(&mut self, value: u8) {
@@ -341,5 +320,31 @@ impl ZeldaState {
             }
         }
         None
+    }
+}
+
+impl crate::game_state::WorldState {
+    pub(crate) fn copy_overworld_sprite_palette_range(
+        &mut self,
+        dst: usize,
+        data: &[u8],
+        src: usize,
+        len: usize,
+    ) {
+        self.overworld
+            .config_table
+            .copy_sprite_palette_range(dst, data, src, len);
+    }
+}
+
+impl crate::zelda_rtl::DisplayUpdate<'_> {
+    pub(crate) fn copy_main_palette_bytes_tagged(
+        &mut self,
+        src: &[u8],
+        len: usize,
+        source: crate::game_state::PaletteSliceSource,
+    ) {
+        self.palette_buffer_mut()
+            .copy_main_palette_bytes_tagged(src, len, source);
     }
 }

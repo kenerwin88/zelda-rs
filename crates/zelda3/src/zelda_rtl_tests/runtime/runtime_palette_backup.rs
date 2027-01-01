@@ -6,7 +6,9 @@ use crate::game_state::PaletteSliceSource;
 fn palette_backup_survives_the_master_projection() {
     let mut state = ZeldaState::new();
     let palette: Vec<u8> = (0..512u32).map(|i| (i * 7 + 3) as u8).collect();
-    state.backup_overworld_palette_from_tagged(&palette, PaletteSliceSource::Unannotated);
+    state
+        .display_update()
+        .backup_overworld_palette_from_tagged(&palette, PaletteSliceSource::Unannotated);
     assert_eq!(
         &state.wram_image()[MAPBAK_PALETTE..MAPBAK_PALETTE + 512],
         &palette[..]

@@ -137,23 +137,6 @@ impl ZeldaState {
         self.display_core_mut().set_sub_screen_window_layers(value);
     }
 
-    pub(crate) fn set_window_layer_masks(
-        &mut self,
-        bg12_window_selection: u8,
-        bg34_window_selection: u8,
-        object_color_window_selection: u8,
-        main_screen_window_layers: u8,
-        sub_screen_window_layers: u8,
-    ) {
-        self.display_core_mut().set_window_layer_masks(
-            bg12_window_selection,
-            bg34_window_selection,
-            object_color_window_selection,
-            main_screen_window_layers,
-            sub_screen_window_layers,
-        );
-    }
-
     pub(crate) fn clear_window_layer_masks(&mut self) {
         self.display_core_mut().clear_window_layer_masks();
     }
@@ -555,5 +538,24 @@ impl ZeldaState {
             return;
         }
         self.handle_indoor_camera_and_doors();
+    }
+}
+
+impl crate::zelda_rtl::DisplayUpdate<'_> {
+    pub(crate) fn set_window_layer_masks(
+        &mut self,
+        bg12_window_selection: u8,
+        bg34_window_selection: u8,
+        object_color_window_selection: u8,
+        main_screen_window_layers: u8,
+        sub_screen_window_layers: u8,
+    ) {
+        self.display_core_mut().set_window_layer_masks(
+            bg12_window_selection,
+            bg34_window_selection,
+            object_color_window_selection,
+            main_screen_window_layers,
+            sub_screen_window_layers,
+        );
     }
 }

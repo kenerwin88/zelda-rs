@@ -15,7 +15,7 @@ fn trinexx_cache_position_writes_all_four_components() {
     s.sprite_mut(k).set_x_high(0x01);
     s.sprite_mut(k).set_y_low(0x80);
     s.sprite_mut(k).set_y_high(0x02);
-    s.trinexx_cache_position(k);
+    s.sprite_update().trinexx_cache_position(k);
     assert_eq!(s.sprite(k).a, 0x40);
     assert_eq!(s.sprite(k).b, 0x01);
     assert_eq!(s.sprite(k).c, 0x80);
@@ -31,7 +31,7 @@ fn trinexx_restore_xy_recomputes_y_with_plus_12() {
     s.sprite_mut(k).set_a(0x77);
     s.sprite_mut(k).set_g(0x01);
     s.sprite_mut(k).set_c(0xf0);
-    s.trinexx_restore_xy(k);
+    s.sprite_update().trinexx_restore_xy(k);
     assert_eq!(s.sprite(k).x_low, 0x77);
     // (1 << 8) + 0xf0 + 12 = 0x100 + 0xf0 + 0x0c = 0x1fc.
     assert_eq!(s.sprite(k).y_low, 0xfc);
@@ -279,7 +279,7 @@ fn yellow_stalfos_animate_reads_past_the_table_like_the_rom() {
     let mut s = fresh_state();
     let k = 2;
     s.sprite_mut(k).set_direction(0x24);
-    s.yellow_stalfos_animate(k);
+    s.sprite_update().yellow_stalfos_animate(k);
     assert_eq!(s.sprite(k).graphics, 0xb0);
 }
 
@@ -292,7 +292,7 @@ fn yellow_stalfos_animate_maps_d_to_gfx2() {
     s.sprite_mut(k).set_flags3(0xff);
     for d in 0u8..4 {
         s.sprite_mut(k).set_direction(d);
-        s.yellow_stalfos_animate(k);
+        s.sprite_update().yellow_stalfos_animate(k);
         assert_eq!(
             s.sprite(k).graphics,
             YELLOW_STALFOS_IDLE_GRAPHICS_BY_DIRECTION[d as usize]

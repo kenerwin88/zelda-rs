@@ -31,7 +31,7 @@ fn draw_completely_open_door_uses_inter_room_upnorth_count_before_wall_spirals()
         2,
     );
 
-    state.draw_completely_open_door();
+    state.dungeon_update().draw_completely_open_door();
 
     assert_eq!(
         state

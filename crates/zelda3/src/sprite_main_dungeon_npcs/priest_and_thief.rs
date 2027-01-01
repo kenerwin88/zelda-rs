@@ -129,7 +129,7 @@ impl ZeldaState {
                 }
             }
             CHECK_ANSWER => {
-                if self.multiselect_choice().value_word() == 0 {
+                if self.game_state.messaging.multiselect_choice().value_word() == 0 {
                     self.sprite_mut(k).increment_ai_state();
                     self.follower_link_state_mut().clear_immobilized();
                 } else {
@@ -204,7 +204,7 @@ impl ZeldaState {
             return;
         };
         let tag_idx = self.game_state.sprites.follower_runtime.data_index() as usize;
-        let layer_bits = self.tagalong_slot(tag_idx).direction();
+        let layer_bits = self.game_state.sprites.tagalong_slot(tag_idx).direction();
         let mut sprite = self.sprite_mut(k);
         sprite.set_direction(layer_bits);
         sprite.set_head_direction(layer_bits);
@@ -374,19 +374,6 @@ impl ZeldaState {
         }
     }
 
-    pub(super) fn thief_target_position(&self, target: u8) -> (u16, u16) {
-        if target != 0xff {
-            let item = self.sprite(usize::from(target));
-            return (item.x(), item.y());
-        }
-        // With no loot, the original still indexed the four coordinate
-        // arrays at 255. Those addresses name these bytes of sprite 15.
-        let last = self.sprite(15);
-        let x = u16::from_le_bytes([last.delay_aux1.remaining(), last.sprite_type]);
-        let y = u16::from_le_bytes([last.delay_main.remaining(), last.delay_aux2.remaining()]);
-        (x, y)
-    }
-
     pub(in crate::zelda_rtl) fn thief_stealing(&mut self, k: usize) {
         // $1D:C9DF..CA23: complete state-three self; animation, scan,
         // collision, movement and direction children stay separate.
@@ -415,7 +402,7 @@ impl ZeldaState {
         }
 
         if (((k as u8) ^ self.game_state.frame.frame_counter) & 3) == 0 {
-            let (target_x, target_y) = self.thief_target_position(j);
+            let (target_x, target_y) = self.game_state.sprites.thief_target_position(j);
             let head_direction =
                 self.sprite_direction_to_face_location(k, target_x, target_y);
 
@@ -465,7 +452,10 @@ impl ZeldaState {
             let tx = self.sprite(j_in).x();
             let ty = self.sprite(j_in).y();
             // ROM $1D:CA69
-            let pt = self.sprite_project_speed_towards_location(k, tx, ty, 19);
+            let pt = self
+                .game_state
+                .sprites
+                .project_speed_towards_location(k, tx, ty, 19);
 
             self.sprite_mut(k).set_velocity(pt);
         }
@@ -605,4 +595,19 @@ impl ZeldaState {
     }
 
     // ----- Kiki cluster -------------------------------------------------
+}
+
+impl crate::game_state::SpriteState {
+    pub(super) fn thief_target_position(&self, target: u8) -> (u16, u16) {
+        if target != 0xff {
+            let item = self.sprite_slots.slot(usize::from(target));
+            return (item.x(), item.y());
+        }
+        // With no loot, the original still indexed the four coordinate
+        // arrays at 255. Those addresses name these bytes of sprite 15.
+        let last = self.sprite_slots.slot(15);
+        let x = u16::from_le_bytes([last.delay_aux1.remaining(), last.sprite_type]);
+        let y = u16::from_le_bytes([last.delay_main.remaining(), last.delay_aux2.remaining()]);
+        (x, y)
+    }
 }

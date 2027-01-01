@@ -50,17 +50,17 @@ fn rom_palette_words_fall_back_to_generated_assets_without_rom() {
 #[test]
 fn link_zap_mosaic_bounces_between_zero_and_c0() {
     let mut state = ZeldaState::new();
-    state.set_mosaic_level(0xb0);
+    state.display_update().set_mosaic_level(0xb0);
 
-    state.link_zap_handle_mosaic();
+    state.display_update().link_zap_handle_mosaic();
 
     assert_eq!(state.game_state.display.mosaic_level, 0xc0);
     assert_eq!(state.game_state.display.mosaic_direction, 1);
     assert_eq!(state.game_state.display.mosaic_copy, 0x63);
     assert_eq!(state.game_state.display.bg_mode, 9);
 
-    state.set_mosaic_level(0x10);
-    state.link_zap_handle_mosaic();
+    state.display_update().set_mosaic_level(0x10);
+    state.display_update().link_zap_handle_mosaic();
     assert_eq!(state.game_state.display.mosaic_level, 0);
     assert_eq!(state.game_state.display.mosaic_direction, 0);
     assert_eq!(state.game_state.display.mosaic_copy, 3);
