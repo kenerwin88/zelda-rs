@@ -203,12 +203,14 @@ impl DungeonState {
             room_runtime: DungeonRoomRuntimeState::load_from_ram(ram),
             movable_blocks: DungeonMovableBlockState::load_from_ram(ram),
         }
+        mixed {
+            room_tilemaps: DungeonRoomTilemapState::load_from_ram(ram),
+        }
         mirrors {
             scratch_word: DungeonScratchWordState::load_from_ram(ram),
             torch: DungeonTorchState::load_from_ram(ram),
             bg2_attributes: DungeonBg2AttributeState::load_from_ram(ram),
             environment: DungeonEnvironmentState::load_from_ram(ram),
-            room_tilemaps: DungeonRoomTilemapState::load_from_ram(ram),
             room_effects: DungeonRoomEffectsState::load_from_ram(ram),
             room_parser: DungeonRoomParserState::load_from_ram(ram),
         }
@@ -415,49 +417,49 @@ impl<'a> NativeDungeonRoomTilemapBridgeMut<'a> {
         Self { state, ram }
     }
 
-    /// Tile-only sync: project the BG1/BG2 tilemaps and re-read the line-pointer
-    /// cache from RAM. The line-pointer buffer overlaps the R16/R18 work
-    /// registers (0xc8-0xcb), so re-stamping it here would clobber the live
-    /// scratch a lift/probe set this frame.
-    fn sync(&mut self) {
-        self.state.write_tilemaps_to_ram(self.ram);
+    fn store(&mut self, pos: TilePosition, value: u16) {
+        self.state.set_tile(pos, value);
+        write_le_u16(self.ram, pos.address(), value);
+    }
+
+    pub(crate) fn set_tile(&mut self, pos: TilePosition, value: u16) {
+        self.store(pos, value);
+        // The 33 line-pointer bytes overlap live scratch registers. Never stamp
+        // the cache over those registers when changing tiles.
         self.state.reload_line_pointers_from_ram(self.ram);
-        self.debug_assert_matches_ram();
     }
 
-    /// Sync for the dedicated line-pointer setters: project tilemaps AND the
-    /// line-pointer bytes (0xbf-0xdf), matching the C room-draw site that writes
-    /// those bytes over the overlapping work registers at draw time.
-    fn sync_with_line_pointers(&mut self) {
-        self.state.write_to_ram(self.ram);
-        self.debug_assert_matches_ram();
+    pub(crate) fn write_tiles(
+        &mut self,
+        tiles: impl IntoIterator<Item = (TileLayer, usize, u16)>,
+    ) {
+        for (layer, index, value) in tiles {
+            if let Some(pos) = layer.position(index) {
+                self.store(pos, value);
+            }
+        }
+        self.state.reload_line_pointers_from_ram(self.ram);
     }
 
-    fn debug_assert_matches_ram(&self) {
-        debug_assert_eq!(
-            *self.state,
-            DungeonRoomTilemapState::load_from_ram(self.ram)
-        );
+    pub(crate) fn write_bg2_columns(&mut self, start: usize, height: usize, words: &[u16]) {
+        self.write_tiles(words.iter().enumerate().map(|(i, &word)| {
+            let index = start + i / height + (i % height) * 64;
+            (TileLayer::Bg2, index, word)
+        }));
     }
 
-    forward_synced! {
-        state;
-        fn set_bg1_tile(index: usize, value: u16);
-        fn set_bg2_tile(index: usize, value: u16);
-        fn set_bg2_tile_by_byte_pos(pos: u16, value: u16);
+    pub(crate) fn set_bg2_tile(&mut self, index: usize, value: u16) {
+        if let Some(pos) = TileLayer::Bg2.position(index) {
+            self.set_tile(pos, value);
+        }
+    }
+
+    pub(crate) fn set_bg2_tile_by_byte_pos(&mut self, pos: u16, value: u16) {
+        self.set_bg2_tile(usize::from(pos / 2), value);
     }
 
     pub(crate) fn set_room_tilemap_word(&mut self, base: usize, dsto: u16, value: u16) {
-        match base {
-            DUNG_BG1 | DUNG_BG2 => {
-                self.state.set_room_tilemap_word(base, dsto, value);
-                self.sync();
-            }
-            _ => {
-                write_le_u16(self.ram, base + dsto as usize * 2, value);
-                *self.state = DungeonRoomTilemapState::load_from_ram(self.ram);
-            }
-        }
+        self.set_room_tilemap_words(base, [(usize::from(dsto) * 2, value)]);
     }
 
     pub(crate) fn set_room_tilemap_words(
@@ -465,32 +467,43 @@ impl<'a> NativeDungeonRoomTilemapBridgeMut<'a> {
         base: usize,
         tiles: impl IntoIterator<Item = (usize, u16)>,
     ) {
-        if matches!(base, DUNG_BG1 | DUNG_BG2) {
-            for (byte_offset, value) in tiles {
-                self.state.set_room_tilemap_word_by_byte_offset(base, byte_offset, value);
-            }
-            self.sync();
+        if let Some(layer) = TileLayer::from_base(base) {
+            self.write_tiles(tiles.into_iter().map(|(offset, value)| (layer, offset / 2, value)));
         } else {
+            // A raw line pointer can target unaligned or shared WRAM.
             for (byte_offset, value) in tiles {
                 write_le_u16(self.ram, base + byte_offset, value);
             }
-            *self.state = DungeonRoomTilemapState::load_from_ram(self.ram);
+            self.state.refresh_mirrors(self.ram);
         }
+    }
+
+    pub(crate) fn fill_rect(
+        &mut self,
+        layer: TileLayer,
+        start: usize,
+        width: usize,
+        height: usize,
+        value: u16,
+    ) {
+        self.write_tiles((0..height).flat_map(|y| {
+            (0..width).map(move |x| (layer, start + y * 64 + x, value))
+        }));
     }
 
     pub(crate) fn copy_line_pointer_bytes(&mut self, offsets: &[u8]) {
         self.state.copy_line_pointer_bytes(offsets);
-        self.sync_with_line_pointers();
+        self.state.write_line_pointers_to_ram(self.ram);
     }
 
     pub(crate) fn copy_bg2_draw_line_offsets(&mut self) {
         self.state.copy_bg2_draw_line_offsets();
-        self.sync_with_line_pointers();
+        self.state.write_line_pointers_to_ram(self.ram);
     }
 
     pub(crate) fn copy_bg1_draw_line_offsets(&mut self) {
         self.state.copy_bg1_draw_line_offsets();
-        self.sync_with_line_pointers();
+        self.state.write_line_pointers_to_ram(self.ram);
     }
 }
 

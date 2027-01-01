@@ -449,14 +449,14 @@ impl ZeldaState {
         self.dungeon_room_parser_mut()
             .set_floor_1_filler_low(floor_types & 0xf0);
         self.dungeon_room_parser_mut().set_floor_1_filler_high(0);
-        self.room_draw_floor_chunks(0x4000, (floor_types & 0xf0) as usize);
+        self.room_draw_floor_chunks(TileLayer::Bg1.base(), (floor_types & 0xf0) as usize);
 
         self.dungeon_room_tilemaps_mut()
             .copy_bg1_draw_line_offsets();
         self.dungeon_room_parser_mut()
             .set_floor_2_filler_low((floor_types & 0x0f) << 4);
         self.dungeon_room_parser_mut().set_floor_2_filler_high(0);
-        self.room_draw_floor_chunks_body(0x2000, ((floor_types & 0x0f) << 4) as usize);
+        self.room_draw_floor_chunks(TileLayer::Bg2.base(), ((floor_types & 0x0f) << 4) as usize);
         self.game_state.dungeon.room_load.set_load_ptr_offset(1);
     }
 
@@ -579,7 +579,7 @@ impl ZeldaState {
     /// ROM: `Dungeon_PrepareNextRoomQuadrantUpload`
     pub(in crate::zelda_rtl) fn dungeon_prepare_next_room_quadrant_upload(&mut self) {
         let quadrant = self.game_state.dungeon.room_load.quadrant_upload_index() as usize;
-        self.copy_dungeon_quadrant_to_upload_buffer(ROOM_BG2_TILEMAP_BASE, quadrant);
+        self.copy_dungeon_quadrant_to_upload_buffer(TileLayer::Bg2.base(), quadrant);
         self.game_state.dungeon.room_load
             .advance_quadrant_upload_index_by(4);
         let table_index = ((self.overworld().transition.screen_transition() as usize & 0x0f)

@@ -107,3 +107,59 @@ fn dungeon_load_room_resets_floor_velocity_words() {
     assert_eq!(read_le_u16(&state.wram_image(), DUNG_FLOOR_X_VEL), 0);
 }
 
+#[test]
+fn room_tiles_cross_layers_before_reaching_graphics_scratch() {
+    use crate::game_state::constants::{BG_DECOMP_BUFFER_LOAD_GFX, DUNG_BG1, DUNG_BG2};
+    let mut game = ZeldaState::new();
+    game.room_write_bg2(0xfff, 0x1111);
+    game.room_write_bg2(0x1000, 0x2222);
+    game.room_write_bg2(0x1fff, 0x3333);
+    game.room_write_bg2(0x2000, 0x4444);
+    assert_eq!(game.room_read_bg1(0), 0x2222);
+    assert_eq!(game.room_read_bg1(0xfff), 0x3333);
+    assert_eq!(game.room_read_bg1(0x1000), 0x4444);
+    game.room_write_bg1(0x1000, 0x5555);
+    assert_eq!(game.room_read_bg2(0x2000), 0x5555);
+    // A bounded map update must never write into graphics scratch.
+    game.dungeon_room_tilemaps_mut()
+        .set_bg2_tile(0x2000, 0xffff);
+    for (addr, word) in [
+        (DUNG_BG2 + 0x1ffe, 0x1111),
+        (DUNG_BG1, 0x2222),
+        (DUNG_BG1 + 0x1ffe, 0x3333),
+        (BG_DECOMP_BUFFER_LOAD_GFX, 0x5555),
+    ] {
+        assert_eq!(read_word_from_slice(&game.ram, addr), word);
+    }
+}
+
+#[test]
+fn tile_updates_leave_unrelated_backing_and_line_pointer_scratch_intact() {
+    use crate::game_state::constants::{DUNGEON_WORK_R16, DUNG_BG1, DUNG_BG2};
+    let mut game = ZeldaState::new();
+    game.ram[DUNGEON_WORK_R16..DUNGEON_WORK_R16 + 4].fill(0xab);
+    game.ram[DUNG_BG1..DUNG_BG1 + 8].fill(0xcd);
+    let mut expected = game.ram.clone();
+    for i in [0, 1, 64, 65] {
+        let offset = DUNG_BG2 + 2 * i;
+        expected[offset..offset + 2].copy_from_slice(&0x1234u16.to_le_bytes());
+    }
+    game.dungeon_room_tilemaps_mut()
+        .fill_rect(TileLayer::Bg2, 0, 2, 2, 0x1234);
+    assert!(game.ram == expected);
+    game.dungeon_room_tilemaps_mut()
+        .copy_bg1_draw_line_offsets();
+    assert_eq!(&game.ram[DUNG_BG1..DUNG_BG1 + 8], &[0xcd; 8]);
+}
+
+#[test]
+fn unaligned_line_pointer_writes_refresh_both_neighboring_tiles() {
+    use crate::game_state::constants::DUNG_BG2;
+    let mut game = ZeldaState::new();
+    game.room_write_bg2(0, 0x1111);
+    game.room_write_bg2(1, 0x2222);
+    game.dungeon_room_tilemaps_mut()
+        .set_room_tilemap_word(DUNG_BG2 + 1, 0, 0xabcd);
+    assert_eq!(game.room_read_bg2(0), 0xcd11);
+    assert_eq!(game.room_read_bg2(1), 0x22ab);
+}

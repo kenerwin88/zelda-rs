@@ -7,8 +7,6 @@ pub(super) const ROOM_QUADRANT_UPLOAD_TABLE_MASK: usize = 0x0f;
 // NES_Ver2 WRWP*/OYK*/WIN* water-window HDMA work RAM.
 // NES_Ver2: CWLFLG/CWLPNT, crush-wall progress and doubled door index.
 // NES_Ver2: WRDADR, width road address.
-pub(super) const ROOM_BG1_TILEMAP_BASE: usize = 0x4000;
-pub(super) const ROOM_BG2_TILEMAP_BASE: usize = 0x2000;
 // NES_Ver2: SPMVCT, step/staircase move counter.
 pub(super) const UVRAM_DATA_DUNGEON: usize = 0x1100;
 pub(super) const FEATURE_MISC_BUG_FIXES_DUNGEON: u32 = 4096;

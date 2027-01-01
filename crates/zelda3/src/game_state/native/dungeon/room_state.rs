@@ -2,6 +2,58 @@
 
 use super::*;
 
+/// The two 64x64 maps are contiguous in cartridge order, BG2 before BG1.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum TileLayer {
+    Bg2,
+    Bg1,
+}
+
+impl TileLayer {
+    pub(crate) fn base(self) -> usize {
+        match self {
+            Self::Bg2 => DUNG_BG2,
+            Self::Bg1 => DUNG_BG1,
+        }
+    }
+
+    pub(crate) fn from_base(base: usize) -> Option<Self> {
+        match base {
+            DUNG_BG2 => Some(Self::Bg2),
+            DUNG_BG1 => Some(Self::Bg1),
+            _ => None,
+        }
+    }
+
+    // Door and lifted-object indices can cross from BG2 into BG1.
+    pub(crate) fn position(self, index: usize) -> Option<TilePosition> {
+        let size = DUNGEON_ROOM_TILEMAP_WORDS;
+        if index < size {
+            Some(TilePosition { layer: self, index })
+        } else if self == Self::Bg2 && index < 2 * size {
+            Some(TilePosition { layer: Self::Bg1, index: index - size })
+        } else {
+            None
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct TilePosition {
+    layer: TileLayer,
+    index: usize,
+}
+
+impl TilePosition {
+    pub(super) fn address(self) -> usize {
+        self.layer.base() + 2 * self.index
+    }
+
+    fn from_address(address: usize) -> Option<Self> {
+        TileLayer::Bg2.position(address.checked_sub(DUNG_BG2)? / 2)
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub(crate) struct DungeonRoomTilemapState {
     pub(super) bg1_tiles: Vec<u16>,
@@ -22,33 +74,18 @@ impl Default for DungeonRoomTilemapState {
 impl DungeonRoomTilemapState {
     pub(crate) fn load_from_ram(ram: &[u8]) -> Self {
         let mut state = Self::default();
-        for index in 0..DUNGEON_ROOM_TILEMAP_WORDS {
-            state.bg1_tiles[index] = read_le_u16(ram, DUNG_BG1 + index * 2);
-            state.bg2_tiles[index] = read_le_u16(ram, DUNG_BG2 + index * 2);
-        }
-        for (index, byte) in state.line_pointer_bytes.iter_mut().enumerate() {
-            *byte = ram.get(DUNG_LINE_PTRS_ROW0 + index).copied().unwrap_or(0);
-        }
+        state.refresh_mirrors(ram);
         state
     }
 
-    pub(crate) fn write_to_ram<R: RamTarget + ?Sized>(&self, ram: &mut R) {
-        self.write_tilemaps_to_ram(ram);
-        self.write_line_pointers_to_ram(ram);
-    }
-
-    /// Project only the BG1/BG2 tilemaps. The line-pointer buffer
-    /// (`DUNG_LINE_PTRS_ROW0` = 0xbf, 33 bytes → 0xbf-0xdf) overlaps the dungeon
-    /// work registers R16/R18 (0xc8-0xcb) and the intro-sword bytes by SNES byte
-    /// reuse, so it must NOT be re-stamped on every tile write — that would
-    /// clobber the live scratch a lifted-tile/probe just set.
-    pub(crate) fn write_tilemaps_to_ram<R: RamTarget + ?Sized>(&self, ram: &mut R) {
-        for (index, tile) in self.bg1_tiles.iter().enumerate() {
-            ram.write_word(DUNG_BG1 + index * 2, *tile);
+    pub(super) fn refresh_mirrors(&mut self, ram: &[u8]) {
+        for (tiles, base) in [(&mut self.bg1_tiles, DUNG_BG1), (&mut self.bg2_tiles, DUNG_BG2)] {
+            let bytes = &ram[base..base + tiles.len() * 2];
+            for (tile, pair) in tiles.iter_mut().zip(bytes.chunks_exact(2)) {
+                *tile = u16::from_le_bytes([pair[0], pair[1]]);
+            }
         }
-        for (index, tile) in self.bg2_tiles.iter().enumerate() {
-            ram.write_word(DUNG_BG2 + index * 2, *tile);
-        }
+        self.reload_line_pointers_from_ram(ram);
     }
 
     /// Project the line-pointer buffer (0xbf-0xdf). C writes these bytes only
@@ -65,9 +102,8 @@ impl DungeonRoomTilemapState {
     /// occupies the overlapping scratch bytes. Used after a tilemap-only sync to
     /// keep the native cache coherent with RAM without writing the bytes back.
     pub(crate) fn reload_line_pointers_from_ram(&mut self, ram: &[u8]) {
-        for (index, byte) in self.line_pointer_bytes.iter_mut().enumerate() {
-            *byte = ram.get(DUNG_LINE_PTRS_ROW0 + index).copied().unwrap_or(0);
-        }
+        let end = DUNG_LINE_PTRS_ROW0 + self.line_pointer_bytes.len();
+        self.line_pointer_bytes.copy_from_slice(&ram[DUNG_LINE_PTRS_ROW0..end]);
     }
 
     /// Mirror the four words written by an overworld map32 decode (`dst`,
@@ -76,7 +112,7 @@ impl DungeonRoomTilemapState {
     /// The overworld map16 decode writes the BG2 tilemap as raw RAM, bypassing
     /// this cache. Without mirroring, the cache (loaded at frame start) stays
     /// stale: overworld readers (`overworld_bg2_word`) would read pre-decode
-    /// tiles and the frame-end projection would clobber the decoded RAM.
+    /// tiles until the next refresh.
     pub(crate) fn mirror_decoded_map32_from_ram(&mut self, ram: &[u8], dst: usize) {
         for offset in [0usize, 2, 128, 130] {
             let addr = dst + offset;
@@ -86,34 +122,31 @@ impl DungeonRoomTilemapState {
         }
     }
 
+    pub(crate) fn tile(&self, pos: TilePosition) -> u16 {
+        match pos.layer {
+            TileLayer::Bg1 => self.bg1_tiles[pos.index],
+            TileLayer::Bg2 => self.bg2_tiles[pos.index],
+        }
+    }
+
+    pub(super) fn set_tile(&mut self, pos: TilePosition, value: u16) {
+        match pos.layer {
+            TileLayer::Bg1 => self.bg1_tiles[pos.index] = value,
+            TileLayer::Bg2 => self.bg2_tiles[pos.index] = value,
+        }
+    }
+
     pub(crate) fn bg1_tile(&self, index: usize) -> u16 {
-        self.bg1_tiles.get(index).copied().unwrap_or(0)
+        TileLayer::Bg1.position(index).map_or(0, |pos| self.tile(pos))
     }
 
     pub(crate) fn bg2_tile(&self, index: usize) -> u16 {
-        // Mirror set_bg2_tile's spill: an index past the BG2 word count reads the contiguous
-        // BG1 span (C reads dung_bg2[index] flat).
-        if index < DUNGEON_ROOM_TILEMAP_WORDS {
-            self.bg2_tiles.get(index).copied().unwrap_or(0)
-        } else {
-            self.bg1_tiles
-                .get(index - DUNGEON_ROOM_TILEMAP_WORDS)
-                .copied()
-                .unwrap_or(0)
-        }
+        TileLayer::Bg2.position(index).map_or(0, |pos| self.tile(pos))
     }
 
-    /// Tile source for the basic-attribute fill, which scans 0x2000 words. C
-    /// reads `dung_bg2[index]`; dung_bg2 (0x2000) and dung_bg1 (0x4000) are
-    /// contiguous in WRAM, so for index >= the BG2 tilemap length it actually
-    /// reads the BG1 tilemap — that is how the BG1 attribute table's half is
-    /// generated (the Rust buffers are separate, so fall through explicitly).
+    /// Attribute generation scans both maps starting at BG2.
     pub(crate) fn attr_source_tile(&self, index: usize) -> u16 {
-        if index < DUNGEON_ROOM_TILEMAP_WORDS {
-            self.bg2_tile(index)
-        } else {
-            self.bg1_tile(index - DUNGEON_ROOM_TILEMAP_WORDS)
-        }
+        self.bg2_tile(index)
     }
 
     pub(crate) fn bg2_tile_by_byte_pos(&self, pos: u16) -> u16 {
@@ -136,28 +169,8 @@ impl DungeonRoomTilemapState {
         self.tile_at_abs(base + byte_offset)
     }
 
-    /// Read a tilemap word by absolute WRAM byte offset, mirroring the raw-RAM
-    /// semantics: a BG2 access whose offset overruns the BG2 span (the `0x1000`
-    /// lower-level bit on a door position) spills into the contiguous BG1 span,
-    /// exactly as `base + dsto*2` does against flat RAM.
-    pub(super) fn tile_at_abs(&self, abs: usize) -> u16 {
-        let span = DUNGEON_ROOM_TILEMAP_WORDS * 2;
-        if abs >= DUNG_BG2 && abs < DUNG_BG2 + span {
-            self.bg2_tile((abs - DUNG_BG2) / 2)
-        } else if abs >= DUNG_BG1 && abs < DUNG_BG1 + span {
-            self.bg1_tile((abs - DUNG_BG1) / 2)
-        } else {
-            0
-        }
-    }
-
-    pub(super) fn set_tile_at_abs(&mut self, abs: usize, value: u16) {
-        let span = DUNGEON_ROOM_TILEMAP_WORDS * 2;
-        if abs >= DUNG_BG2 && abs < DUNG_BG2 + span {
-            self.set_bg2_tile((abs - DUNG_BG2) / 2, value);
-        } else if abs >= DUNG_BG1 && abs < DUNG_BG1 + span {
-            self.set_bg1_tile((abs - DUNG_BG1) / 2, value);
-        }
+    fn tile_at_abs(&self, address: usize) -> u16 {
+        TilePosition::from_address(address).map_or(0, |pos| self.tile(pos))
     }
 
     pub(super) fn line_pointer_word(&self, byte_offset: usize) -> u16 {
@@ -172,44 +185,6 @@ impl DungeonRoomTilemapState {
             .copied()
             .unwrap_or(0);
         u16::from(lo) | (u16::from(hi) << 8)
-    }
-
-    pub(super) fn set_bg1_tile(&mut self, index: usize, value: u16) {
-        if let Some(tile) = self.bg1_tiles.get_mut(index) {
-            *tile = value;
-        }
-    }
-
-    pub(super) fn set_bg2_tile(&mut self, index: usize, value: u16) {
-        // dung_bg2 (0x2000) and dung_bg1 (0x4000) are contiguous in WRAM; C writes
-        // `dung_bg2[index]` flat, so an index past the BG2 word count addresses the BG1 span
-        // (e.g. a lifted/opened 2x2 object beyond the lower-level boundary). Spill into BG1
-        // instead of dropping the OOB write. (set_tile_at_abs only calls this with index <
-        // the word count, so this never recurses.)
-        if index < DUNGEON_ROOM_TILEMAP_WORDS {
-            if let Some(tile) = self.bg2_tiles.get_mut(index) {
-                *tile = value;
-            }
-        } else if let Some(tile) = self.bg1_tiles.get_mut(index - DUNGEON_ROOM_TILEMAP_WORDS) {
-            *tile = value;
-        }
-    }
-
-    pub(super) fn set_bg2_tile_by_byte_pos(&mut self, pos: u16, value: u16) {
-        self.set_bg2_tile((pos >> 1) as usize, value);
-    }
-
-    pub(super) fn set_room_tilemap_word(&mut self, base: usize, dsto: u16, value: u16) {
-        self.set_tile_at_abs(base + dsto as usize * 2, value);
-    }
-
-    pub(super) fn set_room_tilemap_word_by_byte_offset(
-        &mut self,
-        base: usize,
-        byte_offset: usize,
-        value: u16,
-    ) {
-        self.set_tile_at_abs(base + byte_offset, value);
     }
 
     pub(super) fn copy_line_pointer_bytes(&mut self, offsets: &[u8]) {

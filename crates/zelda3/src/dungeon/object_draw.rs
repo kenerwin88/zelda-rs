@@ -5,52 +5,64 @@ use crate::game_state::ObjectRecord;
 use crate::tile_definition::{DungeonRole, NativeTile};
 use crate::types::Point16U;
 
+#[derive(Clone, Copy)]
+pub(super) enum DrawTarget {
+    Current,
+    Layer(TileLayer),
+    Both,
+}
+
 impl ZeldaState {
-    /// ROM: `RoomDraw_1x3_rightwards`
-    pub(super) fn room_draw_1x3_rightwards(&mut self, src: usize, dsto: u16, columns: u16) {
-        for x in 0..columns {
-            for y in 0..3 {
-                self.room_write_current(
-                    dsto + x + y * 64,
-                    self.tile_word(src, (x * 3 + y) as usize),
-                );
+    fn draw_pattern_tile(&mut self, target: DrawTarget, dst: u16, tile: u16) {
+        match target {
+            DrawTarget::Current => self.room_write_current(dst, tile),
+            DrawTarget::Layer(layer) => self.write_layer_tile(layer, dst, tile),
+            DrawTarget::Both => {
+                self.room_write_bg2(dst, tile);
+                self.room_write_bg1(dst, tile);
             }
         }
+    }
+
+    /// Source words are consecutive down a column, then across to the next.
+    pub(super) fn draw_columns(
+        &mut self,
+        target: DrawTarget,
+        src: usize,
+        dst: u16,
+        width: u16,
+        height: u16,
+    ) {
+        for x in 0..width {
+            for y in 0..height {
+                let tile = self.tile_word(src, usize::from(x * height + y));
+                self.draw_pattern_tile(target, dst.wrapping_add(x + y * 64), tile);
+            }
+        }
+    }
+
+    fn draw_rows(&mut self, target: DrawTarget, src: usize, dst: u16, width: u16, height: u16) {
+        for y in 0..height {
+            for x in 0..width {
+                let tile = self.tile_word(src, usize::from(y * width + x));
+                self.draw_pattern_tile(target, dst.wrapping_add(x + y * 64), tile);
+            }
+        }
+    }
+
+    /// ROM: `RoomDraw_1x3_rightwards`
+    pub(super) fn room_draw_1x3_rightwards(&mut self, src: usize, dsto: u16, columns: u16) {
+        self.draw_columns(DrawTarget::Current, src, dsto, columns, 3);
     }
 
     /// ROM: `Object_Draw_5x4`
     pub(super) fn object_draw_5x4(&mut self, src: usize, dsto: u16) {
-        for y in 0..5 {
-            for x in 0..4 {
-                self.room_write_current(
-                    dsto + x + y * 64,
-                    self.tile_word(src, (y * 4 + x) as usize),
-                );
-            }
-        }
+        self.draw_rows(DrawTarget::Current, src, dsto, 4, 5);
     }
 
     /// ROM: `RoomDraw_RightwardShelfEnd`
     pub(super) fn room_draw_rightward_shelf_end(&mut self, src: usize, dsto: u16) {
-        for y in 0..4 {
-            self.room_write_current(dsto + y * 64, self.tile_word(src, y as usize));
-        }
-    }
-
-    /// ROM: `RoomDraw_RightwardBarSegment`
-    pub(super) fn room_draw_rightward_bar_segment(&mut self, src: usize, dsto: u16) -> u16 {
-        for y in 0..3 {
-            self.room_write_current(dsto + y * 64, self.tile_word(src, y as usize));
-        }
-        dsto
-    }
-
-    /// ROM: `RoomDraw_DrawObject2x2and1`
-    pub(super) fn room_draw_draw_object2x2and1(&mut self, src: usize, dsto: u16) -> u16 {
-        for y in 0..5 {
-            self.room_write_current(dsto + y * 64, self.tile_word(src, y as usize));
-        }
-        dsto
+        self.draw_columns(DrawTarget::Current, src, dsto, 1, 4);
     }
 
     /// ROM: `RoomDraw_Downwards4x2VariableSpacing`
@@ -73,12 +85,6 @@ impl ZeldaState {
     }
 
     /// ROM: `Object_Table_Helper`
-    pub(super) fn object_table_helper_observed(&mut self, src: usize, dsto: u16, width: u16, _entry: u32) {
-        self.object_table_helper(src, dsto, width);
-    }
-
-    /// Uncharged tile stores; the caller supplies the real JSR entry to the
-    /// observer. The final fallthrough has no additional source call frame.
     pub(super) fn object_table_helper(&mut self, src: usize, dsto: u16, width: u16) {
         self.room_write_current(dsto, self.tile_word(src, 0));
         for segment in 0..width {
@@ -198,13 +204,7 @@ impl ZeldaState {
 
     /// ROM: `Object_DrawNx3_BothBgs`
     pub(super) fn object_draw_nx3_both_bgs(&mut self, n: u16, src: usize, dsto: u16) {
-        for x in 0..n {
-            for y in 0..3 {
-                let tile = self.tile_word(src, (x * 3 + y) as usize);
-                self.room_write_bg2(dsto + x + y * 64, tile);
-                self.room_write_bg1(dsto + x + y * 64, tile);
-            }
-        }
+        self.draw_columns(DrawTarget::Both, src, dsto, n, 3);
     }
 
     pub(in crate::zelda_rtl) fn bomb_check_for_destructibles(&mut self, x: u16, y: u16, r14: u8) {
@@ -342,7 +342,7 @@ impl ZeldaState {
             .set_object_tilemap_pos(index, tilemap_pos);
         self.game_state.dungeon.room_items
             .set_replacement_tilemap_quad(index, below);
-        self.room_draw_rightwards2x2(src, dsto);
+        self.room_draw_2x2_tiles(src, dsto);
     }
 
     /// ROM: `RoomDraw_BombableFloor`
@@ -415,7 +415,7 @@ impl ZeldaState {
             .set_object_tilemap_pos(index, (dsto * 2) | plane);
         self.game_state.dungeon.room_items
             .set_replacement_tilemap_quad(index, [0x19d8, 0x19d9, 0x59d8, 0x59d9]);
-        self.room_draw_rightwards2x2(src, dsto);
+        self.room_draw_2x2_tiles(src, dsto);
     }
 
     pub(super) fn draw_water_thing(&mut self, dsto: u16, src: usize) {
@@ -429,16 +429,8 @@ impl ZeldaState {
         }
     }
 
-    pub(super) fn draw_water_thing_bg(&mut self, base: usize, dsto: u16, src: usize) {
-        for y in 0..4 {
-            for x in 0..4 {
-                self.room_write_bg(
-                    base,
-                    dsto + y * 64 + x,
-                    self.tile_word(src, (y * 4 + x) as usize),
-                );
-            }
-        }
+    pub(super) fn draw_water_thing_bg(&mut self, dsto: u16, src: usize) {
+        self.draw_rows(DrawTarget::Layer(TileLayer::Bg1), src, dsto, 4, 4);
     }
 
     /// ROM: `RoomDraw_FortuneTellerRoom`
@@ -524,8 +516,7 @@ impl ZeldaState {
             self.room_write_bg2(d + xy(9, 3) as u16, self.tile_word(src, 5) | 0x4000);
         }
         self.room_write_bg2(dsto, self.tile_word(src, 0));
-        self.room_write_bg(
-            0x2000,
+        self.room_write_bg2(
             dsto + xy(15, 0) as u16,
             self.tile_word(src, 0) | 0x4000,
         );
@@ -533,8 +524,7 @@ impl ZeldaState {
             self.room_write_bg2(dsto + offset as u16, self.tile_word(src, 1));
         }
         self.room_write_bg2(dsto + xy(1, 2) as u16, self.tile_word(src, 3));
-        self.room_write_bg(
-            0x2000,
+        self.room_write_bg2(
             dsto + xy(14, 2) as u16,
             self.tile_word(src, 3) | 0x4000,
         );
@@ -550,7 +540,7 @@ impl ZeldaState {
         {
             self.game_state.dungeon.room_items
                 .set_chest_location(index, dsto * 2);
-            self.room_draw_rightwards2x2(0x1494, dsto);
+            self.room_draw_2x2_tiles(0x1494, dsto);
         } else if index < 6 {
             self.game_state.dungeon.room_items.clear_chest_location(index);
         }
@@ -691,13 +681,13 @@ impl ZeldaState {
                 }
                 self.game_state.dungeon.header.clear_header_tag(slot);
             }
-            self.room_draw_rightwards2x2(0x149c, dsto);
+            self.room_draw_2x2_tiles(0x149c, dsto);
         } else {
             self.game_state.dungeon.room_items.clear_chest_location(index);
             if let Some(slot) = tag_slot {
                 self.game_state.dungeon.header.clear_header_tag(slot);
             }
-            self.room_draw_rightwards2x2(0x14a4, dsto);
+            self.room_draw_2x2_tiles(0x14a4, dsto);
         }
     }
 
@@ -721,18 +711,12 @@ impl ZeldaState {
         } else {
             src
         };
-        self.room_draw_rightwards2x2(src, dsto);
+        self.room_draw_2x2_tiles(src, dsto);
     }
 
     /// ROM: `Object_Draw_4x2_BothBgs`
     pub(super) fn object_draw_4x2_both_bgs(&mut self, src: usize, dsto: u16) {
-        for y in 0..2 {
-            for x in 0..4 {
-                let tile = self.tile_word(src, (y * 4 + x) as usize);
-                self.room_write_bg2(dsto + x + y * 64, tile);
-                self.room_write_bg1(dsto + x + y * 64, tile);
-            }
-        }
+        self.draw_rows(DrawTarget::Both, src, dsto, 4, 2);
     }
 
     /// ROM: `RoomDraw_Chest_platform_row`
@@ -772,14 +756,7 @@ impl ZeldaState {
 
     /// ROM: `Object_Draw_3x2`
     pub(super) fn object_draw_3x2(&mut self, src: usize, dsto: u16) {
-        for y in 0..2 {
-            for x in 0..3 {
-                self.room_write_current(
-                    dsto + x + y * 64,
-                    self.tile_word(src, (y * 3 + x) as usize),
-                );
-            }
-        }
+        self.draw_rows(DrawTarget::Current, src, dsto, 3, 2);
     }
 
     /// ROM: `RoomDraw_WaterHoldingObject`
@@ -807,15 +784,7 @@ impl ZeldaState {
 
     /// ROM: `RoomDraw_SingleLampCone`
     pub(super) fn room_draw_single_lamp_cone(&mut self, a: u16, y: usize) {
-        for row in 0..12 {
-            for col in 0..12 {
-                self.room_write_bg(
-                    0x4000,
-                    a / 2 + row * 64 + col,
-                    self.tile_word(y, (row * 12 + col) as usize),
-                );
-            }
-        }
+        self.draw_rows(DrawTarget::Layer(TileLayer::Bg1), y, a / 2, 12, 12);
     }
 
     /// ROM: `RoomDraw_AgahnimsWindows`
@@ -916,172 +885,53 @@ impl ZeldaState {
 
     /// ROM: `RoomDraw_AgahnimAltar`
     pub(super) fn room_draw_agahnim_altar(&mut self, dsto: u16) {
-        let base = 0x2000;
         for y in 0..14 {
             let row = dsto + y * 64;
             let src = 0x1b4a + y as usize * 2;
             let tile0 = self.tile_word(src, 0);
-            self.room_write_bg(base, row, tile0);
-            self.room_write_bg(base, row + 13, tile0 | 0x4000);
+            self.room_write_bg2(row, tile0);
+            self.room_write_bg2(row + 13, tile0 | 0x4000);
 
             let tile1 = self.tile_word(src, 14);
-            self.room_write_bg(base, row + 1, tile1);
-            self.room_write_bg(base, row + 2, tile1);
-            self.room_write_bg(base, row + 11, tile1 ^ 0x4000);
-            self.room_write_bg(base, row + 12, tile1 ^ 0x4000);
+            self.room_write_bg2(row + 1, tile1);
+            self.room_write_bg2(row + 2, tile1);
+            self.room_write_bg2(row + 11, tile1 ^ 0x4000);
+            self.room_write_bg2(row + 12, tile1 ^ 0x4000);
 
             for x in 3..=6 {
                 let tile = self.tile_word(src, (x - 1) * 14);
-                self.room_write_bg(base, row + x as u16, tile);
-                self.room_write_bg(base, row + (13 - x) as u16, tile ^ 0x4000);
+                self.room_write_bg2(row + x as u16, tile);
+                self.room_write_bg2(row + (13 - x) as u16, tile ^ 0x4000);
             }
         }
     }
 
     /// ROM: `RoomDraw_A_Many32x32Blocks`
-    pub(super) fn room_draw_a_many32x32_blocks(&mut self, n: i32, src: usize, dst: u16) -> u16 {
-        self.room_draw_a_many_32x32_blocks_body(n, src, dst)
-    }
-
-    /// The body of RoomDraw_A_Many32x32Blocks from $018A44, unscoped.
-    pub(super) fn room_draw_a_many_32x32_blocks_body(
-        &mut self,
-        mut n: i32,
-        src: usize,
-        mut dst: u16,
-    ) -> u16 {
-        // $018A44: STA $0A (the block count).
-
-        loop {
-            // $018A46-$018A49: LDA #$0002 / STA $04 (the two 4x2 passes).
-
-            for pass in 0..2 {
-                // $018A4B-$018A7B: eight tile stores through the line pointers,
-                // Y += $100, DEC $04, BNE (priced not taken).
-
-                if pass == 0 {
-                    // BNE $018A4B taken after the first pass.
-
-                }
-                for y in 0..2 {
-                    for x in 0..4 {
-                        let tile = self.tile_word(src, (y * 4 + x) as usize);
-                        self.room_write_current(dst + xy(x as usize, y as usize) as u16, tile);
-                    }
-                }
-                dst += xy(0, 2) as u16;
-            }
-            // $018A7D-$018A85: Y -= $1F8, DEC $0A, BNE (priced not taken).
-
-            dst = dst
-                .wrapping_add(xy(4, 0) as u16)
-                .wrapping_sub(xy(0, 4) as u16);
-            n -= 1;
-            if n == 0 {
-                break;
-            }
-            // BNE $018A46 taken for every block but the last.
-
+    pub(super) fn draw_floor_blocks(&mut self, count: u16, src: usize, mut dst: u16) {
+        for _ in 0..count {
+            self.draw_rows(DrawTarget::Current, src, dst, 4, 2);
+            self.draw_rows(DrawTarget::Current, src, dst.wrapping_add(128), 4, 2);
+            dst = dst.wrapping_add(4);
         }
-        // $018A87-$018A88: CLC / RTS.
-
-        dst
     }
 
-    /// The shared body of RoomDraw_Object_Nx4 ($01:97F0), unscoped. JSR
-    /// callers enter through `RoomDraw_Object_Nx4` (scope $0197F0) or
-    /// `RoomDraw_4x4` (scope $0197ED); the ROM's `JMP` entries
-    /// (RoomDraw_SolidWallDecor3x4, RoomDraw_HorizontalTurtleRockPipe) and
-    /// `room_draw_4x4_by_jump` call this directly so the cost lands in the
-    /// frame that jumped.
     /// ROM: `RoomData_DrawObject_nx4`
     pub(super) fn room_data_draw_object_nx4(&mut self, src: usize, dsto: u16, columns: u16) {
-        // $0197F0: STA $0E (the column count).
-
-        for x in 0..columns {
-            // $0197F2-$019810: four tile stores through the line pointers,
-            // X += 8, INY twice, DEC $0E, BNE (priced not taken).
-
-            if x + 1 < columns {
-                // BNE $0197F2 taken for every column but the last.
-
-            }
-        }
-        // $019812: RTS.
-
-        self.room_draw_object_nx4_tiles(src, dsto, columns);
-    }
-
-    /// The Nx4 tile writes with no cycle charge: the straight inter-room
-    /// staircase drawers ($01A634-$01A661) inline their own 4-column loop and
-    /// never enter RoomDraw_Object_Nx4, so their translation writes the tiles
-    /// here and stays uncharged until those drawers are annotated.
-    pub(super) fn room_draw_object_nx4_tiles(&mut self, src: usize, dsto: u16, columns: u16) {
-        for x in 0..columns {
-            for y in 0..4 {
-                self.room_write_current(
-                    dsto + x + y * 64,
-                    self.tile_word(src, (x * 4 + y) as usize),
-                );
-            }
-        }
-    }
-
-    /// RoomDraw_4x4 $01:97ED reached by `JMP` (the stairs drawers, Door_South,
-    /// NorthCurtainDoor, the third 4x4 of LightBeamOnFloor and
-    /// GanonTriforceFloorDecor) or straight from the `JMP ($0E)` dispatch
-    /// (the subtype-2/3 table entries that are RoomDraw_4x4 itself): the
-    /// `LDA #$0004` (24) and the Nx4 body charge into the jumping frame, no
-    /// scope of their own.
-    pub(super) fn room_draw_4x4_by_jump(&mut self, src: usize, dsto: u16) {
-        self.room_data_draw_object_nx4(src, dsto, 4);
-    }
-
-    /// ROM: `RoomDraw_Object_Nx4`
-    pub(super) fn room_draw_object_nx4(&mut self, n: u16, src: usize, dsto: u16) {
-        self.room_data_draw_object_nx4(src, dsto, n);
+        self.draw_columns(DrawTarget::Current, src, dsto, columns, 4);
     }
 
     /// ROM: `RoomDraw_Object_Nx4_Bg2`
     pub(super) fn room_draw_object_nx4_bg2(&mut self, n: u16, src: usize, dsto: u16) {
-        for x in 0..n {
-            for y in 0..4 {
-                self.room_write_bg2(dsto + x + y * 64, self.tile_word(src, (x * 4 + y) as usize));
-            }
-        }
-    }
-
-    /// ROM: `Object_DrawNx4_BothBgs`
-    pub(super) fn object_draw_nx4_both_bgs(&mut self, n: u16, src: usize, dsto: u16) {
-        self.room_data_draw_object_nx4_both_bgs(src, dsto, n);
+        self.draw_columns(DrawTarget::Layer(TileLayer::Bg2), src, dsto, n, 4);
     }
 
     /// ROM: `RoomData_DrawObject_nx4_both_bgs`
     pub(super) fn room_data_draw_object_nx4_both_bgs(&mut self, src: usize, dsto: u16, columns: u16) {
-        for x in 0..columns {
-            for y in 0..4 {
-                let tile = self.tile_word(src, (x * 4 + y) as usize);
-                self.room_write_bg2(dsto + x + y * 64, tile);
-                self.room_write_bg1(dsto + x + y * 64, tile);
-            }
-        }
+        self.draw_columns(DrawTarget::Both, src, dsto, columns, 4);
     }
 
-    /// ROM: `RoomDraw_Rightwards2x2`
-    pub(super) fn room_draw_rightwards2x2(&mut self, src: usize, dsto: u16) {
-        self.room_draw_2x2_tiles(src, dsto);
-    }
-
-    /// ROM: `RoomDraw_Object_2x2_downwards`
-    pub(super) fn room_draw_downwards2x2(&mut self, src: usize, dsto: u16) {
-        self.room_draw_2x2_tiles(src, dsto);
-    }
-
-    fn room_draw_2x2_tiles(&mut self, src: usize, dsto: u16) {
-        self.room_write_current(dsto, self.tile_word(src, 0));
-        self.room_write_current(dsto + 64, self.tile_word(src, 1));
-        self.room_write_current(dsto + 1, self.tile_word(src, 2));
-        self.room_write_current(dsto + 65, self.tile_word(src, 3));
+    pub(super) fn room_draw_2x2_tiles(&mut self, src: usize, dsto: u16) {
+        self.draw_columns(DrawTarget::Current, src, dsto, 2, 2);
     }
 
     pub(super) fn draw_big_gray_segment(
@@ -1123,7 +973,7 @@ impl ZeldaState {
         let lr = self.room_read_current(dsto + 65);
         self.game_state.dungeon.room_items
             .set_replacement_tilemap_quad(index, [ul, ll, ur, lr]);
-        self.room_draw_rightwards2x2(src, dsto);
+        self.room_draw_2x2_tiles(src, dsto);
     }
 
     /// ROM: `DrawObjects_PushableBlock`
@@ -1150,7 +1000,7 @@ impl ZeldaState {
         let lr = self.room_read_current(dsto + 65);
         self.game_state.dungeon.room_items
             .set_replacement_tilemap_quad(x, [ul, ll, ur, lr]);
-        self.room_draw_rightwards2x2(0x0e52, dsto);
+        self.room_draw_2x2_tiles(0x0e52, dsto);
     }
 
     /// ROM: `DrawObjects_LightableTorch`
@@ -1170,7 +1020,7 @@ impl ZeldaState {
                 self.dungeon_torch_mut().increment_lit_torches();
             }
         }
-        self.room_draw_rightwards2x2(src_img, dsto);
+        self.room_draw_2x2_tiles(src_img, dsto);
     }
 
     #[track_caller]
@@ -1281,55 +1131,49 @@ impl ZeldaState {
             .room_tilemap_word(base, dsto)
     }
 
-    /// A room drawer's `$7E2000,X` access past the end of BG1 lands in the
-    /// RAM-backed graphics scratch at `$6000` (e.g. `$01:B1A4` raising door
-    /// priority near the bottom of the lower layer); the ROM reads and writes
-    /// those bytes like any other.
-    fn room_tilemap_spill(base: usize, dsto: u16) -> Option<usize> {
-        let offset = base + dsto as usize * 2;
-        (matches!(base, ROOM_BG1_TILEMAP_BASE | ROOM_BG2_TILEMAP_BASE)
-            && offset >= crate::game_state::constants::BG_DECOMP_BUFFER_LOAD_GFX)
-            .then_some(offset)
+    // Room drawers can address graphics scratch past the end of BG1. Direct
+    // tilemap operations instead stop at the end of the two maps.
+    fn read_layer_tile(&self, layer: TileLayer, dst: u16) -> u16 {
+        let index = usize::from(dst);
+        match layer.position(index) {
+            Some(pos) => self.game_state.dungeon.room_tilemaps.tile(pos),
+            None => read_word_from_slice(&self.ram, layer.base() + 2 * index),
+        }
+    }
+
+    fn write_layer_tile(&mut self, layer: TileLayer, dst: u16, tile: u16) {
+        let index = usize::from(dst);
+        if let Some(pos) = layer.position(index) {
+            self.dungeon_room_tilemaps_mut().set_tile(pos, tile);
+        } else {
+            GraphicsDecompressionScratch::copy_to_buffer(
+                &mut self.ram, layer.base() + 2 * index, &tile.to_le_bytes(),
+            );
+        }
     }
 
     pub(super) fn room_read_bg1(&self, dsto: u16) -> u16 {
-        if let Some(offset) = Self::room_tilemap_spill(ROOM_BG1_TILEMAP_BASE, dsto) {
-            return read_word_from_slice(&self.ram, offset);
-        }
-        self.game_state
-            .dungeon
-            .room_tilemaps
-            .room_tilemap_word(ROOM_BG1_TILEMAP_BASE, dsto)
+        self.read_layer_tile(TileLayer::Bg1, dsto)
     }
 
     pub(super) fn room_read_bg2(&self, dsto: u16) -> u16 {
-        if let Some(offset) = Self::room_tilemap_spill(ROOM_BG2_TILEMAP_BASE, dsto) {
-            return read_word_from_slice(&self.ram, offset);
-        }
-        self.game_state
-            .dungeon
-            .room_tilemaps
-            .room_tilemap_word(ROOM_BG2_TILEMAP_BASE, dsto)
+        self.read_layer_tile(TileLayer::Bg2, dsto)
     }
 
-    #[track_caller]
-    pub(super) fn room_write_bg(&mut self, base: usize, dsto: u16, tile: u16) {
-        if let Some(offset) = Self::room_tilemap_spill(base, dsto) {
-            GraphicsDecompressionScratch::copy_to_buffer(&mut self.ram, offset, &tile.to_le_bytes());
-            return;
+    fn room_write_bg(&mut self, base: usize, dsto: u16, tile: u16) {
+        if let Some(layer) = TileLayer::from_base(base) {
+            self.write_layer_tile(layer, dsto, tile);
+        } else {
+            self.dungeon_room_tilemaps_mut().set_room_tilemap_word(base, dsto, tile);
         }
-        self.dungeon_room_tilemaps_mut()
-            .set_room_tilemap_word(base, dsto, tile);
     }
 
-    #[track_caller]
     pub(super) fn room_write_bg1(&mut self, dsto: u16, tile: u16) {
-        self.room_write_bg(ROOM_BG1_TILEMAP_BASE, dsto, tile);
+        self.write_layer_tile(TileLayer::Bg1, dsto, tile);
     }
 
-    #[track_caller]
     pub(super) fn room_write_bg2(&mut self, dsto: u16, tile: u16) {
-        self.room_write_bg(ROOM_BG2_TILEMAP_BASE, dsto, tile);
+        self.write_layer_tile(TileLayer::Bg2, dsto, tile);
     }
 
     pub(in crate::zelda_rtl) fn tile_word(&self, src: usize, index: usize) -> u16 {
@@ -1342,40 +1186,14 @@ impl ZeldaState {
 
     /// ROM: `RoomDraw_FloorChunks`
     pub(super) fn room_draw_floor_chunks(&mut self, base: usize, src_offset: usize) {
-        self.room_draw_floor_chunks_body(base, src_offset);
-    }
-
-    pub(super) fn room_draw_floor_chunks_body(&mut self, base: usize, src_offset: usize) {
-        let Some(tile_data) = self.asset_raw(69).map(Vec::from) else {
-            return;
-        };
-        for (quadrant_index, &quadrant) in DUNGEON_QUADRANT_OFFSETS.iter().enumerate() {
-            // $018A1F-$018A28: quadrant offset from the table at $9B02, the
-            // eight-row count into $0E.
-
-            let mut dst = quadrant;
+        let Some(data) = self.asset_raw(69) else { return };
+        let pattern = std::array::from_fn(|i| read_word_from_slice(data, src_offset + i * 2));
+        for &quadrant in &DUNGEON_QUADRANT_OFFSETS {
             for row in 0..8 {
-                // $018A2A-$018A36: LDA #$0008, JSR RoomDraw_A_Many32x32Blocks
-                // (46, the callee charges itself), Y += $1C0, DEC $0E, BNE
-                // (priced not taken).
-
-                if row < 7 {
-                    // BNE $018A2A taken for every row but the last.
-
-                }
-                self.dungeon_update()
-                    .room_draw_many_32x32_blocks(base, src_offset, &tile_data, dst);
-                dst += xy(0, 4) * 2;
-            }
-            // $018A38-$018A41: $0C += 2, CMP #$0008, BNE (priced not taken).
-
-            if quadrant_index < 3 {
-                // BNE $018A1F taken for every quadrant but the last.
-
+                let dst = quadrant + xy(0, row * 4) * 2;
+                self.dungeon_update().room_draw_many_32x32_blocks(base, &pattern, dst);
             }
         }
-        // $018A43: RTS.
-
     }
 
     /// ROM: `Dungeon_DrawRoomOverlay`
@@ -1472,16 +1290,14 @@ impl crate::zelda_rtl::DungeonUpdate<'_> {
     pub(super) fn room_draw_many_32x32_blocks(
         &mut self,
         base: usize,
-        src_offset: usize,
-        tile_data: &[u8],
+        pattern: &[u16; 8],
         dst: usize,
     ) {
         // Eight adjacent 4x4 blocks, each repeating the same two source rows.
         let tiles = (0..8).flat_map(|block| {
             (0..16).map(move |tile| {
                 let offset = dst + xy(block * 4 + tile % 4, tile / 4) * 2;
-                let value = read_word_from_slice(tile_data, src_offset + (tile % 8) * 2);
-                (offset, value)
+                (offset, pattern[tile % 8])
             })
         });
         self.dungeon_room_tilemaps_mut().set_room_tilemap_words(base, tiles);
@@ -1510,7 +1326,7 @@ impl crate::zelda_rtl::DungeonUpdate<'_> {
 fn floor_blocks_repeat_two_rows_and_preserve_neighboring_tiles() {
     use crate::game_state::constants::{DUNG_BG1, DUNG_BG2};
     let mut game = ZeldaState::new();
-    let source: Vec<u8> = (0u16..=8).flat_map(u16::to_le_bytes).collect();
+    let source = [1, 2, 3, 4, 5, 6, 7, 8];
     for base in [DUNG_BG1, DUNG_BG2] {
         let mut expected = game.wram_image().into_owned();
         for y in 0..4 {
@@ -1520,7 +1336,7 @@ fn floor_blocks_repeat_two_rows_and_preserve_neighboring_tiles() {
                 expected[pos..pos + 2].copy_from_slice(&(tile as u16).to_le_bytes());
             }
         }
-        game.dungeon_update().room_draw_many_32x32_blocks(base, 2, &source, 2);
+        game.dungeon_update().room_draw_many_32x32_blocks(base, &source, 2);
         assert!(game.wram_image().as_ref() == expected.as_slice());
     }
 }

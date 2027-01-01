@@ -93,7 +93,7 @@ impl ZeldaState {
                     .dungeon
                     .room_draw_flag_doors_and_get_final_type(1, door_type, dsto);
                 // RoomDraw_Door_South $01AA48: JMP RoomDraw_4x4 (shared tail).
-                self.room_draw_4x4_by_jump(0x26f6, dsto);
+                self.room_draw_4x4(0x26f6, dsto);
             }
             DOOR_TYPE_4 => {
                 let high_dsto = dsto | 0x1000;
@@ -102,7 +102,7 @@ impl ZeldaState {
                     .dungeon
                     .room_draw_flag_doors_and_get_final_type(1, door_type, high_dsto);
                 // RoomDraw_Door_South $01AA48: JMP RoomDraw_4x4 (shared tail).
-                self.room_draw_4x4_by_jump(0x26f6, high_dsto);
+                self.room_draw_4x4(0x26f6, high_dsto);
                 for i in 0..4 {
                     let pos = dsto + i + xy(0, 3) as u16;
                     let tile = self.room_read_bg1(pos) | 0x2000;
@@ -212,7 +212,7 @@ impl ZeldaState {
     }
 
     /// ROM: `Door_Up_StairMaskLocked`
-    pub(super) fn door_up_stair_mask_locked(&mut self, door_type: u8, mut dsto: u16) {
+    pub(super) fn door_up_stair_mask_locked(&mut self, door_type: u8, dsto: u16) {
         let door = self.game_state.dungeon.doors.current_door_index() as usize >> 1;
         self.game_state.dungeon.doors.set_door_direction_word(door, 0);
         self.game_state.dungeon.doors
@@ -246,24 +246,7 @@ impl ZeldaState {
             .dungeon
             .room_draw_flag_doors_and_get_final_type(0, door_type, dsto) as usize;
         let src = DOOR_TYPE_SRC_UP.get(t >> 1).copied().unwrap_or(0) as usize;
-        for i in 0..4u16 {
-            self.room_write_bg(
-                0x4000,
-                dsto + xy(0, 0) as u16,
-                self.tile_word(src, (i * 3) as usize),
-            );
-            self.room_write_bg(
-                0x4000,
-                dsto + xy(0, 1) as u16,
-                self.tile_word(src, (i * 3 + 1) as usize),
-            );
-            self.room_write_bg(
-                0x4000,
-                dsto + xy(0, 2) as u16,
-                self.tile_word(src, (i * 3 + 2) as usize),
-            );
-            dsto = dsto.wrapping_add(1);
-        }
+        self.draw_columns(DrawTarget::Layer(TileLayer::Bg1), src, dsto, 4, 3);
         self.door_prioritize_cur_door();
     }
 
@@ -461,45 +444,17 @@ impl ZeldaState {
 
     /// ROM: `RoomData_DrawObject_Door_up_4x3`
     pub(super) fn room_data_draw_object_door_up_4x3(&mut self, src: usize, dsto: u16) {
-        // ROM $01:A968 inline tile-copy tail, including its return.
-
-        for x in 0..4 {
-            for y in 0..3 {
-                let tile = self.tile_word(src, (x * 3 + y) as usize);
-                self.room_write_current(dsto + x + y * 64, tile);
-            }
-        }
-
+        self.draw_columns(DrawTarget::Current, src, dsto, 4, 3);
     }
 
     /// ROM: `RoomData_DrawObject_Door_left_3x4`
     pub(super) fn room_data_draw_object_door_left_3x4(&mut self, src: usize, dsto: u16) {
-        // ROM $01:AB78 inline tile-copy tail, including its return.
-
-        for x in 0..3 {
-            for y in 0..4 {
-                self.room_write_current(
-                    dsto + x + y * 64,
-                    self.tile_word(src, (x * 4 + y) as usize),
-                );
-            }
-        }
-
+        self.draw_columns(DrawTarget::Current, src, dsto, 3, 4);
     }
 
     /// ROM: `RoomData_DrawObject_Door_right_3x4`
     pub(super) fn room_data_draw_object_door_right_3x4(&mut self, src: usize, dsto: u16) {
-        // ROM $01:AC1A inline tile-copy tail, including its return.
-
-        for x in 0..3 {
-            for y in 0..4 {
-                self.room_write_current(
-                    dsto + 1 + x + y * 64,
-                    self.tile_word(src, (x * 4 + y) as usize),
-                );
-            }
-        }
-
+        self.draw_columns(DrawTarget::Current, src, dsto + 1, 3, 4);
     }
 
     /// ROM: `Door_PrioritizeCurDoor`
@@ -517,7 +472,7 @@ impl ZeldaState {
             .room_draw_flag_doors_and_get_final_type(0, DOOR_TYPE_SLASHABLE, dsto);
         if rv & 0x100 != 0 {
             // $01AC4D-$01AC52: LDX #$078A, JMP RoomDraw_4x4 (no scope).
-            self.room_draw_4x4_by_jump(0x078a, dsto);
+            self.room_draw_4x4(0x078a, dsto);
         } else {
             let src = DOOR_TYPE_SRC_UP
                 .get(rv as usize >> 1)
@@ -642,18 +597,8 @@ impl ZeldaState {
             .get(t as usize >> 1)
             .copied()
             .unwrap_or(0) as usize;
-        for y in 0..4 {
-            self.room_write_bg2(dsto + y * 64, self.tile_word(src, y as usize));
-        }
-        for x in 1..3 {
-            for y in 0..4 {
-                self.room_write_bg(
-                    0x4000,
-                    dsto + x + y * 64,
-                    self.tile_word(src, (x * 4 + y) as usize),
-                );
-            }
-        }
+        self.draw_columns(DrawTarget::Layer(TileLayer::Bg2), src, dsto, 1, 4);
+        self.draw_columns(DrawTarget::Layer(TileLayer::Bg1), src + 8, dsto + 1, 2, 4);
         self.room_draw_make_door_high_priority_west(dsto);
         self.game_state
             .dungeon
@@ -681,22 +626,8 @@ impl ZeldaState {
             .get(t as usize >> 1)
             .copied()
             .unwrap_or(0) as usize;
-        for x in 0..2 {
-            for y in 0..4 {
-                self.room_write_bg(
-                    0x4000,
-                    dsto + 1 + x + y * 64,
-                    self.tile_word(src, (x * 4 + y) as usize),
-                );
-            }
-        }
-        for y in 0..4 {
-            self.room_write_bg(
-                0x2000,
-                dsto + 3 + y * 64,
-                self.tile_word(src, 8 + y as usize),
-            );
-        }
+        self.draw_columns(DrawTarget::Layer(TileLayer::Bg1), src, dsto + 1, 2, 4);
+        self.draw_columns(DrawTarget::Layer(TileLayer::Bg2), src + 16, dsto + 3, 1, 4);
         self.room_draw_make_door_high_priority_east(dsto + xy(4, 0) as u16);
         self.game_state
             .dungeon
@@ -881,29 +812,13 @@ impl ZeldaState {
     /// ROM: `Object_Draw_DoorLeft_3x4`
     pub(super) fn object_draw_door_left_3x4(&mut self, src: u16, door: usize) {
         let dsto = self.game_state.dungeon.doors.door_tilemap_address(door) >> 1;
-        for i in 0..3 {
-            for y in 0..4 {
-                self.room_write_bg(
-                    0x2000,
-                    dsto + i as u16 + y * 64,
-                    self.tile_word(src as usize, i * 4 + y as usize),
-                );
-            }
-        }
+        self.draw_columns(DrawTarget::Layer(TileLayer::Bg2), usize::from(src), dsto, 3, 4);
     }
 
     /// ROM: `Object_Draw_DoorRight_3x4`
     pub(super) fn object_draw_door_right_3x4(&mut self, src: u16, door: usize) {
         let dsto = self.game_state.dungeon.doors.door_tilemap_address(door) >> 1;
-        for i in 0..3 {
-            for y in 0..4 {
-                self.room_write_bg(
-                    0x2000,
-                    dsto + 1 + i as u16 + y * 64,
-                    self.tile_word(src as usize, i * 4 + y as usize),
-                );
-            }
-        }
+        self.draw_columns(DrawTarget::Layer(TileLayer::Bg2), usize::from(src), dsto + 1, 3, 4);
     }
 
     /// ROM: `GetDoorDrawDataIndex_North_clean_door_index`
@@ -964,15 +879,7 @@ impl ZeldaState {
     /// ROM: `Object_Draw_DoorUp_4x3`
     pub(super) fn object_draw_door_up_4x3(&mut self, src: u16, door: usize) {
         let dsto = self.game_state.dungeon.doors.door_tilemap_address(door) >> 1;
-        for i in 0..4 {
-            for y in 0..3 {
-                self.room_write_bg(
-                    0x2000,
-                    dsto + i as u16 + y * 64,
-                    self.tile_word(src as usize, i * 3 + y as usize),
-                );
-            }
-        }
+        self.draw_columns(DrawTarget::Layer(TileLayer::Bg2), usize::from(src), dsto, 4, 3);
     }
 
     /// ROM: `GetDoorDrawDataIndex_South_clean_door_index`
@@ -1030,15 +937,7 @@ impl ZeldaState {
     /// ROM: `Object_Draw_DoorDown_4x3`
     pub(super) fn object_draw_door_down_4x3(&mut self, src: u16, door: usize) {
         let dsto = self.game_state.dungeon.doors.door_tilemap_address(door) >> 1;
-        for i in 0..4 {
-            for y in 0..3 {
-                self.room_write_bg(
-                    0x2000,
-                    dsto + i as u16 + (y + 1) * 64,
-                    self.tile_word(src as usize, i * 3 + y as usize),
-                );
-            }
-        }
+        self.draw_columns(DrawTarget::Layer(TileLayer::Bg2), usize::from(src), dsto + 64, 4, 3);
     }
 
     /// ROM: `GetDoorDrawDataIndex_West_clean_door_index`

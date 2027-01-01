@@ -462,9 +462,8 @@ impl ZeldaState {
 
     pub(in crate::zelda_rtl) fn some_tile_map_change(&mut self) {
         self.overworld_decompress_and_draw_all_quadrants();
-        for i in 0..64 {
-            self.dungeon_room_tilemaps_mut().set_bg1_tile(i, 0x0dc4);
-        }
+        self.dungeon_room_tilemaps_mut()
+            .fill_rect(crate::game_state::TileLayer::Bg1, 0, 64, 1, 0x0dc4);
         self.overworld_handle_overlays_and_bomb_doors();
         self.frame_mut().increment_submodule();
     }
@@ -485,9 +484,8 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn finish_overworld_draw_quadrants_and_overlays(&mut self) {
-        for i in 0..64 {
-            self.dungeon_room_tilemaps_mut().set_bg1_tile(i, 0x0dc4);
-        }
+        self.dungeon_room_tilemaps_mut()
+            .fill_rect(crate::game_state::TileLayer::Bg1, 0, 64, 1, 0x0dc4);
         let mut pos = self.game_state.world.region.ow_entrance_value();
         if pos != 0 && pos != 0xffff {
             if pos < 0x8000 {

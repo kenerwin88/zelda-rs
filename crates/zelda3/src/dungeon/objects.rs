@@ -29,13 +29,13 @@ impl ZeldaState {
             0x00 | 0xb8 | 0xb9 => {
                 let count = size_1to15_or(width, height, 32);
                 for i in 0..count {
-                    self.room_draw_rightwards2x2(src, dsto + i * 2);
+                    self.room_draw_2x2_tiles(src, dsto + i * 2);
                 }
             }
             0x01 | 0x02 | 0xb6 | 0xb7 => {
                 let count = size_1to15_or(width, height, 26);
                 for i in 0..count {
-                    self.room_draw_object_nx4(2, src, dsto + i * 2);
+                    self.room_data_draw_object_nx4(src, dsto + i * 2, 2);
                 }
             }
             0x03 | 0x04 => {
@@ -47,20 +47,20 @@ impl ZeldaState {
             0x05 | 0x06 => {
                 let count = size_1to16(width, height);
                 for i in 0..count {
-                    self.room_draw_object_nx4(2, src, dsto + i * 6);
+                    self.room_data_draw_object_nx4(src, dsto + i * 6, 2);
                 }
             }
             0x07 | 0x08 | 0x53 => {
                 let count = size_1to16(width, height);
                 for i in 0..count {
-                    self.room_draw_rightwards2x2(src, dsto + i * 2);
+                    self.room_draw_2x2_tiles(src, dsto + i * 2);
                 }
             }
             0x09 | 0x0c | 0x0d | 0x10 | 0x11 | 0x14 => {
                 let count = size_a_to_a_plus_15(width, height, 6);
                 let mut dst = dsto;
                 for _ in 0..count {
-                    self.room_draw_draw_object2x2and1(src, dst);
+                    self.draw_columns(DrawTarget::Current, src, dst, 1, 5);
                     dst = dst.wrapping_sub(63);
                 }
             }
@@ -68,7 +68,7 @@ impl ZeldaState {
                 let count = size_a_to_a_plus_15(width, height, 6);
                 let mut dst = dsto;
                 for _ in 0..count {
-                    self.room_draw_draw_object2x2and1(src, dst);
+                    self.draw_columns(DrawTarget::Current, src, dst, 1, 5);
                     dst = dst.wrapping_add(65);
                 }
             }
@@ -76,10 +76,7 @@ impl ZeldaState {
                 let count = size_a_to_a_plus_15(width, height, 6);
                 let mut dst = dsto;
                 for _ in 0..count {
-                    for y in 0..5 {
-                        self.room_write_bg2(dst + y * 64, self.tile_word(src, y as usize));
-                        self.room_write_bg1(dst + y * 64, self.tile_word(src, y as usize));
-                    }
+                    self.draw_columns(DrawTarget::Both, src, dst, 1, 5);
                     dst = dst.wrapping_sub(63);
                 }
             }
@@ -87,10 +84,7 @@ impl ZeldaState {
                 let count = size_a_to_a_plus_15(width, height, 6);
                 let mut dst = dsto;
                 for _ in 0..count {
-                    for y in 0..5 {
-                        self.room_write_bg2(dst + y * 64, self.tile_word(src, y as usize));
-                        self.room_write_bg1(dst + y * 64, self.tile_word(src, y as usize));
-                    }
+                    self.draw_columns(DrawTarget::Both, src, dst, 1, 5);
                     dst = dst.wrapping_add(65);
                 }
             }
@@ -192,7 +186,7 @@ impl ZeldaState {
             0x39 | 0x3d => {
                 let count = size_1to16(width, height);
                 for i in 0..count {
-                    self.room_draw_object_nx4(2, src, dsto + i * 6);
+                    self.room_data_draw_object_nx4(src, dsto + i * 6, 2);
                 }
             }
             0x3a | 0x3b => {
@@ -205,24 +199,25 @@ impl ZeldaState {
                 let count = size_1to16(width, height);
                 for i in 0..count {
                     let dst = dsto + i * 4;
-                    self.room_draw_downwards2x2(src, dst);
-                    self.room_draw_downwards2x2(src + 8, dst + 6 * 64);
+                    self.room_draw_2x2_tiles(src, dst);
+                    self.room_draw_2x2_tiles(src + 8, dst + 6 * 64);
                 }
             }
             0x3e | 0x4b => {
                 let count = size_1to16(width, height);
                 for i in 0..count {
-                    self.room_draw_downwards2x2(src, dsto + i * 14);
+                    self.room_draw_2x2_tiles(src, dsto + i * 14);
                 }
             }
             0x47 => {
                 let count = size_1to16(width, height) * 2;
-                let mut dst = self.room_draw_draw_object2x2and1(src, dsto) + 1;
+                self.draw_columns(DrawTarget::Current, src, dsto, 1, 5);
+                let mut dst = dsto + 1;
                 for _ in 0..count {
-                    self.room_draw_draw_object2x2and1(src + 10, dst);
+                    self.draw_columns(DrawTarget::Current, src + 10, dst, 1, 5);
                     dst += 1;
                 }
-                self.room_draw_draw_object2x2and1(src + 20, dst);
+                self.draw_columns(DrawTarget::Current, src + 20, dst, 1, 5);
             }
             0x48 => {
                 let count = size_1to16(width, height) * 2;
@@ -243,19 +238,21 @@ impl ZeldaState {
             }
             0x4c => {
                 let count = size_1to16(width, height) * 2;
-                let mut dst = self.room_draw_rightward_bar_segment(src, dsto) + 1;
+                self.draw_columns(DrawTarget::Current, src, dsto, 1, 3);
+                let mut dst = dsto + 1;
                 for _ in 0..count {
-                    dst = self.room_draw_rightward_bar_segment(src + 6, dst) + 1;
+                    self.draw_columns(DrawTarget::Current, src + 6, dst, 1, 3);
+                    dst += 1;
                 }
-                self.room_draw_rightward_bar_segment(src + 12, dst);
+                self.draw_columns(DrawTarget::Current, src + 12, dst, 1, 3);
             }
             0x4d..=0x4f => {
                 let count = size_1to16(width, height);
                 let mut dst = dsto;
-                self.room_draw_object_nx4(1, src, dst);
+                self.room_data_draw_object_nx4(src, dst, 1);
                 dst += 1;
                 for _ in 0..count {
-                    self.room_draw_object_nx4(2, src + 8, dst);
+                    self.room_data_draw_object_nx4(src + 8, dst, 2);
                     dst += 2;
                 }
                 self.room_draw_rightward_shelf_end(src + 24, dst);
@@ -286,7 +283,7 @@ impl ZeldaState {
                 self.room_draw_1x3_rightwards(src, dst, 2);
                 dst += 2;
                 for _ in 0..count {
-                    self.room_draw_rightward_bar_segment(src + 12, dst);
+                    self.draw_columns(DrawTarget::Current, src + 12, dst, 1, 3);
                     dst += 1;
                 }
                 self.room_draw_1x3_rightwards(src + 18, dst, 2);
@@ -294,7 +291,7 @@ impl ZeldaState {
             0x5e | 0xbb => {
                 let count = size_1to16(width, height);
                 for i in 0..count {
-                    self.room_draw_rightwards2x2(src, dsto + i * 4);
+                    self.room_draw_2x2_tiles(src, dsto + i * 4);
                 }
             }
             0x5f => {
@@ -323,7 +320,7 @@ impl ZeldaState {
             0x60 | 0x92 | 0x93 => {
                 let count = size_1to15_or(width, height, 32);
                 for i in 0..count {
-                    self.room_draw_downwards2x2(src, dsto + i * 64 * 2);
+                    self.room_draw_2x2_tiles(src, dsto + i * 64 * 2);
                 }
             }
             0x61 | 0x62 | 0x90 | 0x91 => {
@@ -343,7 +340,7 @@ impl ZeldaState {
             0x67 | 0x68 | 0x7d => {
                 let count = size_1to16(width, height);
                 for i in 0..count {
-                    self.room_draw_downwards2x2(src, dsto + i * 2 * 64);
+                    self.room_draw_2x2_tiles(src, dsto + i * 2 * 64);
                 }
             }
             0x7c => {
@@ -356,13 +353,13 @@ impl ZeldaState {
             0x7f | 0x80 => {
                 let count = size_1to16(width, height);
                 for i in 0..count {
-                    self.room_draw_object_nx4(2, src, dsto + i * 12 * 64);
+                    self.room_data_draw_object_nx4(src, dsto + i * 12 * 64, 2);
                 }
             }
             0x81..=0x84 => {
                 let count = size_1to16(width, height);
                 for i in 0..count {
-                    self.room_draw_object_nx4(3, src, dsto + i * 6 * 64);
+                    self.room_data_draw_object_nx4(src, dsto + i * 6 * 64, 3);
                 }
             }
             0x85 | 0x86 => {
@@ -459,25 +456,25 @@ impl ZeldaState {
             0x75 | 0x87 => {
                 let count = size_1to16(width, height);
                 for i in 0..count {
-                    self.room_draw_object_nx4(2, src, dsto + i * 6 * 64);
+                    self.room_data_draw_object_nx4(src, dsto + i * 6 * 64, 2);
                 }
             }
             0x76 | 0x77 => {
                 let count = size_1to16(width, height);
                 for i in 0..count {
-                    self.room_draw_object_nx4(3, src, dsto + i * 8 * 64);
+                    self.room_data_draw_object_nx4(src, dsto + i * 8 * 64, 3);
                 }
             }
             0x78 | 0x7b => {
                 let count = size_1to16(width, height);
                 for i in 0..count {
-                    self.room_draw_downwards2x2(src, dsto + i * 14 * 64);
+                    self.room_draw_2x2_tiles(src, dsto + i * 14 * 64);
                 }
             }
             0x89 => {
                 let count = size_1to16(width, height);
                 for i in 0..count {
-                    self.room_draw_downwards2x2(src, dsto + i * 4 * 64);
+                    self.room_draw_2x2_tiles(src, dsto + i * 4 * 64);
                 }
             }
             0x8a => {
@@ -495,7 +492,7 @@ impl ZeldaState {
             0x88 => {
                 let mut count = size_1to16(width, height);
                 let mut dst = dsto;
-                self.room_draw_downwards2x2(src, dst);
+                self.room_draw_2x2_tiles(src, dst);
                 dst = dst.wrapping_add(2 * 64);
                 let src = src + 8;
                 while count != 0 {
@@ -581,7 +578,7 @@ impl ZeldaState {
             0xb5 => {
                 let count = size_1to16(width, height);
                 for i in 0..count {
-                    self.room_draw_object_nx4(2, 0x0b16, dsto + i * 2);
+                    self.room_data_draw_object_nx4(0x0b16, dsto + i * 2, 2);
                 }
             }
             0xbc => {
@@ -618,7 +615,7 @@ impl ZeldaState {
                 let count_x = width as u16 + 1;
                 let count_y = height as u16 + 1;
                 for y in 0..count_y {
-                    self.room_draw_a_many32x32_blocks(count_x as i32, src, dsto + y * 4 * 64);
+                    self.draw_floor_blocks(count_x, src, dsto + y * 4 * 64);
                 }
             }
             0xc3 | 0xd7 => {
@@ -653,11 +650,11 @@ impl ZeldaState {
                     let water_dsto = dsto
                         .wrapping_add((count_x - 1) << 1)
                         .wrapping_add((count_y - 1) << 7);
-                    self.draw_water_thing_bg(0x4000, water_dsto, 0x1438);
+                    self.draw_water_thing_bg(water_dsto, 0x1438);
                 } else {
                     let mut dst = dsto;
                     for _ in 0..count_y {
-                        self.room_draw_a_many32x32_blocks(count_x as i32, 0x0110, dst);
+                        self.draw_floor_blocks(count_x, 0x0110, dst);
                         dst = dst.wrapping_add(4 * 64);
                     }
                 }
@@ -711,7 +708,7 @@ impl ZeldaState {
                     .room_parser
                     .floor_2_filler_tile_source();
                 for y in 0..count_y {
-                    self.room_draw_a_many32x32_blocks(count_x as i32, src, dsto + y * 4 * 64);
+                    self.draw_floor_blocks(count_x, src, dsto + y * 4 * 64);
                 }
             }
             0xdb => {
@@ -723,7 +720,7 @@ impl ZeldaState {
                     .room_parser
                     .floor_1_filler_tile_source();
                 for y in 0..count_y {
-                    self.room_draw_a_many32x32_blocks(count_x as i32, src, dsto + y * 4 * 64);
+                    self.draw_floor_blocks(count_x, src, dsto + y * 4 * 64);
                 }
             }
             0xc0 | 0xc2 => {
@@ -755,7 +752,7 @@ impl ZeldaState {
                     self.object_draw_3x2(src, row);
                     row += 3;
                     for _ in 0..width {
-                        self.room_draw_rightwards2x2(src + 12, row);
+                        self.room_draw_2x2_tiles(src + 12, row);
                         row += 2;
                     }
                     self.object_draw_3x2(src + 20, row);
@@ -773,7 +770,7 @@ impl ZeldaState {
                 }
                 self.room_draw_1x3_rightwards(src + 12, dst, 3);
 
-                self.room_draw_rightwards2x2(
+                self.room_draw_2x2_tiles(
                     0x0590,
                     bottom_start
                         .wrapping_add(width + 2)
@@ -798,14 +795,14 @@ impl ZeldaState {
             0xdd => {
                 let width = width as u16 + 1;
                 let height = height as u16 * 2 + 2;
-                self.object_table_helper_observed(src, dsto, width, 0x0193ff);
+                self.object_table_helper(src, dsto, width);
 
                 for y in 1..height {
-                    self.object_table_helper_observed(src + 8, dsto + y * 64, width, 0x0193ff);
+                    self.object_table_helper(src + 8, dsto + y * 64, width);
 
                 }
 
-                self.object_table_helper_observed(src + 16, dsto + height * 64, width, 0x0193f7);
+                self.object_table_helper(src + 16, dsto + height * 64, width);
 
 
                 self.object_table_helper(src + 24, dsto + (height + 1) * 64, width);
@@ -838,7 +835,7 @@ impl ZeldaState {
                 let count_y = height as u16 + 1;
                 for y in 0..count_y {
                     for x in 0..count_x {
-                        self.room_draw_rightwards2x2(src, dsto + y * 2 * 64 + x * 2);
+                        self.room_draw_2x2_tiles(src, dsto + y * 2 * 64 + x * 2);
                     }
                 }
             }
@@ -904,7 +901,7 @@ impl ZeldaState {
             | 0x63..=0x65
             | 0x75
             | 0x7c..=0x7e => {
-                self.room_draw_rightwards2x2(src, dsto);
+                self.room_draw_2x2_tiles(src, dsto);
             }
             0x12 => {
                 if self.game_state.dungeon.savegame_state.savegame_state_bits() & 0x1000 == 0 {
@@ -939,7 +936,7 @@ impl ZeldaState {
             0x1b => {
                 self.game_state.dungeon.stair_lists
                     .append_stair_table_position(DungeonStairList::Stairs1, dsto);
-                self.object_draw_nx4_both_bgs(4, src, dsto);
+                self.room_data_draw_object_nx4_both_bgs(src, dsto, 4);
             }
             0x1c => {
                 // $01:A31C..A369: list append and four inline dual-plane columns.
@@ -947,13 +944,13 @@ impl ZeldaState {
 
                 self.game_state.dungeon.stair_lists
                     .append_stair_table_position(DungeonStairList::Stairs2, dsto);
-                self.object_draw_nx4_both_bgs(4, src, dsto);
+                self.room_data_draw_object_nx4_both_bgs(src, dsto, 4);
             }
             0x1d => {
                 self.game_state.dungeon.stair_lists
                     .append_stair_table_position(DungeonStairList::WetStairs, dsto);
                 // RoomDraw_AutoStairs_South_MultiLayer_C $01A37D: JMP RoomDraw_4x4.
-                self.room_draw_4x4_by_jump(src, dsto);
+                self.room_draw_4x4(src, dsto);
             }
             0x1e => {
                 let next = self
@@ -971,7 +968,7 @@ impl ZeldaState {
                     ],
                     next,
                 );
-                self.room_draw_object_nx4_tiles(src, dsto, 4); // the ROM inlines its own 4-column loop at $01A634 (no Nx4 entry)
+                self.room_draw_4x4(src, dsto);
             }
             0x1f => {
                 let next = self
@@ -984,7 +981,7 @@ impl ZeldaState {
                     ],
                     next,
                 );
-                self.room_draw_object_nx4_tiles(src, dsto, 4); // the ROM inlines its own 4-column loop at $01A634 (no Nx4 entry)
+                self.room_draw_4x4(src, dsto);
             }
             0x20 => {
                 let next = self
@@ -1001,7 +998,7 @@ impl ZeldaState {
                     ],
                     next,
                 );
-                self.room_draw_object_nx4_tiles(src, dsto, 4); // the ROM inlines its own 4-column loop at $01A634 (no Nx4 entry)
+                self.room_draw_4x4(src, dsto);
             }
             0x21 => {
                 let next = self
@@ -1009,7 +1006,7 @@ impl ZeldaState {
                     .append_interroom_staircase(DungeonStairList::InterRoomDownSouthStraight, dsto);
                 self.game_state.dungeon.stair_lists
                     .set_stair_list_count(DungeonStairList::InterRoomDownSouthStraight, next);
-                self.room_draw_object_nx4_tiles(src, dsto, 4); // the ROM inlines its own 4-column loop at $01A634 (no Nx4 entry)
+                self.room_draw_4x4(src, dsto);
             }
             0x26 => self.room_draw_lower_door_stairs_up(src, dsto, true),
             0x27 => self.room_draw_lower_door_stairs_up(src, dsto, false),
@@ -1097,7 +1094,7 @@ impl ZeldaState {
                         .append_stair_table_position(DungeonStairList::InRoomUpSouthWater, dsto);
                 }
                 // RoomDraw_AutoStairs_South_MergedLayer $01A3AB: JMP RoomDraw_4x4.
-                self.room_draw_4x4_by_jump(src, dsto);
+                self.room_draw_4x4(src, dsto);
             }
             0x3a | 0x3b => {
                 self.room_draw_1x3_rightwards(src, dsto, 4);
@@ -1111,7 +1108,7 @@ impl ZeldaState {
             }
             // The subtype-3 table points straight at RoomDraw_4x4 $0197ED, so the
             // `JMP ($0E)` dispatch enters it without a JSR.
-            0x48 | 0x66 | 0x6b | 0x7a => self.room_draw_4x4_by_jump(src, dsto),
+            0x48 | 0x66 | 0x6b | 0x7a => self.room_draw_4x4(src, dsto),
             0x4b | 0x76 | 0x77 => self.room_draw_1x3_rightwards(src, dsto, 8),
             0x4c => self.room_draw_some_big_decors(6, 0x1f92, dsto),
             0x4d | 0x5d => {
@@ -1172,7 +1169,7 @@ impl ZeldaState {
                 self.room_draw_4x4(src, dsto);
                 self.room_draw_4x4(0x2376, dsto + 2 * 64);
                 // RoomDraw_LightBeamOnFloor $01A7D0: the third 4x4 is a JMP.
-                self.room_draw_4x4_by_jump(0x2396, dsto + 6 * 64);
+                self.room_draw_4x4(0x2396, dsto + 6 * 64);
             }
             0x71 => {
                 if self.saved_room_flags(101) & 0x0100 != 0 {
@@ -1185,7 +1182,7 @@ impl ZeldaState {
                 }
             }
             // RoomDraw_BG2MaskFull $01A25A: JMP RoomDraw_FloorChunks (no scope).
-            0x73 => self.room_draw_floor_chunks_body(
+            0x73 => self.room_draw_floor_chunks(
                 self.game_state
                     .dungeon
                     .room_tilemaps
@@ -1199,14 +1196,14 @@ impl ZeldaState {
                 self.room_draw_4x4(src, dsto);
                 self.room_draw_4x4(src + 32, dsto.wrapping_sub(2).wrapping_add(4 * 64));
                 // RoomDraw_GanonTriforceFloorDecor $01A806: the third 4x4 is a JMP.
-                self.room_draw_4x4_by_jump(src + 32, dsto + 2 + 4 * 64);
+                self.room_draw_4x4(src + 32, dsto + 2 + 4 * 64);
             }
             0x7b => {
                 // RoomDraw_VitreousGooDamage $01A809: LDA #5, JSR
                 // RoomDraw_A_Many32x32Blocks (one scoped call of five blocks),
                 // then LDA #5, JMP RoomDraw_A_Many32x32Blocks (the body only).
-                self.room_draw_a_many32x32_blocks(5, src, dsto);
-                self.room_draw_a_many_32x32_blocks_body(5, src, dsto + 4 * 64);
+                self.draw_floor_blocks(5, src, dsto);
+                self.draw_floor_blocks(5, src, dsto + 4 * 64);
             }
             _ => return false,
         }
@@ -1235,24 +1232,24 @@ impl ZeldaState {
             0x00..=0x07 | 0x1c | 0x24 | 0x25 | 0x29 => {
                 // The subtype-2 table points straight at RoomDraw_4x4 $0197ED, so
                 // the `JMP ($0E)` dispatch enters it without a JSR.
-                self.room_draw_4x4_by_jump(src, dsto);
+                self.room_draw_4x4(src, dsto);
             }
             0x10..=0x13 => self.room_data_draw_object_nx4_both_bgs(src, dsto, 3),
             0x14..=0x17 => self.object_draw_nx3_both_bgs(4, src, dsto),
-            0x18..=0x1b | 0x27 | 0x2b | 0x34 => self.room_draw_rightwards2x2(src, dsto),
+            0x18..=0x1b | 0x27 | 0x2b | 0x34 => self.room_draw_2x2_tiles(src, dsto),
             0x1d | 0x21 | 0x26 => {
                 self.room_draw_1x3_rightwards(src, dsto, 2);
             }
-            0x1e => self.room_draw_rightwards2x2(src, dsto),
+            0x1e => self.room_draw_2x2_tiles(src, dsto),
             0x1f => {
                 let plane = self.game_state.dungeon.room_plane_offset();
                 self.dungeon_room_parser_mut()
                     .append_star_switch_tile(dsto | plane);
-                self.room_draw_rightwards2x2(src, dsto);
+                self.room_draw_2x2_tiles(src, dsto);
             }
             0x20 => {
                 self.dungeon_torch_mut().increment_lit_torches();
-                self.room_draw_rightwards2x2(src, dsto);
+                self.room_draw_2x2_tiles(src, dsto);
             }
             0x22 | 0x28 => self.object_draw_5x4(src, dsto),
             0x23 => self.room_draw_1x3_rightwards(src, dsto, 4),
@@ -1297,7 +1294,7 @@ impl ZeldaState {
                     next,
                 );
                 // RoomDraw_InterRoomFatStairsUp $01A455: JMP RoomDraw_4x4.
-                self.room_draw_4x4_by_jump(0x1088, dsto);
+                self.room_draw_4x4(0x1088, dsto);
             }
             0x2e | 0x2f => {
                 let plane = self.game_state.dungeon.room_plane_offset();
@@ -1315,7 +1312,7 @@ impl ZeldaState {
                     next,
                 );
                 // RoomDraw_InterRoomFatStairsDown_A/_B $01A483/$01A4B1: JMP RoomDraw_4x4.
-                self.room_draw_4x4_by_jump(0x10a8, dsto);
+                self.room_draw_4x4(0x10a8, dsto);
             }
             0x31 => {
                 let next = self
@@ -1341,7 +1338,7 @@ impl ZeldaState {
                     ],
                     next,
                 );
-                self.room_draw_4x4_by_jump(src, dsto); // RoomDraw_AutoStairs_North_MergedLayer_A $01A2DC: JMP RoomDraw_4x4
+                self.room_draw_4x4(src, dsto); // RoomDraw_AutoStairs_North_MergedLayer_A $01A2DC: JMP RoomDraw_4x4
             }
             0x33 => {
                 let room = self.game_state.world.location.dungeon_room() as usize;
@@ -1363,7 +1360,7 @@ impl ZeldaState {
                         next,
                     );
                     // RoomDraw_AutoStairs_North_MergedLayer_B $01A309: JMP RoomDraw_4x4.
-                    self.room_draw_4x4_by_jump(0x10c8, dsto);
+                    self.room_draw_4x4(0x10c8, dsto);
                 } else {
                     let next = self
                         .game_state.dungeon.stair_lists
@@ -1374,7 +1371,7 @@ impl ZeldaState {
                     self.game_state.dungeon.stair_lists
                         .set_stair_list_count(DungeonStairList::ActivatedWaterLadders, next);
                     // RoomDraw_AutoStairs_North_MergedLayer_B $01A309: JMP RoomDraw_4x4.
-                    self.room_draw_4x4_by_jump(0x10c8, dsto);
+                    self.room_draw_4x4(0x10c8, dsto);
                 }
             }
             0x35 => {
@@ -1408,12 +1405,12 @@ impl ZeldaState {
             }
             0x37 => {
                 if self.game_state.dungeon.savegame_state.savegame_state_bits() & 0x0800 == 0 {
-                    self.room_draw_object_nx4(10, src, dsto);
+                    self.room_data_draw_object_nx4(src, dsto, 10);
                     self.water_hdma_window_mut().set_watergate_pointer(0x0f);
                     self.water_hdma_window_mut()
                         .set_watergate_tilemap_pos_x2(dsto * 2);
                 } else {
-                    self.room_draw_object_nx4(10, 0x13e8, dsto);
+                    self.room_data_draw_object_nx4(0x13e8, dsto, 10);
                     let load_ptr = self.game_state.dungeon.door_setup.active_room_load_ptr();
                     let load_ptr_offs = self.game_state.dungeon.room_load.load_ptr_offset();
                     let load_ptr_bank = self

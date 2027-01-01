@@ -1482,13 +1482,10 @@ impl crate::zelda_rtl::DungeonUpdate<'_> {
                 let value = self
                     .state
                     .room_tilemaps
-                    .room_tilemap_word(crate::game_state::constants::DUNG_BG2, index);
+                    .bg2_tile(usize::from(index));
                 let value = if high { value | mask } else { value & mask };
-                self.dungeon_room_tilemaps_mut().set_room_tilemap_word(
-                    crate::game_state::constants::DUNG_BG2,
-                    index,
-                    value,
-                );
+                self.dungeon_room_tilemaps_mut()
+                    .set_bg2_tile(usize::from(index), value);
             }
         }
     }

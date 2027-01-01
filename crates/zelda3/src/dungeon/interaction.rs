@@ -20,17 +20,8 @@ impl ZeldaState {
         let tiles = [t0, t1, t2, t3];
         let positions = [pos, pos + 64, pos + 1, pos + 65];
         for (&tile_pos, &tile) in positions.iter().zip(tiles.iter()) {
-            // C writes `dung_bg2[tile_pos]` flat; dung_bg2 (0x2000) and dung_bg1
-            // (0x4000) are contiguous in WRAM, so a `tile_pos >= 0x1000` (the
-            // lower-level 0x1000 bit baked into object_tilemap_pos) spills into
-            // the BG1 span. `set_room_tilemap_word` routes through the
-            // spill-aware `set_tile_at_abs`; `set_bg2_tile` would silently drop
-            // the OOB index and leave the BG1 tile unwritten.
-            self.dungeon_room_tilemaps_mut().set_room_tilemap_word(
-                crate::game_state::constants::DUNG_BG2,
-                tile_pos,
-                tile,
-            );
+            self.dungeon_room_tilemaps_mut()
+                .set_bg2_tile(usize::from(tile_pos), tile);
             self.dungeon_bg2_attributes_mut()
                 .set_bg2_tile(tile_pos as usize, attr);
         }
@@ -802,15 +793,9 @@ impl ZeldaState {
             .set_bg2_tiles(pos as usize + 64, [NativeTile::SOLID_WALL; 2]);
 
         let src = self.read_predefined_tile_words(0x14a4, 4);
-        let pos_wrong = pos as usize + 128;
+        // The map update is two rows below the VRAM upload positions.
         self.dungeon_room_tilemaps_mut()
-            .set_bg2_tile(pos_wrong, src[0]);
-        self.dungeon_room_tilemaps_mut()
-            .set_bg2_tile(pos_wrong + 64, src[1]);
-        self.dungeon_room_tilemaps_mut()
-            .set_bg2_tile(pos_wrong + 1, src[2]);
-        self.dungeon_room_tilemaps_mut()
-            .set_bg2_tile(pos_wrong + 65, src[3]);
+            .write_bg2_columns(usize::from(pos) + 128, 2, &src);
 
         let dst = self.game_state.display.current_vram_upload_data_address();
         let positions = [pos, pos + 64, pos + 1, pos + 65];
@@ -868,15 +853,8 @@ impl ZeldaState {
     pub(super) fn open_big_chest_result(&mut self, loc: u16) -> u16 {
         let pos = loc >> 1;
         let src = self.read_predefined_tile_words(0x14c4, 12);
-        for i in 0..4 {
-            let dst = pos as usize + i;
-            self.dungeon_room_tilemaps_mut()
-                .set_bg2_tile(dst, src[i * 3]);
-            self.dungeon_room_tilemaps_mut()
-                .set_bg2_tile(dst + 64, src[i * 3 + 1]);
-            self.dungeon_room_tilemaps_mut()
-                .set_bg2_tile(dst + 128, src[i * 3 + 2]);
-        }
+        self.dungeon_room_tilemaps_mut()
+            .write_bg2_columns(usize::from(pos), 3, &src);
         self.dungeon_prep_overlay_dma_next_prep(0, loc);
         for &tile_pos in &[pos, pos + 2, pos + 64, pos + 66, pos + 128, pos + 130] {
             self.dungeon_bg2_attributes_mut()

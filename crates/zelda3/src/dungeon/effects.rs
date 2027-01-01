@@ -108,12 +108,10 @@ impl ZeldaState {
             }
             1 => {
                 let tile = self.tile_word(0x01e0, 0);
-                for x in 0..0x100usize {
-                    for plane in 0..16 {
-                        self.dungeon_room_tilemaps_mut().set_bg1_tile(plane * 0x100 + x, tile);
-                    }
-
-                }
+                // Flood in the original interleaved plane order.
+                self.dungeon_room_tilemaps_mut().write_tiles((0..256).flat_map(|x| {
+                    (0..16).map(move |plane| (TileLayer::Bg1, plane * 256 + x, tile))
+                }));
 
                 self.game_state.dungeon.room_load.clear_quadrant_upload_index();
                 self.frame_mut().increment_subsubmodule();
@@ -407,7 +405,7 @@ impl ZeldaState {
     /// ROM: `TileMapPrep_NotWaterOnTag`
     pub(super) fn tile_map_prep_not_water_on_tag(&mut self) {
         self.dungeon_prepare_next_room_quadrant_upload_from(
-            ROOM_BG1_TILEMAP_BASE,
+            TileLayer::Bg1.base(),
             self.game_state.dungeon.room_load.quadrant_upload_index() as usize,
             0x10,
         );
@@ -561,12 +559,9 @@ impl ZeldaState {
                 {
                     return;
                 }
-                for tile_index in 0..0x1000 {
-                    self.dungeon_room_tilemaps_mut()
-                        .set_bg2_tile(tile_index, 0x01ec);
-                    self.dungeon_room_tilemaps_mut()
-                        .set_bg1_tile(tile_index, 0x01ec);
-                }
+                self.dungeon_room_tilemaps_mut().write_tiles((0..4096).flat_map(|i| {
+                    [(TileLayer::Bg2, i, 0x01ec), (TileLayer::Bg1, i, 0x01ec)]
+                }));
                 self.scroll_mut().set_bg1_offsets(0, 0);
                 self.game_state.dungeon.moving_floor.clear_floor_offsets();
                 self.overworld_mut().transition.clear_screen_transition();
@@ -652,28 +647,7 @@ impl ZeldaState {
         let index = self.game_state.frame.subsubmodule.wrapping_sub(4) as usize >> 2;
         let src = MODULE07_1_A_ROOM_DRAW_OPEN_TRIFORCE_DOOR_BOUNCE_OPEN_GANON_DOOR_TILE_SOURCES
             [index] as usize;
-        for i in 0..8u16 {
-            self.room_write_bg(
-                0x2000,
-                xy(44, 3) as u16 + i,
-                self.tile_word(src, (i * 4) as usize),
-            );
-            self.room_write_bg(
-                0x2000,
-                xy(44, 4) as u16 + i,
-                self.tile_word(src, (i * 4 + 1) as usize),
-            );
-            self.room_write_bg(
-                0x2000,
-                xy(44, 5) as u16 + i,
-                self.tile_word(src, (i * 4 + 2) as usize),
-            );
-            self.room_write_bg(
-                0x2000,
-                xy(44, 6) as u16 + i,
-                self.tile_word(src, (i * 4 + 3) as usize),
-            );
-        }
+        self.draw_columns(DrawTarget::Layer(TileLayer::Bg2), src, xy(44, 3) as u16, 8, 4);
 
         self.dungeon_prep_overlay_dma_watergate(0, 0x01d8, 0x0881, 8);
         if self.game_state.frame.subsubmodule == 16 {

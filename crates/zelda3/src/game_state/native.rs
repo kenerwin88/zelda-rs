@@ -115,7 +115,7 @@ pub(crate) use dungeon::{
     DungeonStairList, DungeonState, NativeDungeonBg2AttributeBridgeMut, NativeDungeonEnvironmentBridgeMut,
     NativeDungeonRoomEffectsBridgeMut,
     NativeDungeonRoomParserBridgeMut, NativeDungeonRoomTilemapBridgeMut, NativeDungeonScratchWordBridgeMut,
-    NativeDungeonTorchBridgeMut, ObjectRecord,
+    NativeDungeonTorchBridgeMut, ObjectRecord, TileLayer,
 };
 pub(crate) use effects::{
     lanmola_flat_trail_entry_from_ram, EffectState, HappinessPondRupeeSnapshot,

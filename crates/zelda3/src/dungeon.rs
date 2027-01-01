@@ -2,6 +2,8 @@
 // Methods ported from zelda3/src/dungeon.c and included inside ZeldaState.
 
 use super::*;
+use crate::game_state::TileLayer;
+use object_draw::DrawTarget;
 
 #[path = "dungeon/entrance.rs"]
 mod entrance;
