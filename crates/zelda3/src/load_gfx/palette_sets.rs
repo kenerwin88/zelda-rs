@@ -243,7 +243,7 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn spotlight_internal(&mut self, x: u8, y: u8) {
         self.set_spotlight_window_radius(x as u16);
         self.set_spotlight_window_state(y as u16);
-        self.hdma_setup(0x00f2fb, 0x00f2fb, 0x41, 0x26, 0x26, 0);
+        self.set_screen_effect(ScreenEffect::Spotlight);
         self.set_bg12_window_selection(0x33);
         self.set_bg34_window_selection(3);
         self.set_object_color_window_selection(0x33);

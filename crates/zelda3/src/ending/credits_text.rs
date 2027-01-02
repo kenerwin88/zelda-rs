@@ -69,7 +69,7 @@ impl ZeldaState {
         self.display_update().set_fixed_color_blue(0x9f);
         self.frame_mut().set_subsubmodule(64);
         self.set_screen_brightness(0);
-        self.hdma_setup(0, 0xebd53, 0x42, 0, BG2HOFS as u8, 0);
+        self.set_screen_effect(ScreenEffect::CreditsScroll);
         self.set_hdma_enable_mask(0x80);
         self.ppu_scroll_mut().copy_live_to_ppu_copy();
     }

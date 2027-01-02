@@ -195,64 +195,6 @@ impl ZeldaState {
         self.game_state.display.hdma_enable_mask
     }
 
-    /// `$00:FE2E`: the mirror warp writes only `$4360`/`$4370` (transfer
-    /// unit and B-bus register). Both channels keep the table address and
-    /// banks the previous HDMA effect left, so after the world map BG1 reads
-    /// the map's perspective table instead of the wave table.
-    pub(super) fn hdma_set_transfer_only(&mut self, transfer_unit: u8, reg6: u8, reg7: u8) {
-        for (channel, reg) in [(6, reg6), (7, reg7)] {
-            let ch = &mut self.dma.channel[channel];
-            ch.mode = transfer_unit & 7;
-            ch.fixed = transfer_unit & 8 != 0;
-            ch.decrement = transfer_unit & 0x10 != 0;
-            ch.unused_bit = transfer_unit & 0x20 != 0;
-            ch.indirect = transfer_unit & 0x40 != 0;
-            ch.from_b = transfer_unit & 0x80 != 0;
-            ch.b_adr = reg;
-        }
-    }
-
-    pub(super) fn hdma_retarget_channel7_window(&mut self) {
-        self.dma.write_register(0x4370, 0x41);
-        self.dma.write_register(0x4371, 0x26);
-    }
-
-    pub(super) fn hdma_setup(
-        &mut self,
-        addr6: u32,
-        addr7: u32,
-        transfer_unit: u8,
-        reg6: u8,
-        reg7: u8,
-        indirect_bank: u8,
-    ) {
-        if addr6 != 0 {
-            let ch = &mut self.dma.channel[6];
-            ch.mode = transfer_unit & 7;
-            ch.fixed = transfer_unit & 8 != 0;
-            ch.decrement = transfer_unit & 0x10 != 0;
-            ch.unused_bit = transfer_unit & 0x20 != 0;
-            ch.indirect = transfer_unit & 0x40 != 0;
-            ch.from_b = transfer_unit & 0x80 != 0;
-            ch.b_adr = reg6;
-            ch.a_adr = addr6 as u16;
-            ch.a_bank = (addr6 >> 16) as u8;
-            ch.ind_bank = indirect_bank;
-        }
-
-        let ch = &mut self.dma.channel[7];
-        ch.mode = transfer_unit & 7;
-        ch.fixed = transfer_unit & 8 != 0;
-        ch.decrement = transfer_unit & 0x10 != 0;
-        ch.unused_bit = transfer_unit & 0x20 != 0;
-        ch.indirect = transfer_unit & 0x40 != 0;
-        ch.from_b = transfer_unit & 0x80 != 0;
-        ch.b_adr = reg7;
-        ch.a_adr = addr7 as u16;
-        ch.a_bank = (addr7 >> 16) as u8;
-        ch.ind_bank = indirect_bank;
-    }
-
     pub(super) fn finish_ground_movement_camera_tail(&mut self) {
         self.follower_link_state_mut().clear_pit_correction();
         self.finish_ground_movement_camera_after_pit_clear();

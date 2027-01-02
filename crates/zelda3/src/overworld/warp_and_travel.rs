@@ -110,7 +110,7 @@ impl ZeldaState {
 
         self.game_state.inventory.mirror_warp.initialize_hdma_wave_state();
 
-        self.hdma_set_transfer_only(0x42, 0x0d, 0x0f);
+        self.set_screen_effect(ScreenEffect::MirrorScroll);
 
         let value = self.game_state.display.ppu_scroll_copy.bg2_h_copy2();
         // $00:FE3E..FE55: X=$3E down to zero, seven interleaved stores.
@@ -243,7 +243,7 @@ impl ZeldaState {
 
     /// ROM: `MirrorWarp_FinalizeAndLoadDestination`
     pub(in crate::zelda_rtl) fn mirror_warp_finalize_and_load_destination(&mut self) {
-        self.hdma_retarget_channel7_window();
+        self.set_screen_effect(ScreenEffect::RestoreWindow);
         self.display_update().iris_spotlight_reset_table();
         self.set_countdown_word(0);
         self.set_darkening_or_lightening_screen_word(0);

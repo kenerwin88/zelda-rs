@@ -380,7 +380,7 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn attract_set_up_conclusion_hdma(&mut self) {
         // $0A:BC33 points only channel 7 at the table; channel 6 keeps the
         // world map's ($0A:BDCF, indirect bank $0A) for later effects.
-        self.hdma_setup(0, 0x0abddd, 0x42, 0x1b, 0x1e, 0);
+        self.set_screen_effect(ScreenEffect::VerticalPerspective);
         self.set_hdma_enable_mask(0x80);
         self.display_update().set_bg_mode(9);
         self.clear_core_update_disable_flag();

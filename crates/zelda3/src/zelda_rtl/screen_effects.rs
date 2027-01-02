@@ -1,4 +1,5 @@
 //! Resolve display effects without writing to live PPU or DMA state.
+use super::effect_program::RowSource;
 use super::{PpuState, ZeldaState};
 use zelda3_display::{ScanlineFrame, ScanlineRegs};
 
@@ -7,9 +8,65 @@ pub struct ScreenEffects {
     pub scanlines: Box<ScanlineFrame>,
 }
 
+enum EffectTrack {
+    Native {
+        source: RowSource,
+        target: u8,
+        paired: bool,
+        next_row: usize,
+    },
+    Compatibility(ByteTrack),
+}
+
+impl EffectTrack {
+    fn new(game: &ZeldaState, index: usize) -> Option<Self> {
+        if !game.game_state.display.is_hdma_channel_enabled(index) {
+            return None;
+        }
+        let channel = game.dma.channel[index];
+        let address = u32::from(channel.a_bank) << 16 | u32::from(channel.a_adr);
+        let bank = channel.indirect.then_some(channel.ind_bank);
+        if let Some(source) =
+            RowSource::from_address(address).filter(|s| s.accepts(channel.mode, bank))
+        {
+            return Some(Self::Native {
+                source,
+                target: channel.b_adr,
+                paired: channel.mode == 1,
+                next_row: 0,
+            });
+        }
+        ByteTrack::new(game, index).map(Self::Compatibility)
+    }
+
+    fn changes(&mut self, game: &ZeldaState, y: usize, mut apply: impl FnMut(u8, u8)) -> usize {
+        match self {
+            Self::Native {
+                source,
+                target,
+                paired,
+                next_row,
+            } => {
+                if *next_row == y {
+                    let (word, end) = source.sample(game, y);
+                    let [lo, hi] = word.to_le_bytes();
+                    apply(*target, lo);
+                    apply(target.wrapping_add(u8::from(*paired)), hi);
+                    *next_row = end;
+                }
+                *next_row
+            }
+            Self::Compatibility(track) => {
+                track.changes(game, y, apply);
+                track.next_row
+            }
+        }
+    }
+}
+
 // Decode the existing direct and indirect tables into row changes. A span
 // either holds its first value or consumes a new value on each row.
-struct EffectTrack {
+struct ByteTrack {
     table: std::vec::IntoIter<u8>,
     indirect_bank: Option<u8>,
     indirect: std::vec::IntoIter<u8>,
@@ -19,7 +76,7 @@ struct EffectTrack {
     span_end: usize,
 }
 
-impl EffectTrack {
+impl ByteTrack {
     fn new(game: &ZeldaState, index: usize) -> Option<Self> {
         if !game.game_state.display.is_hdma_channel_enabled(index) {
             return None;
@@ -103,13 +160,13 @@ impl ZeldaState {
         while y < scanlines.len() {
             let mut end = scanlines.len();
             for track in tracks.iter_mut().flatten() {
-                track.changes(self, y, |target, value| {
+                let next = track.changes(self, y, |target, value| {
                     if y == 0 {
                         palette.apply(target, value);
                     }
                     display.apply(target, value);
                 });
-                end = end.min(track.next_row);
+                end = end.min(next);
             }
             // The keyboard starts at hardware line 128 (visible row 127).
             if keyboard && y < KEYBOARD_TOP {
@@ -241,6 +298,47 @@ impl Palette {
 
 #[cfg(test)]
 mod tests {
+    use super::super::ScreenEffect;
+
+    #[test]
+    fn native_effects_match_original_transfers_on_every_visible_row() {
+        use ScreenEffect::*;
+        let mut game = ZeldaState::new();
+        game.set_hdma_enable_mask(0xc0);
+        for (i, byte) in game.ram[super::super::HDMA_TABLE_DYNAMIC..][..480]
+            .iter_mut()
+            .enumerate()
+        {
+            *byte = (i as u8).wrapping_mul(13);
+        }
+        for effect in [
+            AttractWindows,
+            Spotlight,
+            PrayerIris,
+            CreditsScroll,
+            NearMap,
+            MirrorScroll,
+            RestoreWindow,
+            FarMap,
+            DynamicPerspective,
+            VerticalPerspective,
+        ] {
+            game.set_screen_effect(effect);
+            for index in [6, 7] {
+                let mut native = EffectTrack::new(&game, index).unwrap();
+                assert!(matches!(native, EffectTrack::Native { .. }));
+                let mut original = ByteTrack::new(&game, index).unwrap();
+                for y in 0..224 {
+                    let mut actual = Vec::new();
+                    let mut expected = Vec::new();
+                    native.changes(&game, y, |a, b| actual.push((a, b)));
+                    original.changes(&game, y, |a, b| expected.push((a, b)));
+                    assert_eq!(actual, expected, "channel {index}, row {y}");
+                }
+            }
+        }
+    }
+
     use super::*;
 
     #[test]
@@ -295,12 +393,12 @@ mod tests {
     fn held_and_indirect_rows_obey_span_boundaries() {
         let mut game = ZeldaState::new();
         game.set_hdma_enable_mask(0xc0);
-        game.hdma_setup(0x0cfa87, 0x0cfa94, 1, 0x26, 0x28, 0);
+        game.set_screen_effect(ScreenEffect::AttractWindows);
         let rows = game.screen_effects().scanlines;
         assert_eq!((rows[31].window1_left, rows[32].window1_left), (255, 24));
         assert_eq!((rows[71].window2_right, rows[72].window2_right), (0, 216));
 
-        game.hdma_setup(0x0abdcf, 0x0abdcf, 0x42, 0x1b, 0x1e, 10);
+        game.set_screen_effect(ScreenEffect::NearMap);
         let rows = game.screen_effects().scanlines;
         for (row, &zoom) in rows
             .iter()

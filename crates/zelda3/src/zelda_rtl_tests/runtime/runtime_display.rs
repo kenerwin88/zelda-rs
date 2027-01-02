@@ -88,7 +88,9 @@ fn load_actual_gear_palettes_applies_enhanced_glove_color() {
 #[test]
 fn screen_effects_hold_blank_until_next_span() {
     let mut state = ZeldaState::new();
-    state.hdma_setup(0x0cfa87, 0x0cfa94, 0, 0, 0, 0);
+    state.set_screen_effect(ScreenEffect::AttractWindows);
+    state.dma.channel[6].mode = 0;
+    state.dma.channel[6].b_adr = 0;
 
     assert_eq!(state.dma.channel[6].a_adr, 0xfa87);
     assert_eq!(state.dma.channel[6].a_bank, 0x0c);
@@ -100,7 +102,7 @@ fn screen_effects_hold_blank_until_next_span() {
     // One byte per entry reads the zero after 0xff as a terminator.
     assert!(state.screen_effects().scanlines.iter().all(|row| row.forced_blank));
     // In pair mode the same zero is data, followed by a new span at row 32.
-    state.hdma_setup(0x0cfa87, 0x0cfa94, 1, 0, 0, 0);
+    state.dma.channel[6].mode = 1;
     let rows = state.screen_effects().scanlines;
     assert!(rows[0].forced_blank);
     assert!(rows[31].forced_blank);
@@ -125,7 +127,9 @@ fn cgram_capture_preserves_dma_state() {
 fn repeated_display_captures_preserve_dma_and_ppu_latches() {
     let mut state = ZeldaState::new();
     state.set_hdma_enable_mask(1 << 6);
-    state.hdma_setup(0x0cfa87, 0, 0, 0x0d, 0, 0);
+    state.set_screen_effect(ScreenEffect::AttractWindows);
+    state.dma.channel[6].mode = 0;
+    state.dma.channel[6].b_adr = 0x0d;
     state.dma.channel[2].hdma_active = true;
     state.dma.channel[7].hdma_active = true;
     state.ppu.scroll_prev = 0x12;

@@ -38,7 +38,7 @@ impl ZeldaState {
         self.set_main_screen_window_layers(0);
         self.set_sub_screen_window_layers(0);
         if self.game_state.frame.main_module == 20 {
-            self.hdma_setup(0x0abddd, 0x0abddd, 0x42, 0x1b, 0x1e, 0);
+            self.set_screen_effect(ScreenEffect::DynamicPerspective);
             self.set_hdma_enable_mask(0xc0);
         } else if self.game_state.frame.submodule != 10 {
             self.overworld_mut().map_zoom.set_step_counter(4);
@@ -70,7 +70,7 @@ impl ZeldaState {
             self.overworld_mut().map_zoom.set_step_counter(4);
             self.overworld_mut().map_zoom.set_timer(33);
             self.overworld_mut().map_ui.set_map_flags(0);
-            self.hdma_setup(0x0abdcf, 0x0abdcf, 0x42, 0x1b, 0x1e, 10);
+            self.set_screen_effect(ScreenEffect::NearMap);
             self.set_hdma_enable_mask(0xc0);
         }
     }

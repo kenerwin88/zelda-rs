@@ -35,7 +35,6 @@ pub(super) const PRAYING_IRIS_CLOSED_RADIUS_LOOKUP: [u8; 129] = [
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0,
 ];
-pub(super) const PRAYING_IRIS_HDMA_SOURCE_ADDRS: [u32; 2] = [0x0abdcf, 0x0abdd6];
 pub(super) const GAME_OVER_SWEEP_LEFT_X_TARGETS: [u8; 8] =
     [0x40, 0x50, 0x60, 0x70, 0x88, 0x98, 0xa8, 0x40];
 pub(super) const GAME_OVER_UNFURL_RIGHT_X_TARGETS: [u8; 8] =

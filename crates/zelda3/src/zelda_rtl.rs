@@ -546,6 +546,7 @@ const PPU_SAVELOAD_SLOT_SIZE: usize = snes::ppu::PpuState::C_SAVELOAD_SIZE;
 const APU_RAM_SAVELOAD_SIZE: usize = 0x10000;
 const DSP_SAVELOAD_SIZE: usize = 3024;
 const PPU_SIDE_SPACE_LIMIT: u16 = snes::consts::PPU_EXTRA_LEFT_RIGHT as u16;
+// Compatibility bytes for snapshots with nonstandard transfer modes.
 const ATTRACT_BG_DMA_SETUP: [u8; 13] = [
     0x20, 0xff, 0x00, 0x50, 0x18, 0xe0, 0x50, 0x18, 0xe0, 1, 0xff, 0x00, 0,
 ];
@@ -726,6 +727,8 @@ mod rtl_poly;
 mod rtl_publication;
 mod rtl_save;
 mod rtl_scroll;
+mod effect_program;
+use effect_program::ScreenEffect;
 mod screen_effects;
 pub use screen_effects::ScreenEffects;
 mod rtl_spotlight;

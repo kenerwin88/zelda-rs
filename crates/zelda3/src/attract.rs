@@ -71,7 +71,7 @@ impl ZeldaState {
         self.attract_scene_mut().set_legend_ctr(0x1010);
         self.attract_scene_mut().add_state(3);
 
-        self.hdma_setup(0x0cfa87, 0x0cfa94, 1, 0x26, 0x28, 0);
+        self.set_screen_effect(ScreenEffect::AttractWindows);
         self.set_hdma_enable_mask(0xc0);
         self.set_bg12_window_selection(0);
         self.set_bg34_window_selection(0);
@@ -235,7 +235,7 @@ impl ZeldaState {
     pub(super) fn attract_setup_conclusion_hdma(&mut self) {
         // $0A:BC33 points only channel 7 at the table; channel 6 keeps the
         // world map's ($0A:BDCF, indirect bank $0A) for later effects.
-        self.hdma_setup(0, 0x0abddd, 0x42, 0x1b, 0x1e, 0);
+        self.set_screen_effect(ScreenEffect::VerticalPerspective);
         self.set_hdma_enable_mask(0x80);
         self.display_update().set_bg_mode(9);
         self.clear_core_update_disable_flag();

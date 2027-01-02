@@ -209,7 +209,7 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn clean_up_and_prep_desert_prayer_hdma(&mut self) {
-        self.hdma_setup(0, 0x02c80c, 0x41, 0, 0x26, 0);
+        self.set_screen_effect(ScreenEffect::PrayerIris);
         let main_layers = self.game_state.display.main_screen_layers;
         let sub_layers = self.game_state.display.sub_screen_layers;
         self.display_update()
@@ -399,8 +399,8 @@ impl ZeldaState {
 
     /// ROM: `OverworldMap_SetupHdma`
     pub(in crate::zelda_rtl) fn overworld_map_setup_hdma(&mut self) {
-        let addr = PRAYING_IRIS_HDMA_SOURCE_ADDRS[self.overworld_map_flags() as usize];
-        self.hdma_setup(addr, addr, 0x42, 0x1b, 0x1e, 10);
+        let zoom = [ScreenEffect::NearMap, ScreenEffect::FarMap][self.overworld_map_flags() as usize];
+        self.set_screen_effect(zoom);
     }
 
     pub(in crate::zelda_rtl) fn save_game_file(&mut self) {

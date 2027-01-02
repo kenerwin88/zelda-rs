@@ -329,7 +329,7 @@ impl ZeldaState {
     }
 
     fn kill_aghanim_func5(&mut self) {
-        self.hdma_retarget_channel7_window();
+        self.set_screen_effect(ScreenEffect::RestoreWindow);
         for i in 0..240 {
             self.display_update()
                 .set_spotlight_hdma_table_dynamic_entry(i, 0xff00);
