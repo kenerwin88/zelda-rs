@@ -1511,6 +1511,52 @@ mod tests {
     use super::*;
 
     #[test]
+    #[ignore = "requires GPU readback and isolated saves, run by verify_fidelity.sh"]
+    fn item_menu_scrolls_as_one_layer_after_name_entry() {
+        let mut game = load_romless_play_state();
+        game.sram.fill(0);
+        let script = crate::input_script::InputScript::from_path(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../scripts/inputs/fidelity-hyrule-castle-deep.txt"
+        ))
+        .unwrap();
+
+        for frame in 0..=8531 {
+            game.zelda_run_frame(i32::from(script.input_for_frame(frame)));
+            if frame == 2400 {
+                // Only the keyboard should scroll horizontally during name entry.
+                let lines = game.ppu_scanline_windows();
+                assert_eq!((lines[126].5[2], lines[127].5[2]), (0, 0x1f0));
+            }
+            if !(8421..=8530).contains(&frame) {
+                continue;
+            }
+            assert_eq!((game.main_module(), game.submodule()), (0x0e, 1));
+            let bg = game.ppu.bg_layer[2];
+            for (y, line) in game.ppu_scanline_windows().iter().enumerate() {
+                assert_eq!(
+                    (line.5[2], line.6[2]),
+                    (bg.h_scroll, bg.v_scroll),
+                    "BG3 split at frame {frame}, row {y}"
+                );
+            }
+            if frame == 8469 {
+                assert_eq!(bg.v_scroll, 0u16.wrapping_sub(29 * 8));
+
+                // Both bottom panels must reach the screen, even if the scroll
+                // registers are correct but the renderer clips the layer.
+                let pixels = crate::gpu_capture::render_live_game_gpu_frame_rgba(&mut game, 256, 224)
+                    .expect("read back the open inventory");
+                for x in (16..152).chain(176..240) {
+                    let offset = (211 * 256 + x) * 4;
+                    assert_eq!(&pixels[offset..offset + 4], &[255; 4], "bottom edge at x={x}");
+                }
+            }
+        }
+        assert_eq!(game.ppu.bg_layer[2].v_scroll, 0);
+    }
+
+    #[test]
     fn checkpoint_rejects_pre_ownership_resource_mirrors() {
         let path = std::env::temp_dir().join(format!(
             "zelda3-pre-ownership-checkpoint-{}", std::process::id()));

@@ -78,7 +78,7 @@ OUT_19520="$(
   ZELDA3_SMOKE_INPUT_SCRIPT=scripts/inputs/fidelity-hyrule-castle-deep.txt \
   "$BIN" --standalone-smoke 19520
 )"
-EXPECTED_19520="standalone smoke completed frames=19520 main_module=0x07 ram_fnv1a64=0ba243df0bc85b73 sram_fnv1a64=741ac65529933e5d audio_fnv1a64=cdb497788ec2c7f8 ppu_fnv1a64=467ab337292c6f3b ppu_stream_fnv1a64=fc3a9b1d90bd4c14 rgba_fnv1a64=6adf75426aa36722 rgba_stream_fnv1a64=cd04315650049b7e rendered_frames=99"
+EXPECTED_19520="standalone smoke completed frames=19520 main_module=0x07 ram_fnv1a64=0ba243df0bc85b73 sram_fnv1a64=741ac65529933e5d audio_fnv1a64=cdb497788ec2c7f8 ppu_fnv1a64=467ab337292c6f3b ppu_stream_fnv1a64=2a069f4a31447049 rgba_fnv1a64=6adf75426aa36722 rgba_stream_fnv1a64=cd04315650049b7e rendered_frames=99"
 assert_exact_output "hyrule-castle-deep 19520f" "$OUT_19520" "$EXPECTED_19520"
 
 echo "[4/8] Validating production wgpu shader asset rendering across 19,520-frame gameplay route..."
@@ -89,7 +89,7 @@ OUT_WGPU="$(
   ZELDA3_SMOKE_INPUT_SCRIPT=scripts/inputs/fidelity-hyrule-castle-deep.txt \
   "$BIN" --standalone-smoke 19520
 )"
-EXPECTED_WGPU="standalone smoke completed frames=19520 main_module=0x07 ram_fnv1a64=0ba243df0bc85b73 sram_fnv1a64=741ac65529933e5d audio_fnv1a64=cdb497788ec2c7f8 ppu_fnv1a64=467ab337292c6f3b ppu_stream_fnv1a64=fc3a9b1d90bd4c14 rgba_fnv1a64=6adf75426aa36722 rgba_stream_fnv1a64=e34e9e3763853beb rendered_frames=33"
+EXPECTED_WGPU="standalone smoke completed frames=19520 main_module=0x07 ram_fnv1a64=0ba243df0bc85b73 sram_fnv1a64=741ac65529933e5d audio_fnv1a64=cdb497788ec2c7f8 ppu_fnv1a64=467ab337292c6f3b ppu_stream_fnv1a64=2a069f4a31447049 rgba_fnv1a64=6adf75426aa36722 rgba_stream_fnv1a64=e34e9e3763853beb rendered_frames=33"
 assert_exact_output "wgpu-production-19520f" "$OUT_WGPU" "$EXPECTED_WGPU"
 
 echo "[5/8] Running isolated SRAM persistence round-trip smoke check..."
@@ -97,7 +97,18 @@ TMP_SAVE_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_SAVE_DIR"' EXIT
 ZELDA3_SAVE_DIR="$TMP_SAVE_DIR" "$BIN" --sram-smoke
 
-echo "[6/8] Running multi-frame Ending Credits & Boss AI deterministic scenario tests..."
+echo "[6/8] Checking the inventory, ending credits, bosses and timing..."
+OUT_MENU="$(ZELDA3_SAVE_DIR="$TMP_SAVE_DIR" cargo test -p zelda3-bin --bin zelda3 \
+  tests::item_menu_scrolls_as_one_layer_after_name_entry -- --ignored --exact)" || {
+  echo "$OUT_MENU" >&2
+  exit 1
+}
+if [[ "$OUT_MENU" != *"1 passed; 0 failed"* ]]; then
+  echo "FAIL [item-menu]: test did not run" >&2
+  exit 1
+fi
+echo "  PASS [item-menu]: keyboard split, inventory scroll and GPU bottom edges"
+
 OUT_CREDITS="$(cargo test -p zelda3-bin --bin zelda3 tests::ending_credits_multi_scene_fidelity_is_deterministic -- --exact --test-threads=1)"
 if [[ "$OUT_CREDITS" != *"1 passed; 0 failed"* ]]; then
   echo "FAIL [ending-credits-fidelity]: test did not execute cleanly:" >&2
@@ -155,7 +166,7 @@ OUT_FULL="$(
   ZELDA3_PALETTE_CGRAM_AUDIT=panic \
   "$BIN" "${LEDGER_ARGS[@]}"
 )"
-EXPECTED_FULL="full ledger smoke completed segments=749 frames=1473123 active_audio_segments=742 rendered_frames=6654 wgpu_rendered=29/30 ram_fnv1a64=2ceb5421d3e2646d sram_fnv1a64=ee0a9cc1c31b0793 audio_fnv1a64=38a6e5f65f45c3da ppu_fnv1a64=399cd44f849df515 rgba_fnv1a64=a55f14177df998a7"
+EXPECTED_FULL="full ledger smoke completed segments=749 frames=1473123 active_audio_segments=742 rendered_frames=6654 wgpu_rendered=29/30 ram_fnv1a64=2ceb5421d3e2646d sram_fnv1a64=ee0a9cc1c31b0793 audio_fnv1a64=38a6e5f65f45c3da ppu_fnv1a64=167507283545f40f rgba_fnv1a64=ffb850d7526b2ca2"
 python3 scripts/compare_frames.py scripts/inputs/frame-ledger.tsv "$TMP_SAVE_DIR/frames" target/verified-frames
 diff -u scripts/inputs/gpu-ledger.tsv "$TMP_SAVE_DIR/gpu.tsv"
 python3 scripts/compare_ledger.py scripts/inputs/full-ledger.tsv "$TMP_SAVE_DIR/segments.tsv"

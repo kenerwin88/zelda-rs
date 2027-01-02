@@ -336,8 +336,12 @@ impl ZeldaState {
                 0u8, 0u8, 0u8, 0u8, 0u8, [0u16; 4], [0u16; 4], [0i16; 8], false,
             ); 224],
         );
+        // The inventory owns all of BG3 while sliding in, selecting and sliding out.
+        // File selection can leave the IRQ marker set after the keyboard is gone.
+        let item_menu = (self.main_module(), self.submodule()) == (0x0e, 1);
+        let split_bg3 = self.game_state.display.has_irq_control_flag() && !item_menu;
         for line in 0..=224usize {
-            if line == 128 && self.game_state.display.has_irq_control_flag() {
+            if line == 128 && split_bg3 {
                 let name_scroll_x = self.game_state.messaging.select_file_menu.name_scroll_x();
                 self.zelda_ppu_write(0x2111, name_scroll_x as u8);
                 self.zelda_ppu_write(0x2111, (name_scroll_x >> 8) as u8);

@@ -15,7 +15,7 @@
 #
 # Verified baseline at 19520 frames (Authentic pacing, ZELDA3_COMPARE_VIDEO_CPU=1 ZELDA3_SMOKE_RENDER_STRIDE=200):
 #   main_module=0x07 ram_fnv1a64=0ba243df0bc85b73 sram_fnv1a64=741ac65529933e5d
-#   audio_fnv1a64=cdb497788ec2c7f8 ppu_fnv1a64=467ab337292c6f3b ppu_stream_fnv1a64=fc3a9b1d90bd4c14
+#   audio_fnv1a64=cdb497788ec2c7f8 ppu_fnv1a64=467ab337292c6f3b ppu_stream_fnv1a64=2a069f4a31447049
 #   rgba_fnv1a64=6adf75426aa36722 rgba_stream_fnv1a64=cd04315650049b7e rendered_frames=99
 1777 START
 2200 A
