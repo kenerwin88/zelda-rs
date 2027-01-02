@@ -298,12 +298,7 @@ impl ZeldaState {
 
     pub(super) fn attract_control_map_zoom(&mut self) {
         let zoom = u16::from(self.mode7_zoom_timer());
-        for (i, value) in ATTRACT_MAP_ZOOM_HDMA_BASES.iter().enumerate() {
-            self.display_update().set_spotlight_hdma_table_dynamic_entry(
-                i,
-                ((*value as u32 * zoom as u32) >> 8) as u16,
-            );
-        }
+        self.game_state.display.effect_rows.set_map_zoom(&ATTRACT_MAP_ZOOM_HDMA_BASES, zoom);
     }
 
     pub(super) fn attract_fade_in_sequence(&mut self) {

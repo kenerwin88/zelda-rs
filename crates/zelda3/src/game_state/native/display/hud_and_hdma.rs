@@ -118,10 +118,8 @@ pub(crate) const VISIBLE_SUBPALETTE_CLEAR_LEN: usize = 192;
 pub(crate) const SPRITE_SUBPALETTE_CLEAR_START: usize = 0x180;
 pub(crate) const SPRITE_SUBPALETTE_CLEAR_LEN: usize = 0x80;
 pub(super) const HUD_TILEMAP_BYTES: usize = MOVING_WALL_REPLACEMENT_BUFFER - HUD_TILE_INDICES_BUFFER;
-pub(crate) const SPOTLIGHT_HDMA_WORD_COUNT: usize = 0xf0;
 pub(crate) const SAVELOAD_HDMA_SCRATCH_LEN: usize = 0x1cd0 - SAVELOAD_HDMA_TABLE;
 pub(super) const SAVELOAD_HDMA_SCRATCH_EXTRA: usize = 0x654;
-pub(crate) const HDMA_DYNAMIC_TABLE_LEN: usize = SPOTLIGHT_HDMA_WORD_COUNT * 2;
 
 pub(crate) struct GraphicsDecompressionScratch;
 
@@ -655,7 +653,7 @@ impl WaterHdmaWindowState {
 }
 
 
-#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub(crate) struct SpotlightHdmaState {
     pub(super) y_lower: u16,
     pub(super) y_upper: u16,
@@ -663,33 +661,12 @@ pub(crate) struct SpotlightHdmaState {
     pub(super) window_state: u16,
     pub(super) window_radius: u16,
     pub(super) window_y_buffer: u16,
-    pub(super) dynamic_table: Vec<u16>,
-}
-
-impl Default for SpotlightHdmaState {
-    fn default() -> Self {
-        Self {
-            y_lower: 0,
-            y_upper: 0,
-            window_x_center: 0,
-            window_state: 0,
-            window_radius: 0,
-            window_y_buffer: 0,
-            dynamic_table: vec![0; SPOTLIGHT_HDMA_WORD_COUNT],
-        }
-    }
 }
 
 impl SpotlightHdmaState {
     pub(crate) const SAVELOAD_SCRATCH_LEN: usize = SAVELOAD_HDMA_SCRATCH_LEN;
-    pub(crate) const DYNAMIC_TABLE_LEN: usize = HDMA_DYNAMIC_TABLE_LEN;
 
     pub(crate) fn load_from_ram(ram: &[u8]) -> Self {
-        let mut dynamic_table = vec![0; SPOTLIGHT_HDMA_WORD_COUNT];
-        for (index, value) in dynamic_table.iter_mut().enumerate() {
-            *value = read_le_u16(ram, HDMA_TABLE_DYNAMIC + index * 2);
-        }
-
         Self {
             y_lower: read_le_u16(ram, SPOTLIGHT_Y_LOWER),
             y_upper: read_le_u16(ram, SPOTLIGHT_Y_UPPER),
@@ -697,7 +674,6 @@ impl SpotlightHdmaState {
             window_state: read_le_u16(ram, SPOTLIGHT_WINDOW_STATE),
             window_radius: read_le_u16(ram, SPOTLIGHT_WINDOW_RADIUS),
             window_y_buffer: read_le_u16(ram, SPOTLIGHT_WINDOW_Y_BUFFER),
-            dynamic_table,
         }
     }
 
@@ -708,11 +684,6 @@ impl SpotlightHdmaState {
         ram.write_word(SPOTLIGHT_WINDOW_STATE, self.window_state);
         ram.write_word(SPOTLIGHT_WINDOW_RADIUS, self.window_radius);
         ram.write_word(SPOTLIGHT_WINDOW_Y_BUFFER, self.window_y_buffer);
-
-        for index in 0..SPOTLIGHT_HDMA_WORD_COUNT {
-            let value = self.dynamic_table.get(index).copied().unwrap_or(0);
-            ram.write_word(HDMA_TABLE_DYNAMIC + index * 2, value);
-        }
     }
 
     pub(crate) fn y_lower(&self) -> u16 {
@@ -749,10 +720,6 @@ impl SpotlightHdmaState {
 
     pub(crate) fn window_y_buffer_byte(&self) -> u8 {
         self.window_y_buffer as u8
-    }
-
-    pub(crate) fn hdma_table_dynamic_entry(&self, index: usize) -> u16 {
-        self.dynamic_table.get(index).copied().unwrap_or(0)
     }
 
     pub(crate) fn restore_saveload_scratch_bytes(ram: &mut [u8], bytes: &[u8]) {
@@ -821,42 +788,6 @@ impl SpotlightHdmaState {
     pub(crate) fn add_window_radius_byte(&mut self, value: u8) {
         let next = self.window_radius_byte().wrapping_add(value);
         Self::set_low_byte(&mut self.window_radius, next);
-    }
-
-    #[track_caller]
-    pub(crate) fn set_hdma_table_dynamic_entry(&mut self, index: usize, value: u16) {
-        crate::types::ww_check(
-            crate::game_state::constants::HDMA_TABLE_DYNAMIC + index * 2,
-            2,
-            "set_hdma_table_dynamic_entry",
-            value as u32,
-        );
-        if let Some(entry) = self.dynamic_table.get_mut(index) {
-            *entry = value;
-        }
-    }
-
-    pub(crate) fn clear_hdma_table_dynamic(&mut self, count: usize) {
-        self.clear_hdma_table_dynamic_range(0, count);
-    }
-
-    #[track_caller]
-    pub(crate) fn clear_hdma_table_dynamic_range(&mut self, start: usize, count: usize) {
-        let end = start.saturating_add(count).min(self.dynamic_table.len());
-        crate::types::ww_check(
-            crate::game_state::constants::HDMA_TABLE_DYNAMIC + start * 2,
-            count * 2,
-            "clear_hdma_table_dynamic_range",
-            0,
-        );
-        for entry in &mut self.dynamic_table[start.min(end)..end] {
-            *entry = 0;
-        }
-    }
-
-    pub(crate) fn copy_hdma_table_dynamic_from_words(&mut self, words: &[u16]) {
-        let len = words.len().min(self.dynamic_table.len());
-        self.dynamic_table[..len].copy_from_slice(&words[..len]);
     }
 }
 

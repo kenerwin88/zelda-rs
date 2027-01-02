@@ -865,8 +865,8 @@ pub(crate) fn scratch_word_mut() -> NativeDungeonScratchWordBridgeMut {
     /// whatever the projection wrote, so a resumed run's WRAM at 0x1b00 differs
     /// from a from-scratch run. Capturing/restoring the pristine bytes makes resume
     /// byte-faithful without affecting the dynamic-table reconstruction (which has
-    /// already happened via restore_spotlight_hdma_from_saveload_buffer +
-    /// sync_native_game_state_from_ram by the time we overwrite this region back).
+    /// already happened via EffectRows::restore_visible_before_import +
+    /// reload_after_bulk_write by the time we overwrite this region back).
     pub const SAVELOAD_HDMA_SCRATCH_LEN: usize = SpotlightHdmaState::SAVELOAD_SCRATCH_LEN;
 
     /// Byte extent of the live spotlight HDMA dynamic table (0x1dba0, 240 words).
@@ -874,9 +874,8 @@ pub(crate) fn scratch_word_mut() -> NativeDungeonScratchWordBridgeMut {
     /// the LOSSY SAVELOAD_HDMA_TABLE projection (only 224 words round-trip, and the
     /// native sync re-derives entries), so a resumed run's native spotlight backing
     /// can differ from a continuous run. We capture the live table bytes and, on
-    /// load, both restore them to RAM and re-sync the native model directly from
-    /// them, making the spotlight backing byte-faithful.
-    pub const HDMA_DYNAMIC_TABLE_LEN: usize = SpotlightHdmaState::DYNAMIC_TABLE_LEN;
+    /// load, restore them directly to the native rows, including the off-screen tail.
+    pub const HDMA_DYNAMIC_TABLE_LEN: usize = EffectRows::BYTE_LEN;
 }
 
 impl crate::game_state::DisplayState {

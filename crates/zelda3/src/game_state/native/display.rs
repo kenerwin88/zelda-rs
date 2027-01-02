@@ -8,6 +8,8 @@ use crate::types::{read_le_u16, write_le_u16};
 
 #[path = "display/hud_and_hdma.rs"]
 mod hud_and_hdma;
+mod effect_rows;
+pub(crate) use effect_rows::{EffectRows, WindowSpan};
 #[path = "display/palette.rs"]
 mod palette;
 #[path = "display/bridges.rs"]
@@ -71,6 +73,7 @@ pub(crate) struct DisplayState {
     pub(crate) overworld_palette_backup: OverworldPaletteBackupState,
     pub(crate) ppu_scroll_copy: PpuScrollCopyState,
     pub(crate) spotlight_hdma: SpotlightHdmaState,
+    pub(crate) effect_rows: EffectRows,
     #[serde(skip)]
     pub(crate) palette_provenance: PaletteProvenance,
 }
@@ -79,6 +82,7 @@ impl DisplayState {
     wram_fields! {
         ram;
         native {
+            effect_rows: EffectRows::load_from_ram(ram),
             trinexx_palette: TrinexxPaletteState::load_from_ram(ram),
             hud_inventory_order: HudInventoryOrderState::load_from_ram(ram),
             overworld_palette_backup: OverworldPaletteBackupState::load_from_ram(ram),
@@ -360,6 +364,7 @@ impl DisplayState {
         self.overworld_palette_backup.write_to_ram(ram);
         self.ppu_scroll_copy.write_to_ram(ram);
         self.spotlight_hdma.write_to_ram(ram);
+        self.effect_rows.write_to_ram(ram);
     }
 
     pub(crate) fn nmi_update_is_latched(&self) -> bool {
@@ -1042,7 +1047,7 @@ non_wram_hash! { DisplayState {
         hdma_enable_mask, mosaic_copy, mosaic_level, mosaic_target_level, mosaic_direction,
         nmi_load_target_address, vram_upload_cursor, incremental_vram_upload_counter,
         bg_tile_animation_countdown, message_dma_destination_address, message_dma_tile_base,
-        message_dma_tile_limit, message_dma_tile_sentinel, travel_bird_tile_offset,
+        effect_rows, message_dma_tile_limit, message_dma_tile_sentinel, travel_bird_tile_offset,
         animated_tile_data_source_address, animated_tile_vram_destination_address,
         attract_vram_destination_address,
     ],
@@ -1056,7 +1061,6 @@ non_wram_hash! { DisplayState {
 non_wram_hash! { SpotlightHdmaState {
     wram: [
         y_lower, y_upper, window_x_center, window_state, window_radius, window_y_buffer,
-        dynamic_table,
     ],
     children: [],
     metadata: [],

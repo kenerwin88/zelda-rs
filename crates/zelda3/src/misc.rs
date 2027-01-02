@@ -330,10 +330,7 @@ impl ZeldaState {
 
     fn kill_aghanim_func5(&mut self) {
         self.set_screen_effect(ScreenEffect::RestoreWindow);
-        for i in 0..240 {
-            self.display_update()
-                .set_spotlight_hdma_table_dynamic_entry(i, 0xff00);
-        }
+        self.display_update().iris_spotlight_reset_table();
         self.set_countdown(0);
         self.set_darkening_or_lightening_screen(0);
         self.game_state.messaging.dialogue_message_index.set_value(0x35);

@@ -419,9 +419,10 @@ impl ZeldaState {
             start_offset,
             stop_offset,
         );
-        // The bus clears the native exit coordinates directly. Publish those words
+        // The bus clears these owners directly. Publish their updated words
         // before reloading the other owners cleared through the backing image.
         self.game_state.player.special_exit_position.write_to_ram(&mut self.ram);
+        self.game_state.display.effect_rows.write_to_ram(&mut self.ram);
         self.reload_after_bulk_write();
         self.initialize_palette_mirror_from_buffers();
         next_offset

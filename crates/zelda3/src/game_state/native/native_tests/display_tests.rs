@@ -512,8 +512,6 @@ fn native_spotlight_hdma_bridge_syncs_seeded_ram_and_dual_writes_changes() {
         bridge.add_window_radius_byte(0x10);
         bridge.set_window_state_byte(0x02);
         assert_eq!(bridge.decrement_window_y_buffer(), 0x9abb);
-        bridge.set_hdma_table_dynamic_entry(3, 0xcafe);
-        bridge.clear_hdma_table_dynamic_range(3, 1);
     }
 
     assert_eq!(spotlight.y_lower(), 0x0030);
@@ -521,57 +519,57 @@ fn native_spotlight_hdma_bridge_syncs_seeded_ram_and_dual_writes_changes() {
     assert_eq!(spotlight.window_radius(), 0x1250);
     assert_eq!(spotlight.window_state(), 0x5602);
     assert_eq!(spotlight.window_y_buffer(), 0x9abb);
-    assert_eq!(spotlight.hdma_table_dynamic_entry(3), 0);
     assert_eq!(read_le_u16(&ram, SPOTLIGHT_Y_LOWER), 0x0030);
     assert_eq!(read_le_u16(&ram, SPOTLIGHT_Y_UPPER), 0x0040);
     assert_eq!(read_le_u16(&ram, SPOTLIGHT_WINDOW_RADIUS), 0x1250);
     assert_eq!(read_le_u16(&ram, SPOTLIGHT_WINDOW_STATE), 0x5602);
     assert_eq!(read_le_u16(&ram, SPOTLIGHT_WINDOW_Y_BUFFER), 0x9abb);
-    assert_eq!(read_le_u16(&ram, HDMA_TABLE_DYNAMIC + 6), 0);
+    assert_eq!(read_le_u16(&ram, HDMA_TABLE_DYNAMIC + 6), 0xbeef);
 }
 
 #[test]
-fn native_spotlight_hdma_bridge_projects_dynamic_table_to_reserved_hdma_table() {
-    let mut ram = vec![0; WRAM_SIZE];
-    let mut spotlight = SpotlightHdmaState::default();
-    write_le_u16(&mut ram, HDMA_TABLE_DYNAMIC, 0x1111);
-    write_le_u16(&mut ram, HDMA_TABLE_DYNAMIC + 2, 0x2222);
-    write_le_u16(&mut ram, RESERVED_HDMA_TABLE, 0xaaaa);
-    write_le_u16(&mut ram, RESERVED_HDMA_TABLE + 2, 0xbbbb);
-
-    {
-        let mut bridge = NativeSpotlightHdmaBridgeMut::new(&mut spotlight, &mut ram);
-        bridge.project_dynamic_table_to_reserved_hdma_table(2);
-    }
-
-    assert_eq!(read_le_u16(&ram, RESERVED_HDMA_TABLE), 0x1111);
-    assert_eq!(read_le_u16(&ram, RESERVED_HDMA_TABLE + 2), 0x2222);
-}
-
-#[test]
-fn native_spotlight_hdma_bridge_restores_and_backs_up_saveload_table() {
+fn effect_rows_preserve_save_padding_and_project_only_visible_rows() {
     let mut ram = vec![0; WRAM_SIZE];
     write_le_u16(&mut ram, SAVELOAD_HDMA_TABLE, 0x3333);
-    write_le_u16(&mut ram, SAVELOAD_HDMA_TABLE + 2, 0x4444);
-    let mut spotlight = SpotlightHdmaState::default();
+    write_le_u16(&mut ram, SAVELOAD_HDMA_TABLE + 446, 0x4444);
+    write_le_u16(&mut ram, HDMA_TABLE_DYNAMIC + 448, 0xcafe);
+    write_le_u16(&mut ram, HDMA_TABLE_DYNAMIC + 478, 0xbeef);
+    EffectRows::restore_visible_before_import(&mut ram);
+    let mut rows = EffectRows::load_from_ram(&ram);
+    assert_eq!(rows.sample(0), 0x3333);
+    assert_eq!(rows.sample(223), 0x4444);
+    assert_eq!(rows.sample(224), 0xcafe);
+    assert_eq!(rows.sample(239), 0xbeef);
 
-    {
-        let mut bridge = NativeSpotlightHdmaBridgeMut::new(&mut spotlight, &mut ram);
-        bridge.restore_dynamic_table_from_saveload_buffer(2);
-    }
-    assert_eq!(spotlight.hdma_table_dynamic_entry(0), 0x3333);
-    assert_eq!(spotlight.hdma_table_dynamic_entry(1), 0x4444);
-    assert_eq!(read_le_u16(&ram, HDMA_TABLE_DYNAMIC), 0x3333);
-    assert_eq!(read_le_u16(&ram, HDMA_TABLE_DYNAMIC + 2), 0x4444);
+    rows.set_window(0, WindowSpan { left: 12, right: 200 });
+    rows.set_window(1, WindowSpan::CLOSED);
+    write_le_u16(&mut ram, SAVELOAD_HDMA_TABLE + 448, 0x7777);
+    rows.backup_visible(&mut ram);
+    assert_eq!(read_le_u16(&ram, SAVELOAD_HDMA_TABLE), 0xc80c);
+    assert_eq!(read_le_u16(&ram, SAVELOAD_HDMA_TABLE + 2), 0x00ff);
+    assert_eq!(read_le_u16(&ram, SAVELOAD_HDMA_TABLE + 446), 0x4444);
+    assert_eq!(read_le_u16(&ram, SAVELOAD_HDMA_TABLE + 448), 0x7777);
 
-    write_le_u16(&mut ram, HDMA_TABLE_DYNAMIC, 0x5555);
-    write_le_u16(&mut ram, HDMA_TABLE_DYNAMIC + 2, 0x6666);
-    {
-        let mut bridge = NativeSpotlightHdmaBridgeMut::new(&mut spotlight, &mut ram);
-        bridge.backup_dynamic_table_to_saveload_buffer(2);
+    write_le_u16(&mut ram, RESERVED_HDMA_TABLE + 448, 0xaaaa);
+    rows.finish_spotlight(&mut ram);
+    assert_eq!(read_le_u16(&ram, RESERVED_HDMA_TABLE), 0xc80c);
+    assert_eq!(read_le_u16(&ram, RESERVED_HDMA_TABLE + 2), 0x00ff);
+    assert_eq!(read_le_u16(&ram, RESERVED_HDMA_TABLE + 448), 0xaaaa);
+    assert_eq!(rows.sample(224), 0);
+    assert_eq!(rows.sample(239), 0);
+}
+
+#[test]
+fn effect_rows_keep_the_legacy_checkpoint_encoding_and_wave_stride() {
+    let words: Vec<u16> = (0..240).collect();
+    let encoded = bincode::serialize(&words).unwrap();
+    let mut rows: EffectRows = bincode::deserialize(&encoded).unwrap();
+    assert_eq!(bincode::serialize(&rows).unwrap(), encoded);
+    rows.advance_wave();
+    for y in 0..240 {
+        let expected = if y >= 8 && y % 2 == 0 { y / 8 * 8 - 8 } else { y };
+        assert_eq!(rows.sample(y), expected as u16);
     }
-    assert_eq!(read_le_u16(&ram, SAVELOAD_HDMA_TABLE), 0x5555);
-    assert_eq!(read_le_u16(&ram, SAVELOAD_HDMA_TABLE + 2), 0x6666);
 }
 
 #[test]

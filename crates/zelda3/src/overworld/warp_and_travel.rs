@@ -113,20 +113,7 @@ impl ZeldaState {
         self.set_screen_effect(ScreenEffect::MirrorScroll);
 
         let value = self.game_state.display.ppu_scroll_copy.bg2_h_copy2();
-        // $00:FE3E..FE55: X=$3E down to zero, seven interleaved stores.
-        for i in (0..32).rev() {
-            for stripe in 0..7 {
-                self.display_update()
-                    .set_spotlight_hdma_table_dynamic_entry(i + stripe * 32, value);
-            }
-
-        }
-        // Preserve native off-screen padding; it has no ROM instructions.
-        for i in 224..240 {
-            self.display_update()
-                .set_spotlight_hdma_table_dynamic_entry(i, value);
-        }
-
+        self.game_state.display.effect_rows.start_mirror(value);
         self.set_hdma_enable_mask(0xc0);
 
     }
@@ -142,18 +129,7 @@ impl ZeldaState {
             return;
         }
 
-        let mut y = 240usize - 8;
-        loop {
-            let value = self.spotlight_hdma_table_dynamic_entry(y - 8);
-            for off in [0usize, 2, 4, 6] {
-                self.display_update()
-                    .set_spotlight_hdma_table_dynamic_entry(y + off, value);
-            }
-            y -= 8;
-            if y == 0 {
-                break;
-            }
-        }
+        self.game_state.display.effect_rows.advance_wave();
 
         let mirror = &self.game_state.inventory.mirror_warp;
         let target = mirror.target_offset();
@@ -189,10 +165,7 @@ impl ZeldaState {
         }
 
         let value = t.wrapping_add(self.game_state.display.ppu_scroll_copy.bg2_h_copy2());
-        for off in [0usize, 2, 4, 6] {
-            self.display_update()
-                .set_spotlight_hdma_table_dynamic_entry(off, value);
-        }
+        self.game_state.display.effect_rows.set_wave_band(0, value);
     }
 
     /// ROM: `MirrorWarp_BuildDewavingHDMATable`
@@ -206,23 +179,8 @@ impl ZeldaState {
             return;
         }
 
-        let mut y = 240usize - 8;
-        loop {
-            let value = self.spotlight_hdma_table_dynamic_entry(y - 8);
-            for off in [0usize, 2, 4, 6] {
-                self.display_update()
-                    .set_spotlight_hdma_table_dynamic_entry(y + off, value);
-            }
-            y -= 8;
-            if y == 0 {
-                break;
-            }
-        }
-
-        let t = self.spotlight_hdma_table_dynamic_entry(0x0c0)
-            | self.spotlight_hdma_table_dynamic_entry(0x0c8)
-            | self.spotlight_hdma_table_dynamic_entry(0x0d0)
-            | self.spotlight_hdma_table_dynamic_entry(0x0d8);
+        self.game_state.display.effect_rows.advance_wave();
+        let t = self.game_state.display.effect_rows.wave_tail();
         if t == self.game_state.display.ppu_scroll_copy.bg2_h_copy2() {
             self.clear_hdma_enable_mask();
             self.frame_mut().increment_subsubmodule();

@@ -109,7 +109,7 @@ pub(crate) use display::{
     NativePaletteFilterBridgeMut, NativePpuScrollCopyBridgeMut, NativeSpotlightHdmaBridgeMut,
     NativeVramUploadBufferBridgeMut, NativeWaterHdmaWindowBridgeMut,
     PaletteSliceSource, PaletteTransform, PpuScrollCopyState, ProvenanceCheckMode,
-    SpotlightHdmaState,
+    EffectRows, SpotlightHdmaState, WindowSpan,
 };
 pub(crate) use dungeon::{
     DungeonStairList, DungeonState, NativeDungeonBg2AttributeBridgeMut, NativeDungeonEnvironmentBridgeMut,

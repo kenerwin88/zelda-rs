@@ -215,7 +215,7 @@ impl ZeldaState {
         self.display_update()
             .set_window_layer_masks(0x33, 3, 0x33, main_layers, sub_layers);
         self.set_hdma_enable_mask(0x80);
-        self.clear_spotlight_hdma_table_dynamic(240);
+        self.game_state.display.effect_rows.fill_window(WindowSpan { left: 0, right: 0 });
         // $02:C7E5 clears its table at $1B00-$1CDF in place, dialogue state
         // at $1CD0 included. The port keeps the live table elsewhere, so clear
         // those bytes and reload the messaging owners from them.
@@ -311,13 +311,8 @@ impl ZeldaState {
                 0
             };
             let t7 = if r2 < 256 { r2 as u8 } else { 255 };
-            let r6 = (u16::from(t7) << 8) | u16::from(t6);
-            if k < 240 {
-                self.display_update().set_spotlight_hdma_table_dynamic_entry(
-                    k as usize,
-                    if r6 == 0xffff { 0x00ff } else { r6 },
-                );
-            }
+            let span = WindowSpan::clipped(t6, t7);
+            self.game_state.display.effect_rows.set_window(k as usize, span);
 
             let mirror = sign16(spotlight_y_lower)
                 || (r4 >= spotlight_y_lower && r4 < spotlight_y_upper);
@@ -330,12 +325,7 @@ impl ZeldaState {
                 )
                 .wrapping_sub(2)
                 .wrapping_add(r14);
-                if k < 240 {
-                    self.display_update().set_spotlight_hdma_table_dynamic_entry(
-                        k as usize,
-                        if r6 == 0xffff { 0x00ff } else { r6 },
-                    );
-                }
+                self.game_state.display.effect_rows.set_window(k as usize, span);
                 self.increment_spotlight_window_y_buffer_byte();
             }
 

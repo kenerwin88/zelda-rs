@@ -167,9 +167,9 @@ impl ZeldaState {
             0x0abdd6 => Some(MAP_MODE_HDMA_SETUP_FAR.to_vec()),
             0x0abddd => Some(ATTRACT_INDIRECT_HDMA_SETUP.to_vec()),
             0x02c80c => Some(PRAYING_SCENE_HDMA_SETUP.to_vec()),
-            0x001b00 => Some(Self::ram_bytes_from(ram, HDMA_TABLE_DYNAMIC, 0x1e0)),
-            0x001be0 => Some(Self::ram_bytes_from(ram, HDMA_TABLE_DYNAMIC + 0xe0, 0x100)),
-            0x001bf0 => Some(Self::ram_bytes_from(ram, HDMA_TABLE_DYNAMIC + 0xf0, 0xf0)),
+            0x001b00 => Some(self.game_state.display.effect_rows.compatibility_bytes(0)),
+            0x001be0 => Some(self.game_state.display.effect_rows.compatibility_bytes(112)),
+            0x001bf0 => Some(self.game_state.display.effect_rows.compatibility_bytes(120)),
             0x0add27 => Some(Self::u16_table_bytes(&MAP_MODE_PERSPECTIVE_ZOOMS_NEAR, 0)),
             0x0ade07 => Some(Self::u16_table_bytes(
                 &MAP_MODE_PERSPECTIVE_ZOOMS_NEAR,

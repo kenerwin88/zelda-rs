@@ -53,7 +53,7 @@ impl ZeldaState {
     }
 
     pub fn restore_hdma_dynamic_table_bytes(&mut self, bytes: &[u8]) {
-        self.spotlight_hdma_mut().restore_dynamic_table_bytes(bytes);
+        self.game_state.display.effect_rows.restore_checkpoint(bytes);
     }
 
     pub(crate) fn set_overworld_main_indoors_palette_backup(&mut self, value: u8) {

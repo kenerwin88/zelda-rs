@@ -305,12 +305,8 @@ mod tests {
         use ScreenEffect::*;
         let mut game = ZeldaState::new();
         game.set_hdma_enable_mask(0xc0);
-        for (i, byte) in game.ram[super::super::HDMA_TABLE_DYNAMIC..][..480]
-            .iter_mut()
-            .enumerate()
-        {
-            *byte = (i as u8).wrapping_mul(13);
-        }
+        let pattern: Vec<_> = (0..480).map(|i| (i as u8).wrapping_mul(13)).collect();
+        game.restore_hdma_dynamic_table_bytes(&pattern);
         for effect in [
             AttractWindows,
             Spotlight,

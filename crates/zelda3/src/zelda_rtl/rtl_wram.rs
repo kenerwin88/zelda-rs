@@ -211,6 +211,7 @@ impl ZeldaState {
         take world.overworld.config_table;
         copy display.hud_inventory_order;
         copy display.trinexx_palette;
+        take display.effect_rows;
         take sprites.enemy_damage_subclasses;
         copy world.overworld.bird_travel_destinations;
         take ending.intro_actors;
@@ -326,6 +327,7 @@ impl ZeldaState {
             .frame
             .owned_byte(address)
             .or_else(|| self.game_state.system_signals.owned_byte(address))
+            .or_else(|| self.game_state.display.effect_rows.owned_byte(address))
             .or_else(|| self.game_state.inventory.owned_byte(address))
             .or_else(|| self.game_state.world.room_bounds.owned_byte(address))
             .or_else(|| self.game_state.world.scroll.owned_byte(address))
@@ -361,6 +363,7 @@ impl ZeldaState {
                 .game_state
                 .system_signals
                 .write_owned_byte(address, value)
+            && !self.game_state.display.effect_rows.write_owned_byte(address, value)
             && !self.game_state.inventory.write_owned_byte(address, value)
             && !self.game_state.world.room_bounds.write_owned_byte(address, value)
             && !self.game_state.world.scroll.write_owned_byte(address, value)
@@ -383,6 +386,47 @@ impl ZeldaState {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn intro_clear_keeps_cleared_effect_rows_across_bulk_reload() {
+        use crate::game_state::constants::HDMA_TABLE_DYNAMIC as BASE;
+        let mut game = ZeldaState::new();
+        game.restore_hdma_dynamic_table_bytes(&[0x55; 480]);
+        // Clear just the first word in this column, leaving the next row intact.
+        let column = (BASE % 0x2000) as u16;
+        game.clear_intro_wram_block_columns(column, column - 2);
+        assert_eq!(&game.wram_image()[BASE..BASE + 4], &[0, 0, 0x55, 0x55]);
+    }
+
+    #[test]
+    fn effect_rows_survive_poison_refresh_partial_stores_and_restore() {
+        use crate::game_state::constants::HDMA_TABLE_DYNAMIC as BASE;
+        use crate::zelda_rtl::{EffectRows, ScreenEffect};
+        const END: usize = BASE + EffectRows::BYTE_LEN;
+        let mut game = ZeldaState::new();
+        let mut image = game.wram_image().into_owned();
+        image[BASE - 1..BASE + 2].copy_from_slice(&[11, 12, 13]);
+        image[END - 2..=END].copy_from_slice(&[20, 21, 22]);
+        game.import_wram_image(&image);
+        game.ram[BASE..END].fill(0xa5);
+        game.sync_native_game_state_from_ram();
+        game.set_spotlight_window_radius(8);
+        game.write_wram_byte(BASE + 1, 99);
+        game.write_wram_byte(END - 2, 66);
+        assert_eq!(game.read_wram_image_word(BASE, 2), u16::from_le_bytes([12, 99]));
+        assert_eq!(game.read_wram_image_word(END - 2, 2), u16::from_le_bytes([66, 21]));
+        game.set_screen_effect(ScreenEffect::Spotlight);
+        game.set_hdma_enable_mask(0xc0);
+        let row = game.screen_effects().scanlines[0];
+        assert_eq!((row.window1_left, row.window1_right), (12, 99));
+        let snapshot = game.wram_image().into_owned();
+        assert_eq!(&snapshot[BASE - 1..BASE + 2], &[11, 12, 99]);
+        assert_eq!(&snapshot[END - 2..=END], &[66, 21, 22]);
+        game.restore_hdma_dynamic_table_bytes(&image[BASE..END]);
+        assert_eq!(&game.wram_image()[BASE..END], &image[BASE..END]);
+        game.flush_direct_native_states_to_ram();
+        assert_eq!(&game.ram[BASE..END], &image[BASE..END]);
+    }
 
     #[test]
     fn frame_queries_match_the_exported_image_after_import() {

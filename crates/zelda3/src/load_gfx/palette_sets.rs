@@ -289,7 +289,7 @@ impl ZeldaState {
         let mut r6 = r14.wrapping_mul(2).max(224);
         let mut r4 = r14.wrapping_mul(2).wrapping_sub(r6);
         loop {
-            let r8 = if r6 < self.game_state.display.spotlight_hdma.y_upper() {
+            let span = if r6 < self.game_state.display.spotlight_hdma.y_upper() {
                 let t = self
                     .game_state
                     .display
@@ -302,15 +302,14 @@ impl ZeldaState {
                     .display
                     .iris_spotlight_calculate_circle_value(t)
             } else {
-                0x00ff
+                WindowSpan::CLOSED
             };
+            let rows = &mut self.game_state.display.effect_rows;
             if r4 < 224 {
-                self.display_update()
-                    .set_spotlight_hdma_table_dynamic_entry(r4 as usize, r8);
+                rows.set_window(r4 as usize, span);
             }
             if r6 < 224 {
-                self.display_update()
-                    .set_spotlight_hdma_table_dynamic_entry(r6 as usize, r8);
+                rows.set_window(r6 as usize, span);
             }
             if r4 == r14 {
                 break;
@@ -319,9 +318,7 @@ impl ZeldaState {
             r6 = r6.wrapping_sub(1);
         }
 
-        self.clear_spotlight_hdma_table_dynamic_range(224, 16);
-        self.display_update()
-            .project_spotlight_dynamic_hdma_table_range_to_reserved(0, 224);
+        self.game_state.display.effect_rows.finish_spotlight(&mut self.ram);
 
         let idx = (self.game_state.display.spotlight_hdma.window_state() >> 1) as usize;
         let delta = SPOTLIGHT_DELTA_SIZE[idx] as i16 as u16;
@@ -430,7 +427,7 @@ impl ZeldaState {
 }
 
 impl crate::game_state::DisplayState {
-    pub(in crate::zelda_rtl) fn iris_spotlight_calculate_circle_value(&self, a: u8) -> u16 {
+    pub(in crate::zelda_rtl) fn iris_spotlight_calculate_circle_value(&self, a: u8) -> WindowSpan {
         let radius = self.spotlight_hdma.window_radius() as u8;
         let div = if radius == 0 {
             0xffff
@@ -441,7 +438,7 @@ impl crate::game_state::DisplayState {
         let r10 = SPOTLIGHT_CIRCLE_X_RADIUS_CURVE[t];
         let p = 2 * ((((r10 as u16) * (radius as u16)) >> 8) as u8 as u16);
         if r10 == 0 {
-            return 0x00ff;
+            return WindowSpan::CLOSED;
         }
         let x_center = self.spotlight_hdma.window_x_center();
         let r2 = x_center.wrapping_add(p).min(255);
@@ -451,12 +448,7 @@ impl crate::game_state::DisplayState {
         } else {
             r0_raw.min(255)
         };
-        let result = r0 | (r2 << 8);
-        if result == 0xffff {
-            0x00ff
-        } else {
-            result
-        }
+        WindowSpan::clipped(r0 as u8, r2 as u8)
     }
 }
 
@@ -482,9 +474,7 @@ impl crate::game_state::WorldState {
 impl crate::zelda_rtl::DisplayUpdate<'_> {
     /// ROM: `IrisSpotlight_ResetTable`
     pub(in crate::zelda_rtl) fn iris_spotlight_reset_table(&mut self) {
-        for i in 0..240 {
-            self.set_spotlight_hdma_table_dynamic_entry(i, 0xff00);
-        }
+        self.state.effect_rows.fill_window(WindowSpan::FULL);
     }
 
     /// ROM: `Palette_SetBgAndFixedColor`

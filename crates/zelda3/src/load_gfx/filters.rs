@@ -212,10 +212,7 @@ impl ZeldaState {
                     return;
                 }
                 self.clear_hdma_enable_mask();
-                for i in 0..240 {
-                    self.display_update()
-                        .set_spotlight_hdma_table_dynamic_entry(i, 0x0778);
-                }
+                self.game_state.display.effect_rows.fill_window(WindowSpan { left: 120, right: 7 });
                 self.set_hdma_enable_mask(0xc0);
                 self.signals_mut().increment_cgram_update_flag();
                 return;
@@ -637,7 +634,7 @@ impl crate::zelda_rtl::DisplayUpdate<'_> {
             .saturating_sub(1);
         let r2 = window_x_center.wrapping_add(r12).min(255);
         let r0 = window_x_center.wrapping_sub(r12).min(255);
-        let r12_pair = r0 | (r2 << 8);
+        let span = WindowSpan::clipped(r0 as u8, r2 as u8);
 
         let mut r6 = r10.wrapping_mul(2);
         if r6 < 0xe0 {
@@ -647,35 +644,25 @@ impl crate::zelda_rtl::DisplayUpdate<'_> {
         loop {
             if (r4 as i16) >= 0 {
                 let y_lower = self.state.spotlight_hdma.y_lower();
-                let a = if (y_lower as i16) >= 0 && r4 < y_lower {
-                    0x00ff
+                let top = if (y_lower as i16) >= 0 && r4 < y_lower {
+                    WindowSpan::CLOSED
                 } else {
-                    r12_pair
+                    span
                 };
-                if r4 < 240 {
-                    self.set_spotlight_hdma_table_dynamic_entry(
-                        r4 as usize,
-                        if a != 0xffff { a } else { 0x00ff },
-                    );
-                }
+                self.state.effect_rows.set_window(r4 as usize, top);
             }
 
             let y_upper = self.state.spotlight_hdma.y_upper();
-            let a = if r6 >= y_upper {
-                0x00ff
+            let bottom = if r6 >= y_upper {
+                WindowSpan::CLOSED
             } else {
                 if r6 >= 225 && self.state.water_hdma_window.watergate_spotlight_y_upper() != 0 {
                     self.water_hdma_window_mut()
                         .decrement_watergate_spotlight_y_upper();
                 }
-                r12_pair
+                span
             };
-            if r6 < 240 {
-                self.set_spotlight_hdma_table_dynamic_entry(
-                    r6 as usize,
-                    if a != 0xffff { a } else { 0x00ff },
-                );
-            }
+            self.state.effect_rows.set_window(r6 as usize, bottom);
             if r10 == r4 {
                 break;
             }
@@ -698,39 +685,19 @@ impl crate::zelda_rtl::DisplayUpdate<'_> {
             .window_x()
             .wrapping_sub(self.state.ppu_scroll_copy.bg2_h_copy2());
         self.set_spotlight_window_x_center(window_x_center);
-        let r14 = self.state.water_hdma_window.window_x_radius() ^ 1;
-        let mut r4 = 0usize;
-        let upper = self.state.spotlight_hdma.y_upper() as usize;
-        while r4 != upper {
-            self.set_spotlight_hdma_table_dynamic_entry(r4, 0xff00);
-            r4 += 1;
+        let radius = (self.state.water_hdma_window.window_x_radius() ^ 1).wrapping_add(1);
+        let span = WindowSpan::clipped(
+            window_x_center.wrapping_sub(radius) as u8,
+            window_x_center.wrapping_add(radius) as u8,
+        );
+        let top = self.state.spotlight_hdma.y_upper();
+        let bottom = top.wrapping_add(self.state.water_hdma_window.window_y_radius()) ^ 1;
+        let rows = &mut self.state.effect_rows;
+        for y in 0..top.min(240) {
+            rows.set_window(y as usize, WindowSpan::FULL);
         }
-        let r12w = r14.wrapping_sub(7).wrapping_add(8);
-        let r12_pair = (window_x_center.wrapping_add(r12w) << 8)
-            | (window_x_center.wrapping_sub(r12w) & 0x00ff);
-        let r10 = (self
-            .state
-            .spotlight_hdma
-            .y_upper()
-            .wrapping_add(self.state.water_hdma_window.window_y_radius()))
-            ^ 1;
-        while r4 < 225 {
-            if r4 as u16 >= r10 {
-                self.set_spotlight_hdma_table_dynamic_entry(r4, 0x00ff);
-            } else {
-                let mut a = r4 as u16;
-                loop {
-                    a = a.wrapping_mul(2);
-                    if a < 480 {
-                        break;
-                    }
-                }
-                self.set_spotlight_hdma_table_dynamic_entry(
-                    a as usize >> 1,
-                    if r12_pair == 0xffff { 0x00ff } else { r12_pair },
-                );
-            }
-            r4 += 1;
+        for y in top..225 {
+            rows.set_window(y as usize, if y >= bottom { WindowSpan::CLOSED } else { span });
         }
     }
 

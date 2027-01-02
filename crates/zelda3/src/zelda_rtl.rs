@@ -18,7 +18,7 @@ use crate::game_state::constants::nmi::{
     BG_CHAR_BUFFER_1 as NMI_BG_CHAR_BUFFER_1, BG_CHAR_HALF_BUFFER as NMI_BG_CHAR_HALF_BUFFER,
 };
 use crate::game_state::constants::{
-    HDMA_TABLE_DYNAMIC, MESSAGING_BUF_LOAD_GFX,
+    MESSAGING_BUF_LOAD_GFX,
     MOVING_WALL_REPLACEMENT_BUFFER, RESERVED_HDMA_TABLE,
     VWF_ARR,
 };
@@ -99,7 +99,7 @@ use crate::game_state::{
     OverlordSlotMut, OverlordSlotView, OverworldConfigTableRead, OverworldMap16Decode,
     OverworldMap16DecodeScratch, OverworldMap16LoadState, OverworldMap16SourcePage,
     PolyRuntimeState, PpuScrollCopyState, RamPlayerStateViewMut,
-    SmallOverworldMap16ScrollBackupState, SpotlightHdmaState, SystemSignalsState,
+    EffectRows, SmallOverworldMap16ScrollBackupState, SpotlightHdmaState, SystemSignalsState, WindowSpan,
     SystemWorkArea, TagalongSlotRead,
 };
 use crate::types::{read_le_u16, write_le_u16, xy, MemBlk};

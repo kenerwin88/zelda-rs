@@ -254,7 +254,7 @@ impl ZeldaState {
     }
 
     pub(super) fn save_snes_state(&mut self, func: &mut SaveLoadFunc<'_, '_>) {
-        self.backup_spotlight_hdma_to_saveload_buffer();
+        self.game_state.display.effect_rows.backup_visible(&mut self.ram);
         self.zelda_save_music_state_to_ram_locked();
         self.game_state.write_to_ram(&mut self.ram);
         self.internal_save_load(func);

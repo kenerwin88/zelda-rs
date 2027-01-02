@@ -106,7 +106,7 @@ impl RowSource {
             Near => (MAP_MODE_PERSPECTIVE_ZOOMS_NEAR[y], y + 1),
             Far => (MAP_MODE_PERSPECTIVE_ZOOMS_FAR[y], y + 1),
             Spotlight | Prayer | Dynamic => {
-                (read_le_u16(&game.ram, HDMA_TABLE_DYNAMIC + 2 * y), y + 1)
+                (game.game_state.display.effect_rows.sample(y), y + 1)
             }
         }
     }

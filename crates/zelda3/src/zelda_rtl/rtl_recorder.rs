@@ -85,8 +85,7 @@ impl ZeldaState {
 
     pub(super) fn load_snes_state(&mut self, func: &mut SaveLoadFunc<'_, '_>) {
         self.internal_save_load(func);
-        self.display_update()
-            .restore_spotlight_hdma_from_saveload_buffer();
+        EffectRows::restore_visible_before_import(&mut self.ram);
         self.zelda_restore_music_after_load_locked(false);
         self.reload_after_bulk_write();
         self.reconstitute_palette_mirror_from_shadow();
@@ -166,8 +165,7 @@ impl ZeldaState {
             self.dma = dma;
         }
 
-        self.display_update()
-            .restore_spotlight_hdma_from_saveload_buffer();
+        EffectRows::restore_visible_before_import(&mut self.ram);
         self.reload_after_bulk_write();
         self.reconstitute_palette_mirror_from_shadow();
         self.assert_native_world_location_state_matches_ram();
