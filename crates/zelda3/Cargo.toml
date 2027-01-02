@@ -15,6 +15,7 @@ parity-debug = ["zelda3-debug-env/parity-debug", "snes/parity-debug"]
 map-preview = []
 
 [dependencies]
+zelda3-display = { path = "../zelda3-display" }
 zelda3-debug-env = { path = "../zelda3-debug-env" }
 bincode = "1"
 opus = "0.3.1"

@@ -1,32 +1,4 @@
-/// Per-scanline HDMA-driven register values for the post-process color math pass.
-///
-/// Captured by running HDMA channels for all 224 scanlines before rendering.
-/// Index 0 = topmost visible scanline.
-#[derive(Clone, Copy, Default)]
-pub struct ScanlineRegs {
-    /// Window 1 left boundary (column index, inclusive).
-    pub window1_left: u8,
-    /// Window 1 right boundary (column index, inclusive).
-    pub window1_right: u8,
-    /// Window 2 left boundary (column index, inclusive).
-    pub window2_left: u8,
-    /// Window 2 right boundary (column index, inclusive).
-    pub window2_right: u8,
-    /// Main-screen layer-enable register (TM/$212C) for this scanline.
-    /// Bits: 0=BG1, 1=BG2, 2=BG3, 3=BG4, 4=OBJ. Captured from HDMA simulation.
-    pub screen_enabled_main: u8,
-    /// Per-BG horizontal scroll captured after HDMA for this scanline.
-    pub bg_h_scroll: [u16; 4],
-    /// Per-BG vertical scroll captured after HDMA for this scanline.
-    pub bg_v_scroll: [u16; 4],
-    /// Mode 7 matrix captured after HDMA for this scanline.
-    pub mode7_matrix: [i16; 8],
-    /// INIDISP was still forced blank when this visible scanline began.
-    pub forced_blank: bool,
-}
-
-pub type RawScanlineRegs = (u8, u8, u8, u8, u8, [u16; 4], [u16; 4], [i16; 8], bool);
-pub type RawScanlineFrame = [RawScanlineRegs; 224];
+pub use zelda3_display::{ScanlineFrame, ScanlineRegs};
 
 /// Data bundle for one GPU-rendered frame, borrowing directly from `PpuState`.
 ///
@@ -106,8 +78,8 @@ pub struct GpuFrame<'a> {
     pub windowsel_cm: u8,
     /// Window flags for all layers; 4 bits per layer.
     pub windowsel: u32,
-    /// Per-scanline window 1 boundaries, from HDMA pre-simulation (224 entries).
-    pub scanlines: Box<[ScanlineRegs; 224]>,
+    /// Resolved window, scroll, transform and visibility for each display row.
+    pub scanlines: Box<ScanlineFrame>,
     /// Optional source-art identity for dynamic BG3 text/glyph cells whose final pixels
     /// still come from live VRAM but whose editable art should resolve through a
     /// semantic source atlas entry.
@@ -199,7 +171,7 @@ pub struct GpuFrameCaptureInput<'a> {
     pub obj_vram: Option<&'a [u16]>,
     pub bg_vram: Option<&'a [u16]>,
     pub cgram: &'a [u16],
-    pub raw_scanlines: &'a RawScanlineFrame,
+    pub scanlines: &'a ScanlineFrame,
     pub bg3_source_tiles: &'a [GpuBg3SourceTile],
     pub bg3_vwf_glyph_runs: &'a [GpuBg3VwfGlyphRun],
     pub dialogue_message_id: Option<u16>,
@@ -231,37 +203,6 @@ pub struct GpuBg3VwfGlyphRun {
 }
 
 impl<'a> GpuFrame<'a> {
-    pub fn scanlines_from_raw(raw: &RawScanlineFrame) -> Box<[ScanlineRegs; 224]> {
-        let mut result = Box::new([ScanlineRegs::default(); 224]);
-        for (
-            dst,
-            &(w1l, w1r, w2l, w2r, tm, bg_h_scroll, bg_v_scroll, mode7_matrix, forced_blank),
-        ) in result.iter_mut().zip(raw.iter())
-        {
-            dst.window1_left = w1l;
-            dst.window1_right = w1r;
-            dst.window2_left = w2l;
-            dst.window2_right = w2r;
-            dst.screen_enabled_main = tm;
-            dst.bg_h_scroll = bg_h_scroll;
-            dst.bg_v_scroll = bg_v_scroll;
-            dst.mode7_matrix = mode7_matrix;
-            dst.forced_blank = forced_blank;
-        }
-        result
-    }
-
-    pub fn from_source_and_raw_scanlines<S>(
-        source: &S,
-        cgram: &'a [u16],
-        raw_scanlines: &RawScanlineFrame,
-    ) -> Self
-    where
-        S: GpuFrameSource<'a> + ?Sized,
-    {
-        Self::from_source(source, cgram, Self::scanlines_from_raw(raw_scanlines))
-    }
-
     pub fn from_capture_input(input: GpuFrameCaptureInput<'a>) -> Self {
         let registers = input.registers;
         Self {
@@ -297,7 +238,7 @@ impl<'a> GpuFrame<'a> {
             prevent_math_mode: registers.prevent_math_mode,
             windowsel_cm: ((registers.windowsel >> 20) & 0xF) as u8,
             windowsel: registers.windowsel,
-            scanlines: Self::scanlines_from_raw(input.raw_scanlines),
+            scanlines: Box::new(*input.scanlines),
             bg3_source_tiles: input.bg3_source_tiles,
             bg3_vwf_glyph_runs: input.bg3_vwf_glyph_runs,
             dialogue_message_id: input.dialogue_message_id,
@@ -326,7 +267,7 @@ impl<'a> GpuFrame<'a> {
             .map(|snapshot| &snapshot.words)
     }
 
-    pub fn from_source<S>(source: &S, cgram: &'a [u16], scanlines: Box<[ScanlineRegs; 224]>) -> Self
+    pub fn from_source<S>(source: &S, cgram: &'a [u16], scanlines: Box<ScanlineFrame>) -> Self
     where
         S: GpuFrameSource<'a> + ?Sized,
     {
@@ -696,7 +637,7 @@ mod tests {
     }
 
     #[test]
-    fn gpu_frame_from_source_and_raw_scanlines_owns_scanline_conversion() {
+    fn gpu_frame_from_source_preserves_scanline_fields() {
         let vram = [0x1111, 0x2222];
         let cgram = [0x3333, 0x4444];
         let oam = [0x5555, 0x6666];
@@ -704,20 +645,20 @@ mod tests {
             vram: &vram,
             oam: &oam,
         };
-        let mut raw = [(0, 0, 0, 0, 0, [0; 4], [0; 4], [0; 8], false); 224];
-        raw[7] = (
-            1,
-            2,
-            3,
-            4,
-            0x1f,
-            [10, 11, 12, 13],
-            [20, 21, 22, 23],
-            [30, 31, 32, 33, 34, 35, 36, 37],
-            true,
-        );
+        let mut rows = [ScanlineRegs::default(); 224];
+        rows[7] = ScanlineRegs {
+            window1_left: 1,
+            window1_right: 2,
+            window2_left: 3,
+            window2_right: 4,
+            screen_enabled_main: 0x1f,
+            bg_h_scroll: [10, 11, 12, 13],
+            bg_v_scroll: [20, 21, 22, 23],
+            mode7_matrix: [30, 31, 32, 33, 34, 35, 36, 37],
+            forced_blank: true,
+        };
 
-        let frame = GpuFrame::from_source_and_raw_scanlines(&source, &cgram, &raw);
+        let frame = GpuFrame::from_source(&source, &cgram, Box::new(rows));
 
         assert_eq!(frame.scanlines[7].window1_left, 1);
         assert_eq!(frame.scanlines[7].window1_right, 2);
@@ -741,18 +682,18 @@ mod tests {
         let vram = [0x1111, 0x2222];
         let cgram = [0x3333, 0x4444];
         let oam = [0x5555, 0x6666];
-        let mut raw = [(0, 0, 0, 0, 0, [0; 4], [0; 4], [0; 8], false); 224];
-        raw[3] = (
-            9,
-            10,
-            11,
-            12,
-            0x12,
-            [100, 101, 102, 103],
-            [200, 201, 202, 203],
-            [-1, -2, -3, -4, -5, -6, -7, -8],
-            true,
-        );
+        let mut rows = [ScanlineRegs::default(); 224];
+        rows[3] = ScanlineRegs {
+            window1_left: 9,
+            window1_right: 10,
+            window2_left: 11,
+            window2_right: 12,
+            screen_enabled_main: 0x12,
+            bg_h_scroll: [100, 101, 102, 103],
+            bg_v_scroll: [200, 201, 202, 203],
+            mode7_matrix: [-1, -2, -3, -4, -5, -6, -7, -8],
+            forced_blank: true,
+        };
         let registers = GpuFrameRegisterSnapshot {
             vram: &vram,
             oam: &oam,
@@ -812,7 +753,7 @@ mod tests {
             obj_vram: None,
             bg_vram: None,
             cgram: &cgram,
-            raw_scanlines: &raw,
+            scanlines: &rows,
             bg3_source_tiles: &[],
             bg3_vwf_glyph_runs: &[],
             dialogue_message_id: None,

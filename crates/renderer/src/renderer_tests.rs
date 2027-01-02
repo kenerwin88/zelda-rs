@@ -9,7 +9,7 @@ fn modern_source_fingerprint_distinguishes_obj_latch_only_publication() {
     decoded_obj[0x4020] = 1;
     let cgram = vec![0u16; 0x100];
     let oam = vec![0u16; 0x110];
-    let raw_scanlines = [(0, 0, 0, 0, 0, [0; 4], [0; 4], [0; 8], false); 224];
+    let scanlines = [ScanlineRegs::default(); 224];
     let registers = GpuFrameRegisterSnapshot {
         vram: &vram,
         oam: &oam,
@@ -46,7 +46,7 @@ fn modern_source_fingerprint_distinguishes_obj_latch_only_publication() {
             obj_vram,
             bg_vram: None,
             cgram: &cgram,
-            raw_scanlines: &raw_scanlines,
+            scanlines: &scanlines,
             bg3_source_tiles: &[],
             bg3_vwf_glyph_runs: &[],
             dialogue_message_id: None,
@@ -76,7 +76,7 @@ fn modern_source_fingerprint_distinguishes_bg_latch_only_publication() {
     decoded_bg[0x3b20] = 1;
     let cgram = vec![0u16; 0x100];
     let oam = vec![0u16; 0x110];
-    let raw_scanlines = [(0, 0, 0, 0, 0, [0; 4], [0; 4], [0; 8], false); 224];
+    let scanlines = [ScanlineRegs::default(); 224];
     let registers = GpuFrameRegisterSnapshot {
         vram: &vram,
         oam: &oam,
@@ -113,7 +113,7 @@ fn modern_source_fingerprint_distinguishes_bg_latch_only_publication() {
             obj_vram: None,
             bg_vram,
             cgram: &cgram,
-            raw_scanlines: &raw_scanlines,
+            scanlines: &scanlines,
             bg3_source_tiles: &[],
             bg3_vwf_glyph_runs: &[],
             dialogue_message_id: None,

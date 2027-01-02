@@ -9,7 +9,7 @@ use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::{env, fs};
 
-use snes::{DmaChannel, DmaState, PpuState, WRAM_SIZE};
+use snes::{DmaState, PpuState, WRAM_SIZE};
 
 use crate::config::config_value_bytes;
 #[cfg(test)]
@@ -541,17 +541,6 @@ const ATTRACT_LEGEND_TILEMAP_BYTES_3: [u8; 266] = [
     0,
 ];
 
-const SIMPLE_HDMA_B_ADR_OFFSETS: [[u8; 4]; 8] = [
-    [0, 0, 0, 0],
-    [0, 1, 0, 1],
-    [0, 0, 0, 0],
-    [0, 0, 1, 1],
-    [0, 1, 2, 3],
-    [0, 1, 0, 1],
-    [0, 0, 0, 0],
-    [0, 0, 1, 1],
-];
-const SIMPLE_HDMA_TRANSFER_LENGTH: [usize; 8] = [1, 2, 2, 4, 4, 4, 2, 4];
 const DMA_SAVELOAD_SLOT_SIZE: usize = snes::dma::DmaState::C_SAVELOAD_SIZE;
 const PPU_SAVELOAD_SLOT_SIZE: usize = snes::ppu::PpuState::C_SAVELOAD_SIZE;
 const APU_RAM_SAVELOAD_SIZE: usize = 0x10000;
@@ -600,18 +589,6 @@ const MAP_MODE_PERSPECTIVE_ZOOMS_FAR: [u16; 240] = [
     97, 97, 96, 96, 96, 96, 96, 96, 96, 96, 96, 95, 95, 95, 95, 95, 95, 95, 94, 94, 94, 94, 94, 94,
     94, 94, 94,
 ];
-
-#[derive(Clone, Default)]
-struct SimpleHdma {
-    table: Option<Vec<u8>>,
-    table_pos: usize,
-    indir: Vec<u8>,
-    indir_pos: usize,
-    rep_count: u8,
-    mode: u8,
-    ppu_addr: u8,
-    indir_bank: u8,
-}
 
 enum SaveLoadFunc<'a, 'b> {
     Save(&'a mut ByteArray),
@@ -749,6 +726,8 @@ mod rtl_poly;
 mod rtl_publication;
 mod rtl_save;
 mod rtl_scroll;
+mod screen_effects;
+pub use screen_effects::ScreenEffects;
 mod rtl_spotlight;
 mod rtl_types_display;
 mod rtl_vram;

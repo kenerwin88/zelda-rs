@@ -10,7 +10,7 @@ use std::time::Instant;
 
 use crate::image_output::decode_rgba_png;
 use platform::NativeFrontend;
-use renderer::{GpuFrame, RawScanlineFrame};
+use renderer::{GpuFrame, ScanlineFrame};
 use serde::Deserialize;
 use snes::ppu::PpuRenderFlags;
 use zelda3::ZeldaState;
@@ -46,7 +46,7 @@ pub struct LiveGpuFrameCapture {
     hardware_startup_transient: Option<renderer::gpu_frame::HardwareStartupTransient>,
     ppu: snes::ppu::PpuState,
     cgram: Vec<u16>,
-    raw_scanlines: Box<RawScanlineFrame>,
+    scanlines: Box<ScanlineFrame>,
     source_entries: Vec<zelda3::LogicalChrSrc>,
     bg3_source_tiles: Vec<renderer::GpuBg3SourceTile>,
     bg3_vwf_glyph_runs: Vec<renderer::GpuBg3VwfGlyphRun>,
@@ -105,12 +105,11 @@ pub(crate) struct ModernAssetGpuReadbackRenderer {
 }
 
 impl LiveGpuFrameCapture {
-    pub fn from_game(game: &mut ZeldaState) -> Self {
-        game.with_display_snapshot(Self::from_current_game)
-    }
-
-    fn from_current_game(game: &mut ZeldaState) -> Self {
-        let cgram = game.cgram_after_first_hdma_line();
+    pub fn from_game(game: &ZeldaState) -> Self {
+        let zelda3::zelda_rtl::ScreenEffects {
+            palette: cgram,
+            scanlines,
+        } = game.screen_effects();
         let debug_target_frame = zelda3::debug_env::var!("ZELDA3_DEBUG_DISPLAY_VRAM_FRAME")
             .ok()
             .and_then(|frame| frame.parse::<u32>().ok());
@@ -167,15 +166,14 @@ impl LiveGpuFrameCapture {
                 provenance.known[index],
             );
         }
-        let raw_scanlines = game.ppu_scanline_windows();
         if debug_this_frame && zelda3::debug_env::var_os!("ZELDA3_DEBUG_CGRAM_INDEX").is_some() {
             eprintln!(
                 "renderer_scanline_registers host={} ppu_tm={:02x} line0_tm={:02x} line40_tm={:02x} line223_tm={:02x}",
                 game.frame_ctr_dbg,
                 game.ppu.screen_enabled[0],
-                raw_scanlines[0].4,
-                raw_scanlines[40].4,
-                raw_scanlines[223].4,
+                scanlines[0].screen_enabled_main,
+                scanlines[40].screen_enabled_main,
+                scanlines[223].screen_enabled_main,
             );
         }
         let ppu = game.ppu.clone();
@@ -367,7 +365,7 @@ impl LiveGpuFrameCapture {
             hardware_startup_transient: None,
             ppu,
             cgram,
-            raw_scanlines,
+            scanlines,
             source_entries,
             bg3_source_tiles,
             bg3_vwf_glyph_runs,
@@ -387,7 +385,7 @@ impl LiveGpuFrameCapture {
             self.hardware_startup_transient.clone(),
             &self.ppu,
             &self.cgram,
-            self.raw_scanlines.as_ref(),
+            self.scanlines.as_ref(),
             &self.bg3_source_tiles,
             &self.bg3_vwf_glyph_runs,
             self.dialogue_message_id,
@@ -1049,7 +1047,7 @@ pub(crate) fn new_gpu_play_renderer() -> Box<dyn crate::play_renderer::PlayRende
     Box::new(GpuPlayRenderer::new())
 }
 
-pub(crate) fn capture_gpu_frame_from_game(game: &mut ZeldaState) -> LiveGpuFrameCapture {
+pub(crate) fn capture_gpu_frame_from_game(game: &ZeldaState) -> LiveGpuFrameCapture {
     LiveGpuFrameCapture::from_game(game)
 }
 
@@ -1401,7 +1399,7 @@ fn hash_capture_identity<H: Hasher>(capture: &LiveGpuFrameCapture, hasher: &mut 
     registers.clip_mode.hash(hasher);
     registers.prevent_math_mode.hash(hasher);
     registers.windowsel.hash(hasher);
-    input.raw_scanlines.hash(hasher);
+    input.scanlines.hash(hasher);
     for src in capture.source_entries() {
         src.kind.hash(hasher);
         src.pack.hash(hasher);
@@ -1482,7 +1480,7 @@ fn gpu_frame_capture_from_ppu<'a>(
     hardware_startup_transient: Option<renderer::gpu_frame::HardwareStartupTransient>,
     ppu: &'a snes::ppu::PpuState,
     cgram: &'a [u16],
-    raw_scanlines: &'a RawScanlineFrame,
+    scanlines: &'a ScanlineFrame,
     bg3_source_tiles: &'a [renderer::GpuBg3SourceTile],
     bg3_vwf_glyph_runs: &'a [renderer::GpuBg3VwfGlyphRun],
     dialogue_message_id: Option<u16>,
@@ -1504,7 +1502,7 @@ fn gpu_frame_capture_from_ppu<'a>(
             .as_deref()
             .filter(|vram| vram.len() == ppu.vram.len()),
         cgram,
-        raw_scanlines,
+        scanlines,
         bg3_source_tiles,
         bg3_vwf_glyph_runs,
         dialogue_message_id,
@@ -1572,6 +1570,13 @@ fn gpu_frame_register_snapshot_from_ppu<'a>(
 mod tests {
     use super::*;
 
+    fn bg3_scanlines() -> Box<ScanlineFrame> {
+        Box::new([renderer::ScanlineRegs {
+            screen_enabled_main: 0x04,
+            ..Default::default()
+        }; 224])
+    }
+
     const SUBMODULE_INDEX: usize = 0x11;
     const SAVED_MODULE_FOR_MENU: usize = 0x010c;
     const MESSAGING_MODULE: usize = 0x1cd8;
@@ -1580,20 +1585,20 @@ mod tests {
     fn capture_uses_ppu_without_host_boot_material() {
         let mut game = ZeldaState::new();
         game.frame_ctr_dbg = 83;
-        let logical_capture = LiveGpuFrameCapture::from_game(&mut game);
+        let logical_capture = LiveGpuFrameCapture::from_game(&game);
         assert!(logical_capture.hardware_startup_transient.is_none());
     }
 
     #[test]
     fn validation_cache_key_distinguishes_obj_latch_only_publication() {
         let mut game = ZeldaState::new();
-        let without_latch = LiveGpuFrameCapture::from_current_game(&mut game);
+        let without_latch = LiveGpuFrameCapture::from_game(&game);
         let without_latch_key = validation_cache_key(&without_latch);
 
         let mut decoded_obj = game.ppu.vram.clone();
         decoded_obj[0x4020] ^= 1;
         game.ppu.obj_vram_latch = Some(decoded_obj);
-        let with_latch = LiveGpuFrameCapture::from_current_game(&mut game);
+        let with_latch = LiveGpuFrameCapture::from_game(&game);
 
         assert_ne!(without_latch_key, validation_cache_key(&with_latch));
         assert_eq!(without_latch.ppu.vram, with_latch.ppu.vram);
@@ -1602,14 +1607,14 @@ mod tests {
     #[test]
     fn validation_cache_key_distinguishes_presentation_register_publication() {
         let mut game = ZeldaState::new();
-        let before = LiveGpuFrameCapture::from_current_game(&mut game);
+        let before = LiveGpuFrameCapture::from_game(&game);
         let before_key = validation_cache_key(&before);
 
         game.ppu.screen_enabled[0] ^= 1;
-        let after = LiveGpuFrameCapture::from_current_game(&mut game);
+        let after = LiveGpuFrameCapture::from_game(&game);
 
         assert_ne!(before_key, validation_cache_key(&after));
-        assert_ne!(before.raw_scanlines, after.raw_scanlines);
+        assert_ne!(before.scanlines, after.scanlines);
     }
 
     #[test]
@@ -1671,17 +1676,12 @@ mod tests {
             }]
         );
 
-        let mut raw_scanlines: Box<RawScanlineFrame> =
-            Box::new([(0, 0, 0, 0, 0x04, [0; 4], [0; 4], [0; 8], false); 224]);
-        for scanline in raw_scanlines.iter_mut() {
-            scanline.5[2] = 0;
-            scanline.6[2] = 0;
-        }
+        let scanlines = bg3_scanlines();
         let capture = LiveGpuFrameCapture {
             hardware_startup_transient: None,
             ppu,
             cgram: vec![0u16; 256],
-            raw_scanlines,
+            scanlines,
             source_entries: Vec::new(),
             bg3_source_tiles,
             bg3_vwf_glyph_runs: Vec::new(),
@@ -1756,17 +1756,12 @@ mod tests {
             }]
         );
 
-        let mut raw_scanlines: Box<RawScanlineFrame> =
-            Box::new([(0, 0, 0, 0, 0x04, [0; 4], [0; 4], [0; 8], false); 224]);
-        for scanline in raw_scanlines.iter_mut() {
-            scanline.5[2] = 0;
-            scanline.6[2] = 0;
-        }
+        let scanlines = bg3_scanlines();
         let capture = LiveGpuFrameCapture {
             hardware_startup_transient: None,
             ppu,
             cgram: vec![0u16; 256],
-            raw_scanlines,
+            scanlines,
             source_entries: Vec::new(),
             bg3_source_tiles,
             bg3_vwf_glyph_runs: Vec::new(),
@@ -1836,7 +1831,7 @@ mod tests {
             hardware_startup_transient: None,
             ppu,
             cgram: vec![0u16; 256],
-            raw_scanlines: Box::new([(0, 0, 0, 0, 0x04, [0; 4], [0; 4], [0; 8], false); 224]),
+            scanlines: bg3_scanlines(),
             source_entries: Vec::new(),
             bg3_source_tiles: Vec::new(),
             bg3_vwf_glyph_runs: Vec::new(),
@@ -1945,7 +1940,7 @@ mod tests {
             hardware_startup_transient: None,
             ppu,
             cgram: vec![0u16; 256],
-            raw_scanlines: Box::new([(0, 0, 0, 0, 0x04, [0; 4], [0; 4], [0; 8], false); 224]),
+            scanlines: bg3_scanlines(),
             source_entries: Vec::new(),
             bg3_source_tiles: Vec::new(),
             bg3_vwf_glyph_runs: Vec::new(),
@@ -1966,7 +1961,7 @@ mod tests {
         game.set_current_dialogue_message_id(0);
         assert!(!game.is_dialogue_display_active());
 
-        let capture = capture_gpu_frame_from_game(&mut game);
+        let capture = capture_gpu_frame_from_game(&game);
 
         assert_eq!(capture.dialogue_message_id(), None);
         assert!(capture.source_dialogue_ir().is_empty());
@@ -2006,7 +2001,7 @@ mod tests {
 
         assert_eq!(render.via, "variant-gpu");
         assert_eq!(render.frame.as_slice().len(), 256 * 224 * 4);
-        let capture = capture_gpu_frame_from_game(&mut game);
+        let capture = capture_gpu_frame_from_game(&game);
         assert_no_dynamic_bg3_text_chunks(&capture);
     }
 
@@ -2033,7 +2028,7 @@ mod tests {
         let mut saw_source_glyph_runs = None;
         for _ in 0..160 {
             game.zelda_run_frame(0);
-            let frame_capture = capture_gpu_frame_from_game(&mut game);
+            let frame_capture = capture_gpu_frame_from_game(&game);
             let gpu_frame = frame_capture.gpu_frame();
             let source_table = renderer::source_table_from_entries(frame_capture.source_entries());
             let modern_assets =
@@ -2100,7 +2095,7 @@ mod tests {
             hardware_startup_transient: None,
             ppu,
             cgram,
-            raw_scanlines: Box::new([(0, 0, 0, 0, 0, [0; 4], [0; 4], [0; 8], false); 224]),
+            scanlines: Box::new([renderer::ScanlineRegs::default(); 224]),
             source_entries: Vec::new(),
             bg3_source_tiles: Vec::new(),
             bg3_vwf_glyph_runs: Vec::new(),

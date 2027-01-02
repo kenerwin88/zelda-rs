@@ -86,7 +86,7 @@ fn load_actual_gear_palettes_applies_enhanced_glove_color() {
 }
 
 #[test]
-fn hdma_setup_and_simple_hdma_line_write_ppu() {
+fn screen_effects_hold_blank_until_next_span() {
     let mut state = ZeldaState::new();
     state.hdma_setup(0x0cfa87, 0x0cfa94, 0, 0, 0, 0);
 
@@ -95,14 +95,17 @@ fn hdma_setup_and_simple_hdma_line_write_ppu() {
     assert_eq!(state.dma.channel[6].b_adr, 0);
     assert_eq!(state.dma.channel[7].a_adr, 0xfa94);
 
-    state.dma.channel[6].hdma_active = true;
-    let mut hdma = SimpleHdma::default();
-    state.simple_hdma_init(&mut hdma, &state.dma.channel[6]);
-    state.simple_hdma_do_line(&mut hdma);
-
-    assert!(state.ppu.forced_blank);
-    assert_eq!(state.ppu.brightness, 0x0f);
-    assert_eq!(hdma.rep_count, 0x1f);
+    state.set_hdma_enable_mask(1 << 6);
+    state.ppu.forced_blank = false;
+    // One byte per entry reads the zero after 0xff as a terminator.
+    assert!(state.screen_effects().scanlines.iter().all(|row| row.forced_blank));
+    // In pair mode the same zero is data, followed by a new span at row 32.
+    state.hdma_setup(0x0cfa87, 0x0cfa94, 1, 0, 0, 0);
+    let rows = state.screen_effects().scanlines;
+    assert!(rows[0].forced_blank);
+    assert!(rows[31].forced_blank);
+    assert!(!rows[32].forced_blank);
+    assert!(!state.ppu.forced_blank);
 }
 
 #[test]
@@ -113,7 +116,7 @@ fn cgram_capture_preserves_dma_state() {
     state.dma.channel[6].hdma_active = true;
     let dma_before = state.dma.save_c_saveload();
 
-    state.cgram_after_first_hdma_line();
+    state.screen_effects();
 
     assert_eq!(state.dma.save_c_saveload(), dma_before);
 }
@@ -138,8 +141,7 @@ fn repeated_display_captures_preserve_dma_and_ppu_latches() {
     let mode7_before = (state.ppu.m7_matrix, state.ppu.m7_prev);
 
     for _ in 0..3 {
-        state.cgram_after_first_hdma_line();
-        state.ppu_scanline_windows();
+        state.screen_effects();
         assert_eq!(state.dma.save_c_saveload(), dma_before);
         assert_eq!(
             (state.ppu.scroll_prev, state.ppu.scroll_prev2),

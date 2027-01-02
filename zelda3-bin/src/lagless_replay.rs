@@ -259,13 +259,13 @@ fn replay(args: &[String]) -> Result<()> {
                 if renderer.quit_requested() { return Err("replay interrupted".into()); }
             } else {
                 // Match production's frame publication, without creating a GPU.
-                super::gpu_capture::capture_gpu_frame_from_game(&mut game);
+                super::gpu_capture::capture_gpu_frame_from_game(&game);
             }
             if iteration % every == 0 || iteration + 1 == frames {
                 println!("{{\"iteration\":{iteration},\"state_v2\":\"{:016x}\"}}", game.canonical_state_hash());
             }
         } else {
-            super::gpu_capture::capture_gpu_frame_from_game(&mut game);
+            super::gpu_capture::capture_gpu_frame_from_game(&game);
         }
         for (_, path) in save_at.iter().filter(|(at, _)| *at == iteration + 1) {
             fs::write(path, serde_json::to_vec_pretty(&ReplaySave { version: 1, movie_hash: movie.hash,
@@ -308,7 +308,7 @@ mod tests {
             live.zelda_run_frame(i32::from(input));
             live.zelda_render_audio(&mut audio, 735, 2);
             live.zelda_discard_unused_audio_frames();
-            super::super::gpu_capture::capture_gpu_frame_from_game(&mut live);
+            super::super::gpu_capture::capture_gpu_frame_from_game(&live);
             hashes.push(live.canonical_state_hash());
         }
         recording.finish().unwrap();
@@ -318,7 +318,7 @@ mod tests {
             replayed.zelda_run_frame(i32::from(input));
             replayed.zelda_render_audio(&mut audio, 735, 2);
             replayed.zelda_discard_unused_audio_frames();
-            super::super::gpu_capture::capture_gpu_frame_from_game(&mut replayed);
+            super::super::gpu_capture::capture_gpu_frame_from_game(&replayed);
             assert_eq!(replayed.canonical_state_hash(), hashes[frame], "iteration {frame}");
         }
         fs::remove_dir_all(dir).unwrap();

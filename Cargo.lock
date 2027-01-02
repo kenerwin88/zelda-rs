@@ -2013,6 +2013,7 @@ dependencies = [
  "winit",
  "zelda3-debug-env",
  "zelda3-dialogue",
+ "zelda3-display",
  "zelda3-palette",
 ]
 
@@ -3409,6 +3410,7 @@ dependencies = [
  "zelda3-compat",
  "zelda3-debug-env",
  "zelda3-dialogue",
+ "zelda3-display",
  "zelda3-palette",
  "zstd",
 ]
@@ -3466,6 +3468,10 @@ dependencies = [
  "sha1",
  "toml",
 ]
+
+[[package]]
+name = "zelda3-display"
+version = "0.0.0"
 
 [[package]]
 name = "zelda3-map"

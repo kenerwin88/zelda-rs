@@ -12,6 +12,7 @@ members = [
     "crates/assets",
     "crates/map-tools",
     "crates/zelda3-map",
+    "crates/zelda3-display",
     "crates/renderer",
     "zelda3-bin",
 ]

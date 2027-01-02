@@ -356,7 +356,7 @@ fn run_standalone_smoke(args: &[String]) {
             audio_hash = fnv1a64_extend(audio_hash, &sample.to_le_bytes());
         }
         game.zelda_discard_unused_audio_frames();
-        let display = crate::gpu_capture::capture_gpu_frame_from_game(&mut game);
+        let display = crate::gpu_capture::capture_gpu_frame_from_game(&game);
         last_ppu_hash = crate::gpu_capture::capture_identity_fnv1a64(&display);
         ppu_stream_hash = fnv1a64_extend(ppu_stream_hash, &last_ppu_hash.to_le_bytes());
 
@@ -1525,17 +1525,17 @@ mod tests {
             game.zelda_run_frame(i32::from(script.input_for_frame(frame)));
             if frame == 2400 {
                 // Only the keyboard should scroll horizontally during name entry.
-                let lines = game.ppu_scanline_windows();
-                assert_eq!((lines[126].5[2], lines[127].5[2]), (0, 0x1f0));
+                let lines = game.screen_effects().scanlines;
+                assert_eq!((lines[126].bg_h_scroll[2], lines[127].bg_h_scroll[2]), (0, 0x1f0));
             }
             if !(8421..=8530).contains(&frame) {
                 continue;
             }
             assert_eq!((game.main_module(), game.submodule()), (0x0e, 1));
             let bg = game.ppu.bg_layer[2];
-            for (y, line) in game.ppu_scanline_windows().iter().enumerate() {
+            for (y, line) in game.screen_effects().scanlines.iter().enumerate() {
                 assert_eq!(
-                    (line.5[2], line.6[2]),
+                    (line.bg_h_scroll[2], line.bg_v_scroll[2]),
                     (bg.h_scroll, bg.v_scroll),
                     "BG3 split at frame {frame}, row {y}"
                 );

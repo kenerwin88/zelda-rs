@@ -10,6 +10,7 @@ default = ["parity-debug"]
 parity-debug = ["zelda3-debug-env/parity-debug"]
 
 [dependencies]
+zelda3-display = { path = "../zelda3-display" }
 zelda3-debug-env = { path = "../zelda3-debug-env" }
 wgpu = "29"
 winit = "0.30"

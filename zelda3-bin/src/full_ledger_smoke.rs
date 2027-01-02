@@ -478,7 +478,7 @@ fn execute_segment(
         // Keep the original sparse hashes independent of the dense report.
         let sample = offset % verification.render_stride == 0 || is_last;
         if sample || records.is_some() {
-            let capture = capture_gpu_frame_from_game(&mut game);
+            let capture = capture_gpu_frame_from_game(&game);
             let p_hash = capture_identity_fnv1a64(&capture);
             let rgba = render_capture_cpu_rgba(&capture, source_atlas);
             let r_hash = fnv1a64(&rgba);

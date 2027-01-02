@@ -56,8 +56,7 @@ pub use frame_compare::{
 };
 pub use gpu_frame::{
     BgLayerRegs, GpuBg3SourceTile, GpuBg3VwfGlyphRun, GpuFrame, GpuFrameCaptureInput,
-    GpuFrameRegisterSnapshot, GpuFrameSource, Mode7Regs, ObjRegs, RawScanlineFrame,
-    RawScanlineRegs, ScanlineRegs,
+    GpuFrameRegisterSnapshot, GpuFrameSource, Mode7Regs, ObjRegs, ScanlineFrame, ScanlineRegs,
 };
 pub use modern_gpu::{
     ModernGpuCompositor, ModernGpuHeadless, ModernGpuVariantHeadless, ModernGpuVariantRenderer,
