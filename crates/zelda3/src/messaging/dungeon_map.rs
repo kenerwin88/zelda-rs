@@ -75,7 +75,7 @@ impl ZeldaState {
         self.signals_mut().increment_cgram_update_flag();
         self.increment_dungeon_map_init_state();
         self.set_hdma_enable_mask(hdmaen_bak);
-        self.display_update().set_bg_vram_load_mode(9);
+        self.request_background_stripes(BackgroundStripes::DungeonMap);
         self.set_core_update_disable_flag(9);
         self.replay_trace_ram_watch("dungmap-prep-exit");
     }
@@ -95,7 +95,7 @@ impl ZeldaState {
                 .write_vram_upload_buffer_word(14, DUNGEON_MAP_LEVEL_LABEL_TOP_TILES[i]);
             self.display_update()
                 .write_vram_upload_buffer_word(30, DUNGEON_MAP_LEVEL_LABEL_BOTTOM_TILES[i]);
-            self.display_update().set_bg_vram_load_mode(1);
+            self.request_background_stripes(BackgroundStripes::UploadBuffer);
         }
         self.increment_dungeon_map_init_state();
     }
@@ -165,7 +165,7 @@ impl ZeldaState {
         self.display_update()
             .terminate_vram_upload_buffer_at(offset);
         self.increment_dungeon_map_init_state();
-        self.display_update().set_bg_vram_load_mode(1);
+        self.request_background_stripes(BackgroundStripes::UploadBuffer);
     }
 
     /// ROM: `Module0E_03_01_03_DrawRooms`
@@ -211,7 +211,7 @@ impl ZeldaState {
             .wrapping_add(1);
         self.set_dungeon_map_current_floor(dungmap_cur_floor);
         self.clear_dungeon_map_scroll_state();
-        self.set_pending_nmi_subroutine(8);
+        self.request_graphics_upload(GraphicsUpload::Bg2Left);
         self.set_nmi_load_target_page(0x22);
         self.increment_dungeon_map_init_state();
     }
@@ -537,7 +537,7 @@ impl ZeldaState {
             self.set_dungeon_map_current_floor(floor);
         }
         self.set_dungeon_map_scroll_draw_offset(scroll_draw_offset);
-        self.set_pending_nmi_subroutine(8);
+        self.request_graphics_upload(GraphicsUpload::Bg2Left);
     }
 
     /// ROM: `DungeonMap_ScrollFloors`
@@ -906,7 +906,7 @@ impl ZeldaState {
         }
         assert_eq!(self.game_state.dungeon.room_load.quadrant_upload_index(), 0x10);
 
-        self.clear_pending_nmi_subroutine();
+        self.clear_pending_graphics_upload();
         self.frame_mut().set_subsubmodule(0);
         self.set_hdma_enable_mask(hdmaen_bak);
         let mapbak_palette = self

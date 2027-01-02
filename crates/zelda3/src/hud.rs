@@ -577,7 +577,7 @@ impl ZeldaState {
             self.write_vram_upload_tilemap_word(i * 2, 0x207f);
         }
         self.signals_mut().set_sound_effect_2(17);
-        self.set_pending_nmi_subroutine(1);
+        self.request_graphics_upload(GraphicsUpload::Tilemap);
         self.set_nmi_load_target_page(0x22);
         self.overworld_mut().map_ui.increment_map_state();
     }
@@ -621,7 +621,7 @@ impl ZeldaState {
         }
 
         self.set_flashing_circle_timer(16);
-        self.set_pending_nmi_subroutine(1);
+        self.request_graphics_upload(GraphicsUpload::Tilemap);
         self.set_nmi_load_target_page(0x22);
         self.overworld_mut().map_ui.increment_map_state();
     }
@@ -641,7 +641,7 @@ impl ZeldaState {
 
     pub(super) fn hud_choose_next_mode(&mut self) {
         if self.hud_have_any_items() {
-            self.set_pending_nmi_subroutine(1);
+            self.request_graphics_upload(GraphicsUpload::Tilemap);
             self.set_nmi_load_target_page(0x22);
             self.hud_draw_selected_y_button_item();
             let overworld_map_state = if self.game_state.inventory.save_progress.hud_current_item()
@@ -826,7 +826,7 @@ impl ZeldaState {
             self.overworld_mut().map_ui.set_map_state(7);
         }
 
-        self.set_pending_nmi_subroutine(1);
+        self.request_graphics_upload(GraphicsUpload::Tilemap);
         self.set_nmi_load_target_page(0x22);
     }
 
@@ -905,7 +905,7 @@ impl ZeldaState {
             self.overworld_mut().map_ui.increment_map_state();
             self.set_bottle_menu_row(17);
         }
-        self.set_pending_nmi_subroutine(1);
+        self.request_graphics_upload(GraphicsUpload::Tilemap);
         self.set_nmi_load_target_page(0x22);
     }
 
@@ -942,7 +942,7 @@ impl ZeldaState {
         if (row as i8) < 0 {
             self.overworld_mut().map_ui.increment_map_state();
         }
-        self.set_pending_nmi_subroutine(1);
+        self.request_graphics_upload(GraphicsUpload::Tilemap);
         self.set_nmi_load_target_page(0x22);
     }
 
@@ -1016,7 +1016,7 @@ impl ZeldaState {
     pub(super) fn hud_draw_bottle_menu_update(&mut self) {
         self.hud_draw_bottle_menu();
         self.hud_draw_selected_y_button_item();
-        self.set_pending_nmi_subroutine(1);
+        self.request_graphics_upload(GraphicsUpload::Tilemap);
         self.set_nmi_load_target_page(0x22);
     }
 
@@ -1035,7 +1035,7 @@ impl ZeldaState {
         if row == 19 {
             self.overworld_mut().map_ui.increment_map_state();
         }
-        self.set_pending_nmi_subroutine(1);
+        self.request_graphics_upload(GraphicsUpload::Tilemap);
         self.set_nmi_load_target_page(0x22);
     }
 
@@ -1043,7 +1043,7 @@ impl ZeldaState {
         self.hud_draw_progress_icons();
         self.hud_draw_equipment_box();
         self.overworld_mut().map_ui.set_map_state(4);
-        self.set_pending_nmi_subroutine(1);
+        self.request_graphics_upload(GraphicsUpload::Tilemap);
         self.set_nmi_load_target_page(0x22);
     }
 

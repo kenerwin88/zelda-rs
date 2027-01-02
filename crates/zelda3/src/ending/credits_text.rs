@@ -201,7 +201,7 @@ impl ZeldaState {
         self.display_update()
             .set_vram_upload_cursor((dst - upload_base) as u16);
         self.write_vram_upload_absolute_byte(dst, 0xff);
-        self.display_update().set_bg_vram_load_mode(1);
+        self.request_background_stripes(BackgroundStripes::UploadBuffer);
     }
 
     pub(super) fn credits_ending_sequence_text_payload(&self) -> Vec<u16> {
@@ -247,7 +247,7 @@ impl ZeldaState {
         self.display_update()
             .set_vram_upload_cursor((end - base) as u16);
         self.write_vram_upload_absolute_byte(end, 0xff);
-        self.display_update().set_bg_vram_load_mode(1);
+        self.request_background_stripes(BackgroundStripes::UploadBuffer);
     }
 
     pub(in crate::zelda_rtl) fn credits_brighten_triangles(&mut self) {

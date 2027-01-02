@@ -180,7 +180,7 @@ impl ZeldaState {
         self.write_overworld_vram_word(dst, 0xffff);
         self.write_overworld_vram_word(dst + 1, 0xffff);
         if dst != 0 {
-            self.set_pending_nmi_subroutine(3);
+            self.request_graphics_upload(GraphicsUpload::OverworldScroll);
         }
     }
 
@@ -230,7 +230,7 @@ impl ZeldaState {
         }
         let scan = if horizontal { West } else { North };
         self.overworld_mut().transition.set_direction_bits(scan.bits());
-        self.set_pending_nmi_subroutine(3);
+        self.request_graphics_upload(GraphicsUpload::OverworldScroll);
         self.write_overworld_vram_word(0, if horizontal { 0x8040 } else { 0x0080 });
 
         let mut dst = 1;

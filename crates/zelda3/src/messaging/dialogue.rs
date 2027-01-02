@@ -72,7 +72,7 @@ impl ZeldaState {
         self.messaging_update()
             .fill_messaging_render_buffer_word_range(0, 0x7e0 / 2, 0);
         self.messaging_state_mut().clear_dialogue_msg_read_pos();
-        self.set_pending_nmi_subroutine(2);
+        self.request_graphics_upload(GraphicsUpload::DialogueText);
         self.set_core_update_disable_flag(2);
     }
 
@@ -210,13 +210,13 @@ impl ZeldaState {
             d = self.render_text_draw_border_row(d, 6);
         }
         self.render_text_draw_border_row(d, 12);
-        self.display_update().set_bg_vram_load_mode(1);
+        self.request_background_stripes(BackgroundStripes::UploadBuffer);
         self.messaging_state_mut().set_text_render_state(2);
     }
 
     /// ROM: `RenderText_Draw_BorderIncremental`
     pub(in crate::zelda_rtl) fn render_text_draw_border_incremental(&mut self) {
-        self.display_update().set_bg_vram_load_mode(1);
+        self.request_background_stripes(BackgroundStripes::UploadBuffer);
         let mut a = self.game_state.messaging.runtime.text_incremental_state();
         let d = 0x1002;
         if a != 0 {
@@ -256,7 +256,7 @@ impl ZeldaState {
     }
 
     pub(in crate::zelda_rtl) fn finish_dialogue_character_render_call(&mut self) {
-        self.set_pending_nmi_subroutine(2);
+        self.request_graphics_upload(GraphicsUpload::DialogueText);
         self.set_core_update_disable_flag(2);
     }
 
@@ -409,7 +409,7 @@ impl ZeldaState {
             .write_vram_upload_buffer_word(4, 0x387f);
         self.display_update()
             .write_vram_upload_buffer_word(6, 0xffff);
-        self.display_update().set_bg_vram_load_mode(1);
+        self.request_background_stripes(BackgroundStripes::UploadBuffer);
         self.messaging_state_mut().clear_module();
         self.frame_mut().set_submodule(0);
         let saved_module = self.game_state.frame.saved_module_for_menu;
@@ -735,7 +735,7 @@ impl ZeldaState {
         }
         self.display_update()
             .write_vram_upload_absolute_word(d, 0xffff);
-        self.display_update().set_bg_vram_load_mode(1);
+        self.request_background_stripes(BackgroundStripes::UploadBuffer);
     }
 
     /// ROM: `Text_GenerateMessagePointers`
@@ -864,7 +864,7 @@ impl ZeldaState {
         self.load_overworld_map_palette();
         self.load_actual_gear_palettes();
         self.signals_mut().increment_cgram_update_flag();
-        self.set_pending_nmi_subroutine(7);
+        self.request_graphics_upload(GraphicsUpload::LightWorldMap);
         self.set_screen_brightness(0);
         self.increment_core_update_disable_flag();
         self.overworld_mut().map_ui.increment_map_state();

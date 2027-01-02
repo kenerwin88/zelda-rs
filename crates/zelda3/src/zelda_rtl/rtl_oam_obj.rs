@@ -12,10 +12,6 @@ impl ZeldaState {
             .allocate_oam_entries(entry_count)
     }
 
-    pub(crate) fn sprite_oam_shadow_buffer(&self) -> &[u8] {
-        self.game_state.display.sprite_oam_shadow_buffer(&self.ram)
-    }
-
     pub(crate) fn cached_sprite_slot(&self, slot: usize) -> CachedSpriteRead {
         self.game_state.sprites.cached_sprites.slot(slot)
     }

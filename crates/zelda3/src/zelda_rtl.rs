@@ -99,7 +99,7 @@ use crate::game_state::{
     OverlordSlotMut, OverlordSlotView, OverworldConfigTableRead, OverworldMap16Decode,
     OverworldMap16DecodeScratch, OverworldMap16LoadState, OverworldMap16SourcePage,
     PolyRuntimeState, PpuScrollCopyState, RamPlayerStateViewMut,
-    EffectRows, SmallOverworldMap16ScrollBackupState, SpotlightHdmaState, SystemSignalsState, WindowSpan,
+    BackgroundStripes, EffectRows, GraphicsUpload, SmallOverworldMap16ScrollBackupState, SpotlightHdmaState, SystemSignalsState, WindowSpan,
     SystemWorkArea, TagalongSlotRead,
 };
 use crate::types::{read_le_u16, write_le_u16, xy, MemBlk};

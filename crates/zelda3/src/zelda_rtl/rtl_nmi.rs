@@ -11,16 +11,16 @@ impl ZeldaState {
         self.display_core_mut().clear_nmi_update_latch();
     }
 
-    pub(crate) fn set_pending_nmi_subroutine(&mut self, value: u8) {
-        self.display_core_mut().set_pending_nmi_subroutine(value);
+    pub(crate) fn request_graphics_upload(&mut self, value: GraphicsUpload) {
+        self.display_core_mut().request_graphics_upload(value);
     }
 
-    pub(crate) fn clear_pending_nmi_subroutine(&mut self) {
-        self.display_core_mut().clear_pending_nmi_subroutine();
+    pub(crate) fn clear_pending_graphics_upload(&mut self) {
+        self.display_core_mut().clear_pending_graphics_upload();
     }
 
-    pub(crate) fn take_pending_nmi_subroutine(&mut self) -> u8 {
-        self.display_core_mut().take_pending_nmi_subroutine()
+    pub(crate) fn take_pending_graphics_upload(&mut self) -> GraphicsUpload {
+        self.display_core_mut().take_pending_graphics_upload()
     }
 
     pub(crate) fn set_nmi_copy_packets_request(&mut self, value: u8) {

@@ -193,7 +193,7 @@ impl ZeldaState {
                 self.overworld_draw_map16_persist(pos, 0x0da4);
                 self.overworld_draw_map16_persist(pos.wrapping_add(2), 0x0da6);
                 self.signals_mut().set_sound_effect_2(21);
-                self.display_update().set_bg_vram_load_mode(1);
+                self.request_background_stripes(BackgroundStripes::UploadBuffer);
                 return;
             }
             if a != 0x0149 && a != 0x0169 {
@@ -205,7 +205,7 @@ impl ZeldaState {
                     self.overworld_draw_map16_persist(pos, 0x0da4);
                     self.overworld_draw_map16_persist(pos.wrapping_add(2), 0x0da6);
                     self.signals_mut().set_sound_effect_2(21);
-                    self.display_update().set_bg_vram_load_mode(1);
+                    self.request_background_stripes(BackgroundStripes::UploadBuffer);
                     return;
                 }
                 if a == 0x4149 || a == 0x4169 {
@@ -305,7 +305,7 @@ impl ZeldaState {
         for &(pos, tile) in entries {
             self.overworld_draw_map16_persist(pos, tile);
         }
-        self.display_update().set_bg_vram_load_mode(1);
+        self.request_background_stripes(BackgroundStripes::UploadBuffer);
     }
 
     /// ROM: `OverworldEntrance_AdvanceAndBoom`
@@ -332,7 +332,7 @@ impl ZeldaState {
         for (i, pos) in TURTLE_ROCK_ENTRANCE_DRAW_POSITIONS.into_iter().enumerate() {
             self.overworld_draw_map16_persist(pos, 0x0e78 + i as u16);
         }
-        self.display_update().set_bg_vram_load_mode(1);
+        self.request_background_stripes(BackgroundStripes::UploadBuffer);
         self.set_core_update_disable_flag(1);
     }
 
@@ -462,7 +462,7 @@ impl ZeldaState {
         for (i, pos) in MIRE_ENTRANCE_BODY_POSITIONS.into_iter().enumerate() {
             self.overworld_draw_map16_persist(pos, start + i as u16);
         }
-        self.display_update().set_bg_vram_load_mode(1);
+        self.request_background_stripes(BackgroundStripes::UploadBuffer);
     }
 
     pub(super) fn draw_mire_row(&mut self, row: u16, start: u16) -> u16 {
@@ -636,7 +636,7 @@ impl ZeldaState {
             .write_vram_upload_buffer_word(4, 0x01e3);
         self.write_vram_upload_buffer_byte(6, 0xff);
         self.frame_mut().increment_subsubmodule();
-        self.display_update().set_bg_vram_load_mode(1);
+        self.request_background_stripes(BackgroundStripes::UploadBuffer);
     }
 
     /// ROM: `Overworld_AnimateEntrance_GanonsTower`
@@ -1039,7 +1039,7 @@ impl ZeldaState {
 
             self.overworld_draw_map16(pos, yv);
 
-            self.display_update().set_bg_vram_load_mode(1);
+            self.request_background_stripes(BackgroundStripes::UploadBuffer);
         }
 
         let map8_index = attr as usize * 4 + (((y & 8) >> 2) | (x & 1)) as usize;

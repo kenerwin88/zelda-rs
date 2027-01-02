@@ -256,7 +256,7 @@ impl ZeldaState {
             .clear_changeable_object_index(0);
         self.game_state.dungeon.object_tracking
             .clear_changeable_object_index(1);
-        self.set_pending_nmi_subroutine(22);
+        self.request_graphics_upload(GraphicsUpload::GameOverText);
         self.set_core_update_disable_flag(22);
         self.frame_mut().increment_submodule();
     }
@@ -424,7 +424,7 @@ impl ZeldaState {
                     self.save_game_file();
                 }
                 self.frame_mut().enter_module(5, 0);
-                self.clear_bg_vram_load_mode();
+                self.clear_background_stripes();
             } else {
                 let offset = self.selected_save_slot_source_offset();
                 self.save_load_scratch_mut().set_source_offset(offset);

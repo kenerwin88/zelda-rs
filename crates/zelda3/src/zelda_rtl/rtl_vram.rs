@@ -61,8 +61,13 @@ impl ZeldaState {
     }
 
     #[track_caller]
-    pub(crate) fn clear_bg_vram_load_mode(&mut self) {
-        self.display_core_mut().clear_bg_vram_load_mode();
+    pub(crate) fn request_background_stripes(&mut self, stripes: BackgroundStripes) {
+        self.display_update().request_background_stripes(stripes);
+    }
+
+    #[track_caller]
+    pub(crate) fn clear_background_stripes(&mut self) {
+        self.display_core_mut().clear_background_stripes();
     }
 
     pub(crate) fn set_chr_halfslot_request(&mut self, value: u8) {
@@ -303,8 +308,8 @@ impl crate::game_state::WorldState {
 
 impl crate::zelda_rtl::DisplayUpdate<'_> {
     #[track_caller]
-    pub(crate) fn set_bg_vram_load_mode(&mut self, value: u8) {
-        self.display_core_mut().set_bg_vram_load_mode(value);
+    pub(crate) fn request_background_stripes(&mut self, value: BackgroundStripes) {
+        self.display_core_mut().request_background_stripes(value);
     }
 
     #[track_caller]

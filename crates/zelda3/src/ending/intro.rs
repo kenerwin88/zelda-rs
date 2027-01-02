@@ -521,7 +521,7 @@ impl ZeldaState {
                     self.set_color_math_control(0x31);
                     self.frame_mut().set_subsubmodule(0);
                     self.signals_mut().increment_cgram_update_flag();
-                    self.display_update().set_bg_vram_load_mode(3);
+                    self.request_background_stripes(BackgroundStripes::Intro);
                     self.frame_mut().increment_submodule();
                 }
 

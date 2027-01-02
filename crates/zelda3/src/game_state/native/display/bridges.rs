@@ -589,17 +589,17 @@ impl<'a> NativeDisplayStateBridgeMut<'a> {
         );
     }
 
-    pub(super) fn debug_assert_pending_nmi_subroutine_matches_ram(&self) {
+    pub(super) fn debug_assert_pending_graphics_upload_matches_ram(&self) {
         debug_assert_eq!(
-            self.display.pending_nmi_subroutine,
-            ram_byte(self.ram, NMI_SUBROUTINE_INDEX)
+            self.display.pending_graphics_upload,
+            ram_byte(self.ram, NMI_SUBROUTINE_INDEX).into()
         );
     }
 
-    pub(super) fn debug_assert_bg_vram_load_mode_matches_ram(&self) {
+    pub(super) fn debug_assert_background_stripes_matches_ram(&self) {
         debug_assert_eq!(
-            self.display.bg_vram_load_mode,
-            ram_byte(self.ram, NMI_LOAD_BG_FROM_VRAM)
+            self.display.background_stripes,
+            ram_byte(self.ram, NMI_LOAD_BG_FROM_VRAM).into()
         );
     }
 
@@ -856,39 +856,39 @@ impl<'a> NativeDisplayStateBridgeMut<'a> {
         value
     }
 
-    pub(crate) fn set_pending_nmi_subroutine(&mut self, value: u8) {
-        self.display.set_pending_nmi_subroutine(value);
-        self.ram[NMI_SUBROUTINE_INDEX] = value;
-        self.debug_assert_pending_nmi_subroutine_matches_ram();
+    pub(crate) fn request_graphics_upload(&mut self, value: GraphicsUpload) {
+        self.display.request_graphics_upload(value);
+        self.ram[NMI_SUBROUTINE_INDEX] = value.into();
+        self.debug_assert_pending_graphics_upload_matches_ram();
     }
 
-    pub(crate) fn clear_pending_nmi_subroutine(&mut self) {
-        self.display.clear_pending_nmi_subroutine();
+    pub(crate) fn clear_pending_graphics_upload(&mut self) {
+        self.display.clear_pending_graphics_upload();
         self.ram[NMI_SUBROUTINE_INDEX] = 0;
-        self.debug_assert_pending_nmi_subroutine_matches_ram();
+        self.debug_assert_pending_graphics_upload_matches_ram();
     }
 
-    pub(crate) fn take_pending_nmi_subroutine(&mut self) -> u8 {
-        let value = self.display.take_pending_nmi_subroutine();
+    pub(crate) fn take_pending_graphics_upload(&mut self) -> GraphicsUpload {
+        let value = self.display.take_pending_graphics_upload();
         self.ram[NMI_SUBROUTINE_INDEX] = 0;
-        self.debug_assert_pending_nmi_subroutine_matches_ram();
+        self.debug_assert_pending_graphics_upload_matches_ram();
         value
     }
 
     #[track_caller]
-    pub(crate) fn set_bg_vram_load_mode(&mut self, value: u8) {
-        crate::types::ww_check(NMI_LOAD_BG_FROM_VRAM, 1, "bg-vram-load-set", u32::from(value));
-        self.display.set_bg_vram_load_mode(value);
-        self.ram[NMI_LOAD_BG_FROM_VRAM] = value;
-        self.debug_assert_bg_vram_load_mode_matches_ram();
+    pub(crate) fn request_background_stripes(&mut self, value: BackgroundStripes) {
+        crate::types::ww_check(NMI_LOAD_BG_FROM_VRAM, 1, "bg-vram-load-set", u32::from(u8::from(value)));
+        self.display.request_background_stripes(value);
+        self.ram[NMI_LOAD_BG_FROM_VRAM] = value.into();
+        self.debug_assert_background_stripes_matches_ram();
     }
 
     #[track_caller]
-    pub(crate) fn clear_bg_vram_load_mode(&mut self) {
+    pub(crate) fn clear_background_stripes(&mut self) {
         crate::types::ww_check(NMI_LOAD_BG_FROM_VRAM, 1, "bg-vram-load-clear", 0);
-        self.display.clear_bg_vram_load_mode();
+        self.display.clear_background_stripes();
         self.ram[NMI_LOAD_BG_FROM_VRAM] = 0;
-        self.debug_assert_bg_vram_load_mode_matches_ram();
+        self.debug_assert_background_stripes_matches_ram();
     }
 
     pub(crate) fn queue_tilemap_update(&mut self, destination_page: u8, source_offset: u16) {

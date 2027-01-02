@@ -21,7 +21,7 @@ fn nmi_core_update_copies_animated_tiles_even_from_zero_source() {
 fn nmi_do_updates_panics_on_invalid_subroutine_like_c_table_index() {
     let mut s = ZeldaState::new();
     s.set_core_update_disable_flag(1);
-    s.set_pending_nmi_subroutine(25);
+    s.request_graphics_upload(GraphicsUpload::Unknown(25));
 
     s.nmi_do_updates();
 }
@@ -91,4 +91,41 @@ fn vram_transfer_reads_native_bytes_and_preserves_the_last_high_byte() {
     state.copy_to_vram_slice(0, &[0, 0], 3);
     state.copy_ram_bytes_to_vram_absolute(0, state.ram.len() - 1, 2);
     assert_eq!(&state.ppu.vram[..2], &[0x1234, 0xab56]);
+}
+
+#[test]
+fn graphics_requests_replace_each_other_and_run_once_after_stripes() {
+    use crate::game_state::constants::nmi::BG_CHAR_BUFFER;
+
+    let mut s = ZeldaState::new();
+    s.set_core_update_disable_flag(1);
+    write_le_u16(&mut s.ram, BG_CHAR_BUFFER, 0x1234);
+    // A horizontal stripe covers the first star tile and one word beyond the upload.
+    s.copy_vram_upload_buffer_bytes(0, &[0x3e, 0xd0, 0x40, 0x41, 0xcd, 0xab, 0xff]);
+    s.request_background_stripes(BackgroundStripes::UploadBuffer);
+    s.request_graphics_upload(GraphicsUpload::PegTiles);
+    s.request_graphics_upload(GraphicsUpload::StarTiles);
+    s.nmi_do_updates();
+
+    assert_eq!(s.ppu.vram[0x3d00], 0);
+    assert_eq!(s.ppu.vram[0x3ed0], 0x1234);
+    assert_eq!(s.ppu.vram[0x3ef0], 0xabcd);
+    assert_eq!(s.game_state.display.pending_graphics_upload, GraphicsUpload::Idle);
+    assert!(!s.game_state.display.has_background_stripes());
+
+    s.ppu.vram[0x3ed0] = 0x5555;
+    s.nmi_do_updates();
+    assert_eq!(s.ppu.vram[0x3ed0], 0x5555);
+}
+
+#[test]
+fn background_stripes_mix_vertical_fill_and_copy_with_odd_horizontal_data() {
+    let mut s = ZeldaState::new();
+    s.apply_background_stripes(&[
+        0, 1, 0xc0, 3, 1, 2,
+        0, 2, 0x80, 3, 3, 4, 5, 6,
+        0, 1, 0, 0, 7, 0xff,
+    ]);
+    assert_eq!(&s.ppu.vram[1..3], &[0x0207, 0x0403]);
+    assert_eq!(&s.ppu.vram[33..35], &[0x0201, 0x0605]);
 }

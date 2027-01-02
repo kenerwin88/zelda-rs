@@ -1161,7 +1161,7 @@ impl ZeldaState {
     pub(super) fn module07_11_03_filter_and_load_bg_chars(&mut self) {
         self.apply_palette_filter_bounce();
         self.prep_trans_aux_gfx();
-        self.set_pending_nmi_subroutine(9);
+        self.request_graphics_upload(GraphicsUpload::BackgroundSheets3And4);
         self.set_core_update_disable_flag(9);
         self.frame_mut().increment_subsubmodule();
     }

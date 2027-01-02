@@ -221,17 +221,17 @@ fn chr_half_slot_uploads_one_half_per_call_and_stops_after_the_pair() {
     for (start, first, second, second_page) in [(7, 1, 2, 0x46), (17, 3, 3, 0x44)] {
         state.set_chr_halfslot_request(start);
         for (next, page, marker) in [(start + 1, 0x44, first), (0, second_page, second)] {
-            state.set_pending_nmi_subroutine(0);
+            state.request_graphics_upload(GraphicsUpload::Idle);
             state.graphics_load_chr_half_slot();
             let display = &state.game_state.display;
             assert_eq!(display.chr_halfslot_request, next);
-            assert_eq!(display.pending_nmi_subroutine, 11);
+            assert_eq!(display.pending_graphics_upload, GraphicsUpload::HalfSheet);
             assert_eq!(display.nmi_load_target_page(), page);
             let buffer = &state.wram_image()[NMI_BG_CHAR_HALF_BUFFER..][..0x400];
             assert_eq!(buffer, &[marker; 0x400]);
         }
-        state.set_pending_nmi_subroutine(0);
+        state.request_graphics_upload(GraphicsUpload::Idle);
         state.graphics_load_chr_half_slot();
-        assert_eq!(state.game_state.display.pending_nmi_subroutine, 0);
+        assert_eq!(state.game_state.display.pending_graphics_upload, GraphicsUpload::Idle);
     }
 }

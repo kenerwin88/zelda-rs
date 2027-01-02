@@ -234,7 +234,7 @@ impl ZeldaState {
         self.memorized_tiles_update()
             .overworld_memorize_map16_change_for_smash(pos, tile);
         self.overworld_draw_map16(pos, tile);
-        self.display_update().set_bg_vram_load_mode(1);
+        self.request_background_stripes(BackgroundStripes::UploadBuffer);
         self.map16_quadrant_attr(a, x, y)
     }
 

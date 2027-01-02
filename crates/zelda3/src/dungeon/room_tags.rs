@@ -293,7 +293,7 @@ impl ZeldaState {
         self.advance_vram_upload_cursor_by(24);
         self.game_state.dungeon.savegame_state
             .set_savegame_state_high_bits(0x10);
-        self.display_update().set_bg_vram_load_mode(1);
+        self.request_background_stripes(BackgroundStripes::UploadBuffer);
     }
 
     /// ROM: `RoomTag_WaterOn`
@@ -669,7 +669,7 @@ impl ZeldaState {
 
     /// ROM: `RoomTag_PushBlockForChest`
     pub(super) fn room_tag_push_block_for_chest(&mut self, k: usize) {
-        if self.game_state.display.bg_vram_load_mode == 0
+        if !self.game_state.display.has_background_stripes()
             && self
                 .game_state
                 .dungeon
@@ -773,7 +773,7 @@ impl ZeldaState {
 
         self.set_chest_reveal_cursor_x2(0);
         self.signals_mut().set_sound_effect_2(26);
-        self.display_update().set_bg_vram_load_mode(1);
+        self.request_background_stripes(BackgroundStripes::UploadBuffer);
     }
 
     /// The pressure plate or first held switch under the player, when its
@@ -1038,7 +1038,7 @@ impl ZeldaState {
                 self.finish_moving_wall_tag(slot);
             }
         }
-        self.set_pending_nmi_subroutine(5);
+        self.request_graphics_upload(GraphicsUpload::Wall);
         let origin = self.game_state.dungeon.room_effects.moving_wall_write_point();
         self.set_nmi_load_target_address(direction.upload_address(origin, offset));
     }

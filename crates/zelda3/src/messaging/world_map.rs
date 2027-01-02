@@ -229,7 +229,7 @@ impl ZeldaState {
                 let len = tilemap.len().min(1024);
                 self.copy_tilemap_upload_stripe_bytes(&tilemap[..len]);
             }
-            self.set_pending_nmi_subroutine(21);
+            self.request_graphics_upload(GraphicsUpload::DarkWorldMap);
         }
         self.overworld_mut().map_ui.increment_map_state();
     }

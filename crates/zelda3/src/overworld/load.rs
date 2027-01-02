@@ -383,7 +383,7 @@ impl ZeldaState {
         self.load_trans_aux_gfx();
         self.prep_trans_aux_gfx();
         self.set_core_update_disable_flag(9);
-        self.set_pending_nmi_subroutine(9);
+        self.request_graphics_upload(GraphicsUpload::BackgroundSheets3And4);
         self.frame_mut().increment_submodule();
     }
 
@@ -584,7 +584,7 @@ impl ZeldaState {
         self.set_overworld_map16_y_unit(saved_offsets.2);
         self.set_overworld_map16_dst_off(saved_offsets.1);
         self.set_overworld_map16_src_off(saved_offsets.0);
-        self.set_pending_nmi_subroutine(4);
+        self.request_graphics_upload(GraphicsUpload::Overlay);
         self.set_core_update_disable_flag(4);
         self.frame_mut().increment_submodule();
         self.set_screen_brightness(0);
@@ -608,7 +608,7 @@ impl ZeldaState {
     pub(super) fn load_overworld_overlay_after_map32(&mut self) {
         self.map16_to_map8(OverworldMap16SourcePage::Overlay, 0x1000);
 
-        self.set_pending_nmi_subroutine(4);
+        self.request_graphics_upload(GraphicsUpload::Overlay);
         self.set_core_update_disable_flag(4);
         self.frame_mut().increment_submodule();
     }

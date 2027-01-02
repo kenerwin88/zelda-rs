@@ -64,7 +64,7 @@ impl ZeldaState {
     /// ROM: `Overworld_FinishTransGfx`
     pub(in crate::zelda_rtl) fn overworld_finish_trans_gfx(&mut self) {
         self.set_core_update_disable_flag(10);
-        self.set_pending_nmi_subroutine(10);
+        self.request_graphics_upload(GraphicsUpload::BackgroundSheets5And6);
         self.frame_mut().increment_submodule();
     }
 
@@ -390,13 +390,13 @@ impl ZeldaState {
                 }
             }
             4 | 6 => {
-                self.set_pending_nmi_subroutine(13);
+                self.request_graphics_upload(GraphicsUpload::OverlayFirstHalf);
                 self.increment_core_update_disable_flag();
                 self.frame_mut().increment_subsubmodule();
             }
             5 => {
                 self.overworld_load_overlay_and_map();
-                self.set_pending_nmi_subroutine(12);
+                self.request_graphics_upload(GraphicsUpload::OverlaySecondHalf);
                 self.set_screen_brightness(0x0f);
                 self.increment_core_update_disable_flag();
                 self.frame_mut().increment_subsubmodule();
@@ -474,7 +474,7 @@ impl ZeldaState {
 
     pub(super) fn complete_module09_load_overlays_case_tail(&mut self) {
         self.frame_mut().decrement_submodule();
-        self.set_pending_nmi_subroutine(12);
+        self.request_graphics_upload(GraphicsUpload::OverlaySecondHalf);
         self.signals_mut().clear_cgram_update_flag();
         self.display_update().set_fixed_color_blue(0x80);
         self.set_screen_brightness(0x0f);

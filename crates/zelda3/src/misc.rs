@@ -1027,7 +1027,7 @@ impl ZeldaState {
         self.sprite_reset_all_no_disable();
         self.signals_mut().clear_restart_check_flag();
         self.frame_mut().enter_module(17, 0);
-        self.clear_bg_vram_load_mode();
+        self.clear_background_stripes();
         self.reset_some_things_after_death(17);
     }
 

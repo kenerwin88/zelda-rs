@@ -168,11 +168,11 @@ impl ZeldaState {
         if self.game_state.frame.subsubmodule < 3 {
             self.frame_mut().increment_subsubmodule();
         } else {
-            self.clear_bg_vram_load_mode();
+            self.clear_background_stripes();
         }
         if self.game_state.frame.submodule == 0 {
             self.frame_mut().set_subsubmodule(0);
-            self.display_update().set_bg_vram_load_mode(1);
+            self.request_background_stripes(BackgroundStripes::UploadBuffer);
             if self.game_state.messaging.multiselect_choice().value() != 0 {
                 self.signals_mut().set_ambient_sound_effect(15);
                 self.frame_mut().enter_module(23, 1);
@@ -192,7 +192,7 @@ impl ZeldaState {
         if self.game_state.frame.submodule != 0 {
             return;
         }
-        self.clear_bg_vram_load_mode();
+        self.clear_background_stripes();
         self.enable_force_blank();
         self.erase_tile_maps_normal();
         let bak = self

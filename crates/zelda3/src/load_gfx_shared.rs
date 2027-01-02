@@ -77,9 +77,6 @@ pub(super) const MIRROR_WARP_BG_PACK_SEQUENCE: [u8; 16] = [
     0x3a, 0x3b, 0x3c, 0x3d, 0x3e, 0x5b, 0x01, 0x5a, 0x42, 0x43, 0x44, 0x45, 0x3f, 0x59, 0x0b, 0x5a,
 ];
 
-pub(super) const MIRROR_WARP_LOAD_NEXT_NMI_LOAD: [u8; 15] =
-    [0, 14, 15, 16, 17, 0, 0, 0, 0, 0, 0, 18, 19, 20, 0];
-
 pub(super) const MAIN_TILESETS: [[u8; 8]; 37] = [
     [0, 1, 16, 6, 14, 31, 24, 15],
     [0, 1, 16, 8, 14, 34, 27, 15],

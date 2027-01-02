@@ -548,7 +548,7 @@ impl ZeldaState {
             (0x44, 0)
         };
         self.set_nmi_load_target_page(target_page);
-        self.set_pending_nmi_subroutine(11);
+        self.request_graphics_upload(GraphicsUpload::HalfSheet);
 
         let pack = match GRAPHICS_HALF_SLOT_PACKS[index] {
             1 => self
@@ -726,9 +726,19 @@ impl ZeldaState {
     pub(in crate::zelda_rtl) fn animate_mirror_warp(&mut self) {
         let st = self.overworld().map_ui.map_state() as usize;
         self.overworld_mut().map_ui.increment_map_state();
-        let nmi = MIRROR_WARP_LOAD_NEXT_NMI_LOAD.get(st).copied().unwrap_or(0);
-        self.set_pending_nmi_subroutine(nmi);
-        self.set_core_update_disable_flag(nmi);
+        let upload = match st {
+            1 => GraphicsUpload::BackgroundPage0,
+            2 => GraphicsUpload::BackgroundPage1,
+            3 => GraphicsUpload::BackgroundPage2,
+            4 => GraphicsUpload::BackgroundPage3,
+            11 => GraphicsUpload::SpriteHalfPage,
+            12 => GraphicsUpload::SpritePage2,
+            13 => GraphicsUpload::SpritePage3,
+            _ => GraphicsUpload::Idle,
+        };
+        self.request_graphics_upload(upload);
+        // The mirror transition also stores the request byte in the core latch.
+        self.set_core_update_disable_flag(upload.into());
         let xt = if self.game_state.world.location.overworld_screen_index() & 0x40 != 0 {
             8
         } else {
@@ -803,11 +813,11 @@ impl ZeldaState {
                     self.display_update().set_sub_screen_layers(1);
                 }
                 self.frame_mut().decrement_submodule();
-                self.set_pending_nmi_subroutine(12);
+                self.request_graphics_upload(GraphicsUpload::OverlaySecondHalf);
                 self.set_core_update_disable_flag(12);
             }
             6 | 9 => {
-                self.set_pending_nmi_subroutine(13);
+                self.request_graphics_upload(GraphicsUpload::OverlayFirstHalf);
                 self.set_core_update_disable_flag(13);
             }
             7 => {
@@ -817,7 +827,7 @@ impl ZeldaState {
             8 => {
                 self.follower_link_state_mut().set_blink_countdown(0x90);
                 self.mirror_warp_load_sprites_and_colors_after_blink();
-                self.set_pending_nmi_subroutine(12);
+                self.request_graphics_upload(GraphicsUpload::OverlaySecondHalf);
                 self.set_core_update_disable_flag(12);
             }
             10 => {

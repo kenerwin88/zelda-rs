@@ -46,7 +46,7 @@ fn file_select_name_stripes() -> Vec<u8> {
 
     let mut data = Vec::with_capacity(ROWS.len() * (4 + ROW_TILE_COUNT * 2) + 1);
     for row in ROWS {
-        // handle_stripes14_slice reads the destination and length-minus-one
+        // apply_background_stripes reads the destination and length-minus-one
         // big-endian. With no control flags, this is a horizontal literal row.
         data.extend_from_slice(&row.vram_word_address.to_be_bytes());
         data.extend_from_slice(&(ROW_TILE_COUNT as u16 * 2 - 1).to_be_bytes());
@@ -219,13 +219,13 @@ impl ZeldaState {
         }
         self.write_vram_upload_absolute_byte(dst, 0xff);
         self.frame_mut().increment_submodule();
-        self.display_update().set_bg_vram_load_mode(1);
+        self.request_background_stripes(BackgroundStripes::UploadBuffer);
     }
 
     pub(super) fn file_select_trigger_stripes_and_advance(&mut self) {
         self.restore_select_file_remembered_cursor();
         self.frame_mut().increment_submodule();
-        self.display_update().set_bg_vram_load_mode(6);
+        self.request_background_stripes(BackgroundStripes::FileSelect);
     }
 
     pub(super) fn file_select_trigger_name_stripes_and_advance(&mut self) {
@@ -234,7 +234,7 @@ impl ZeldaState {
         self.set_screen_brightness(0x0f);
         self.clear_core_update_disable_flag();
         self.frame_mut().increment_submodule();
-        self.display_update().set_bg_vram_load_mode(6);
+        self.request_background_stripes(BackgroundStripes::FileSelect);
     }
 
     pub(super) fn file_select_main(&mut self) {
@@ -254,7 +254,7 @@ impl ZeldaState {
         let y = FILE_SELECT_MAIN_FAIRY_Y_OFFSETS
             [self.game_state.messaging.select_file_menu.cursor_usize()];
         self.file_select_draw_fairy(0x1c, y);
-        self.display_update().set_bg_vram_load_mode(1);
+        self.request_background_stripes(BackgroundStripes::UploadBuffer);
 
         let a = (self.game_state.player.follower_link.filtered_joypad_l() & 0xc0
             | self.game_state.player.follower_link.filtered_joypad_h())
@@ -527,7 +527,7 @@ impl ZeldaState {
     }
 
     pub(super) fn module_copy_file_2(&mut self) {
-        self.display_update().set_bg_vram_load_mode(7);
+        self.request_background_stripes(BackgroundStripes::CopyFile);
         self.frame_mut().increment_submodule();
         self.set_screen_brightness(0x0f);
         self.clear_core_update_disable_flag();
@@ -543,7 +543,7 @@ impl ZeldaState {
         if self.game_state.frame.submodule == 3 && self.game_state.frame.frame_counter & 0x30 == 0 {
             self.display_update().file_picker_delete_header_stripe();
         }
-        self.display_update().set_bg_vram_load_mode(1);
+        self.request_background_stripes(BackgroundStripes::UploadBuffer);
     }
 
     pub(super) fn copy_file_choose_target(&mut self) {
@@ -551,12 +551,12 @@ impl ZeldaState {
         if self.game_state.frame.submodule == 4 && self.game_state.frame.frame_counter & 0x30 == 0 {
             self.display_update().file_picker_delete_header_stripe();
         }
-        self.display_update().set_bg_vram_load_mode(1);
+        self.request_background_stripes(BackgroundStripes::UploadBuffer);
     }
 
     pub(super) fn copy_file_confirm_selection(&mut self) {
         self.copy_file_handle_confirmation();
-        self.display_update().set_bg_vram_load_mode(1);
+        self.request_background_stripes(BackgroundStripes::UploadBuffer);
     }
 
     pub(super) fn copy_file_selection_and_blinker(&mut self) {
@@ -825,7 +825,7 @@ impl ZeldaState {
     }
 
     pub(super) fn kill_file_set_up(&mut self) {
-        self.display_update().set_bg_vram_load_mode(8);
+        self.request_background_stripes(BackgroundStripes::EraseFile);
         self.frame_mut().increment_submodule();
         self.set_screen_brightness(0x0f);
         self.clear_core_update_disable_flag();
@@ -841,12 +841,12 @@ impl ZeldaState {
             self.remember_select_file_cursor();
         }
         self.kill_file_choose_target();
-        self.display_update().set_bg_vram_load_mode(1);
+        self.request_background_stripes(BackgroundStripes::UploadBuffer);
     }
 
     pub(super) fn kill_file_handle_confirmation(&mut self) {
         self.select_file_func16();
-        self.display_update().set_bg_vram_load_mode(1);
+        self.request_background_stripes(BackgroundStripes::UploadBuffer);
     }
 
     pub(super) fn kill_file_choose_target(&mut self) {
@@ -965,12 +965,12 @@ impl ZeldaState {
             + SELECT_FILE_CHECKERBOARD_TILE_COUNT * 2;
         self.display_update()
             .write_vram_upload_absolute_word(dst, 0xffff);
-        self.display_update().set_bg_vram_load_mode(1);
+        self.request_background_stripes(BackgroundStripes::UploadBuffer);
         self.frame_mut().increment_submodule();
     }
 
     pub(super) fn module_name_player_2(&mut self) {
-        self.display_update().set_bg_vram_load_mode(5);
+        self.request_background_stripes(BackgroundStripes::NameEntry);
         self.frame_mut().increment_submodule();
         self.set_screen_brightness(0x0f);
         self.clear_core_update_disable_flag();
@@ -1243,7 +1243,7 @@ impl crate::zelda_rtl::DisplayUpdate<'_> {
         self.write_vram_upload_buffer_word(8, 0x0100);
         self.write_vram_upload_buffer_word(10, (0x1800 | chr).wrapping_add(0x10));
         self.terminate_vram_upload_buffer_at(12);
-        self.set_bg_vram_load_mode(1);
+        self.request_background_stripes(BackgroundStripes::UploadBuffer);
     }
 }
 

@@ -18,7 +18,7 @@ impl ZeldaState {
         self.write_overworld_vram_word(dst, 0xffff);
         self.write_overworld_vram_word(dst + 1, 0xffff);
         if dst != 0 {
-            self.set_pending_nmi_subroutine(3);
+            self.request_graphics_upload(GraphicsUpload::OverworldScroll);
         }
 
         let screen_transition = self.overworld().transition.direction_bits();

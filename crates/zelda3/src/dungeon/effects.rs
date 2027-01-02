@@ -341,7 +341,7 @@ impl ZeldaState {
         }
         self.display_update()
             .write_vram_upload_absolute_word(upload, 0xffff);
-        self.display_update().set_bg_vram_load_mode(1);
+        self.request_background_stripes(BackgroundStripes::UploadBuffer);
     }
 
     /// ROM: `FloodDam_Expand`
@@ -617,7 +617,7 @@ impl ZeldaState {
             return;
         }
         self.frame_mut().enter_module(5, 0);
-        self.clear_bg_vram_load_mode();
+        self.clear_background_stripes();
         self.signals_mut().save_current_music_as_last();
         if self.palette_swap_enabled() {
             self.palette_revert_translucency_swap();

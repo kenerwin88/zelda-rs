@@ -96,7 +96,7 @@ impl ZeldaState {
         self.overworld_mut().map_ui.set_map_state(0);
         self.dungeon_upload_room_quadrants();
         self.set_hdma_enable_mask(hdma);
-        self.clear_pending_nmi_subroutine();
+        self.clear_pending_graphics_upload();
         self.overworld_mut().map_ui.set_map_state(0);
         self.frame_mut().set_subsubmodule(0);
     }
@@ -571,7 +571,7 @@ impl ZeldaState {
             self.dungeon_prepare_next_room_quadrant_upload();
             self.upload_tilemap_now();
         }
-        self.clear_pending_nmi_subroutine();
+        self.clear_pending_graphics_upload();
         self.overworld_mut().map_ui.set_map_state(0);
         self.frame_mut().set_subsubmodule(0);
     }
@@ -586,7 +586,7 @@ impl ZeldaState {
             + quadrant)
             & ROOM_QUADRANT_UPLOAD_TABLE_MASK;
         self.set_nmi_load_target_page(UPLOAD_BG_DSTS[table_index]);
-        self.set_pending_nmi_subroutine(1);
+        self.request_graphics_upload(GraphicsUpload::Tilemap);
         self.set_core_update_disable_flag(1);
     }
 
@@ -602,7 +602,7 @@ impl ZeldaState {
             + quadrant_upload)
             & ROOM_QUADRANT_UPLOAD_TABLE_MASK;
         self.set_nmi_load_target_page(UPLOAD_BG_DSTS[table_index] + dst_bias);
-        self.set_pending_nmi_subroutine(1);
+        self.request_graphics_upload(GraphicsUpload::Tilemap);
         self.set_core_update_disable_flag(1);
     }
 

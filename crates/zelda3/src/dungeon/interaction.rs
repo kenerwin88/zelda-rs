@@ -35,7 +35,7 @@ impl ZeldaState {
         }
         self.write_vram_upload_tile_stripe_sentinel(dst + 24);
         self.advance_vram_upload_cursor_by(24);
-        self.display_update().set_bg_vram_load_mode(1);
+        self.request_background_stripes(BackgroundStripes::UploadBuffer);
     }
 
     /// ROM: `Dungeon_UpdateTileMapWithCommonTile`
@@ -44,7 +44,7 @@ impl ZeldaState {
             self.dungeon_prep_sprite_induced_dma(x.wrapping_add(16), y, v + 2);
         }
         self.dungeon_prep_sprite_induced_dma(x, y, v);
-        self.display_update().set_bg_vram_load_mode(1);
+        self.request_background_stripes(BackgroundStripes::UploadBuffer);
     }
 
     /// ROM: `Dungeon_PrepSpriteInducedDma`
@@ -845,7 +845,7 @@ impl ZeldaState {
         };
         self.scratch_word_mut()
             .set_minigame_previous_chest_choice(choice);
-        self.display_update().set_bg_vram_load_mode(1);
+        self.request_background_stripes(BackgroundStripes::UploadBuffer);
         self.signals_mut().set_sound_effect_2(14);
         Some((item, pos * 2))
     }

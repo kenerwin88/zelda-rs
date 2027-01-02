@@ -921,7 +921,7 @@ impl ZeldaState {
         };
         let len = data.len().min(self.vram_upload_buffer_remaining_len());
         self.copy_vram_upload_buffer_bytes(0, &data[..len]);
-        self.display_update().set_bg_vram_load_mode(1);
+        self.request_background_stripes(BackgroundStripes::UploadBuffer);
     }
 
     pub(super) fn attract_build_backgrounds(&mut self) {

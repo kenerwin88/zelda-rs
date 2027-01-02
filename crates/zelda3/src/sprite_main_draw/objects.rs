@@ -823,7 +823,7 @@ impl ZeldaState {
             pos.wrapping_add(2),
             if unlocked { 0x0da7 } else { 0x0da6 },
         );
-        self.display_update().set_bg_vram_load_mode(1);
+        self.request_background_stripes(BackgroundStripes::UploadBuffer);
     }
 
     // -----------------------------------------------------------------------

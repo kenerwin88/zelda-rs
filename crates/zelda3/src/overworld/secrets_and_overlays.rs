@@ -495,7 +495,7 @@ impl ZeldaState {
         self.memorized_tiles_update()
             .overworld_memorize_map16_change(0x0720, 0x0212);
         self.overworld_draw_map16(0x0720, 0x0212);
-        self.display_update().set_bg_vram_load_mode(1);
+        self.request_background_stripes(BackgroundStripes::UploadBuffer);
         self.frame_mut().set_submodule(0);
     }
 
@@ -670,7 +670,7 @@ impl ZeldaState {
         self.overworld_draw_map16_persist(0x0cc2, 0x0e25);
 
         self.overworld_mut().event_info.set_event_bits(0x18, 0x20);
-        self.display_update().set_bg_vram_load_mode(1);
+        self.request_background_stripes(BackgroundStripes::UploadBuffer);
     }
 
     /// ROM: `Overworld_DoMapUpdate32x32_B`
@@ -689,7 +689,7 @@ impl ZeldaState {
         self.overworld_draw_map16_persist(0x0e40, 0x0e20);
         self.overworld_mut().event_info.set_event_bits(0x58, 0x20);
         self.signals_mut().set_sound_effect_2(0x1b);
-        self.display_update().set_bg_vram_load_mode(1);
+        self.request_background_stripes(BackgroundStripes::UploadBuffer);
     }
 
     /// `CreatePyramidHole` (overworld.c): the bat crash opens the pyramid's top.
@@ -706,7 +706,7 @@ impl ZeldaState {
         self.signals_mut().set_ambient_sound_effect_word(0x3515);
         self.overworld_mut().event_info.set_event_bits(0x5b, 0x20);
         self.signals_mut().set_sound_effect_2(3);
-        self.display_update().set_bg_vram_load_mode(1);
+        self.request_background_stripes(BackgroundStripes::UploadBuffer);
     }
 
     /// ROM: `Overworld_DoMapUpdate32x32_conditional`
@@ -808,7 +808,7 @@ impl ZeldaState {
             });
         self.game_state.dungeon.doors.set_door_animation_step(step);
 
-        self.display_update().set_bg_vram_load_mode(1);
+        self.request_background_stripes(BackgroundStripes::UploadBuffer);
         self.game_state.dungeon.doors.increment_door_open_counter_low();
     }
 
@@ -896,7 +896,7 @@ impl ZeldaState {
                 .overworld_memorize_map16_change_for_smash(pos, a);
             self.overworld_draw_map16(pos, a);
             self.sprite_spawn_immediately_smashed_terrain(k, x & !7, y & !7);
-            self.display_update().set_bg_vram_load_mode(1);
+            self.request_background_stripes(BackgroundStripes::UploadBuffer);
             return;
         }
 
@@ -917,7 +917,7 @@ impl ZeldaState {
             self.memorized_tiles_update()
                 .overworld_memorize_map16_change_for_smash(pos, 0x0db5);
             self.overworld_draw_map16(pos.wrapping_add(2), 0x0db5);
-            self.display_update().set_bg_vram_load_mode(1);
+            self.request_background_stripes(BackgroundStripes::UploadBuffer);
             let screen = self.game_state.world.location.overworld_screen_index() as usize;
             self.overworld_mut().event_info.set_event_bits(screen, 2);
         }

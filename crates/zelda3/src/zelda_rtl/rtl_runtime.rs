@@ -366,7 +366,7 @@ impl ZeldaState {
         self.display_update()
             .write_vram_upload_absolute_word(dst + 24, 0xffff);
         self.advance_vram_upload_cursor_by(24);
-        self.display_update().set_bg_vram_load_mode(1);
+        self.request_background_stripes(BackgroundStripes::UploadBuffer);
         self.dungeon_flag_room_data_quadrants();
         if self.game_state.system_signals.sound_effect_2() == 0 {
             self.signals_mut().set_sound_effect_2(14);

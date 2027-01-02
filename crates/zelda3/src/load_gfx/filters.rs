@@ -505,7 +505,7 @@ impl ZeldaState {
         let src1 = 0xbdc0 + yy;
         self.messaging_update()
             .copy_graphics_message_rows(0, src0, src1, 32);
-        self.set_pending_nmi_subroutine(0x18);
+        self.request_graphics_upload(GraphicsUpload::StarTiles);
     }
 
     /// ROM: `Module07_16_UpdatePegs_Step1`
@@ -541,7 +541,7 @@ impl ZeldaState {
     /// ROM: `Dungeon_UpdatePegGFXBuffer`
     pub(in crate::zelda_rtl) fn dungeon_update_peg_gfx_buffer(&mut self, x: usize, y: usize) {
         self.copy_peg_tile_graphics_to_message_buffer(x, y);
-        self.set_pending_nmi_subroutine(23);
+        self.request_graphics_upload(GraphicsUpload::PegTiles);
     }
 
     /// ROM: `Dungeon_HandleTranslucencyAndPalette`

@@ -9,6 +9,8 @@ use crate::types::{read_le_u16, write_le_u16};
 #[path = "display/hud_and_hdma.rs"]
 mod hud_and_hdma;
 mod effect_rows;
+mod uploads;
+pub(crate) use uploads::{BackgroundStripes, GraphicsUpload};
 pub(crate) use effect_rows::{EffectRows, WindowSpan};
 #[path = "display/palette.rs"]
 mod palette;
@@ -23,8 +25,10 @@ pub(crate) struct DisplayState {
     pub(crate) screen_brightness: u8,
     pub(crate) nmi_update_latch: u8,
     pub(crate) core_update_disable_flag: u8,
-    pub(crate) pending_nmi_subroutine: u8,
-    pub(crate) bg_vram_load_mode: u8,
+    #[serde(rename = "pending_nmi_subroutine")]
+    pub(crate) pending_graphics_upload: GraphicsUpload,
+    #[serde(rename = "bg_vram_load_mode")]
+    pub(crate) background_stripes: BackgroundStripes,
     pub(crate) pending_tilemap_update_destination_page: u8,
     pub(crate) pending_tilemap_update_source_offset: u16,
     pub(crate) bg_mode: u8,
@@ -92,8 +96,8 @@ impl DisplayState {
             screen_brightness: ram_byte(ram, INIDISP_COPY),
             nmi_update_latch: ram_byte(ram, NMI_BOOLEAN),
             core_update_disable_flag: ram_byte(ram, NMI_DISABLE_CORE_UPDATES),
-            pending_nmi_subroutine: ram_byte(ram, NMI_SUBROUTINE_INDEX),
-            bg_vram_load_mode: ram_byte(ram, NMI_LOAD_BG_FROM_VRAM),
+            pending_graphics_upload: ram_byte(ram, NMI_SUBROUTINE_INDEX).into(),
+            background_stripes: ram_byte(ram, NMI_LOAD_BG_FROM_VRAM).into(),
             pending_tilemap_update_destination_page: ram_byte(ram, NMI_UPDATE_TILEMAP_DST),
             pending_tilemap_update_source_offset: read_le_u16(ram, NMI_UPDATE_TILEMAP_SRC),
             bg_mode: ram_byte(ram, BGMODE_COPY),
@@ -153,8 +157,8 @@ impl DisplayState {
         );
         ram.write_byte(NMI_BOOLEAN, self.nmi_update_latch);
         ram.write_byte(NMI_DISABLE_CORE_UPDATES, self.core_update_disable_flag);
-        ram.write_byte(NMI_SUBROUTINE_INDEX, self.pending_nmi_subroutine);
-        ram.write_byte(NMI_LOAD_BG_FROM_VRAM, self.bg_vram_load_mode);
+        ram.write_byte(NMI_SUBROUTINE_INDEX, self.pending_graphics_upload.into());
+        ram.write_byte(NMI_LOAD_BG_FROM_VRAM, self.background_stripes.into());
         ram.write_byte(
             NMI_UPDATE_TILEMAP_DST,
             self.pending_tilemap_update_destination_page,
@@ -245,10 +249,10 @@ impl DisplayState {
             ram_state.core_update_disable_flag
         );
         debug_assert_eq!(
-            self.pending_nmi_subroutine,
-            ram_state.pending_nmi_subroutine
+            self.pending_graphics_upload,
+            ram_state.pending_graphics_upload
         );
-        debug_assert_eq!(self.bg_vram_load_mode, ram_state.bg_vram_load_mode);
+        debug_assert_eq!(self.background_stripes, ram_state.background_stripes);
         debug_assert_eq!(
             self.pending_tilemap_update_destination_page,
             ram_state.pending_tilemap_update_destination_page
@@ -375,8 +379,8 @@ impl DisplayState {
         self.core_update_disable_flag != 0
     }
 
-    pub(crate) fn has_bg_vram_load(&self) -> bool {
-        self.bg_vram_load_mode != 0
+    pub(crate) fn has_background_stripes(&self) -> bool {
+        self.background_stripes != BackgroundStripes::Idle
     }
 
     pub(crate) fn screen_brightness(&self) -> u8 {
@@ -422,26 +426,24 @@ impl DisplayState {
         self.core_update_disable_flag
     }
 
-    pub(crate) fn set_pending_nmi_subroutine(&mut self, value: u8) {
-        self.pending_nmi_subroutine = value;
+    pub(crate) fn request_graphics_upload(&mut self, value: GraphicsUpload) {
+        self.pending_graphics_upload = value;
     }
 
-    pub(crate) fn clear_pending_nmi_subroutine(&mut self) {
-        self.pending_nmi_subroutine = 0;
+    pub(crate) fn clear_pending_graphics_upload(&mut self) {
+        self.pending_graphics_upload = GraphicsUpload::Idle;
     }
 
-    pub(crate) fn take_pending_nmi_subroutine(&mut self) -> u8 {
-        let value = self.pending_nmi_subroutine;
-        self.clear_pending_nmi_subroutine();
-        value
+    pub(crate) fn take_pending_graphics_upload(&mut self) -> GraphicsUpload {
+        std::mem::take(&mut self.pending_graphics_upload)
     }
 
-    pub(crate) fn set_bg_vram_load_mode(&mut self, value: u8) {
-        self.bg_vram_load_mode = value;
+    pub(crate) fn request_background_stripes(&mut self, value: BackgroundStripes) {
+        self.background_stripes = value;
     }
 
-    pub(crate) fn clear_bg_vram_load_mode(&mut self) {
-        self.bg_vram_load_mode = 0;
+    pub(crate) fn clear_background_stripes(&mut self) {
+        self.background_stripes = BackgroundStripes::Idle;
     }
 
     pub(crate) fn has_pending_tilemap_update(&self) -> bool {
@@ -1036,8 +1038,8 @@ impl DisplayState {
 // are covered by wram_image; recurse only to classify native children.
 non_wram_hash! { DisplayState {
     wram: [
-        screen_brightness, nmi_update_latch, core_update_disable_flag, pending_nmi_subroutine,
-        bg_vram_load_mode, pending_tilemap_update_destination_page,
+        screen_brightness, nmi_update_latch, core_update_disable_flag, pending_graphics_upload,
+        background_stripes, pending_tilemap_update_destination_page,
         pending_tilemap_update_source_offset, bg_mode, main_screen_layers, sub_screen_layers,
         bg12_window_selection, bg34_window_selection, object_color_window_selection,
         main_screen_window_layers, sub_screen_window_layers, nmi_copy_packets_request,

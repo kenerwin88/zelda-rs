@@ -1159,14 +1159,14 @@ impl ZeldaState {
     /// ROM: `DungeonTransition_TriggerBGC34UpdateAndAdvance`
     pub(in crate::zelda_rtl) fn dungeon_transition_trigger_bgc34_update_and_advance(&mut self) {
         self.prep_trans_aux_gfx();
-        self.set_pending_nmi_subroutine(9);
+        self.request_graphics_upload(GraphicsUpload::BackgroundSheets3And4);
         self.set_core_update_disable_flag(9);
         self.frame_mut().increment_subsubmodule();
     }
 
     /// ROM: `DungeonTransition_TriggerBGC56UpdateAndAdvance`
     pub(super) fn dungeon_transition_trigger_bgc56_update_and_advance(&mut self) {
-        self.set_pending_nmi_subroutine(10);
+        self.request_graphics_upload(GraphicsUpload::BackgroundSheets5And6);
         self.set_core_update_disable_flag(10);
         self.frame_mut().increment_subsubmodule();
     }

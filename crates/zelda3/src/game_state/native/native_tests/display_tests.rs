@@ -106,9 +106,9 @@ fn display_state_loads_from_and_projects_to_ram() {
     assert!(display.nmi_update_is_latched());
     assert_eq!(display.core_update_disable_flag, 4);
     assert!(display.core_updates_are_disabled());
-    assert_eq!(display.pending_nmi_subroutine, 11);
-    assert_eq!(display.bg_vram_load_mode, 3);
-    assert!(display.has_bg_vram_load());
+    assert_eq!(display.pending_graphics_upload, GraphicsUpload::HalfSheet);
+    assert_eq!(display.background_stripes, BackgroundStripes::Intro);
+    assert!(display.has_background_stripes());
     assert_eq!(display.pending_tilemap_update_destination_page, 0x50);
     assert!(display.has_pending_tilemap_update());
     assert_eq!(display.pending_tilemap_update_vram_destination(), 0x5000);
@@ -243,8 +243,8 @@ fn display_state_loads_from_and_projects_to_ram() {
     display.screen_brightness = 0x80;
     display.nmi_update_latch = 0;
     display.core_update_disable_flag = 0;
-    display.pending_nmi_subroutine = 0;
-    display.bg_vram_load_mode = 0;
+    display.pending_graphics_upload = GraphicsUpload::Idle;
+    display.background_stripes = BackgroundStripes::Idle;
     display.pending_tilemap_update_destination_page = 0x40;
     display.pending_tilemap_update_source_offset = 0x0600;
     display.bg_mode = 9;
@@ -1249,8 +1249,8 @@ fn display_state_owns_basic_nmi_control_behavior() {
     let mut display = DisplayState {
         screen_brightness: 0xff,
         core_update_disable_flag: 0xff,
-        pending_nmi_subroutine: 0x42,
-        bg_vram_load_mode: 3,
+        pending_graphics_upload: GraphicsUpload::Unknown(0x42),
+        background_stripes: BackgroundStripes::Intro,
         ..DisplayState::default()
     };
 
@@ -1270,10 +1270,10 @@ fn display_state_owns_basic_nmi_control_behavior() {
     display.clear_core_update_disable_flag();
     assert!(!display.core_updates_are_disabled());
 
-    assert_eq!(display.take_pending_nmi_subroutine(), 0x42);
-    assert_eq!(display.pending_nmi_subroutine, 0);
-    display.clear_bg_vram_load_mode();
-    assert!(!display.has_bg_vram_load());
+    assert_eq!(display.take_pending_graphics_upload(), GraphicsUpload::Unknown(0x42));
+    assert_eq!(display.pending_graphics_upload, GraphicsUpload::Idle);
+    display.clear_background_stripes();
+    assert!(!display.has_background_stripes());
 
     display.queue_tilemap_update(0x54, 0x0800);
     assert!(display.has_pending_tilemap_update());
@@ -1550,10 +1550,10 @@ fn native_display_bridge_syncs_seeded_ram_and_dual_writes_brightness() {
         bridge.latch_nmi_update();
         bridge.clear_core_update_disable_flag();
         bridge.set_core_update_disable_flag(7);
-        assert_eq!(bridge.take_pending_nmi_subroutine(), 6);
-        bridge.set_pending_nmi_subroutine(11);
-        bridge.clear_bg_vram_load_mode();
-        bridge.set_bg_vram_load_mode(5);
+        assert_eq!(bridge.take_pending_graphics_upload(), GraphicsUpload::Reserved);
+        bridge.request_graphics_upload(GraphicsUpload::HalfSheet);
+        bridge.clear_background_stripes();
+        bridge.request_background_stripes(BackgroundStripes::NameEntry);
         bridge.queue_tilemap_update(0x52, 0x0400);
         bridge.clear_pending_tilemap_update_destination();
         bridge.queue_tilemap_update(0x54, 0x0800);
@@ -1635,8 +1635,8 @@ fn native_display_bridge_syncs_seeded_ram_and_dual_writes_brightness() {
     assert_eq!(display.screen_brightness, 0x80);
     assert_eq!(display.nmi_update_latch, 1);
     assert_eq!(display.core_update_disable_flag, 7);
-    assert_eq!(display.pending_nmi_subroutine, 11);
-    assert_eq!(display.bg_vram_load_mode, 5);
+    assert_eq!(display.pending_graphics_upload, GraphicsUpload::HalfSheet);
+    assert_eq!(display.background_stripes, BackgroundStripes::NameEntry);
     assert_eq!(display.pending_tilemap_update_destination_page, 0x54);
     assert!(display.has_pending_tilemap_update());
     assert_eq!(display.pending_tilemap_update_vram_destination(), 0x5400);

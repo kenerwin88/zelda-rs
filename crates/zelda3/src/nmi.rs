@@ -101,17 +101,9 @@ impl ZeldaState {
     }
 
     /// Execute the HUD DMA using channel 0 as currently configured.
-    pub(super) fn complete_hud_dma_from_persistent_channel0(
-        &mut self,
-        source: &[u8],
-        dst_word: usize,
-    ) {
+    fn upload_hud_tiles(&mut self) {
+        let dst_word = self.game_state.display.message_dma_destination_address_usize();
         let len = HUD_TILEMAP_NMI_WORDS * 2;
-        assert!(
-            source.len() >= len,
-            "HUD DMA source is shorter than its payload"
-        );
-
         self.ppu.write(0x15, 0x80);
         self.ppu.write(0x16, dst_word as u8);
         self.ppu.write(0x17, (dst_word >> 8) as u8);
@@ -126,6 +118,7 @@ impl ZeldaState {
 
         let channel = self.dma.channel[0];
         let mode = usize::from(channel.mode & 7);
+        let source = self.game_state.display.message_dma_tile_indices(&self.ram);
         for (index, &value) in source[..len].iter().enumerate() {
             let b_adr = channel
                 .b_adr
@@ -219,13 +212,23 @@ impl ZeldaState {
             self.nmi_core_animated_bg_update();
         }
 
+        self.upload_hud_and_palette();
+        self.upload_sprite_attributes();
+        self.upload_background_stripes();
+        self.upload_pending_tilemap();
+        if self.game_state.display.has_nmi_copy_packets_request() {
+            self.nmi_copy_packets();
+            self.clear_nmi_copy_packets_request();
+            self.clear_core_update_disable_flag();
+        }
+
+        let upload = self.take_pending_graphics_upload();
+        self.apply_graphics_upload(upload);
+    }
+
+    fn upload_hud_and_palette(&mut self) {
         if self.game_state.system_signals.should_update_hud() {
-            let dst = self
-                .game_state
-                .display
-                .message_dma_destination_address_usize();
-            let hud_buf = self.message_dma_tile_indices().to_vec();
-            self.complete_hud_dma_from_persistent_channel0(&hud_buf, dst);
+            self.upload_hud_tiles();
         }
 
         if self.game_state.system_signals.should_update_cgram() {
@@ -238,56 +241,43 @@ impl ZeldaState {
 
         self.signals_mut().clear_hud_update_flag();
         self.signals_mut().clear_cgram_update_flag();
+    }
 
-        let oam_buf = self.sprite_oam_shadow_buffer().to_vec();
-        self.complete_oam_dma_from_source(&oam_buf);
-
-        if self.game_state.display.has_bg_vram_load() {
-            match self.game_state.display.bg_vram_load_mode {
-                1 => {
-                    let stripes = self.vram_upload_buffer_remaining().to_vec();
-                    self.handle_stripes14_slice(&stripes);
-                }
-                2 => {
-                    let stripes = self.tilemap_upload_stripe_buffer().to_vec();
-                    self.handle_stripes14_slice(&stripes);
-                }
-                3 => {
-                    if let Some(stripes) = self
-                        .assets
-                        .as_ref()
-                        .and_then(|assets| assets.asset(99))
-                        .map(Vec::from)
-                    {
-                        self.handle_stripes14_slice(&stripes);
-                    }
-                }
-                4 => {
-                    let stripes = self.secondary_stripe_upload_buffer().to_vec();
-                    self.handle_stripes14_slice(&stripes);
-                }
-                5..=9 => {
-                    let asset = 95 + self.game_state.display.bg_vram_load_mode as usize;
-                    if let Some(stripes) = self
-                        .assets
-                        .as_ref()
-                        .and_then(|assets| assets.asset(asset))
-                        .map(Vec::from)
-                    {
-                        self.handle_stripes14_slice(&stripes);
-                    }
-                }
-                _ => panic!(
-                    "invalid nmi_load_bg_from_vram {}",
-                    self.game_state.display.bg_vram_load_mode
-                ),
-            }
-            if self.game_state.display.bg_vram_load_mode == 1 {
-                self.clear_vram_upload_cursor();
-            }
-            self.clear_bg_vram_load_mode();
+    fn upload_sprite_attributes(&mut self) {
+        self.program_dma0_ppu_target(DMA_MODE_ONE_REGISTER, PPU_BBUS_OAM_DATA);
+        let source = self.game_state.display.sprite_oam_shadow_buffer(&self.ram);
+        for (i, word) in self.ppu.oam.iter_mut().enumerate() {
+            *word = read_word_from_slice(source, i * 2);
         }
+    }
 
+    fn upload_background_stripes(&mut self) {
+        use BackgroundStripes::*;
+        let request = self.game_state.display.background_stripes;
+        let asset = |id| self.assets.as_ref()?.asset(id).map(Vec::from);
+        let stripes = match request {
+            Idle => return,
+            UploadBuffer => Some(self.vram_upload_buffer_remaining().to_vec()),
+            TilemapBuffer => Some(self.tilemap_upload_stripe_buffer().to_vec()),
+            SecondaryBuffer => Some(self.secondary_stripe_upload_buffer().to_vec()),
+            Intro => asset(99),
+            NameEntry => asset(100),
+            FileSelect => asset(101),
+            CopyFile => asset(102),
+            EraseFile => asset(103),
+            DungeonMap => asset(104),
+            Unknown(byte) => panic!("invalid nmi_load_bg_from_vram {byte}"),
+        };
+        if let Some(bytes) = stripes {
+            self.apply_background_stripes(&bytes);
+        }
+        if request == UploadBuffer {
+            self.clear_vram_upload_cursor();
+        }
+        self.clear_background_stripes();
+    }
+
+    fn upload_pending_tilemap(&mut self) {
         if self.game_state.display.has_pending_tilemap_update() {
             let dst = self
                 .game_state
@@ -299,41 +289,36 @@ impl ZeldaState {
             }
             self.clear_pending_tilemap_update_destination();
         }
+    }
 
-        if self.game_state.display.has_nmi_copy_packets_request() {
-            self.nmi_copy_packets();
-            self.clear_nmi_copy_packets_request();
-            self.clear_core_update_disable_flag();
-        }
-
-        let nmi_subroutine_index = self.take_pending_nmi_subroutine();
-        match nmi_subroutine_index {
-            0 => self.nmi_upload_tilemap_do_nothing(),
-            1 => self.nmi_upload_tilemap(),
-            2 => self.nmi_upload_bg3_text(),
-            3 => self.nmi_update_ow_scroll(),
-            4 => self.nmi_update_subscreen_overlay(),
-            5 => self.nmi_update_bg1_wall(),
-            6 => self.nmi_tile_map_nothing(),
-            7 => self.nmi_update_load_light_world_map(),
-            8 => self.nmi_update_bg2_left(),
-            9 => self.nmi_update_bg_char3and4(),
-            10 => self.nmi_update_bg_char5and6(),
-            11 => self.nmi_update_bg_char_half(),
-            12 => self.nmi_upload_subscreen_overlay_latter(),
-            13 => self.nmi_upload_subscreen_overlay_former(),
-            14 => self.nmi_update_bg_char0(),
-            15 => self.nmi_update_bg_char1(),
-            16 => self.nmi_update_bg_char2(),
-            17 => self.nmi_update_bg_char3(),
-            18 => self.nmi_update_obj_char0(),
-            19 => self.nmi_update_obj_char2(),
-            20 => self.nmi_update_obj_char3(),
-            21 => self.nmi_upload_dark_world_map(),
-            22 => self.nmi_upload_game_over_text(),
-            23 => self.nmi_update_peg_tiles(),
-            24 => self.nmi_update_star_tiles(),
-            _ => panic!("invalid nmi_subroutine_index {nmi_subroutine_index}"),
+    fn apply_graphics_upload(&mut self, upload: GraphicsUpload) {
+        use GraphicsUpload::*;
+        match upload {
+            Idle | Reserved => {}
+            Tilemap => self.nmi_upload_tilemap(),
+            DialogueText => self.nmi_upload_bg3_text(),
+            OverworldScroll => self.nmi_update_ow_scroll(),
+            Overlay => self.upload_overlay_rows(0..64),
+            Wall => self.nmi_update_bg1_wall(),
+            LightWorldMap => self.nmi_update_load_light_world_map(),
+            Bg2Left => self.nmi_update_bg2_left(),
+            BackgroundSheets3And4 => self.upload_tile_page(0x2c00),
+            BackgroundSheets5And6 => self.nmi_update_bg_char5and6(),
+            HalfSheet => self.nmi_update_bg_char_half(),
+            OverlaySecondHalf => self.upload_overlay_rows(32..64),
+            OverlayFirstHalf => self.upload_overlay_rows(0..32),
+            BackgroundPage0 => self.upload_tile_page(0x2000),
+            BackgroundPage1 => self.upload_tile_page(0x2800),
+            BackgroundPage2 => self.upload_tile_page(0x3000),
+            BackgroundPage3 => self.upload_tile_page(0x3800),
+            SpriteHalfPage => self.nmi_update_obj_char0(),
+            SpritePage2 => self.upload_tile_page(0x5000),
+            SpritePage3 => self.upload_tile_page(0x5800),
+            DarkWorldMap => self.nmi_upload_dark_world_map(),
+            GameOverText => self.nmi_upload_game_over_text(),
+            PegTiles => self.nmi_update_peg_tiles(),
+            StarTiles => self.nmi_update_star_tiles(),
+            Unknown(byte) => panic!("invalid nmi_subroutine_index {byte}"),
         }
     }
 
@@ -363,29 +348,7 @@ impl ZeldaState {
                 base_off,
             );
         } else if dst != 0x3c00 {
-            for t in 0..0x20usize {
-                let word0 = dst + t * 16;
-                if word0 + 16 <= self.ppu.vram.len() {
-                    let hash =
-                        crate::chr_source::chr_content_hash32(&self.ppu.vram[word0..word0 + 16]);
-                    self.vram_chr_source.record_tile_content_hash(
-                        dst / 16 + t,
-                        crate::chr_source::CHR_KIND_BG_STREAM,
-                        hash,
-                    );
-                }
-            }
-        }
-    }
-
-    pub(super) fn complete_oam_dma_from_source(&mut self, source: &[u8]) {
-        assert!(
-            source.len() >= self.ppu.oam.len() * 2,
-            "OAM DMA source is shorter than the hardware OAM payload"
-        );
-        self.program_dma0_ppu_target(DMA_MODE_ONE_REGISTER, PPU_BBUS_OAM_DATA);
-        for i in 0..self.ppu.oam.len() {
-            self.ppu.oam[i] = read_word_from_slice(source, i * 2);
+            self.tag_stream_content_hash(dst, 0x20);
         }
     }
 
@@ -405,8 +368,6 @@ impl ZeldaState {
         self.clear_vram_upload_cursor();
         self.clear_core_update_disable_flag();
     }
-
-    pub(super) fn nmi_upload_tilemap_do_nothing(&mut self) {}
 
     pub(super) fn nmi_update_ow_scroll(&mut self) {
         let data = self.nmi_vram_packet_buffer().to_vec();
@@ -439,38 +400,17 @@ impl ZeldaState {
         self.clear_core_update_disable_flag();
     }
 
-    pub(super) fn nmi_update_subscreen_overlay(&mut self) {
-        let data = self.dungeon_bg2_attribute_table().to_vec();
-        self.nmi_handle_arbitrary_tile_map_addr_data(&data, 0, 0x80);
-    }
-
-    pub(super) fn nmi_upload_subscreen_overlay_former(&mut self) {
-        let data = self.dungeon_bg2_attribute_table().to_vec();
-        self.nmi_handle_arbitrary_tile_map_addr_data(&data, 0, 0x40);
-    }
-
-    pub(super) fn nmi_upload_subscreen_overlay_latter(&mut self) {
-        let data = self.dungeon_bg1_attribute_table().to_vec();
-        self.nmi_handle_arbitrary_tile_map_addr_data(&data, 0x40, 0x80);
-    }
-
-    pub(super) fn nmi_handle_arbitrary_tile_map_addr_data(
-        &mut self,
-        src_data: &[u8],
-        mut i: usize,
-        i_end: usize,
-    ) {
-        let mut offset = 0usize;
-        loop {
-            let dst = self.arbitrary_tilemap_destination(i >> 1) as usize;
-            if offset + 0x80 <= src_data.len() {
-                self.copy_to_vram_slice(dst, &src_data[offset..], 0x80);
-            }
-            offset += 0x80;
-            i += 2;
-            if i == i_end {
-                break;
-            }
+    fn upload_overlay_rows(&mut self, rows: std::ops::Range<usize>) {
+        // A split upload stages the second half separately in BG1.
+        let data = if rows.start == 32 {
+            self.dungeon_bg1_attribute_table()
+        } else {
+            self.dungeon_bg2_attribute_table()
+        }
+        .to_vec();
+        for (row, bytes) in rows.zip(data.chunks_exact(0x80)) {
+            let dst = self.arbitrary_tilemap_destination(row) as usize;
+            self.copy_to_vram_slice(dst, bytes, bytes.len());
         }
         self.clear_core_update_disable_flag();
     }
@@ -483,24 +423,11 @@ impl ZeldaState {
         self.copy_to_vram_vertical_slice(target + 0x800, &bottom_buf, 0x40);
     }
 
-    pub(super) fn nmi_tile_map_nothing(&mut self) {}
-
     pub(super) fn nmi_update_bg2_left(&mut self) {
         let buf = self.background_character_buffer().to_vec();
         let buf1 = self.background_character_secondary_buffer().to_vec();
         self.copy_to_vram_slice(0, &buf, 0x800);
         self.copy_to_vram_slice(0x800, &buf1, 0x800);
-    }
-
-    pub(super) fn nmi_update_bg_char3and4(&mut self) {
-        let buf = self.background_character_buffer().to_vec();
-        self.copy_to_vram_slice(0x2c00, &buf, 0x1000);
-        if self.game_state.world.location.indoor_flag() != 0 {
-            self.tag_stream_content_hash(0x2c00, 0x80);
-        } else {
-            self.tag_stream_generic(0x2c00, 0x80);
-        }
-        self.clear_core_update_disable_flag();
     }
 
     pub(super) fn nmi_update_bg_char5and6(&mut self) {
@@ -518,22 +445,6 @@ impl ZeldaState {
             self.tag_stream_content_hash(0x3400, 0x80);
         }
         self.clear_core_update_disable_flag();
-    }
-
-    pub(super) fn nmi_update_bg_char0(&mut self) {
-        self.nmi_run_tile_map_update_dma(0x2000);
-    }
-
-    pub(super) fn nmi_update_bg_char1(&mut self) {
-        self.nmi_run_tile_map_update_dma(0x2800);
-    }
-
-    pub(super) fn nmi_update_bg_char2(&mut self) {
-        self.nmi_run_tile_map_update_dma(0x3000);
-    }
-
-    pub(super) fn nmi_update_bg_char3(&mut self) {
-        self.nmi_run_tile_map_update_dma(0x3800);
     }
 
     /// Content-hash the non-Link OBJ CHR region (VRAM 0x4240..0x6000) so the
@@ -570,15 +481,7 @@ impl ZeldaState {
         self.clear_core_update_disable_flag();
     }
 
-    pub(super) fn nmi_update_obj_char2(&mut self) {
-        self.nmi_run_tile_map_update_dma(0x5000);
-    }
-
-    pub(super) fn nmi_update_obj_char3(&mut self) {
-        self.nmi_run_tile_map_update_dma(0x5800);
-    }
-
-    pub(super) fn nmi_run_tile_map_update_dma(&mut self, dst: usize) {
+    fn upload_tile_page(&mut self, dst: usize) {
         let buf = self.background_character_buffer().to_vec();
         self.copy_to_vram_slice(dst, &buf, 0x1000);
         if dst >= 0x4000 || self.game_state.world.location.indoor_flag() != 0 {
@@ -875,7 +778,7 @@ impl ZeldaState {
         }
     }
 
-    pub(super) fn handle_stripes14_slice(&mut self, mut stripes: &[u8]) {
+    pub(super) fn apply_background_stripes(&mut self, mut stripes: &[u8]) {
         while stripes.first().copied().unwrap_or(0x80) & 0x80 == 0 {
             if stripes.len() < 4 {
                 return;
@@ -892,46 +795,35 @@ impl ZeldaState {
                 PPU_BBUS_VRAM_DATA_LOW + u8::from(is_memset),
             );
 
-            if !vertical {
-                if is_memset {
-                    if stripes.len() < 2 {
-                        return;
-                    }
-                    let value = stripes[0] as u16 | ((stripes[1] as u16) << 8);
-                    for i in 0..((len + 1) >> 1) {
-                        self.ppu.vram[vmem_addr as usize + i] = value;
-                    }
-                    stripes = &stripes[2..];
-                } else {
-                    if stripes.len() < len {
-                        return;
-                    }
-                    for (i, byte) in stripes[..len].iter().enumerate() {
-                        self.write_vram_byte(vmem_addr as usize * 2 + i, *byte);
-                    }
-                    stripes = &stripes[len..];
-                }
-            } else if is_memset {
-                if stripes.len() < 2 {
+            let dst = usize::from(vmem_addr);
+            if is_memset {
+                let Some((word, rest)) = stripes.split_first_chunk::<2>() else {
                     return;
+                };
+                let step = if vertical { 32 } else { 1 };
+                for i in 0..len.div_ceil(2) {
+                    self.ppu.vram[dst + i * step] = u16::from_le_bytes(*word);
                 }
-                let value = stripes[0] as u16 | ((stripes[1] as u16) << 8);
-                for i in 0..((len + 1) >> 1) {
-                    self.ppu.vram[vmem_addr as usize + i * 32] = value;
-                }
-                stripes = &stripes[2..];
-            } else {
-                assert_eq!(len & 1, 0);
-                let words = len >> 1;
-                if stripes.len() < words * 2 {
-                    return;
-                }
-                for i in 0..words {
-                    self.ppu.vram[vmem_addr as usize + i * 32] =
-                        read_word_from_slice(stripes, i * 2);
-                }
-                stripes = &stripes[words * 2..];
+                stripes = rest;
+                continue;
             }
+
+            if vertical {
+                assert_eq!(len & 1, 0);
+            }
+            let Some((payload, rest)) = stripes.split_at_checked(len) else {
+                return;
+            };
+            if vertical {
+                for (i, word) in payload.chunks_exact(2).enumerate() {
+                    self.ppu.vram[dst + i * 32] = read_word_from_slice(word, 0);
+                }
+            } else {
+                for (i, &byte) in payload.iter().enumerate() {
+                    self.write_vram_byte(dst * 2 + i, byte);
+                }
+            }
+            stripes = rest;
         }
     }
 

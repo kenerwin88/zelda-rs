@@ -50,10 +50,6 @@ impl ZeldaState {
         }
     }
 
-    pub(crate) fn message_dma_tile_indices(&self) -> &[u8] {
-        self.game_state.display.message_dma_tile_indices(&self.ram)
-    }
-
     pub(crate) fn game_over_text_tile_buffer(&self) -> &[u8] {
         self.game_state
             .display
