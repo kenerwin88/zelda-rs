@@ -1,0 +1,286 @@
+{
+  "actors": {
+    "content": {
+      "records": [
+        {
+          "id": "lanmolas",
+          "kind": "actor",
+          "x": 6,
+          "x_flags": 0,
+          "y": 23,
+          "y_flags": 0
+        },
+        {
+          "id": "lanmolas",
+          "kind": "actor",
+          "x": 9,
+          "x_flags": 0,
+          "y": 23,
+          "y_flags": 0
+        },
+        {
+          "id": "lanmolas",
+          "kind": "actor",
+          "x": 7,
+          "x_flags": 0,
+          "y": 25,
+          "y_flags": 0
+        },
+        {
+          "id": "bunny_beam",
+          "kind": "actor",
+          "x": 23,
+          "x_flags": 0,
+          "y": 24,
+          "y_flags": 0
+        },
+        {
+          "id": "medusa",
+          "kind": "actor",
+          "x": 3,
+          "x_flags": 0,
+          "y": 28,
+          "y_flags": 0
+        }
+      ],
+      "sorting": 0
+    },
+    "key": "resource-095"
+  },
+  "door_reference": {
+    "content": "last_pass",
+    "key": "resource-108"
+  },
+  "header": {
+    "content": {
+      "background_mode": 0,
+      "collision_effect": 0,
+      "collision_mode": 0,
+      "dark": false,
+      "palette": 36,
+      "reserved_flag": false,
+      "sprite_graphics": 35,
+      "tags": [
+        "open_shutters_south_west",
+        "rekillable_boss"
+      ],
+      "tile_theme": 14,
+      "travel_destinations": [
+        "interiors/entrance_000",
+        "dungeons/ganons_tower/room_0a5",
+        "interiors/entrance_000",
+        "dungeons/turtle_rock/entrance_024",
+        "dungeons/ice_palace/entrance_00e"
+      ],
+      "travel_plane_reserved": 0,
+      "travel_planes": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "key": "resource-100"
+  },
+  "id": 108,
+  "paired_doors": {
+    "east_8": "dungeons/ganons_tower/room_06d"
+  },
+  "program": {
+    "content": {
+      "default_layout": 0,
+      "floor_high": 14,
+      "floor_low": 2,
+      "passes": [
+        {
+          "doors": null,
+          "objects": [
+            {
+              "height_bits": 3,
+              "object": "floor_blocks_e8",
+              "width_bits": 3,
+              "x": 5,
+              "y": 39
+            },
+            {
+              "height_bits": 3,
+              "object": "floor_blocks_e8",
+              "width_bits": 1,
+              "x": 19,
+              "y": 39
+            },
+            {
+              "height_bits": 0,
+              "object": "floor_blocks_e8",
+              "width_bits": 3,
+              "x": 5,
+              "y": 55
+            },
+            {
+              "height_bits": 0,
+              "object": "floor_blocks_e8",
+              "width_bits": 1,
+              "x": 19,
+              "y": 55
+            },
+            {
+              "object": "extended_block2x2_64",
+              "x": 6,
+              "y": 56
+            },
+            {
+              "height_bits": 1,
+              "object": "wide_column3x4_76",
+              "width_bits": 0,
+              "x": 34,
+              "y": 43
+            },
+            {
+              "object": "row4x4_33",
+              "repeat": 5,
+              "x": 38,
+              "y": 47
+            },
+            {
+              "height_bits": 3,
+              "object": "tile_row",
+              "width_bits": 3,
+              "x": 38,
+              "y": 46
+            },
+            {
+              "height_bits": 3,
+              "object": "tile_row",
+              "width_bits": 3,
+              "x": 38,
+              "y": 51
+            },
+            {
+              "height_bits": 0,
+              "object": "tile_row",
+              "width_bits": 0,
+              "x": 54,
+              "y": 46
+            },
+            {
+              "height_bits": 0,
+              "object": "tile_row",
+              "width_bits": 0,
+              "x": 54,
+              "y": 51
+            },
+            {
+              "object": "block4x4_6b",
+              "x": 43,
+              "y": 42
+            },
+            {
+              "object": "block4x4_6b",
+              "x": 49,
+              "y": 42
+            },
+            {
+              "object": "block4x4_6b",
+              "x": 43,
+              "y": 52
+            },
+            {
+              "object": "block4x4_6b",
+              "x": 49,
+              "y": 52
+            },
+            {
+              "object": "wide_row4x3_3a",
+              "repeat": 2,
+              "x": 10,
+              "y": 4
+            },
+            {
+              "object": "wide_row4x3_3a",
+              "repeat": 2,
+              "x": 10,
+              "y": 36
+            },
+            {
+              "object": "spiral_up_bg2",
+              "x": 14,
+              "y": 4
+            },
+            {
+              "object": "pot",
+              "x": 10,
+              "y": 12
+            },
+            {
+              "object": "pot",
+              "x": 20,
+              "y": 12
+            },
+            {
+              "object": "pot",
+              "x": 10,
+              "y": 20
+            },
+            {
+              "object": "pot",
+              "x": 20,
+              "y": 20
+            }
+          ]
+        },
+        {
+          "doors": null,
+          "objects": []
+        },
+        {
+          "doors": [
+            {
+              "direction": "west",
+              "door_type": "south_east_shutter",
+              "reserved_bits": 0,
+              "slot": 8
+            },
+            {
+              "direction": "north",
+              "door_type": "two_way_shutter",
+              "reserved_bits": 0,
+              "slot": 6
+            },
+            {
+              "direction": "east",
+              "door_type": "regular",
+              "reserved_bits": 0,
+              "slot": 8
+            }
+          ],
+          "objects": []
+        }
+      ],
+      "starting_quadrant": 0
+    },
+    "key": "resource-108"
+  },
+  "secrets": {
+    "content": [
+      {
+        "item": 11,
+        "position_word": 1556
+      },
+      {
+        "item": 9,
+        "position_word": 1576
+      },
+      {
+        "item": 10,
+        "position_word": 2580
+      },
+      {
+        "item": 12,
+        "position_word": 2600
+      }
+    ],
+    "key": "resource-065"
+  },
+  "telepathy_message": 180
+}

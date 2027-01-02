@@ -1,0 +1,265 @@
+{
+  "actors": {
+    "content": {
+      "records": [
+        {
+          "id": "sick_kid",
+          "kind": "actor",
+          "x": 3,
+          "x_flags": 0,
+          "y": 24,
+          "y_flags": 0
+        }
+      ],
+      "sorting": 0
+    },
+    "key": "resource-214"
+  },
+  "door_reference": {
+    "content": "last_pass",
+    "key": "resource-258"
+  },
+  "header": {
+    "content": {
+      "background_mode": 0,
+      "collision_effect": 0,
+      "collision_mode": 0,
+      "dark": false,
+      "palette": 21,
+      "reserved_flag": false,
+      "sprite_graphics": 13,
+      "tags": [
+        "none",
+        "none"
+      ],
+      "tile_theme": 3,
+      "travel_destinations": [
+        "caves/entrance_003",
+        "unclassified/room_00f",
+        "interiors/entrance_000",
+        "interiors/entrance_000",
+        "interiors/entrance_000"
+      ],
+      "travel_plane_reserved": 0,
+      "travel_planes": [
+        0,
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    "key": "resource-219"
+  },
+  "id": 258,
+  "paired_doors": {},
+  "program": {
+    "content": {
+      "default_layout": 0,
+      "floor_high": 14,
+      "floor_low": 3,
+      "passes": [
+        {
+          "doors": null,
+          "objects": [
+            {
+              "object": "distant_row2x2_3e",
+              "repeat": 1,
+              "x": 8,
+              "y": 36
+            },
+            {
+              "height_bits": 1,
+              "object": "distant_column2x2_78",
+              "width_bits": 0,
+              "x": 2,
+              "y": 41
+            },
+            {
+              "object": "wide_row4x3_3b",
+              "repeat": 3,
+              "x": 6,
+              "y": 59
+            },
+            {
+              "height_bits": 0,
+              "object": "wide_column3x4_76",
+              "width_bits": 0,
+              "x": 2,
+              "y": 47
+            },
+            {
+              "height_bits": 1,
+              "object": "distant_column2x2_7b",
+              "width_bits": 0,
+              "x": 28,
+              "y": 41
+            },
+            {
+              "object": "block5x4_28",
+              "x": 5,
+              "y": 47
+            },
+            {
+              "object": "block4x2",
+              "x": 10,
+              "y": 37
+            },
+            {
+              "height_bits": 1,
+              "object": "shelf_4f",
+              "width_bits": 0,
+              "x": 21,
+              "y": 36
+            },
+            {
+              "height_bits": 0,
+              "object": "table",
+              "width_bits": 1,
+              "x": 19,
+              "y": 50
+            },
+            {
+              "height_bits": 1,
+              "object": "paired_row2x2",
+              "width_bits": 0,
+              "x": 19,
+              "y": 48
+            },
+            {
+              "object": "pot",
+              "x": 9,
+              "y": 39
+            },
+            {
+              "object": "pot",
+              "x": 11,
+              "y": 39
+            },
+            {
+              "object": "extended_block2x2_5e",
+              "x": 5,
+              "y": 39
+            },
+            {
+              "object": "extended_block2x2_5e",
+              "x": 7,
+              "y": 39
+            },
+            {
+              "object": "extended_block2x2_5e",
+              "x": 5,
+              "y": 41
+            },
+            {
+              "object": "extended_block2x2_5e",
+              "x": 7,
+              "y": 41
+            },
+            {
+              "object": "extended_block2x2_5e",
+              "x": 9,
+              "y": 41
+            },
+            {
+              "object": "extended_block2x2_5e",
+              "x": 11,
+              "y": 41
+            },
+            {
+              "object": "extended_block2x2_5e",
+              "x": 9,
+              "y": 43
+            },
+            {
+              "object": "extended_block2x2_5e",
+              "x": 11,
+              "y": 43
+            },
+            {
+              "object": "block6x4_5c",
+              "x": 15,
+              "y": 36
+            },
+            {
+              "object": "row4x4_b2",
+              "repeat": 3,
+              "x": 14,
+              "y": 41
+            },
+            {
+              "height_bits": 1,
+              "object": "ended_row_b3",
+              "width_bits": 2,
+              "x": 14,
+              "y": 40
+            },
+            {
+              "height_bits": 1,
+              "object": "ended_row_b4",
+              "width_bits": 2,
+              "x": 14,
+              "y": 45
+            },
+            {
+              "height_bits": 3,
+              "object": "tile_column_8d",
+              "width_bits": 0,
+              "x": 14,
+              "y": 41
+            },
+            {
+              "height_bits": 3,
+              "object": "tile_column_8e",
+              "width_bits": 0,
+              "x": 25,
+              "y": 41
+            },
+            {
+              "object": "water_barrier_two",
+              "x": 20,
+              "y": 50
+            }
+          ]
+        },
+        {
+          "doors": null,
+          "objects": []
+        },
+        {
+          "doors": [
+            {
+              "direction": "south",
+              "door_type": "regular",
+              "reserved_bits": 0,
+              "slot": 6
+            },
+            {
+              "direction": "south",
+              "door_type": "overworld_exit",
+              "reserved_bits": 0,
+              "slot": 6
+            }
+          ],
+          "objects": []
+        }
+      ],
+      "starting_quadrant": 0
+    },
+    "key": "resource-258"
+  },
+  "secrets": {
+    "content": [
+      {
+        "item": 11,
+        "position_word": 5010
+      },
+      {
+        "item": 11,
+        "position_word": 5014
+      }
+    ],
+    "key": "resource-144"
+  },
+  "telepathy_message": 180
+}

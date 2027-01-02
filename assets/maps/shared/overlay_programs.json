@@ -1,0 +1,1272 @@
+{
+  "resource-000": [
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 43,
+      "y": 14
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 47,
+      "y": 20
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 44,
+      "y": 28
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 50,
+      "y": 28
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 37,
+      "y": 36
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 44,
+      "y": 36
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 50,
+      "y": 36
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 37,
+      "y": 42
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 55,
+      "y": 42
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 46,
+      "y": 46
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 40,
+      "y": 52
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 52,
+      "y": 52
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 41,
+      "y": 42
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 40,
+      "y": 28
+    }
+  ],
+  "resource-001": [
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 22,
+      "y": 22
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 42,
+      "y": 22
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 50,
+      "y": 22
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 50,
+      "y": 40
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 54,
+      "y": 44
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 50,
+      "y": 48
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 12,
+      "y": 22
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 18,
+      "y": 22
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 40,
+      "y": 50
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 46,
+      "y": 32
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 50,
+      "y": 44
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 6,
+      "y": 18
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 40,
+      "y": 54
+    }
+  ],
+  "resource-002": [
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 46,
+      "y": 32
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 50,
+      "y": 44
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 6,
+      "y": 18
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 40,
+      "y": 54
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 12,
+      "y": 22
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 18,
+      "y": 22
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 40,
+      "y": 50
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 50,
+      "y": 40
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 54,
+      "y": 44
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 50,
+      "y": 48
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 22,
+      "y": 22
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 42,
+      "y": 22
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 50,
+      "y": 22
+    }
+  ],
+  "resource-003": [
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 46,
+      "y": 14
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 38,
+      "y": 20
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 54,
+      "y": 20
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 46,
+      "y": 40
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 8,
+      "y": 40
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 12,
+      "y": 44
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 16,
+      "y": 44
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 20,
+      "y": 40
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 40,
+      "y": 28
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 46,
+      "y": 28
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 52,
+      "y": 28
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 40,
+      "y": 44
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 52,
+      "y": 44
+    }
+  ],
+  "resource-004": [
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 40,
+      "y": 28
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 46,
+      "y": 28
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 52,
+      "y": 28
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 40,
+      "y": 44
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 52,
+      "y": 44
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 8,
+      "y": 40
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 12,
+      "y": 44
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 16,
+      "y": 44
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 20,
+      "y": 40
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 46,
+      "y": 14
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 38,
+      "y": 20
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 54,
+      "y": 20
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 46,
+      "y": 40
+    }
+  ],
+  "resource-005": [
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 30,
+      "y": 30
+    }
+  ],
+  "resource-006": [
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 10,
+      "y": 39
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 14,
+      "y": 39
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 14,
+      "y": 43
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 6,
+      "y": 43
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 6,
+      "y": 47
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 6,
+      "y": 51
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 14,
+      "y": 51
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 18,
+      "y": 47
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 22,
+      "y": 43
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 22,
+      "y": 51
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 10,
+      "y": 43
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 10,
+      "y": 47
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 10,
+      "y": 51
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 10,
+      "y": 55
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 18,
+      "y": 51
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 18,
+      "y": 55
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 18,
+      "y": 39
+    }
+  ],
+  "resource-007": [
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 10,
+      "y": 43
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 10,
+      "y": 47
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 10,
+      "y": 51
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 10,
+      "y": 55
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 18,
+      "y": 51
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 18,
+      "y": 55
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 18,
+      "y": 39
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 6,
+      "y": 43
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 6,
+      "y": 47
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 6,
+      "y": 51
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 10,
+      "y": 39
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 14,
+      "y": 39
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 14,
+      "y": 43
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 14,
+      "y": 51
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 18,
+      "y": 47
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 22,
+      "y": 43
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 22,
+      "y": 51
+    }
+  ],
+  "resource-008": [
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 12,
+      "y": 26
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 12,
+      "y": 40
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 12,
+      "y": 30
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 12,
+      "y": 36
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 30,
+      "y": 18
+    }
+  ],
+  "resource-009": [
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 12,
+      "y": 30
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 12,
+      "y": 36
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 30,
+      "y": 18
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 12,
+      "y": 26
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 12,
+      "y": 40
+    }
+  ],
+  "resource-010": [
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 30,
+      "y": 22
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 30,
+      "y": 14
+    }
+  ],
+  "resource-011": [
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 30,
+      "y": 14
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 30,
+      "y": 22
+    }
+  ],
+  "resource-012": [
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 10,
+      "y": 44
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 14,
+      "y": 50
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 16,
+      "y": 44
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 20,
+      "y": 52
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 7,
+      "y": 22
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 22,
+      "y": 14
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 30,
+      "y": 22
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 40,
+      "y": 14
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 14,
+      "y": 14
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 22,
+      "y": 18
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 44,
+      "y": 14
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 52,
+      "y": 22
+    }
+  ],
+  "resource-013": [
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 16,
+      "y": 44
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 20,
+      "y": 52
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 10,
+      "y": 44
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 14,
+      "y": 50
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 14,
+      "y": 14
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 22,
+      "y": 18
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 44,
+      "y": 14
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 52,
+      "y": 22
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 7,
+      "y": 22
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 22,
+      "y": 14
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 30,
+      "y": 22
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 40,
+      "y": 14
+    }
+  ],
+  "resource-014": [
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 12,
+      "y": 18
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 16,
+      "y": 18
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 20,
+      "y": 18
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 40,
+      "y": 18
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 46,
+      "y": 42
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 26,
+      "y": 14
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 30,
+      "y": 14
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 34,
+      "y": 14
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 46,
+      "y": 14
+    }
+  ],
+  "resource-015": [
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 26,
+      "y": 14
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 30,
+      "y": 14
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 34,
+      "y": 14
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 46,
+      "y": 14
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 12,
+      "y": 18
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 16,
+      "y": 18
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 20,
+      "y": 18
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 40,
+      "y": 18
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 46,
+      "y": 42
+    }
+  ],
+  "resource-016": [
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 38,
+      "y": 12
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 38,
+      "y": 18
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 40,
+      "y": 40
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 44,
+      "y": 40
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 50,
+      "y": 54
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 54,
+      "y": 54
+    }
+  ],
+  "resource-017": [
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 38,
+      "y": 12
+    },
+    {
+      "command": 199,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 38,
+      "y": 18
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 40,
+      "y": 40
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 44,
+      "y": 40
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 50,
+      "y": 54
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 54,
+      "y": 54
+    }
+  ],
+  "resource-018": [
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 8,
+      "y": 8
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 6,
+      "y": 20
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 14,
+      "y": 16
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 14,
+      "y": 22
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 20,
+      "y": 8
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 20,
+      "y": 14
+    },
+    {
+      "command": 164,
+      "unused_x_bits": 0,
+      "unused_y_bits": 0,
+      "x": 22,
+      "y": 20
+    }
+  ]
+}

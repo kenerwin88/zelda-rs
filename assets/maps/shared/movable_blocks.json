@@ -1,0 +1,398 @@
+[
+  {
+    "room": "interiors/entrance_10b",
+    "tilemap_position": 6458
+  },
+  {
+    "room": "interiors/entrance_10b",
+    "tilemap_position": 6462
+  },
+  {
+    "room": "dungeons/eastern_palace/chest_0a8",
+    "tilemap_position": 14048
+  },
+  {
+    "room": "dungeons/desert_palace/entrance_063",
+    "tilemap_position": 5674
+  },
+  {
+    "room": "dungeons/desert_palace/entrance_083",
+    "tilemap_position": 5396
+  },
+  {
+    "room": "unclassified/room_0ca",
+    "tilemap_position": 22194
+  },
+  {
+    "room": "unclassified/room_0ca",
+    "tilemap_position": 22202
+  },
+  {
+    "room": "dungeons/swamp_palace/chest_034",
+    "tilemap_position": 22306
+  },
+  {
+    "room": "dungeons/swamp_palace/chest_034",
+    "tilemap_position": 22314
+  },
+  {
+    "room": "dungeons/swamp_palace/chest_034",
+    "tilemap_position": 22566
+  },
+  {
+    "room": "dungeons/swamp_palace/chest_034",
+    "tilemap_position": 22822
+  },
+  {
+    "room": "dungeons/swamp_palace/room_054",
+    "tilemap_position": 18474
+  },
+  {
+    "room": "dungeons/swamp_palace/room_054",
+    "tilemap_position": 18506
+  },
+  {
+    "room": "dungeons/swamp_palace/room_054",
+    "tilemap_position": 21546
+  },
+  {
+    "room": "dungeons/swamp_palace/chest_066",
+    "tilemap_position": 14396
+  },
+  {
+    "room": "dungeons/sewers/entrance_011",
+    "tilemap_position": 18014
+  },
+  {
+    "room": "caves/entrance_02c",
+    "tilemap_position": 10260
+  },
+  {
+    "room": "dungeons/palace_of_darkness/chest_02a",
+    "tilemap_position": 4904
+  },
+  {
+    "room": "interiors/entrance_10b",
+    "tilemap_position": 6466
+  },
+  {
+    "room": "dungeons/ice_palace/chest_01f",
+    "tilemap_position": 23378
+  },
+  {
+    "room": "dungeons/palace_of_darkness/chest_019",
+    "tilemap_position": 4108
+  },
+  {
+    "room": "interiors/entrance_10d",
+    "tilemap_position": 18200
+  },
+  {
+    "room": "interiors/entrance_10d",
+    "tilemap_position": 18212
+  },
+  {
+    "room": "interiors/entrance_10d",
+    "tilemap_position": 18712
+  },
+  {
+    "room": "interiors/entrance_10d",
+    "tilemap_position": 18716
+  },
+  {
+    "room": "interiors/entrance_10d",
+    "tilemap_position": 18724
+  },
+  {
+    "room": "interiors/entrance_10d",
+    "tilemap_position": 18968
+  },
+  {
+    "room": "interiors/entrance_10d",
+    "tilemap_position": 18976
+  },
+  {
+    "room": "dungeons/ice_palace/room_01e",
+    "tilemap_position": 22622
+  },
+  {
+    "room": "dungeons/ice_palace/big_chest_09e",
+    "tilemap_position": 5028
+  },
+  {
+    "room": "dungeons/ice_palace/big_chest_09e",
+    "tilemap_position": 6232
+  },
+  {
+    "room": "dungeons/ice_palace/big_chest_09e",
+    "tilemap_position": 6044
+  },
+  {
+    "room": "dungeons/ice_palace/big_chest_09e",
+    "tilemap_position": 7332
+  },
+  {
+    "room": "dungeons/misery_mire/room_097",
+    "tilemap_position": 21528
+  },
+  {
+    "room": "dungeons/misery_mire/room_097",
+    "tilemap_position": 21540
+  },
+  {
+    "room": "dungeons/misery_mire/room_097",
+    "tilemap_position": 18968
+  },
+  {
+    "room": "dungeons/misery_mire/room_097",
+    "tilemap_position": 18980
+  },
+  {
+    "room": "dungeons/misery_mire/room_097",
+    "tilemap_position": 19224
+  },
+  {
+    "room": "dungeons/misery_mire/room_097",
+    "tilemap_position": 19236
+  },
+  {
+    "room": "dungeons/misery_mire/room_097",
+    "tilemap_position": 19480
+  },
+  {
+    "room": "dungeons/misery_mire/room_097",
+    "tilemap_position": 19492
+  },
+  {
+    "room": "caves/entrance_126",
+    "tilemap_position": 22632
+  },
+  {
+    "room": "dungeons/ice_palace/chest_01f",
+    "tilemap_position": 23122
+  },
+  {
+    "room": "dungeons/ganons_tower/chest_08d",
+    "tilemap_position": 19182
+  },
+  {
+    "room": "dungeons/turtle_rock/chest_004",
+    "tilemap_position": 23134
+  },
+  {
+    "room": "dungeons/palace_of_darkness/room_00b",
+    "tilemap_position": 22368
+  },
+  {
+    "room": "dungeons/palace_of_darkness/room_04b",
+    "tilemap_position": 18784
+  },
+  {
+    "room": "caves/entrance_0f8",
+    "tilemap_position": 17698
+  },
+  {
+    "room": "caves/entrance_0f8",
+    "tilemap_position": 17566
+  },
+  {
+    "room": "caves/entrance_0f8",
+    "tilemap_position": 19230
+  },
+  {
+    "room": "caves/entrance_0f8",
+    "tilemap_position": 19234
+  },
+  {
+    "room": "caves/entrance_0f8",
+    "tilemap_position": 19182
+  },
+  {
+    "room": "caves/entrance_0f8",
+    "tilemap_position": 19430
+  },
+  {
+    "room": "caves/entrance_0f8",
+    "tilemap_position": 19434
+  },
+  {
+    "room": "caves/entrance_0f8",
+    "tilemap_position": 19694
+  },
+  {
+    "room": "dungeons/swamp_palace/chest_046",
+    "tilemap_position": 1572
+  },
+  {
+    "room": "dungeons/agahnims_tower/room_0c0",
+    "tilemap_position": 1808
+  },
+  {
+    "room": "dungeons/agahnims_tower/chest_0d0",
+    "tilemap_position": 7190
+  },
+  {
+    "room": "dungeons/ganons_tower/chest_07d",
+    "tilemap_position": 2360
+  },
+  {
+    "room": "dungeons/misery_mire/room_0b2",
+    "tilemap_position": 5982
+  },
+  {
+    "room": "caves/entrance_0ff",
+    "tilemap_position": 23136
+  },
+  {
+    "room": "dungeons/ice_palace/big_chest_09e",
+    "tilemap_position": 22372
+  },
+  {
+    "room": "dungeons/ganons_tower/chest_08b",
+    "tilemap_position": 2144
+  },
+  {
+    "room": "dungeons/turtle_rock/chest_0b6",
+    "tilemap_position": 2710
+  },
+  {
+    "room": "dungeons/ganons_tower/chest_08d",
+    "tilemap_position": 22296
+  },
+  {
+    "room": "dungeons/ganons_tower/room_06b",
+    "tilemap_position": 1548
+  },
+  {
+    "room": "dungeons/ganons_tower/chest_09d",
+    "tilemap_position": 18708
+  },
+  {
+    "room": "dungeons/ganons_tower/big_chest_08c",
+    "tilemap_position": 21524
+  },
+  {
+    "room": "dungeons/turtle_rock/chest_0b6",
+    "tilemap_position": 2726
+  },
+  {
+    "room": "dungeons/ganons_tower/chest_08d",
+    "tilemap_position": 22304
+  },
+  {
+    "room": "dungeons/ganons_tower/chest_08d",
+    "tilemap_position": 22564
+  },
+  {
+    "room": "dungeons/ganons_tower/chest_08d",
+    "tilemap_position": 22808
+  },
+  {
+    "room": "dungeons/ganons_tower/chest_08d",
+    "tilemap_position": 22816
+  },
+  {
+    "room": "dungeons/palace_of_darkness/chest_03a",
+    "tilemap_position": 20064
+  },
+  {
+    "room": "interiors/chest_11d",
+    "tilemap_position": 22588
+  },
+  {
+    "room": "interiors/chest_11d",
+    "tilemap_position": 22592
+  },
+  {
+    "room": "interiors/chest_11d",
+    "tilemap_position": 23092
+  },
+  {
+    "room": "interiors/chest_11d",
+    "tilemap_position": 23096
+  },
+  {
+    "room": "interiors/chest_11d",
+    "tilemap_position": 23100
+  },
+  {
+    "room": "interiors/chest_11d",
+    "tilemap_position": 23108
+  },
+  {
+    "room": "interiors/chest_11d",
+    "tilemap_position": 23112
+  },
+  {
+    "room": "interiors/chest_11d",
+    "tilemap_position": 23360
+  },
+  {
+    "room": "interiors/chest_11d",
+    "tilemap_position": 23364
+  },
+  {
+    "room": "dungeons/misery_mire/room_097",
+    "tilemap_position": 21784
+  },
+  {
+    "room": "dungeons/misery_mire/room_097",
+    "tilemap_position": 21796
+  },
+  {
+    "room": "dungeons/misery_mire/room_097",
+    "tilemap_position": 22040
+  },
+  {
+    "room": "dungeons/misery_mire/room_097",
+    "tilemap_position": 22052
+  },
+  {
+    "room": "caves/entrance_126",
+    "tilemap_position": 21600
+  },
+  {
+    "room": "caves/entrance_126",
+    "tilemap_position": 21608
+  },
+  {
+    "room": "caves/entrance_126",
+    "tilemap_position": 21852
+  },
+  {
+    "room": "caves/entrance_126",
+    "tilemap_position": 22624
+  },
+  {
+    "room": "caves/entrance_126",
+    "tilemap_position": 21868
+  },
+  {
+    "room": "caves/entrance_126",
+    "tilemap_position": 22112
+  },
+  {
+    "room": "caves/entrance_126",
+    "tilemap_position": 22120
+  },
+  {
+    "room": "caves/entrance_126",
+    "tilemap_position": 22128
+  },
+  {
+    "room": "caves/entrance_126",
+    "tilemap_position": 22364
+  },
+  {
+    "room": "dungeons/ganons_tower/chest_04d",
+    "tilemap_position": 23456
+  },
+  {
+    "room": "dungeons/ganons_tower/chest_04d",
+    "tilemap_position": 23472
+  },
+  {
+    "room": "dungeons/ganons_tower/chest_04d",
+    "tilemap_position": 23720
+  }
+]

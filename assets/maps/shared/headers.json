@@ -1,0 +1,1133 @@
+{
+  "resource-005": {
+    "background_mode": 0,
+    "collision_effect": 0,
+    "collision_mode": 0,
+    "dark": false,
+    "palette": 8,
+    "reserved_flag": false,
+    "sprite_graphics": 20,
+    "tags": [
+      "get_heart_for_prize",
+      "none"
+    ],
+    "tile_theme": 8,
+    "travel_destinations": [
+      "unclassified/chest_005",
+      "dungeons/ganons_tower/entrance_00c",
+      "interiors/entrance_000",
+      "unclassified/room_025",
+      "interiors/entrance_000"
+    ],
+    "travel_plane_reserved": 0,
+    "travel_planes": [
+      0,
+      0,
+      2,
+      0,
+      2
+    ]
+  },
+  "resource-014": {
+    "background_mode": 0,
+    "collision_effect": 0,
+    "collision_mode": 0,
+    "dark": false,
+    "palette": 33,
+    "reserved_flag": false,
+    "sprite_graphics": 34,
+    "tags": [
+      "none",
+      "none"
+    ],
+    "tile_theme": 19,
+    "travel_destinations": [
+      "dungeons/hyrule_castle/room_001",
+      "dungeons/hyrule_castle/room_001",
+      "interiors/entrance_000",
+      "interiors/entrance_000",
+      "interiors/entrance_000"
+    ],
+    "travel_plane_reserved": 0,
+    "travel_planes": [
+      0,
+      0,
+      0,
+      0,
+      1
+    ]
+  },
+  "resource-031": {
+    "background_mode": 0,
+    "collision_effect": 0,
+    "collision_mode": 0,
+    "dark": true,
+    "palette": 1,
+    "reserved_flag": false,
+    "sprite_graphics": 1,
+    "tags": [
+      "none",
+      "none"
+    ],
+    "tile_theme": 1,
+    "travel_destinations": [
+      "dungeons/ganons_tower/boss_00d",
+      "dungeons/swamp_palace/room_026",
+      "interiors/entrance_000",
+      "dungeons/hyrule_castle/room_001",
+      "interiors/entrance_000"
+    ],
+    "travel_plane_reserved": 0,
+    "travel_planes": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "resource-034": {
+    "background_mode": 0,
+    "collision_effect": 0,
+    "collision_mode": 0,
+    "dark": false,
+    "palette": 10,
+    "reserved_flag": false,
+    "sprite_graphics": 17,
+    "tags": [
+      "switch_trigger_hold_door",
+      "none"
+    ],
+    "tile_theme": 8,
+    "travel_destinations": [
+      "interiors/entrance_000",
+      "dungeons/swamp_palace/chest_076",
+      "dungeons/swamp_palace/chest_076",
+      "dungeons/swamp_palace/chest_076",
+      "dungeons/agahnims_tower/boss_020"
+    ],
+    "travel_plane_reserved": 0,
+    "travel_planes": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "resource-041": {
+    "background_mode": 0,
+    "collision_effect": 0,
+    "collision_mode": 0,
+    "dark": false,
+    "palette": 19,
+    "reserved_flag": false,
+    "sprite_graphics": 28,
+    "tags": [
+      "reveal_chest_north_east",
+      "none"
+    ],
+    "tile_theme": 11,
+    "travel_destinations": [
+      "dungeons/swamp_palace/boss_006",
+      "dungeons/palace_of_darkness/chest_019",
+      "interiors/entrance_000",
+      "interiors/entrance_000",
+      "interiors/entrance_000"
+    ],
+    "travel_plane_reserved": 0,
+    "travel_planes": [
+      0,
+      0,
+      0,
+      3,
+      3
+    ]
+  },
+  "resource-066": {
+    "background_mode": 0,
+    "collision_effect": 0,
+    "collision_mode": 0,
+    "dark": false,
+    "palette": 13,
+    "reserved_flag": false,
+    "sprite_graphics": 19,
+    "tags": [
+      "torch_puzzle_door",
+      "star_switch_overlay_34"
+    ],
+    "tile_theme": 9,
+    "travel_destinations": [
+      "dungeons/tower_of_hera/boss_007",
+      "dungeons/palace_of_darkness/chest_019",
+      "interiors/entrance_000",
+      "dungeons/tower_of_hera/room_017",
+      "interiors/entrance_000"
+    ],
+    "travel_plane_reserved": 0,
+    "travel_planes": [
+      0,
+      0,
+      0,
+      0,
+      3
+    ]
+  },
+  "resource-098": {
+    "background_mode": 0,
+    "collision_effect": 0,
+    "collision_mode": 0,
+    "dark": true,
+    "palette": 15,
+    "reserved_flag": false,
+    "sprite_graphics": 25,
+    "tags": [
+      "none",
+      "none"
+    ],
+    "tile_theme": 7,
+    "travel_destinations": [
+      "interiors/entrance_000",
+      "dungeons/palace_of_darkness/big_chest_01a",
+      "dungeons/palace_of_darkness/big_chest_01a",
+      "interiors/entrance_000",
+      "dungeons/palace_of_darkness/room_01b"
+    ],
+    "travel_plane_reserved": 0,
+    "travel_planes": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "resource-103": {
+    "background_mode": 0,
+    "collision_effect": 0,
+    "collision_mode": 0,
+    "dark": false,
+    "palette": 1,
+    "reserved_flag": false,
+    "sprite_graphics": 4,
+    "tags": [
+      "none",
+      "none"
+    ],
+    "tile_theme": 1,
+    "travel_destinations": [
+      "interiors/entrance_000",
+      "dungeons/hyrule_castle/chest_071",
+      "dungeons/hyrule_castle/entrance_080",
+      "dungeons/agahnims_tower/room_0c0",
+      "dungeons/hyrule_castle/room_001"
+    ],
+    "travel_plane_reserved": 0,
+    "travel_planes": [
+      0,
+      2,
+      0,
+      0,
+      0
+    ]
+  },
+  "resource-111": {
+    "background_mode": 0,
+    "collision_effect": 0,
+    "collision_mode": 0,
+    "dark": false,
+    "palette": 40,
+    "reserved_flag": false,
+    "sprite_graphics": 19,
+    "tags": [
+      "open_shutters_south_west",
+      "star_switch_overlay_39"
+    ],
+    "tile_theme": 14,
+    "travel_destinations": [
+      "dungeons/ganons_tower/chest_09d",
+      "interiors/entrance_000",
+      "dungeons/swamp_palace/entrance_028",
+      "dungeons/ice_palace/entrance_00e",
+      "dungeons/turtle_rock/room_013"
+    ],
+    "travel_plane_reserved": 0,
+    "travel_planes": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "resource-117": {
+    "background_mode": 6,
+    "collision_effect": 0,
+    "collision_mode": 0,
+    "dark": false,
+    "palette": 1,
+    "reserved_flag": false,
+    "sprite_graphics": 4,
+    "tags": [
+      "none",
+      "none"
+    ],
+    "tile_theme": 1,
+    "travel_destinations": [
+      "unclassified/chest_005",
+      "dungeons/palace_of_darkness/chest_00a",
+      "interiors/entrance_000",
+      "dungeons/ganons_tower/boss_00d",
+      "interiors/entrance_000"
+    ],
+    "travel_plane_reserved": 0,
+    "travel_planes": [
+      0,
+      0,
+      0,
+      0,
+      1
+    ]
+  },
+  "resource-121": {
+    "background_mode": 0,
+    "collision_effect": 0,
+    "collision_mode": 0,
+    "dark": false,
+    "palette": 6,
+    "reserved_flag": false,
+    "sprite_graphics": 25,
+    "tags": [
+      "torch_puzzle_chest",
+      "open_shutters_north_west"
+    ],
+    "tile_theme": 5,
+    "travel_destinations": [
+      "interiors/entrance_000",
+      "dungeons/tower_of_hera/entrance_077",
+      "dungeons/tower_of_hera/entrance_077",
+      "interiors/entrance_000",
+      "dungeons/palace_of_darkness/room_00b"
+    ],
+    "travel_plane_reserved": 0,
+    "travel_planes": [
+      0,
+      2,
+      2,
+      0,
+      0
+    ]
+  },
+  "resource-122": {
+    "background_mode": 0,
+    "collision_effect": 0,
+    "collision_mode": 0,
+    "dark": false,
+    "palette": 11,
+    "reserved_flag": false,
+    "sprite_graphics": 8,
+    "tags": [
+      "none",
+      "none"
+    ],
+    "tile_theme": 5,
+    "travel_destinations": [
+      "dungeons/eastern_palace/big_chest_0a9",
+      "interiors/entrance_000",
+      "dungeons/swamp_palace/entrance_028",
+      "dungeons/ice_palace/entrance_00e",
+      "dungeons/turtle_rock/room_013"
+    ],
+    "travel_plane_reserved": 0,
+    "travel_planes": [
+      2,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "resource-123": {
+    "background_mode": 0,
+    "collision_effect": 0,
+    "collision_mode": 0,
+    "dark": false,
+    "palette": 40,
+    "reserved_flag": false,
+    "sprite_graphics": 19,
+    "tags": [
+      "star_switch_overlay_3a",
+      "follow_block_north_east"
+    ],
+    "tile_theme": 14,
+    "travel_destinations": [
+      "dungeons/ice_palace/entrance_00e",
+      "dungeons/turtle_rock/room_013",
+      "interiors/entrance_000",
+      "dungeons/swamp_palace/chest_016",
+      "interiors/entrance_000"
+    ],
+    "travel_plane_reserved": 0,
+    "travel_planes": [
+      0,
+      0,
+      2,
+      0,
+      0
+    ]
+  },
+  "resource-127": {
+    "background_mode": 4,
+    "collision_effect": 0,
+    "collision_mode": 0,
+    "dark": false,
+    "palette": 18,
+    "reserved_flag": false,
+    "sprite_graphics": 22,
+    "tags": [
+      "get_heart_for_prize",
+      "none"
+    ],
+    "tile_theme": 12,
+    "travel_destinations": [
+      "dungeons/ganons_tower/entrance_00c",
+      "dungeons/ganons_tower/chest_01c",
+      "interiors/entrance_000",
+      "interiors/entrance_000",
+      "interiors/entrance_000"
+    ],
+    "travel_plane_reserved": 0,
+    "travel_planes": [
+      0,
+      0,
+      0,
+      0,
+      1
+    ]
+  },
+  "resource-131": {
+    "background_mode": 0,
+    "collision_effect": 0,
+    "collision_mode": 0,
+    "dark": false,
+    "palette": 37,
+    "reserved_flag": false,
+    "sprite_graphics": 36,
+    "tags": [
+      "none",
+      "none"
+    ],
+    "tile_theme": 14,
+    "travel_destinations": [
+      "dungeons/ice_palace/entrance_00e",
+      "dungeons/turtle_rock/entrance_024",
+      "interiors/entrance_000",
+      "dungeons/desert_palace/boss_033",
+      "interiors/entrance_000"
+    ],
+    "travel_plane_reserved": 0,
+    "travel_planes": [
+      0,
+      0,
+      0,
+      0,
+      1
+    ]
+  },
+  "resource-136": {
+    "background_mode": 0,
+    "collision_effect": 0,
+    "collision_mode": 0,
+    "dark": false,
+    "palette": 40,
+    "reserved_flag": false,
+    "sprite_graphics": 19,
+    "tags": [
+      "none",
+      "none"
+    ],
+    "tile_theme": 14,
+    "travel_destinations": [
+      "dungeons/ganons_tower/chest_07d",
+      "interiors/entrance_000",
+      "dungeons/swamp_palace/entrance_028",
+      "dungeons/ice_palace/entrance_00e",
+      "dungeons/turtle_rock/room_013"
+    ],
+    "travel_plane_reserved": 0,
+    "travel_planes": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "resource-154": {
+    "background_mode": 0,
+    "collision_effect": 0,
+    "collision_mode": 0,
+    "dark": false,
+    "palette": 19,
+    "reserved_flag": false,
+    "sprite_graphics": 28,
+    "tags": [
+      "trigger_chest",
+      "none"
+    ],
+    "tile_theme": 11,
+    "travel_destinations": [
+      "interiors/entrance_000",
+      "dungeons/ice_palace/room_08e",
+      "interiors/entrance_000",
+      "dungeons/turtle_rock/room_013",
+      "dungeons/palace_of_darkness/room_00b"
+    ],
+    "travel_plane_reserved": 0,
+    "travel_planes": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "resource-169": {
+    "background_mode": 0,
+    "collision_effect": 0,
+    "collision_mode": 0,
+    "dark": false,
+    "palette": 19,
+    "reserved_flag": false,
+    "sprite_graphics": 41,
+    "tags": [
+      "switch_trigger_hold_door",
+      "none"
+    ],
+    "tile_theme": 11,
+    "travel_destinations": [
+      "dungeons/ice_palace/room_04f",
+      "dungeons/ice_palace/big_chest_09e",
+      "interiors/entrance_000",
+      "dungeons/turtle_rock/room_013",
+      "dungeons/palace_of_darkness/room_00b"
+    ],
+    "travel_plane_reserved": 0,
+    "travel_planes": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "resource-181": {
+    "background_mode": 6,
+    "collision_effect": 0,
+    "collision_mode": 0,
+    "dark": false,
+    "palette": 23,
+    "reserved_flag": false,
+    "sprite_graphics": 27,
+    "tags": [
+      "none",
+      "none"
+    ],
+    "tile_theme": 10,
+    "travel_destinations": [
+      "dungeons/palace_of_darkness/room_00b",
+      "dungeons/skull_woods/boss_029",
+      "interiors/entrance_000",
+      "dungeons/turtle_rock/chest_014",
+      "interiors/entrance_000"
+    ],
+    "travel_plane_reserved": 0,
+    "travel_planes": [
+      0,
+      0,
+      2,
+      0,
+      3
+    ]
+  },
+  "resource-182": {
+    "background_mode": 1,
+    "collision_effect": 0,
+    "collision_mode": 0,
+    "dark": false,
+    "palette": 19,
+    "reserved_flag": false,
+    "sprite_graphics": 41,
+    "tags": [
+      "room_trigger_block_door",
+      "none"
+    ],
+    "tile_theme": 11,
+    "travel_destinations": [
+      "dungeons/ice_palace/boss_0de",
+      "dungeons/hyrule_castle/room_001",
+      "interiors/entrance_000",
+      "dungeons/sewers/room_002",
+      "dungeons/sewers/room_021"
+    ],
+    "travel_plane_reserved": 0,
+    "travel_planes": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "resource-183": {
+    "background_mode": 0,
+    "collision_effect": 0,
+    "collision_mode": 0,
+    "dark": true,
+    "palette": 0,
+    "reserved_flag": false,
+    "sprite_graphics": 33,
+    "tags": [
+      "follow_block_west",
+      "none"
+    ],
+    "tile_theme": 2,
+    "travel_destinations": [
+      "interiors/entrance_000",
+      "dungeons/agahnims_tower/room_0c0",
+      "dungeons/agahnims_tower/entrance_0e0",
+      "interiors/entrance_000",
+      "dungeons/sewers/entrance_011"
+    ],
+    "travel_plane_reserved": 0,
+    "travel_planes": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "resource-186": {
+    "background_mode": 0,
+    "collision_effect": 0,
+    "collision_mode": 0,
+    "dark": false,
+    "palette": 11,
+    "reserved_flag": false,
+    "sprite_graphics": 8,
+    "tags": [
+      "open_shutters_east",
+      "none"
+    ],
+    "tile_theme": 5,
+    "travel_destinations": [
+      "unclassified/chest_005",
+      "caves/entrance_008",
+      "interiors/entrance_000",
+      "dungeons/tower_of_hera/room_017",
+      "interiors/entrance_000"
+    ],
+    "travel_plane_reserved": 0,
+    "travel_planes": [
+      0,
+      0,
+      0,
+      0,
+      3
+    ]
+  },
+  "resource-189": {
+    "background_mode": 0,
+    "collision_effect": 0,
+    "collision_mode": 0,
+    "dark": false,
+    "palette": 11,
+    "reserved_flag": false,
+    "sprite_graphics": 8,
+    "tags": [
+      "open_shutters_east",
+      "none"
+    ],
+    "tile_theme": 5,
+    "travel_destinations": [
+      "unclassified/chest_005",
+      "caves/entrance_008",
+      "interiors/entrance_000",
+      "dungeons/tower_of_hera/room_017",
+      "interiors/entrance_000"
+    ],
+    "travel_plane_reserved": 0,
+    "travel_planes": [
+      0,
+      0,
+      0,
+      0,
+      3
+    ]
+  },
+  "resource-192": {
+    "background_mode": 6,
+    "collision_effect": 0,
+    "collision_mode": 0,
+    "dark": false,
+    "palette": 23,
+    "reserved_flag": false,
+    "sprite_graphics": 27,
+    "tags": [
+      "none",
+      "none"
+    ],
+    "tile_theme": 10,
+    "travel_destinations": [
+      "dungeons/palace_of_darkness/room_00b",
+      "dungeons/skull_woods/boss_029",
+      "interiors/entrance_000",
+      "dungeons/turtle_rock/chest_014",
+      "interiors/entrance_000"
+    ],
+    "travel_plane_reserved": 0,
+    "travel_planes": [
+      0,
+      0,
+      2,
+      0,
+      3
+    ]
+  },
+  "resource-193": {
+    "background_mode": 7,
+    "collision_effect": 0,
+    "collision_mode": 0,
+    "dark": false,
+    "palette": 20,
+    "reserved_flag": false,
+    "sprite_graphics": 22,
+    "tags": [
+      "get_heart_for_prize",
+      "none"
+    ],
+    "tile_theme": 11,
+    "travel_destinations": [
+      "dungeons/swamp_palace/boss_006",
+      "dungeons/turtle_rock/room_013",
+      "interiors/entrance_000",
+      "interiors/entrance_000",
+      "interiors/entrance_000"
+    ],
+    "travel_plane_reserved": 0,
+    "travel_planes": [
+      0,
+      0,
+      0,
+      3,
+      0
+    ]
+  },
+  "resource-199": {
+    "background_mode": 0,
+    "collision_effect": 0,
+    "collision_mode": 0,
+    "dark": true,
+    "palette": 7,
+    "reserved_flag": false,
+    "sprite_graphics": 1,
+    "tags": [
+      "none",
+      "none"
+    ],
+    "tile_theme": 20,
+    "travel_destinations": [
+      "dungeons/swamp_palace/boss_006",
+      "dungeons/hyrule_castle/room_001",
+      "interiors/entrance_000",
+      "interiors/entrance_000",
+      "interiors/entrance_000"
+    ],
+    "travel_plane_reserved": 0,
+    "travel_planes": [
+      1,
+      0,
+      0,
+      0,
+      3
+    ]
+  },
+  "resource-200": {
+    "background_mode": 0,
+    "collision_effect": 0,
+    "collision_mode": 0,
+    "dark": true,
+    "palette": 7,
+    "reserved_flag": false,
+    "sprite_graphics": 1,
+    "tags": [
+      "none",
+      "none"
+    ],
+    "tile_theme": 6,
+    "travel_destinations": [
+      "dungeons/swamp_palace/boss_006",
+      "dungeons/turtle_rock/room_013",
+      "interiors/entrance_000",
+      "interiors/entrance_000",
+      "interiors/entrance_000"
+    ],
+    "travel_plane_reserved": 0,
+    "travel_planes": [
+      0,
+      0,
+      2,
+      0,
+      3
+    ]
+  },
+  "resource-202": {
+    "background_mode": 1,
+    "collision_effect": 0,
+    "collision_mode": 0,
+    "dark": false,
+    "palette": 32,
+    "reserved_flag": false,
+    "sprite_graphics": 19,
+    "tags": [
+      "none",
+      "none"
+    ],
+    "tile_theme": 6,
+    "travel_destinations": [
+      "interiors/entrance_0fa",
+      "interiors/entrance_0fa",
+      "dungeons/agahnims_tower/boss_020",
+      "dungeons/tower_of_hera/boss_007",
+      "dungeons/swamp_palace/boss_006"
+    ],
+    "travel_plane_reserved": 0,
+    "travel_planes": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "resource-204": {
+    "background_mode": 1,
+    "collision_effect": 0,
+    "collision_mode": 0,
+    "dark": false,
+    "palette": 32,
+    "reserved_flag": false,
+    "sprite_graphics": 19,
+    "tags": [
+      "none",
+      "none"
+    ],
+    "tile_theme": 6,
+    "travel_destinations": [
+      "caves/entrance_0fd",
+      "caves/entrance_0fd",
+      "caves/entrance_0fd",
+      "dungeons/agahnims_tower/boss_020",
+      "dungeons/agahnims_tower/boss_020"
+    ],
+    "travel_plane_reserved": 0,
+    "travel_planes": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "resource-207": {
+    "background_mode": 0,
+    "collision_effect": 0,
+    "collision_mode": 0,
+    "dark": true,
+    "palette": 7,
+    "reserved_flag": false,
+    "sprite_graphics": 1,
+    "tags": [
+      "none",
+      "none"
+    ],
+    "tile_theme": 6,
+    "travel_destinations": [
+      "dungeons/swamp_palace/boss_006",
+      "dungeons/turtle_rock/room_013",
+      "interiors/entrance_000",
+      "interiors/entrance_000",
+      "interiors/entrance_000"
+    ],
+    "travel_plane_reserved": 0,
+    "travel_planes": [
+      0,
+      0,
+      2,
+      0,
+      3
+    ]
+  },
+  "resource-208": {
+    "background_mode": 0,
+    "collision_effect": 0,
+    "collision_mode": 0,
+    "dark": false,
+    "palette": 2,
+    "reserved_flag": false,
+    "sprite_graphics": 5,
+    "tags": [
+      "none",
+      "open_shutters_north_east"
+    ],
+    "tile_theme": 3,
+    "travel_destinations": [
+      "interiors/entrance_000",
+      "interiors/entrance_000",
+      "interiors/entrance_000",
+      "interiors/entrance_000",
+      "dungeons/tower_of_hera/boss_007"
+    ],
+    "travel_plane_reserved": 0,
+    "travel_planes": [
+      3,
+      0,
+      0,
+      0,
+      3
+    ]
+  },
+  "resource-209": {
+    "background_mode": 0,
+    "collision_effect": 0,
+    "collision_mode": 0,
+    "dark": false,
+    "palette": 2,
+    "reserved_flag": false,
+    "sprite_graphics": 15,
+    "tags": [
+      "none",
+      "none"
+    ],
+    "tile_theme": 3,
+    "travel_destinations": [
+      "dungeons/swamp_palace/boss_006",
+      "dungeons/turtle_rock/room_013",
+      "interiors/entrance_000",
+      "interiors/entrance_000",
+      "interiors/entrance_000"
+    ],
+    "travel_plane_reserved": 0,
+    "travel_planes": [
+      0,
+      0,
+      0,
+      0,
+      3
+    ]
+  },
+  "resource-210": {
+    "background_mode": 0,
+    "collision_effect": 0,
+    "collision_mode": 0,
+    "dark": false,
+    "palette": 7,
+    "reserved_flag": false,
+    "sprite_graphics": 19,
+    "tags": [
+      "none",
+      "none"
+    ],
+    "tile_theme": 6,
+    "travel_destinations": [
+      "interiors/entrance_000",
+      "caves/entrance_0e8",
+      "caves/entrance_0e8",
+      "caves/entrance_0e8",
+      "caves/entrance_0e8"
+    ],
+    "travel_plane_reserved": 0,
+    "travel_planes": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "resource-214": {
+    "background_mode": 0,
+    "collision_effect": 0,
+    "collision_mode": 0,
+    "dark": false,
+    "palette": 32,
+    "reserved_flag": false,
+    "sprite_graphics": 19,
+    "tags": [
+      "none",
+      "none"
+    ],
+    "tile_theme": 6,
+    "travel_destinations": [
+      "interiors/entrance_000",
+      "caves/entrance_0ed",
+      "caves/entrance_0ed",
+      "interiors/entrance_000",
+      "dungeons/tower_of_hera/boss_007"
+    ],
+    "travel_plane_reserved": 0,
+    "travel_planes": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "resource-232": {
+    "background_mode": 0,
+    "collision_effect": 0,
+    "collision_mode": 0,
+    "dark": false,
+    "palette": 31,
+    "reserved_flag": false,
+    "sprite_graphics": 5,
+    "tags": [
+      "none",
+      "none"
+    ],
+    "tile_theme": 3,
+    "travel_destinations": [
+      "caves/entrance_003",
+      "unclassified/room_00f",
+      "interiors/entrance_000",
+      "interiors/entrance_000",
+      "interiors/entrance_000"
+    ],
+    "travel_plane_reserved": 0,
+    "travel_planes": [
+      0,
+      0,
+      0,
+      0,
+      2
+    ]
+  },
+  "resource-236": {
+    "background_mode": 0,
+    "collision_effect": 0,
+    "collision_mode": 0,
+    "dark": false,
+    "palette": 7,
+    "reserved_flag": false,
+    "sprite_graphics": 7,
+    "tags": [
+      "none",
+      "none"
+    ],
+    "tile_theme": 6,
+    "travel_destinations": [
+      "interiors/sanctuary",
+      "dungeons/tower_of_hera/boss_007",
+      "interiors/entrance_000",
+      "interiors/entrance_000",
+      "interiors/entrance_000"
+    ],
+    "travel_plane_reserved": 0,
+    "travel_planes": [
+      0,
+      0,
+      0,
+      0,
+      2
+    ]
+  },
+  "resource-248": {
+    "background_mode": 0,
+    "collision_effect": 0,
+    "collision_mode": 0,
+    "dark": false,
+    "palette": 30,
+    "reserved_flag": false,
+    "sprite_graphics": 5,
+    "tags": [
+      "none",
+      "none"
+    ],
+    "tile_theme": 17,
+    "travel_destinations": [
+      "dungeons/turtle_rock/chest_014",
+      "unclassified/chest_005",
+      "interiors/entrance_000",
+      "interiors/entrance_000",
+      "interiors/entrance_000"
+    ],
+    "travel_plane_reserved": 0,
+    "travel_planes": [
+      0,
+      0,
+      0,
+      0,
+      3
+    ]
+  },
+  "resource-250": {
+    "background_mode": 0,
+    "collision_effect": 0,
+    "collision_mode": 0,
+    "dark": false,
+    "palette": 7,
+    "reserved_flag": false,
+    "sprite_graphics": 40,
+    "tags": [
+      "none",
+      "none"
+    ],
+    "tile_theme": 6,
+    "travel_destinations": [
+      "caves/entrance_0ff",
+      "caves/entrance_0ff",
+      "caves/entrance_0ff",
+      "caves/entrance_0ff",
+      "caves/entrance_0ff"
+    ],
+    "travel_plane_reserved": 0,
+    "travel_planes": [
+      3,
+      3,
+      3,
+      3,
+      3
+    ]
+  },
+  "resource-252": {
+    "background_mode": 0,
+    "collision_effect": 0,
+    "collision_mode": 0,
+    "dark": false,
+    "palette": 0,
+    "reserved_flag": false,
+    "sprite_graphics": 0,
+    "tags": [
+      "none",
+      "none"
+    ],
+    "tile_theme": 0,
+    "travel_destinations": [
+      "interiors/entrance_000",
+      "interiors/entrance_000",
+      "interiors/entrance_000",
+      "interiors/entrance_000",
+      "interiors/entrance_000"
+    ],
+    "travel_plane_reserved": 0,
+    "travel_planes": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  }
+}

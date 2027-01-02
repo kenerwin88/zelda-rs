@@ -5,6 +5,10 @@ dungeon rooms. After the initial export, building and editing the project no
 longer needs the original pack or ROM. The output remains a compatibility pack
 for the existing runtime; the runtime has not switched to native records yet.
 
+For the [tracked dungeon project](../../assets/maps/README.md), restore only
+the ignored shell from local assets. Use the export workflow below for a
+separate project.
+
 ## Export once, build without the original
 
 ```sh

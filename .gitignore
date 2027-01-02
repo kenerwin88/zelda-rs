@@ -31,3 +31,7 @@ external/snes9x-libretro/source/
 
 # HD-art authoring outputs + model weights (regenerable; never commit)
 /hd_art/
+
+# Local non-map assets for the private dungeon project
+/assets/maps/compatibility/pack-shell.bin
+/assets/maps/connections.tsv

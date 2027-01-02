@@ -1,0 +1,48 @@
+{
+  "actors": {
+    "shared": "resource-001"
+  },
+  "door_reference": {
+    "content": "last_pass",
+    "key": "resource-306"
+  },
+  "header": {
+    "shared": "resource-252"
+  },
+  "id": 306,
+  "paired_doors": {},
+  "program": {
+    "content": {
+      "default_layout": 0,
+      "floor_high": 14,
+      "floor_low": 9,
+      "passes": [
+        {
+          "doors": null,
+          "objects": []
+        },
+        {
+          "doors": null,
+          "objects": []
+        },
+        {
+          "doors": [
+            {
+              "direction": "south",
+              "door_type": "two_way_shutter",
+              "reserved_bits": 0,
+              "slot": 6
+            }
+          ],
+          "objects": []
+        }
+      ],
+      "starting_quadrant": 0
+    },
+    "key": "resource-306"
+  },
+  "secrets": {
+    "shared": "resource-000"
+  },
+  "telepathy_message": 180
+}

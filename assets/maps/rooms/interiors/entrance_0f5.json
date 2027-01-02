@@ -1,0 +1,176 @@
+{
+  "actors": {
+    "content": {
+      "records": [
+        {
+          "id": "quarrel_bros",
+          "kind": "actor",
+          "x": 8,
+          "x_flags": 0,
+          "y": 20,
+          "y_flags": 0
+        }
+      ],
+      "sorting": 0
+    },
+    "key": "resource-205"
+  },
+  "door_reference": {
+    "content": "last_pass",
+    "key": "resource-245"
+  },
+  "header": {
+    "shared": "resource-209"
+  },
+  "id": 245,
+  "paired_doors": {
+    "west_2": "interiors/entrance_0f4"
+  },
+  "program": {
+    "content": {
+      "default_layout": 0,
+      "floor_high": 14,
+      "floor_low": 3,
+      "passes": [
+        {
+          "doors": null,
+          "objects": [
+            {
+              "object": "distant_row2x2_3e",
+              "repeat": 2,
+              "x": 8,
+              "y": 36
+            },
+            {
+              "object": "distant_row2x2_4b",
+              "repeat": 1,
+              "x": 8,
+              "y": 60
+            },
+            {
+              "object": "wide_row4x3_3b",
+              "repeat": 1,
+              "x": 21,
+              "y": 59
+            },
+            {
+              "height_bits": 0,
+              "object": "distant_column2x2_7b",
+              "width_bits": 0,
+              "x": 28,
+              "y": 48
+            },
+            {
+              "object": "row4x4_b2",
+              "repeat": 4,
+              "x": 8,
+              "y": 43
+            },
+            {
+              "object": "row4x4_b2",
+              "repeat": 4,
+              "x": 8,
+              "y": 47
+            },
+            {
+              "object": "row4x4_b2",
+              "repeat": 4,
+              "x": 8,
+              "y": 51
+            },
+            {
+              "height_bits": 1,
+              "object": "ended_row_b3",
+              "width_bits": 3,
+              "x": 8,
+              "y": 42
+            },
+            {
+              "height_bits": 1,
+              "object": "ended_row_b4",
+              "width_bits": 3,
+              "x": 8,
+              "y": 55
+            },
+            {
+              "height_bits": 3,
+              "object": "tile_column_8d",
+              "width_bits": 2,
+              "x": 8,
+              "y": 43
+            },
+            {
+              "height_bits": 3,
+              "object": "tile_column_8e",
+              "width_bits": 2,
+              "x": 23,
+              "y": 43
+            },
+            {
+              "height_bits": 1,
+              "object": "paired_row2x2",
+              "width_bits": 0,
+              "x": 13,
+              "y": 44
+            },
+            {
+              "height_bits": 0,
+              "object": "table",
+              "width_bits": 1,
+              "x": 13,
+              "y": 46
+            },
+            {
+              "object": "water_barrier_two",
+              "x": 14,
+              "y": 46
+            },
+            {
+              "object": "block6x4_5c",
+              "x": 13,
+              "y": 36
+            },
+            {
+              "object": "block5x4_28",
+              "x": 5,
+              "y": 39
+            }
+          ]
+        },
+        {
+          "doors": null,
+          "objects": []
+        },
+        {
+          "doors": [
+            {
+              "direction": "west",
+              "door_type": "breakable_wall",
+              "reserved_bits": 0,
+              "slot": 2
+            },
+            {
+              "direction": "south",
+              "door_type": "regular",
+              "reserved_bits": 0,
+              "slot": 6
+            },
+            {
+              "direction": "south",
+              "door_type": "overworld_exit",
+              "reserved_bits": 0,
+              "slot": 6
+            }
+          ],
+          "objects": []
+        }
+      ],
+      "starting_quadrant": 0
+    },
+    "key": "resource-245"
+  },
+  "secrets": {
+    "shared": "resource-000"
+  },
+  "telepathy_message": 180
+}

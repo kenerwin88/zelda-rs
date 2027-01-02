@@ -1,0 +1,200 @@
+{
+  "actors": {
+    "content": {
+      "records": [
+        {
+          "id": "archery_game",
+          "kind": "actor",
+          "x": 11,
+          "x_flags": 0,
+          "y": 27,
+          "y_flags": 0
+        }
+      ],
+      "sorting": 0
+    },
+    "key": "resource-229"
+  },
+  "door_reference": {
+    "content": "last_pass",
+    "key": "resource-273"
+  },
+  "header": {
+    "content": {
+      "background_mode": 0,
+      "collision_effect": 0,
+      "collision_mode": 0,
+      "dark": false,
+      "palette": 30,
+      "reserved_flag": false,
+      "sprite_graphics": 5,
+      "tags": [
+        "none",
+        "none"
+      ],
+      "tile_theme": 17,
+      "travel_destinations": [
+        "dungeons/turtle_rock/chest_014",
+        "unclassified/chest_005",
+        "interiors/entrance_000",
+        "interiors/entrance_000",
+        "interiors/entrance_000"
+      ],
+      "travel_plane_reserved": 0,
+      "travel_planes": [
+        0,
+        0,
+        0,
+        0,
+        3
+      ]
+    },
+    "key": "resource-233"
+  },
+  "id": 273,
+  "paired_doors": {},
+  "program": {
+    "content": {
+      "default_layout": 0,
+      "floor_high": 14,
+      "floor_low": 2,
+      "passes": [
+        {
+          "doors": null,
+          "objects": [
+            {
+              "object": "block4x4_00",
+              "x": 2,
+              "y": 38
+            },
+            {
+              "object": "full_row2x4_01",
+              "repeat": 10,
+              "x": 6,
+              "y": 38
+            },
+            {
+              "object": "block4x4_02",
+              "x": 26,
+              "y": 38
+            },
+            {
+              "object": "row4x4_33",
+              "repeat": 5,
+              "x": 5,
+              "y": 42
+            },
+            {
+              "object": "row4x4_33",
+              "repeat": 1,
+              "x": 23,
+              "y": 42
+            },
+            {
+              "height_bits": 1,
+              "object": "bar",
+              "width_bits": 2,
+              "x": 5,
+              "y": 50
+            },
+            {
+              "object": "block2x2_27",
+              "x": 24,
+              "y": 53
+            },
+            {
+              "object": "full_row2x2_00",
+              "repeat": 14,
+              "x": 2,
+              "y": 36
+            },
+            {
+              "object": "wide_row4x3_3b",
+              "repeat": 3,
+              "x": 6,
+              "y": 59
+            },
+            {
+              "height_bits": 2,
+              "object": "row2x4",
+              "width_bits": 2,
+              "x": 5,
+              "y": 38
+            },
+            {
+              "object": "block3x6_60",
+              "x": 2,
+              "y": 41
+            },
+            {
+              "object": "block3x6_61",
+              "x": 27,
+              "y": 41
+            },
+            {
+              "object": "row4x4_b2",
+              "repeat": 3,
+              "x": 10,
+              "y": 54
+            },
+            {
+              "height_bits": 1,
+              "object": "ended_row_b3",
+              "width_bits": 2,
+              "x": 10,
+              "y": 53
+            },
+            {
+              "height_bits": 1,
+              "object": "ended_row_b4",
+              "width_bits": 2,
+              "x": 10,
+              "y": 57
+            },
+            {
+              "height_bits": 2,
+              "object": "tile_column_8d",
+              "width_bits": 0,
+              "x": 10,
+              "y": 54
+            },
+            {
+              "height_bits": 2,
+              "object": "tile_column_8e",
+              "width_bits": 0,
+              "x": 21,
+              "y": 54
+            }
+          ]
+        },
+        {
+          "doors": null,
+          "objects": []
+        },
+        {
+          "doors": [
+            {
+              "direction": "south",
+              "door_type": "regular",
+              "reserved_bits": 0,
+              "slot": 6
+            },
+            {
+              "direction": "south",
+              "door_type": "overworld_exit",
+              "reserved_bits": 0,
+              "slot": 6
+            }
+          ],
+          "objects": []
+        }
+      ],
+      "starting_quadrant": 0
+    },
+    "key": "resource-273"
+  },
+  "secrets": {
+    "shared": "resource-000"
+  },
+  "telepathy_message": 180
+}

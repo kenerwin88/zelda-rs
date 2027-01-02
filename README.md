@@ -50,6 +50,7 @@ and saved route artifacts.
 
 ## Generated Assets
 
+The [private dungeon sources](assets/maps/README.md) live in `assets/maps/`.
 The Rust [portable dungeon project workflow](docs/assets/portable-dungeon-projects.md)
 exports 320 named room files, shared resources and a room index. Inspect door
 pairs with `dungeon-project connections` and rebuild byte-exact stock packs

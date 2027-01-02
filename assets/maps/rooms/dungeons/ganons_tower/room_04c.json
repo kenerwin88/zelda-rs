@@ -1,0 +1,384 @@
+{
+  "actors": {
+    "content": {
+      "records": [
+        {
+          "id": "bumper",
+          "kind": "actor",
+          "x": 21,
+          "x_flags": 0,
+          "y": 17,
+          "y_flags": 0
+        },
+        {
+          "id": "bumper",
+          "kind": "actor",
+          "x": 25,
+          "x_flags": 0,
+          "y": 18,
+          "y_flags": 0
+        },
+        {
+          "id": "mini_helmasaur",
+          "kind": "actor",
+          "x": 21,
+          "x_flags": 0,
+          "y": 5,
+          "y_flags": 0
+        },
+        {
+          "id": "mini_helmasaur",
+          "kind": "actor",
+          "x": 26,
+          "x_flags": 0,
+          "y": 5,
+          "y_flags": 0
+        },
+        {
+          "id": "mini_helmasaur",
+          "kind": "actor",
+          "x": 23,
+          "x_flags": 0,
+          "y": 6,
+          "y_flags": 0
+        },
+        {
+          "id": "mini_helmasaur",
+          "kind": "actor",
+          "x": 24,
+          "x_flags": 0,
+          "y": 10,
+          "y_flags": 0
+        },
+        {
+          "id": "mini_helmasaur",
+          "kind": "actor",
+          "x": 20,
+          "x_flags": 0,
+          "y": 21,
+          "y_flags": 0
+        },
+        {
+          "id": "spike_block",
+          "kind": "actor",
+          "x": 19,
+          "x_flags": 0,
+          "y": 24,
+          "y_flags": 0
+        }
+      ],
+      "sorting": 0
+    },
+    "key": "resource-064"
+  },
+  "door_reference": {
+    "content": "last_pass",
+    "key": "resource-076"
+  },
+  "header": {
+    "content": {
+      "background_mode": 0,
+      "collision_effect": 0,
+      "collision_mode": 0,
+      "dark": false,
+      "palette": 26,
+      "reserved_flag": false,
+      "sprite_graphics": 12,
+      "tags": [
+        "none",
+        "none"
+      ],
+      "tile_theme": 14,
+      "travel_destinations": [
+        "interiors/entrance_000",
+        "dungeons/ganons_tower/room_01d",
+        "dungeons/agahnims_tower/boss_020",
+        "dungeons/palace_of_darkness/big_chest_01a",
+        "dungeons/ice_palace/entrance_00e"
+      ],
+      "travel_plane_reserved": 0,
+      "travel_planes": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "key": "resource-069"
+  },
+  "id": 76,
+  "paired_doors": {
+    "east_8": "dungeons/ganons_tower/chest_04d"
+  },
+  "program": {
+    "content": {
+      "default_layout": 1,
+      "floor_high": 14,
+      "floor_low": 2,
+      "passes": [
+        {
+          "doors": null,
+          "objects": [
+            {
+              "object": "wide_row4x3_3a",
+              "repeat": 2,
+              "x": 42,
+              "y": 4
+            },
+            {
+              "object": "spiral_up_bg2",
+              "x": 46,
+              "y": 4
+            },
+            {
+              "height_bits": 3,
+              "object": "floor_blocks_d1",
+              "width_bits": 2,
+              "x": 41,
+              "y": 7
+            },
+            {
+              "height_bits": 3,
+              "object": "floor_blocks_d1",
+              "width_bits": 0,
+              "x": 51,
+              "y": 7
+            },
+            {
+              "height_bits": 2,
+              "object": "floor_blocks_d1",
+              "width_bits": 2,
+              "x": 41,
+              "y": 21
+            },
+            {
+              "height_bits": 2,
+              "object": "floor_blocks_d1",
+              "width_bits": 0,
+              "x": 51,
+              "y": 21
+            },
+            {
+              "height_bits": 1,
+              "object": "floor_blocks_e4",
+              "width_bits": 0,
+              "x": 42,
+              "y": 33
+            },
+            {
+              "height_bits": 0,
+              "object": "floor_blocks_e6",
+              "width_bits": 0,
+              "x": 42,
+              "y": 39
+            },
+            {
+              "height_bits": 0,
+              "object": "floor_blocks_e5",
+              "width_bits": 2,
+              "x": 44,
+              "y": 33
+            },
+            {
+              "height_bits": 1,
+              "object": "floor_blocks_e3",
+              "width_bits": 0,
+              "x": 50,
+              "y": 35
+            },
+            {
+              "height_bits": 0,
+              "object": "floor_blocks_e6",
+              "width_bits": 0,
+              "x": 46,
+              "y": 37
+            },
+            {
+              "height_bits": 0,
+              "object": "floor_blocks_e6",
+              "width_bits": 0,
+              "x": 48,
+              "y": 37
+            },
+            {
+              "height_bits": 0,
+              "object": "floor_blocks_d1",
+              "width_bits": 3,
+              "x": 39,
+              "y": 41
+            },
+            {
+              "height_bits": 0,
+              "object": "floor_blocks_d1",
+              "width_bits": 0,
+              "x": 53,
+              "y": 41
+            },
+            {
+              "height_bits": 0,
+              "object": "floor_blocks_d1",
+              "width_bits": 3,
+              "x": 37,
+              "y": 51
+            },
+            {
+              "height_bits": 0,
+              "object": "floor_blocks_d1",
+              "width_bits": 1,
+              "x": 51,
+              "y": 51
+            },
+            {
+              "height_bits": 3,
+              "object": "floor_blocks_df",
+              "width_bits": 0,
+              "x": 37,
+              "y": 7
+            },
+            {
+              "height_bits": 2,
+              "object": "floor_blocks_df",
+              "width_bits": 0,
+              "x": 37,
+              "y": 21
+            },
+            {
+              "height_bits": 3,
+              "object": "floor_blocks_df",
+              "width_bits": 0,
+              "x": 55,
+              "y": 7
+            },
+            {
+              "height_bits": 2,
+              "object": "floor_blocks_df",
+              "width_bits": 0,
+              "x": 55,
+              "y": 21
+            },
+            {
+              "height_bits": 3,
+              "object": "area2x2",
+              "width_bits": 1,
+              "x": 38,
+              "y": 33
+            },
+            {
+              "height_bits": 3,
+              "object": "area2x2",
+              "width_bits": 1,
+              "x": 54,
+              "y": 33
+            },
+            {
+              "height_bits": 1,
+              "object": "area2x2",
+              "width_bits": 0,
+              "x": 37,
+              "y": 41
+            },
+            {
+              "height_bits": 1,
+              "object": "area2x2",
+              "width_bits": 0,
+              "x": 57,
+              "y": 41
+            },
+            {
+              "height_bits": 0,
+              "object": "floor_blocks_e3",
+              "width_bits": 0,
+              "x": 45,
+              "y": 41
+            },
+            {
+              "height_bits": 0,
+              "object": "floor_blocks_e3",
+              "width_bits": 0,
+              "x": 47,
+              "y": 41
+            },
+            {
+              "height_bits": 1,
+              "object": "floor_blocks_e4",
+              "width_bits": 3,
+              "x": 37,
+              "y": 45
+            },
+            {
+              "height_bits": 1,
+              "object": "floor_blocks_e4",
+              "width_bits": 1,
+              "x": 51,
+              "y": 45
+            },
+            {
+              "height_bits": 0,
+              "object": "floor_blocks_df",
+              "width_bits": 3,
+              "x": 37,
+              "y": 55
+            },
+            {
+              "height_bits": 0,
+              "object": "floor_blocks_df",
+              "width_bits": 1,
+              "x": 51,
+              "y": 55
+            },
+            {
+              "height_bits": 1,
+              "object": "floor_blocks_e4",
+              "width_bits": 0,
+              "x": 45,
+              "y": 9
+            },
+            {
+              "height_bits": 1,
+              "object": "floor_blocks_e4",
+              "width_bits": 0,
+              "x": 47,
+              "y": 9
+            },
+            {
+              "height_bits": 2,
+              "object": "floor_blocks_e5",
+              "width_bits": 0,
+              "x": 43,
+              "y": 17
+            },
+            {
+              "height_bits": 2,
+              "object": "floor_blocks_e6",
+              "width_bits": 0,
+              "x": 49,
+              "y": 17
+            }
+          ]
+        },
+        {
+          "doors": null,
+          "objects": []
+        },
+        {
+          "doors": [
+            {
+              "direction": "east",
+              "door_type": "two_way_shutter",
+              "reserved_bits": 0,
+              "slot": 8
+            }
+          ],
+          "objects": []
+        }
+      ],
+      "starting_quadrant": 0
+    },
+    "key": "resource-076"
+  },
+  "secrets": {
+    "shared": "resource-000"
+  },
+  "telepathy_message": 180
+}

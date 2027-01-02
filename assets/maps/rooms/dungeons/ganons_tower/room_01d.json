@@ -1,0 +1,218 @@
+{
+  "actors": {
+    "shared": "resource-001"
+  },
+  "door_reference": {
+    "content": "last_pass",
+    "key": "resource-029"
+  },
+  "header": {
+    "content": {
+      "background_mode": 0,
+      "collision_effect": 0,
+      "collision_mode": 0,
+      "dark": false,
+      "palette": 27,
+      "reserved_flag": false,
+      "sprite_graphics": 24,
+      "tags": [
+        "none",
+        "none"
+      ],
+      "tile_theme": 14,
+      "travel_destinations": [
+        "interiors/entrance_000",
+        "dungeons/ganons_tower/room_04c",
+        "dungeons/agahnims_tower/boss_020",
+        "dungeons/turtle_rock/room_013",
+        "dungeons/palace_of_darkness/room_00b"
+      ],
+      "travel_plane_reserved": 0,
+      "travel_planes": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "key": "resource-027"
+  },
+  "id": 29,
+  "paired_doors": {
+    "north_0": "dungeons/ganons_tower/boss_00d"
+  },
+  "program": {
+    "content": {
+      "default_layout": 4,
+      "floor_high": 14,
+      "floor_low": 2,
+      "passes": [
+        {
+          "doors": null,
+          "objects": [
+            {
+              "object": "spiral_down_bg2",
+              "x": 46,
+              "y": 4
+            },
+            {
+              "height_bits": 1,
+              "object": "wide_column3x4_76",
+              "width_bits": 0,
+              "x": 2,
+              "y": 11
+            },
+            {
+              "height_bits": 1,
+              "object": "wide_column3x4_77",
+              "width_bits": 0,
+              "x": 59,
+              "y": 11
+            },
+            {
+              "height_bits": 2,
+              "object": "spaced_column2x4_87",
+              "width_bits": 0,
+              "x": 9,
+              "y": 8
+            },
+            {
+              "object": "spaced_row2x4_3d",
+              "repeat": 7,
+              "x": 13,
+              "y": 20
+            },
+            {
+              "height_bits": 2,
+              "object": "spaced_column2x4_87",
+              "width_bits": 0,
+              "x": 53,
+              "y": 8
+            },
+            {
+              "object": "spaced_row2x4_3d",
+              "repeat": 1,
+              "x": 21,
+              "y": 8
+            },
+            {
+              "object": "spaced_row2x4_3d",
+              "repeat": 2,
+              "x": 28,
+              "y": 10
+            },
+            {
+              "object": "spaced_row2x4_3d",
+              "repeat": 1,
+              "x": 41,
+              "y": 8
+            },
+            {
+              "height_bits": 1,
+              "object": "column4x4_70",
+              "width_bits": 0,
+              "x": 14,
+              "y": 11
+            },
+            {
+              "object": "row4x4_33",
+              "repeat": 8,
+              "x": 18,
+              "y": 15
+            },
+            {
+              "height_bits": 1,
+              "object": "column4x4_70",
+              "width_bits": 0,
+              "x": 46,
+              "y": 8
+            },
+            {
+              "height_bits": 0,
+              "object": "plain_column",
+              "width_bits": 0,
+              "x": 18,
+              "y": 11
+            },
+            {
+              "height_bits": 1,
+              "object": "plain_column",
+              "width_bits": 1,
+              "x": 13,
+              "y": 11
+            },
+            {
+              "height_bits": 3,
+              "object": "tile_row",
+              "width_bits": 3,
+              "x": 14,
+              "y": 19
+            },
+            {
+              "height_bits": 2,
+              "object": "tile_row",
+              "width_bits": 3,
+              "x": 33,
+              "y": 19
+            },
+            {
+              "height_bits": 3,
+              "object": "tile_row",
+              "width_bits": 3,
+              "x": 19,
+              "y": 14
+            },
+            {
+              "height_bits": 0,
+              "object": "tile_row",
+              "width_bits": 1,
+              "x": 38,
+              "y": 14
+            },
+            {
+              "height_bits": 2,
+              "object": "plain_column",
+              "width_bits": 0,
+              "x": 45,
+              "y": 8
+            },
+            {
+              "height_bits": 3,
+              "object": "plain_column",
+              "width_bits": 1,
+              "x": 50,
+              "y": 8
+            },
+            {
+              "object": "block8x8",
+              "x": 12,
+              "y": 4
+            }
+          ]
+        },
+        {
+          "doors": null,
+          "objects": []
+        },
+        {
+          "doors": [
+            {
+              "direction": "north",
+              "door_type": "big_key",
+              "reserved_bits": 0,
+              "slot": 0
+            }
+          ],
+          "objects": []
+        }
+      ],
+      "starting_quadrant": 0
+    },
+    "key": "resource-029"
+  },
+  "secrets": {
+    "shared": "resource-000"
+  },
+  "telepathy_message": 180
+}

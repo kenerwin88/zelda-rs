@@ -1,0 +1,108 @@
+{
+  "actors": {
+    "content": {
+      "records": [
+        {
+          "id": "lanmolas",
+          "kind": "actor",
+          "x": 6,
+          "x_flags": 0,
+          "y": 23,
+          "y_flags": 0
+        },
+        {
+          "id": "lanmolas",
+          "kind": "actor",
+          "x": 9,
+          "x_flags": 0,
+          "y": 23,
+          "y_flags": 0
+        },
+        {
+          "id": "lanmolas",
+          "kind": "actor",
+          "x": 7,
+          "x_flags": 0,
+          "y": 25,
+          "y_flags": 0
+        }
+      ],
+      "sorting": 0
+    },
+    "key": "resource-041"
+  },
+  "door_reference": {
+    "content": "last_pass",
+    "key": "resource-051"
+  },
+  "header": {
+    "content": {
+      "background_mode": 0,
+      "collision_effect": 0,
+      "collision_mode": 0,
+      "dark": false,
+      "palette": 4,
+      "reserved_flag": false,
+      "sprite_graphics": 11,
+      "tags": [
+        "prize_trigger_door_door",
+        "get_heart_for_prize"
+      ],
+      "tile_theme": 5,
+      "travel_destinations": [
+        "caves/entrance_008",
+        "dungeons/sewers/entrance_011",
+        "interiors/entrance_000",
+        "interiors/entrance_000",
+        "interiors/entrance_000"
+      ],
+      "travel_plane_reserved": 0,
+      "travel_planes": [
+        0,
+        0,
+        0,
+        2,
+        2
+      ]
+    },
+    "key": "resource-046"
+  },
+  "id": 51,
+  "paired_doors": {
+    "south_6": "dungeons/desert_palace/room_043"
+  },
+  "program": {
+    "content": {
+      "default_layout": 0,
+      "floor_high": 14,
+      "floor_low": 9,
+      "passes": [
+        {
+          "doors": null,
+          "objects": []
+        },
+        {
+          "doors": null,
+          "objects": []
+        },
+        {
+          "doors": [
+            {
+              "direction": "south",
+              "door_type": "two_way_shutter",
+              "reserved_bits": 0,
+              "slot": 6
+            }
+          ],
+          "objects": []
+        }
+      ],
+      "starting_quadrant": 0
+    },
+    "key": "resource-051"
+  },
+  "secrets": {
+    "shared": "resource-000"
+  },
+  "telepathy_message": 180
+}

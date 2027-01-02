@@ -1,0 +1,197 @@
+{
+  "actors": {
+    "content": {
+      "records": [
+        {
+          "id": "agahnim",
+          "kind": "actor",
+          "x": 7,
+          "x_flags": 0,
+          "y": 21,
+          "y_flags": 0
+        }
+      ],
+      "sorting": 0
+    },
+    "key": "resource-025"
+  },
+  "door_reference": {
+    "content": "last_pass",
+    "key": "resource-032"
+  },
+  "header": {
+    "content": {
+      "background_mode": 1,
+      "collision_effect": 0,
+      "collision_mode": 0,
+      "dark": false,
+      "palette": 12,
+      "reserved_flag": false,
+      "sprite_graphics": 18,
+      "tags": [
+        "prize_trigger_door_door",
+        "get_heart_for_prize"
+      ],
+      "tile_theme": 2,
+      "travel_destinations": [
+        "dungeons/hyrule_castle/room_001",
+        "dungeons/hyrule_castle/room_001",
+        "interiors/entrance_000",
+        "interiors/entrance_000",
+        "interiors/entrance_000"
+      ],
+      "travel_plane_reserved": 0,
+      "travel_planes": [
+        1,
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    "key": "resource-030"
+  },
+  "id": 32,
+  "paired_doors": {
+    "south_6": "dungeons/agahnims_tower/entrance_030"
+  },
+  "program": {
+    "content": {
+      "default_layout": 0,
+      "floor_high": 10,
+      "floor_low": 9,
+      "passes": [
+        {
+          "doors": null,
+          "objects": [
+            {
+              "height_bits": 0,
+              "object": "floor_one",
+              "width_bits": 3,
+              "x": 0,
+              "y": 32
+            },
+            {
+              "height_bits": 0,
+              "object": "floor_one",
+              "width_bits": 3,
+              "x": 0,
+              "y": 32
+            },
+            {
+              "height_bits": 0,
+              "object": "floor_one",
+              "width_bits": 3,
+              "x": 16,
+              "y": 32
+            },
+            {
+              "height_bits": 3,
+              "object": "floor_one",
+              "width_bits": 0,
+              "x": 0,
+              "y": 36
+            },
+            {
+              "height_bits": 2,
+              "object": "floor_one",
+              "width_bits": 0,
+              "x": 0,
+              "y": 50
+            },
+            {
+              "height_bits": 3,
+              "object": "floor_one",
+              "width_bits": 3,
+              "x": 28,
+              "y": 32
+            },
+            {
+              "height_bits": 3,
+              "object": "floor_one",
+              "width_bits": 3,
+              "x": 28,
+              "y": 46
+            },
+            {
+              "height_bits": 3,
+              "object": "floor_one",
+              "width_bits": 1,
+              "x": 56,
+              "y": 32
+            },
+            {
+              "height_bits": 3,
+              "object": "floor_one",
+              "width_bits": 1,
+              "x": 56,
+              "y": 46
+            },
+            {
+              "object": "agahnim_windows",
+              "x": 0,
+              "y": 32
+            },
+            {
+              "object": "full_column4x2_61",
+              "repeat": 1,
+              "x": 2,
+              "y": 57
+            },
+            {
+              "object": "block4x4_01",
+              "x": 2,
+              "y": 58
+            },
+            {
+              "object": "full_column4x2_62",
+              "repeat": 1,
+              "x": 26,
+              "y": 57
+            },
+            {
+              "object": "block4x4_03",
+              "x": 26,
+              "y": 58
+            },
+            {
+              "height_bits": 2,
+              "object": "triangle_top_left_a5",
+              "width_bits": 0,
+              "x": 2,
+              "y": 36
+            },
+            {
+              "height_bits": 2,
+              "object": "triangle_top_right_a7",
+              "width_bits": 0,
+              "x": 24,
+              "y": 36
+            }
+          ]
+        },
+        {
+          "doors": null,
+          "objects": []
+        },
+        {
+          "doors": [
+            {
+              "direction": "south",
+              "door_type": "two_way_shutter",
+              "reserved_bits": 0,
+              "slot": 6
+            }
+          ],
+          "objects": []
+        }
+      ],
+      "starting_quadrant": 0
+    },
+    "key": "resource-032"
+  },
+  "secrets": {
+    "shared": "resource-000"
+  },
+  "telepathy_message": 180
+}

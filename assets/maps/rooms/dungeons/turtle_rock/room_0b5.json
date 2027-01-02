@@ -1,0 +1,1642 @@
+{
+  "actors": {
+    "content": {
+      "records": [
+        {
+          "id": "firebar_7e",
+          "kind": "actor",
+          "x": 22,
+          "x_flags": 0,
+          "y": 10,
+          "y_flags": 0
+        },
+        {
+          "id": "firebar_7e",
+          "kind": "actor",
+          "x": 9,
+          "x_flags": 0,
+          "y": 15,
+          "y_flags": 0
+        },
+        {
+          "id": "firebar_7e",
+          "kind": "actor",
+          "x": 22,
+          "x_flags": 0,
+          "y": 22,
+          "y_flags": 0
+        }
+      ],
+      "sorting": 0
+    },
+    "key": "resource-154"
+  },
+  "door_reference": {
+    "content": "last_pass",
+    "key": "resource-181"
+  },
+  "header": {
+    "content": {
+      "background_mode": 0,
+      "collision_effect": 0,
+      "collision_mode": 0,
+      "dark": true,
+      "palette": 24,
+      "reserved_flag": false,
+      "sprite_graphics": 37,
+      "tags": [
+        "switch_trigger_toggle_door",
+        "none"
+      ],
+      "tile_theme": 13,
+      "travel_destinations": [
+        "interiors/entrance_000",
+        "dungeons/turtle_rock/chest_004",
+        "interiors/entrance_000",
+        "interiors/entrance_018",
+        "dungeons/ganons_tower/boss_00d"
+      ],
+      "travel_plane_reserved": 0,
+      "travel_planes": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "key": "resource-161"
+  },
+  "id": 181,
+  "paired_doors": {
+    "south_6": "dungeons/turtle_rock/room_0c5"
+  },
+  "program": {
+    "content": {
+      "default_layout": 7,
+      "floor_high": 14,
+      "floor_low": 2,
+      "passes": [
+        {
+          "doors": null,
+          "objects": [
+            {
+              "object": "row2x4_both_03",
+              "repeat": 16,
+              "x": 9,
+              "y": 7
+            },
+            {
+              "object": "row2x4_both_03",
+              "repeat": 7,
+              "x": 41,
+              "y": 7
+            },
+            {
+              "object": "block4x4_both_0a",
+              "x": 55,
+              "y": 7
+            },
+            {
+              "object": "column4x2_both_64",
+              "repeat": 16,
+              "x": 55,
+              "y": 11
+            },
+            {
+              "object": "column4x2_both_64",
+              "repeat": 6,
+              "x": 55,
+              "y": 43
+            },
+            {
+              "object": "block4x4_both_0b",
+              "x": 55,
+              "y": 55
+            },
+            {
+              "object": "row2x4_both_04",
+              "repeat": 16,
+              "x": 9,
+              "y": 55
+            },
+            {
+              "object": "row2x4_both_04",
+              "repeat": 7,
+              "x": 41,
+              "y": 55
+            },
+            {
+              "object": "block4x4_both_09",
+              "x": 5,
+              "y": 55
+            },
+            {
+              "object": "column4x2_both_63",
+              "repeat": 16,
+              "x": 5,
+              "y": 11
+            },
+            {
+              "object": "column4x2_both_63",
+              "repeat": 6,
+              "x": 5,
+              "y": 43
+            },
+            {
+              "object": "block4x4_both_08",
+              "x": 5,
+              "y": 7
+            },
+            {
+              "object": "block2x2_18",
+              "x": 8,
+              "y": 10
+            },
+            {
+              "object": "row2x2_07",
+              "repeat": 16,
+              "x": 10,
+              "y": 10
+            },
+            {
+              "object": "row2x2_07",
+              "repeat": 6,
+              "x": 42,
+              "y": 10
+            },
+            {
+              "object": "block2x2_1a",
+              "x": 54,
+              "y": 10
+            },
+            {
+              "object": "column2x2_68",
+              "repeat": 16,
+              "x": 54,
+              "y": 12
+            },
+            {
+              "object": "column2x2_68",
+              "repeat": 5,
+              "x": 54,
+              "y": 44
+            },
+            {
+              "object": "block2x2_1b",
+              "x": 54,
+              "y": 54
+            },
+            {
+              "object": "row2x2_08",
+              "repeat": 16,
+              "x": 10,
+              "y": 54
+            },
+            {
+              "object": "row2x2_08",
+              "repeat": 6,
+              "x": 42,
+              "y": 54
+            },
+            {
+              "object": "block2x2_19",
+              "x": 8,
+              "y": 54
+            },
+            {
+              "object": "column2x2_67",
+              "repeat": 16,
+              "x": 8,
+              "y": 12
+            },
+            {
+              "object": "column2x2_67",
+              "repeat": 5,
+              "x": 8,
+              "y": 44
+            },
+            {
+              "height_bits": 3,
+              "object": "solid_area4x4_c2",
+              "width_bits": 3,
+              "x": 10,
+              "y": 12
+            },
+            {
+              "height_bits": 3,
+              "object": "solid_area4x4_c2",
+              "width_bits": 3,
+              "x": 26,
+              "y": 12
+            },
+            {
+              "height_bits": 3,
+              "object": "solid_area4x4_c2",
+              "width_bits": 2,
+              "x": 42,
+              "y": 12
+            },
+            {
+              "height_bits": 3,
+              "object": "solid_area4x4_c2",
+              "width_bits": 3,
+              "x": 10,
+              "y": 28
+            },
+            {
+              "height_bits": 3,
+              "object": "solid_area4x4_c2",
+              "width_bits": 3,
+              "x": 26,
+              "y": 28
+            },
+            {
+              "height_bits": 3,
+              "object": "solid_area4x4_c2",
+              "width_bits": 2,
+              "x": 42,
+              "y": 28
+            },
+            {
+              "height_bits": 2,
+              "object": "solid_area4x4_c2",
+              "width_bits": 3,
+              "x": 10,
+              "y": 42
+            },
+            {
+              "height_bits": 2,
+              "object": "solid_area4x4_c2",
+              "width_bits": 3,
+              "x": 26,
+              "y": 42
+            },
+            {
+              "height_bits": 2,
+              "object": "solid_area4x4_c2",
+              "width_bits": 2,
+              "x": 42,
+              "y": 42
+            },
+            {
+              "height_bits": 1,
+              "object": "extended_column",
+              "width_bits": 0,
+              "x": 15,
+              "y": 15
+            },
+            {
+              "height_bits": 3,
+              "object": "short_tile_row",
+              "width_bits": 3,
+              "x": 12,
+              "y": 18
+            },
+            {
+              "height_bits": 2,
+              "object": "short_tile_row",
+              "width_bits": 2,
+              "x": 29,
+              "y": 18
+            },
+            {
+              "height_bits": 3,
+              "object": "extended_column",
+              "width_bits": 3,
+              "x": 11,
+              "y": 19
+            },
+            {
+              "height_bits": 1,
+              "object": "extended_column",
+              "width_bits": 2,
+              "x": 11,
+              "y": 36
+            },
+            {
+              "height_bits": 3,
+              "object": "short_tile_row",
+              "width_bits": 3,
+              "x": 12,
+              "y": 47
+            },
+            {
+              "height_bits": 2,
+              "object": "short_tile_row",
+              "width_bits": 2,
+              "x": 29,
+              "y": 47
+            },
+            {
+              "height_bits": 3,
+              "object": "short_tile_row",
+              "width_bits": 3,
+              "x": 12,
+              "y": 21
+            },
+            {
+              "height_bits": 0,
+              "object": "short_tile_row",
+              "width_bits": 1,
+              "x": 29,
+              "y": 21
+            },
+            {
+              "height_bits": 1,
+              "object": "short_tile_row",
+              "width_bits": 0,
+              "x": 12,
+              "y": 27
+            },
+            {
+              "height_bits": 1,
+              "object": "short_tile_row",
+              "width_bits": 0,
+              "x": 12,
+              "y": 33
+            },
+            {
+              "height_bits": 3,
+              "object": "short_tile_row",
+              "width_bits": 3,
+              "x": 12,
+              "y": 38
+            },
+            {
+              "height_bits": 1,
+              "object": "short_tile_row",
+              "width_bits": 0,
+              "x": 29,
+              "y": 38
+            },
+            {
+              "height_bits": 2,
+              "object": "extended_column",
+              "width_bits": 3,
+              "x": 15,
+              "y": 22
+            },
+            {
+              "height_bits": 0,
+              "object": "extended_column",
+              "width_bits": 0,
+              "x": 15,
+              "y": 39
+            },
+            {
+              "height_bits": 1,
+              "object": "short_tile_row",
+              "width_bits": 1,
+              "x": 16,
+              "y": 41
+            },
+            {
+              "height_bits": 1,
+              "object": "short_tile_row",
+              "width_bits": 1,
+              "x": 16,
+              "y": 35
+            },
+            {
+              "height_bits": 3,
+              "object": "short_tile_row",
+              "width_bits": 3,
+              "x": 16,
+              "y": 44
+            },
+            {
+              "height_bits": 2,
+              "object": "short_tile_row",
+              "width_bits": 1,
+              "x": 33,
+              "y": 44
+            },
+            {
+              "height_bits": 0,
+              "object": "extended_column",
+              "width_bits": 1,
+              "x": 15,
+              "y": 45
+            },
+            {
+              "height_bits": 3,
+              "object": "extended_column",
+              "width_bits": 3,
+              "x": 23,
+              "y": 16
+            },
+            {
+              "height_bits": 3,
+              "object": "extended_column",
+              "width_bits": 3,
+              "x": 23,
+              "y": 33
+            },
+            {
+              "height_bits": 0,
+              "object": "extended_column",
+              "width_bits": 0,
+              "x": 23,
+              "y": 51
+            },
+            {
+              "height_bits": 0,
+              "object": "extended_column",
+              "width_bits": 0,
+              "x": 19,
+              "y": 36
+            },
+            {
+              "height_bits": 0,
+              "object": "extended_column",
+              "width_bits": 0,
+              "x": 19,
+              "y": 48
+            },
+            {
+              "height_bits": 1,
+              "object": "short_tile_row",
+              "width_bits": 0,
+              "x": 20,
+              "y": 50
+            },
+            {
+              "height_bits": 2,
+              "object": "extended_column",
+              "width_bits": 1,
+              "x": 19,
+              "y": 19
+            },
+            {
+              "height_bits": 2,
+              "object": "short_tile_row",
+              "width_bits": 2,
+              "x": 20,
+              "y": 27
+            },
+            {
+              "height_bits": 1,
+              "object": "short_tile_row",
+              "width_bits": 1,
+              "x": 20,
+              "y": 24
+            },
+            {
+              "height_bits": 3,
+              "object": "extended_column",
+              "width_bits": 0,
+              "x": 27,
+              "y": 19
+            },
+            {
+              "height_bits": 2,
+              "object": "extended_column",
+              "width_bits": 1,
+              "x": 32,
+              "y": 19
+            },
+            {
+              "height_bits": 1,
+              "object": "short_tile_row",
+              "width_bits": 2,
+              "x": 24,
+              "y": 15
+            },
+            {
+              "height_bits": 2,
+              "object": "extended_column",
+              "width_bits": 1,
+              "x": 35,
+              "y": 13
+            },
+            {
+              "height_bits": 3,
+              "object": "short_tile_row",
+              "width_bits": 1,
+              "x": 36,
+              "y": 12
+            },
+            {
+              "height_bits": 0,
+              "object": "extended_column",
+              "width_bits": 0,
+              "x": 45,
+              "y": 13
+            },
+            {
+              "height_bits": 0,
+              "object": "short_tile_row",
+              "width_bits": 1,
+              "x": 42,
+              "y": 15
+            },
+            {
+              "height_bits": 1,
+              "object": "short_tile_row",
+              "width_bits": 3,
+              "x": 33,
+              "y": 24
+            },
+            {
+              "height_bits": 0,
+              "object": "extended_column",
+              "width_bits": 3,
+              "x": 48,
+              "y": 16
+            },
+            {
+              "height_bits": 2,
+              "object": "extended_column",
+              "width_bits": 1,
+              "x": 41,
+              "y": 16
+            },
+            {
+              "height_bits": 3,
+              "object": "extended_column",
+              "width_bits": 0,
+              "x": 38,
+              "y": 19
+            },
+            {
+              "height_bits": 2,
+              "object": "extended_column",
+              "width_bits": 2,
+              "x": 51,
+              "y": 15
+            },
+            {
+              "height_bits": 3,
+              "object": "short_tile_row",
+              "width_bits": 0,
+              "x": 46,
+              "y": 27
+            },
+            {
+              "height_bits": 0,
+              "object": "short_tile_row",
+              "width_bits": 0,
+              "x": 49,
+              "y": 18
+            },
+            {
+              "height_bits": 0,
+              "object": "short_tile_row",
+              "width_bits": 0,
+              "x": 46,
+              "y": 30
+            },
+            {
+              "height_bits": 2,
+              "object": "extended_column",
+              "width_bits": 3,
+              "x": 45,
+              "y": 25
+            },
+            {
+              "height_bits": 1,
+              "object": "short_tile_row",
+              "width_bits": 0,
+              "x": 46,
+              "y": 33
+            },
+            {
+              "height_bits": 3,
+              "object": "extended_column",
+              "width_bits": 0,
+              "x": 27,
+              "y": 28
+            },
+            {
+              "height_bits": 3,
+              "object": "short_tile_row",
+              "width_bits": 0,
+              "x": 28,
+              "y": 33
+            },
+            {
+              "height_bits": 3,
+              "object": "short_tile_row",
+              "width_bits": 3,
+              "x": 28,
+              "y": 41
+            },
+            {
+              "height_bits": 0,
+              "object": "extended_column",
+              "width_bits": 0,
+              "x": 32,
+              "y": 39
+            },
+            {
+              "height_bits": 2,
+              "object": "extended_column",
+              "width_bits": 1,
+              "x": 27,
+              "y": 42
+            },
+            {
+              "height_bits": 3,
+              "object": "short_tile_row",
+              "width_bits": 1,
+              "x": 28,
+              "y": 50
+            },
+            {
+              "height_bits": 2,
+              "object": "extended_column",
+              "width_bits": 1,
+              "x": 32,
+              "y": 45
+            },
+            {
+              "height_bits": 2,
+              "object": "short_tile_row",
+              "width_bits": 1,
+              "x": 24,
+              "y": 53
+            },
+            {
+              "height_bits": 2,
+              "object": "extended_column",
+              "width_bits": 1,
+              "x": 37,
+              "y": 42
+            },
+            {
+              "height_bits": 2,
+              "object": "extended_column",
+              "width_bits": 1,
+              "x": 41,
+              "y": 42
+            },
+            {
+              "height_bits": 0,
+              "object": "short_tile_row",
+              "width_bits": 1,
+              "x": 42,
+              "y": 50
+            },
+            {
+              "height_bits": 2,
+              "object": "extended_column",
+              "width_bits": 1,
+              "x": 48,
+              "y": 42
+            },
+            {
+              "height_bits": 3,
+              "object": "short_tile_row",
+              "width_bits": 0,
+              "x": 46,
+              "y": 41
+            },
+            {
+              "height_bits": 3,
+              "object": "extended_column",
+              "width_bits": 1,
+              "x": 51,
+              "y": 42
+            },
+            {
+              "height_bits": 0,
+              "object": "short_tile_row",
+              "width_bits": 0,
+              "x": 49,
+              "y": 47
+            },
+            {
+              "object": "somaria_check_03",
+              "x": 15,
+              "y": 14
+            },
+            {
+              "object": "somaria_check_03",
+              "x": 15,
+              "y": 51
+            },
+            {
+              "object": "somaria_check_03",
+              "x": 33,
+              "y": 33
+            },
+            {
+              "object": "somaria_check_03",
+              "x": 49,
+              "y": 33
+            },
+            {
+              "object": "somaria_check_03",
+              "x": 51,
+              "y": 14
+            },
+            {
+              "object": "somaria_check_03",
+              "x": 51,
+              "y": 51
+            },
+            {
+              "object": "single_tile_05",
+              "x": 11,
+              "y": 18
+            },
+            {
+              "object": "single_tile_0b",
+              "x": 11,
+              "y": 21
+            },
+            {
+              "object": "single_tile_0b",
+              "x": 11,
+              "y": 27
+            },
+            {
+              "object": "single_tile_0b",
+              "x": 11,
+              "y": 33
+            },
+            {
+              "object": "single_tile_0b",
+              "x": 11,
+              "y": 38
+            },
+            {
+              "object": "single_tile_06",
+              "x": 11,
+              "y": 47
+            },
+            {
+              "object": "single_tile_0a",
+              "x": 15,
+              "y": 18
+            },
+            {
+              "object": "single_tile_09",
+              "x": 15,
+              "y": 21
+            },
+            {
+              "object": "single_tile_0c",
+              "x": 15,
+              "y": 27
+            },
+            {
+              "object": "single_tile_0c",
+              "x": 15,
+              "y": 33
+            },
+            {
+              "object": "single_tile_0b",
+              "x": 15,
+              "y": 35
+            },
+            {
+              "object": "single_tile_0f",
+              "x": 15,
+              "y": 38
+            },
+            {
+              "object": "single_tile_06",
+              "x": 15,
+              "y": 41
+            },
+            {
+              "object": "single_tile_05",
+              "x": 15,
+              "y": 44
+            },
+            {
+              "object": "single_tile_0f",
+              "x": 15,
+              "y": 47
+            },
+            {
+              "object": "single_tile_09",
+              "x": 19,
+              "y": 18
+            },
+            {
+              "object": "single_tile_0f",
+              "x": 19,
+              "y": 21
+            },
+            {
+              "object": "single_tile_0b",
+              "x": 19,
+              "y": 24
+            },
+            {
+              "object": "single_tile_06",
+              "x": 19,
+              "y": 27
+            },
+            {
+              "object": "single_tile_09",
+              "x": 19,
+              "y": 35
+            },
+            {
+              "object": "single_tile_0a",
+              "x": 19,
+              "y": 38
+            },
+            {
+              "object": "single_tile_09",
+              "x": 19,
+              "y": 47
+            },
+            {
+              "object": "single_tile_06",
+              "x": 19,
+              "y": 50
+            },
+            {
+              "object": "single_tile_05",
+              "x": 23,
+              "y": 15
+            },
+            {
+              "object": "single_tile_0f",
+              "x": 23,
+              "y": 18
+            },
+            {
+              "object": "single_tile_04",
+              "x": 23,
+              "y": 21
+            },
+            {
+              "object": "single_tile_0f",
+              "x": 23,
+              "y": 24
+            },
+            {
+              "object": "single_tile_0f",
+              "x": 23,
+              "y": 27
+            },
+            {
+              "object": "single_tile_0c",
+              "x": 23,
+              "y": 35
+            },
+            {
+              "object": "single_tile_0f",
+              "x": 23,
+              "y": 38
+            },
+            {
+              "object": "single_tile_0c",
+              "x": 23,
+              "y": 41
+            },
+            {
+              "object": "single_tile_0f",
+              "x": 23,
+              "y": 44
+            },
+            {
+              "object": "single_tile_04",
+              "x": 23,
+              "y": 47
+            },
+            {
+              "object": "single_tile_0c",
+              "x": 23,
+              "y": 50
+            },
+            {
+              "object": "single_tile_06",
+              "x": 23,
+              "y": 53
+            },
+            {
+              "object": "single_tile_09",
+              "x": 27,
+              "y": 18
+            },
+            {
+              "object": "single_tile_0f",
+              "x": 27,
+              "y": 21
+            },
+            {
+              "object": "single_tile_08",
+              "x": 27,
+              "y": 24
+            },
+            {
+              "object": "single_tile_09",
+              "x": 27,
+              "y": 27
+            },
+            {
+              "object": "single_tile_06",
+              "x": 27,
+              "y": 33
+            },
+            {
+              "object": "single_tile_05",
+              "x": 27,
+              "y": 41
+            },
+            {
+              "object": "single_tile_04",
+              "x": 27,
+              "y": 44
+            },
+            {
+              "object": "single_tile_0f",
+              "x": 27,
+              "y": 47
+            },
+            {
+              "object": "single_tile_06",
+              "x": 27,
+              "y": 50
+            },
+            {
+              "object": "single_tile_09",
+              "x": 32,
+              "y": 18
+            },
+            {
+              "object": "single_tile_0f",
+              "x": 32,
+              "y": 21
+            },
+            {
+              "object": "single_tile_0b",
+              "x": 32,
+              "y": 24
+            },
+            {
+              "object": "single_tile_08",
+              "x": 32,
+              "y": 27
+            },
+            {
+              "object": "single_tile_07",
+              "x": 32,
+              "y": 38
+            },
+            {
+              "object": "single_tile_0a",
+              "x": 32,
+              "y": 41
+            },
+            {
+              "object": "single_tile_09",
+              "x": 32,
+              "y": 44
+            },
+            {
+              "object": "single_tile_04",
+              "x": 32,
+              "y": 47
+            },
+            {
+              "object": "single_tile_0f",
+              "x": 32,
+              "y": 50
+            },
+            {
+              "object": "single_tile_08",
+              "x": 32,
+              "y": 53
+            },
+            {
+              "object": "single_tile_05",
+              "x": 35,
+              "y": 12
+            },
+            {
+              "object": "single_tile_0c",
+              "x": 35,
+              "y": 15
+            },
+            {
+              "object": "single_tile_0f",
+              "x": 35,
+              "y": 18
+            },
+            {
+              "object": "single_tile_08",
+              "x": 35,
+              "y": 21
+            },
+            {
+              "object": "single_tile_09",
+              "x": 38,
+              "y": 18
+            },
+            {
+              "object": "single_tile_0a",
+              "x": 38,
+              "y": 24
+            },
+            {
+              "object": "single_tile_09",
+              "x": 37,
+              "y": 41
+            },
+            {
+              "object": "single_tile_0f",
+              "x": 37,
+              "y": 44
+            },
+            {
+              "object": "single_tile_04",
+              "x": 37,
+              "y": 47
+            },
+            {
+              "object": "single_tile_08",
+              "x": 37,
+              "y": 50
+            },
+            {
+              "object": "single_tile_05",
+              "x": 41,
+              "y": 15
+            },
+            {
+              "object": "single_tile_0c",
+              "x": 41,
+              "y": 18
+            },
+            {
+              "object": "single_tile_0a",
+              "x": 41,
+              "y": 24
+            },
+            {
+              "object": "single_tile_09",
+              "x": 41,
+              "y": 41
+            },
+            {
+              "object": "single_tile_0c",
+              "x": 41,
+              "y": 44
+            },
+            {
+              "object": "single_tile_0c",
+              "x": 41,
+              "y": 47
+            },
+            {
+              "object": "single_tile_06",
+              "x": 41,
+              "y": 50
+            },
+            {
+              "object": "single_tile_07",
+              "x": 45,
+              "y": 12
+            },
+            {
+              "object": "single_tile_0a",
+              "x": 45,
+              "y": 15
+            },
+            {
+              "object": "single_tile_09",
+              "x": 45,
+              "y": 24
+            },
+            {
+              "object": "single_tile_0b",
+              "x": 45,
+              "y": 27
+            },
+            {
+              "object": "single_tile_0b",
+              "x": 45,
+              "y": 30
+            },
+            {
+              "object": "single_tile_0b",
+              "x": 45,
+              "y": 33
+            },
+            {
+              "object": "single_tile_0a",
+              "x": 45,
+              "y": 41
+            },
+            {
+              "object": "single_tile_07",
+              "x": 48,
+              "y": 15
+            },
+            {
+              "object": "single_tile_0b",
+              "x": 48,
+              "y": 18
+            },
+            {
+              "object": "single_tile_0c",
+              "x": 48,
+              "y": 24
+            },
+            {
+              "object": "single_tile_04",
+              "x": 48,
+              "y": 27
+            },
+            {
+              "object": "single_tile_08",
+              "x": 48,
+              "y": 30
+            },
+            {
+              "object": "single_tile_09",
+              "x": 48,
+              "y": 41
+            },
+            {
+              "object": "single_tile_0b",
+              "x": 48,
+              "y": 47
+            },
+            {
+              "object": "single_tile_08",
+              "x": 48,
+              "y": 50
+            },
+            {
+              "object": "single_tile_0c",
+              "x": 51,
+              "y": 18
+            },
+            {
+              "object": "single_tile_08",
+              "x": 51,
+              "y": 27
+            },
+            {
+              "object": "single_tile_07",
+              "x": 51,
+              "y": 41
+            },
+            {
+              "object": "single_tile_0c",
+              "x": 51,
+              "y": 47
+            }
+          ]
+        },
+        {
+          "doors": null,
+          "objects": [
+            {
+              "object": "floor_chunks",
+              "x": 10,
+              "y": 5
+            },
+            {
+              "object": "lamp_cones",
+              "x": 10,
+              "y": 5
+            }
+          ]
+        },
+        {
+          "doors": [
+            {
+              "direction": "south",
+              "door_type": "two_way_shutter",
+              "reserved_bits": 0,
+              "slot": 6
+            }
+          ],
+          "objects": [
+            {
+              "height_bits": 0,
+              "object": "floor_two",
+              "width_bits": 1,
+              "x": 12,
+              "y": 8
+            },
+            {
+              "object": "full_row2x4_01",
+              "repeat": 4,
+              "x": 12,
+              "y": 4
+            },
+            {
+              "object": "spiral_up_bg2",
+              "x": 14,
+              "y": 4
+            },
+            {
+              "height_bits": 1,
+              "object": "ended_row_27",
+              "width_bits": 1,
+              "x": 12,
+              "y": 12
+            },
+            {
+              "height_bits": 2,
+              "object": "corner_column",
+              "width_bits": 0,
+              "x": 12,
+              "y": 7
+            },
+            {
+              "height_bits": 2,
+              "object": "corner_column",
+              "width_bits": 0,
+              "x": 19,
+              "y": 7
+            },
+            {
+              "height_bits": 0,
+              "object": "floor_two",
+              "width_bits": 1,
+              "x": 50,
+              "y": 8
+            },
+            {
+              "object": "full_row2x4_01",
+              "repeat": 4,
+              "x": 50,
+              "y": 4
+            },
+            {
+              "object": "block4x4_02",
+              "x": 58,
+              "y": 4
+            },
+            {
+              "object": "full_column4x2_62",
+              "repeat": 2,
+              "x": 58,
+              "y": 8
+            },
+            {
+              "height_bits": 3,
+              "object": "ended_row_27",
+              "width_bits": 0,
+              "x": 49,
+              "y": 12
+            },
+            {
+              "height_bits": 2,
+              "object": "corner_column",
+              "width_bits": 0,
+              "x": 49,
+              "y": 7
+            },
+            {
+              "height_bits": 1,
+              "object": "corner_row",
+              "width_bits": 0,
+              "x": 54,
+              "y": 12
+            },
+            {
+              "object": "pot",
+              "x": 56,
+              "y": 8
+            },
+            {
+              "height_bits": 0,
+              "object": "floor_two",
+              "width_bits": 0,
+              "x": 36,
+              "y": 30
+            },
+            {
+              "height_bits": 0,
+              "object": "floor_two",
+              "width_bits": 0,
+              "x": 38,
+              "y": 30
+            },
+            {
+              "height_bits": 0,
+              "object": "floor_two",
+              "width_bits": 0,
+              "x": 36,
+              "y": 32
+            },
+            {
+              "height_bits": 0,
+              "object": "floor_two",
+              "width_bits": 0,
+              "x": 38,
+              "y": 32
+            },
+            {
+              "height_bits": 0,
+              "object": "corner_row",
+              "width_bits": 1,
+              "x": 35,
+              "y": 29
+            },
+            {
+              "height_bits": 0,
+              "object": "corner_row",
+              "width_bits": 1,
+              "x": 35,
+              "y": 36
+            },
+            {
+              "height_bits": 0,
+              "object": "corner_column",
+              "width_bits": 1,
+              "x": 42,
+              "y": 29
+            },
+            {
+              "height_bits": 1,
+              "object": "tile_column_6b",
+              "width_bits": 1,
+              "x": 35,
+              "y": 30
+            },
+            {
+              "object": "pot",
+              "x": 38,
+              "y": 32
+            },
+            {
+              "height_bits": 1,
+              "object": "ended_row_29",
+              "width_bits": 0,
+              "x": 43,
+              "y": 19
+            },
+            {
+              "height_bits": 1,
+              "object": "tile_column_6b",
+              "width_bits": 0,
+              "x": 43,
+              "y": 20
+            },
+            {
+              "height_bits": 1,
+              "object": "ended_row_2a",
+              "width_bits": 0,
+              "x": 43,
+              "y": 22
+            },
+            {
+              "height_bits": 1,
+              "object": "tile_column_6a",
+              "width_bits": 0,
+              "x": 46,
+              "y": 20
+            },
+            {
+              "object": "extended_block2x2_64",
+              "x": 44,
+              "y": 20
+            },
+            {
+              "height_bits": 1,
+              "object": "ended_row_29",
+              "width_bits": 0,
+              "x": 17,
+              "y": 29
+            },
+            {
+              "height_bits": 1,
+              "object": "tile_column_6b",
+              "width_bits": 0,
+              "x": 17,
+              "y": 30
+            },
+            {
+              "height_bits": 1,
+              "object": "ended_row_2a",
+              "width_bits": 0,
+              "x": 17,
+              "y": 32
+            },
+            {
+              "height_bits": 1,
+              "object": "tile_column_6a",
+              "width_bits": 0,
+              "x": 20,
+              "y": 30
+            },
+            {
+              "object": "extended_block2x2_64",
+              "x": 18,
+              "y": 30
+            },
+            {
+              "height_bits": 1,
+              "object": "ended_row_29",
+              "width_bits": 0,
+              "x": 43,
+              "y": 43
+            },
+            {
+              "height_bits": 1,
+              "object": "tile_column_6b",
+              "width_bits": 0,
+              "x": 43,
+              "y": 44
+            },
+            {
+              "height_bits": 1,
+              "object": "ended_row_2a",
+              "width_bits": 0,
+              "x": 43,
+              "y": 46
+            },
+            {
+              "height_bits": 1,
+              "object": "tile_column_6a",
+              "width_bits": 0,
+              "x": 46,
+              "y": 44
+            },
+            {
+              "object": "extended_block2x2_64",
+              "x": 44,
+              "y": 44
+            },
+            {
+              "height_bits": 0,
+              "object": "floor_two",
+              "width_bits": 1,
+              "x": 52,
+              "y": 30
+            },
+            {
+              "height_bits": 0,
+              "object": "floor_two",
+              "width_bits": 1,
+              "x": 52,
+              "y": 32
+            },
+            {
+              "object": "full_column4x2_62",
+              "repeat": 3,
+              "x": 58,
+              "y": 30
+            },
+            {
+              "height_bits": 1,
+              "object": "tile_column_6b",
+              "width_bits": 1,
+              "x": 51,
+              "y": 30
+            },
+            {
+              "height_bits": 0,
+              "object": "corner_row",
+              "width_bits": 1,
+              "x": 51,
+              "y": 29
+            },
+            {
+              "height_bits": 0,
+              "object": "corner_row",
+              "width_bits": 1,
+              "x": 51,
+              "y": 36
+            },
+            {
+              "object": "pot",
+              "x": 56,
+              "y": 30
+            },
+            {
+              "object": "pot",
+              "x": 56,
+              "y": 32
+            },
+            {
+              "object": "pot",
+              "x": 56,
+              "y": 34
+            },
+            {
+              "height_bits": 0,
+              "object": "floor_two",
+              "width_bits": 1,
+              "x": 50,
+              "y": 54
+            },
+            {
+              "object": "full_column4x2_62",
+              "repeat": 2,
+              "x": 58,
+              "y": 54
+            },
+            {
+              "object": "block4x4_03",
+              "x": 58,
+              "y": 58
+            },
+            {
+              "object": "full_row2x4_02",
+              "repeat": 4,
+              "x": 50,
+              "y": 58
+            },
+            {
+              "height_bits": 3,
+              "object": "ended_row_28",
+              "width_bits": 0,
+              "x": 49,
+              "y": 53
+            },
+            {
+              "height_bits": 2,
+              "object": "corner_column",
+              "width_bits": 0,
+              "x": 49,
+              "y": 53
+            },
+            {
+              "height_bits": 1,
+              "object": "corner_row",
+              "width_bits": 0,
+              "x": 54,
+              "y": 53
+            },
+            {
+              "object": "pot",
+              "x": 56,
+              "y": 56
+            },
+            {
+              "height_bits": 0,
+              "object": "floor_two",
+              "width_bits": 1,
+              "x": 12,
+              "y": 54
+            },
+            {
+              "object": "full_row2x4_02",
+              "repeat": 4,
+              "x": 12,
+              "y": 58
+            },
+            {
+              "height_bits": 1,
+              "object": "ended_row_28",
+              "width_bits": 1,
+              "x": 12,
+              "y": 53
+            },
+            {
+              "height_bits": 2,
+              "object": "corner_column",
+              "width_bits": 0,
+              "x": 12,
+              "y": 53
+            },
+            {
+              "height_bits": 2,
+              "object": "corner_column",
+              "width_bits": 0,
+              "x": 19,
+              "y": 53
+            }
+          ]
+        }
+      ],
+      "starting_quadrant": 0
+    },
+    "key": "resource-181"
+  },
+  "secrets": {
+    "content": [
+      {
+        "item": 7,
+        "position_word": 1136
+      },
+      {
+        "item": 11,
+        "position_word": 3952
+      },
+      {
+        "item": 136,
+        "position_word": 4172
+      },
+      {
+        "item": 13,
+        "position_word": 4208
+      },
+      {
+        "item": 11,
+        "position_word": 4464
+      },
+      {
+        "item": 10,
+        "position_word": 7280
+      }
+    ],
+    "key": "resource-105"
+  },
+  "telepathy_message": 180
+}

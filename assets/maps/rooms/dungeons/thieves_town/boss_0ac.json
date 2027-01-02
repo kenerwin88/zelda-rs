@@ -1,0 +1,167 @@
+{
+  "actors": {
+    "content": {
+      "records": [
+        {
+          "id": "blind",
+          "kind": "actor",
+          "x": 25,
+          "x_flags": 0,
+          "y": 21,
+          "y_flags": 0
+        }
+      ],
+      "sorting": 0
+    },
+    "key": "resource-147"
+  },
+  "door_reference": {
+    "content": "last_pass",
+    "key": "resource-172"
+  },
+  "header": {
+    "content": {
+      "background_mode": 7,
+      "collision_effect": 0,
+      "collision_mode": 0,
+      "dark": false,
+      "palette": 23,
+      "reserved_flag": false,
+      "sprite_graphics": 32,
+      "tags": [
+        "get_heart_for_prize",
+        "none"
+      ],
+      "tile_theme": 10,
+      "travel_destinations": [
+        "dungeons/palace_of_darkness/room_00b",
+        "dungeons/ganons_tower/chest_01c",
+        "interiors/entrance_000",
+        "dungeons/tower_of_hera/big_chest_027",
+        "interiors/entrance_000"
+      ],
+      "travel_plane_reserved": 0,
+      "travel_planes": [
+        0,
+        0,
+        0,
+        0,
+        3
+      ]
+    },
+    "key": "resource-153"
+  },
+  "id": 172,
+  "paired_doors": {
+    "south_8": "dungeons/thieves_town/room_0bc"
+  },
+  "program": {
+    "content": {
+      "default_layout": 0,
+      "floor_high": 14,
+      "floor_low": 9,
+      "passes": [
+        {
+          "doors": null,
+          "objects": [
+            {
+              "height_bits": 0,
+              "object": "rising_diagonal_0d",
+              "width_bits": 0,
+              "x": 34,
+              "y": 41
+            },
+            {
+              "height_bits": 0,
+              "object": "falling_diagonal_0e",
+              "width_bits": 0,
+              "x": 34,
+              "y": 52
+            },
+            {
+              "height_bits": 0,
+              "object": "falling_diagonal_0f",
+              "width_bits": 0,
+              "x": 56,
+              "y": 36
+            },
+            {
+              "height_bits": 0,
+              "object": "rising_diagonal_10",
+              "width_bits": 0,
+              "x": 56,
+              "y": 57
+            },
+            {
+              "object": "full_column4x2_61",
+              "repeat": 7,
+              "x": 34,
+              "y": 42
+            },
+            {
+              "object": "full_column4x2_62",
+              "repeat": 7,
+              "x": 58,
+              "y": 42
+            },
+            {
+              "height_bits": 1,
+              "object": "triangle_top_left_a0",
+              "width_bits": 0,
+              "x": 34,
+              "y": 36
+            },
+            {
+              "height_bits": 1,
+              "object": "triangle_bottom_left_a1",
+              "width_bits": 0,
+              "x": 34,
+              "y": 57
+            },
+            {
+              "height_bits": 1,
+              "object": "triangle_top_right_a2",
+              "width_bits": 0,
+              "x": 57,
+              "y": 36
+            },
+            {
+              "height_bits": 1,
+              "object": "triangle_bottom_right_a3",
+              "width_bits": 0,
+              "x": 57,
+              "y": 61
+            }
+          ]
+        },
+        {
+          "doors": null,
+          "objects": [
+            {
+              "object": "conditional_block8x8",
+              "x": 44,
+              "y": 42
+            }
+          ]
+        },
+        {
+          "doors": [
+            {
+              "direction": "south",
+              "door_type": "two_way_shutter",
+              "reserved_bits": 0,
+              "slot": 8
+            }
+          ],
+          "objects": []
+        }
+      ],
+      "starting_quadrant": 0
+    },
+    "key": "resource-172"
+  },
+  "secrets": {
+    "shared": "resource-000"
+  },
+  "telepathy_message": 180
+}

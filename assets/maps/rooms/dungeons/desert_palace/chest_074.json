@@ -1,0 +1,642 @@
+{
+  "actors": {
+    "content": {
+      "records": [
+        {
+          "id": "debirando",
+          "kind": "actor",
+          "x": 8,
+          "x_flags": 0,
+          "y": 24,
+          "y_flags": 0
+        },
+        {
+          "id": "debirando",
+          "kind": "actor",
+          "x": 23,
+          "x_flags": 0,
+          "y": 24,
+          "y_flags": 0
+        },
+        {
+          "id": "eyegore_83",
+          "kind": "actor",
+          "x": 12,
+          "x_flags": 0,
+          "y": 5,
+          "y_flags": 0
+        },
+        {
+          "id": "eyegore_83",
+          "kind": "actor",
+          "x": 19,
+          "x_flags": 0,
+          "y": 5,
+          "y_flags": 0
+        },
+        {
+          "id": "leever",
+          "kind": "actor",
+          "x": 12,
+          "x_flags": 0,
+          "y": 10,
+          "y_flags": 0
+        },
+        {
+          "id": "leever",
+          "kind": "actor",
+          "x": 19,
+          "x_flags": 0,
+          "y": 10,
+          "y_flags": 0
+        },
+        {
+          "id": "leever",
+          "kind": "actor",
+          "x": 14,
+          "x_flags": 0,
+          "y": 27,
+          "y_flags": 0
+        },
+        {
+          "id": "leever",
+          "kind": "actor",
+          "x": 18,
+          "x_flags": 0,
+          "y": 27,
+          "y_flags": 0
+        }
+      ],
+      "sorting": 0
+    },
+    "key": "resource-101"
+  },
+  "door_reference": {
+    "content": "last_pass",
+    "key": "resource-116"
+  },
+  "header": {
+    "content": {
+      "background_mode": 0,
+      "collision_effect": 0,
+      "collision_mode": 0,
+      "dark": false,
+      "palette": 9,
+      "reserved_flag": false,
+      "sprite_graphics": 10,
+      "tags": [
+        "trigger_chest",
+        "none"
+      ],
+      "tile_theme": 5,
+      "travel_destinations": [
+        "unclassified/chest_005",
+        "dungeons/palace_of_darkness/chest_00a",
+        "interiors/entrance_000",
+        "dungeons/hyrule_castle/room_001",
+        "interiors/entrance_000"
+      ],
+      "travel_plane_reserved": 0,
+      "travel_planes": [
+        0,
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    "key": "resource-107"
+  },
+  "id": 116,
+  "paired_doors": {},
+  "program": {
+    "content": {
+      "default_layout": 4,
+      "floor_high": 1,
+      "floor_low": 9,
+      "passes": [
+        {
+          "doors": null,
+          "objects": [
+            {
+              "object": "full_row2x4_01",
+              "repeat": 3,
+              "x": 0,
+              "y": 36
+            },
+            {
+              "object": "full_row2x4_01",
+              "repeat": 3,
+              "x": 58,
+              "y": 36
+            },
+            {
+              "height_bits": 0,
+              "object": "floor_two",
+              "width_bits": 1,
+              "x": 0,
+              "y": 40
+            },
+            {
+              "height_bits": 0,
+              "object": "floor_two",
+              "width_bits": 1,
+              "x": 56,
+              "y": 40
+            },
+            {
+              "object": "full_row2x4_02",
+              "repeat": 6,
+              "x": 0,
+              "y": 44
+            },
+            {
+              "object": "block4x4_05",
+              "x": 11,
+              "y": 44
+            },
+            {
+              "object": "full_column4x2_61",
+              "repeat": 2,
+              "x": 11,
+              "y": 48
+            },
+            {
+              "object": "full_row2x4_01",
+              "repeat": 3,
+              "x": 6,
+              "y": 52
+            },
+            {
+              "object": "block4x4_04",
+              "x": 11,
+              "y": 52
+            },
+            {
+              "object": "block4x4_00",
+              "x": 2,
+              "y": 52
+            },
+            {
+              "object": "full_column4x2_61",
+              "repeat": 3,
+              "x": 2,
+              "y": 58
+            },
+            {
+              "height_bits": 1,
+              "object": "floor_two",
+              "width_bits": 0,
+              "x": 6,
+              "y": 56
+            },
+            {
+              "object": "block4x4_07",
+              "x": 10,
+              "y": 58
+            },
+            {
+              "object": "full_column4x2_62",
+              "repeat": 1,
+              "x": 10,
+              "y": 62
+            },
+            {
+              "object": "block4x4_05",
+              "x": 18,
+              "y": 58
+            },
+            {
+              "object": "full_column4x2_61",
+              "repeat": 1,
+              "x": 18,
+              "y": 62
+            },
+            {
+              "object": "block4x4_07",
+              "x": 42,
+              "y": 58
+            },
+            {
+              "object": "full_column4x2_62",
+              "repeat": 1,
+              "x": 42,
+              "y": 62
+            },
+            {
+              "height_bits": 1,
+              "object": "floor_two",
+              "width_bits": 3,
+              "x": 22,
+              "y": 56
+            },
+            {
+              "height_bits": 1,
+              "object": "floor_two",
+              "width_bits": 0,
+              "x": 38,
+              "y": 56
+            },
+            {
+              "object": "block4x4_05",
+              "x": 50,
+              "y": 58
+            },
+            {
+              "object": "full_column4x2_61",
+              "repeat": 1,
+              "x": 50,
+              "y": 62
+            },
+            {
+              "height_bits": 1,
+              "object": "floor_two",
+              "width_bits": 0,
+              "x": 54,
+              "y": 56
+            },
+            {
+              "object": "full_column4x2_62",
+              "repeat": 3,
+              "x": 58,
+              "y": 58
+            },
+            {
+              "object": "block4x4_02",
+              "x": 58,
+              "y": 52
+            },
+            {
+              "object": "full_row2x4_01",
+              "repeat": 3,
+              "x": 52,
+              "y": 52
+            },
+            {
+              "object": "block4x4_06",
+              "x": 49,
+              "y": 52
+            },
+            {
+              "object": "full_column4x2_62",
+              "repeat": 2,
+              "x": 49,
+              "y": 48
+            },
+            {
+              "object": "full_row2x4_02",
+              "repeat": 6,
+              "x": 52,
+              "y": 44
+            },
+            {
+              "object": "block4x4_07",
+              "x": 49,
+              "y": 44
+            },
+            {
+              "object": "block4x4_07",
+              "x": 19,
+              "y": 44
+            },
+            {
+              "object": "full_row2x4_02",
+              "repeat": 9,
+              "x": 23,
+              "y": 44
+            },
+            {
+              "object": "block4x4_05",
+              "x": 41,
+              "y": 44
+            },
+            {
+              "object": "full_column4x2_62",
+              "repeat": 1,
+              "x": 19,
+              "y": 48
+            },
+            {
+              "object": "block4x4_06",
+              "x": 19,
+              "y": 50
+            },
+            {
+              "object": "full_row2x4_01",
+              "repeat": 9,
+              "x": 23,
+              "y": 50
+            },
+            {
+              "object": "block4x4_04",
+              "x": 41,
+              "y": 50
+            },
+            {
+              "object": "full_column4x2_61",
+              "repeat": 1,
+              "x": 41,
+              "y": 48
+            },
+            {
+              "height_bits": 2,
+              "object": "tile_row",
+              "width_bits": 1,
+              "x": 11,
+              "y": 13
+            },
+            {
+              "height_bits": 0,
+              "object": "plain_column",
+              "width_bits": 0,
+              "x": 11,
+              "y": 14
+            },
+            {
+              "height_bits": 0,
+              "object": "plain_column",
+              "width_bits": 0,
+              "x": 20,
+              "y": 14
+            },
+            {
+              "height_bits": 2,
+              "object": "tile_row",
+              "width_bits": 1,
+              "x": 11,
+              "y": 18
+            },
+            {
+              "height_bits": 0,
+              "object": "floor_one",
+              "width_bits": 1,
+              "x": 12,
+              "y": 14
+            },
+            {
+              "object": "pot",
+              "x": 31,
+              "y": 10
+            },
+            {
+              "height_bits": 2,
+              "object": "tile_row",
+              "width_bits": 1,
+              "x": 27,
+              "y": 13
+            },
+            {
+              "height_bits": 0,
+              "object": "plain_column",
+              "width_bits": 0,
+              "x": 27,
+              "y": 14
+            },
+            {
+              "height_bits": 0,
+              "object": "plain_column",
+              "width_bits": 0,
+              "x": 36,
+              "y": 14
+            },
+            {
+              "height_bits": 2,
+              "object": "tile_row",
+              "width_bits": 1,
+              "x": 27,
+              "y": 18
+            },
+            {
+              "height_bits": 0,
+              "object": "floor_one",
+              "width_bits": 1,
+              "x": 28,
+              "y": 14
+            },
+            {
+              "object": "chest",
+              "x": 31,
+              "y": 15
+            },
+            {
+              "height_bits": 2,
+              "object": "tile_row",
+              "width_bits": 1,
+              "x": 43,
+              "y": 13
+            },
+            {
+              "height_bits": 0,
+              "object": "plain_column",
+              "width_bits": 0,
+              "x": 43,
+              "y": 14
+            },
+            {
+              "height_bits": 0,
+              "object": "plain_column",
+              "width_bits": 0,
+              "x": 52,
+              "y": 14
+            },
+            {
+              "height_bits": 2,
+              "object": "tile_row",
+              "width_bits": 1,
+              "x": 43,
+              "y": 18
+            },
+            {
+              "height_bits": 0,
+              "object": "floor_one",
+              "width_bits": 1,
+              "x": 44,
+              "y": 14
+            },
+            {
+              "object": "spaced_row2x4_3d",
+              "repeat": 1,
+              "x": 13,
+              "y": 13
+            },
+            {
+              "object": "spaced_row2x4_3d",
+              "repeat": 1,
+              "x": 17,
+              "y": 13
+            },
+            {
+              "height_bits": 0,
+              "object": "capped_column2",
+              "width_bits": 0,
+              "x": 19,
+              "y": 53
+            },
+            {
+              "height_bits": 0,
+              "object": "capped_column2",
+              "width_bits": 0,
+              "x": 43,
+              "y": 53
+            },
+            {
+              "object": "spaced_row2x4_05",
+              "repeat": 8,
+              "x": 10,
+              "y": 4
+            },
+            {
+              "object": "full_row2x4_b6",
+              "repeat": 7,
+              "x": 22,
+              "y": 36
+            },
+            {
+              "object": "full_row2x4_b6",
+              "repeat": 3,
+              "x": 34,
+              "y": 50
+            },
+            {
+              "object": "full_row2x4_b7",
+              "repeat": 2,
+              "x": 54,
+              "y": 44
+            },
+            {
+              "object": "pot",
+              "x": 15,
+              "y": 10
+            },
+            {
+              "object": "pot",
+              "x": 7,
+              "y": 22
+            },
+            {
+              "object": "pot",
+              "x": 23,
+              "y": 22
+            },
+            {
+              "object": "pot",
+              "x": 39,
+              "y": 22
+            },
+            {
+              "object": "pot",
+              "x": 55,
+              "y": 22
+            },
+            {
+              "object": "pot",
+              "x": 47,
+              "y": 10
+            },
+            {
+              "object": "spaced_row2x4_3d",
+              "repeat": 1,
+              "x": 45,
+              "y": 13
+            },
+            {
+              "object": "spaced_row2x4_3d",
+              "repeat": 1,
+              "x": 49,
+              "y": 13
+            },
+            {
+              "height_bits": 0,
+              "object": "solid_area4x4_c0",
+              "width_bits": 1,
+              "x": 2,
+              "y": 48
+            },
+            {
+              "object": "full_column2x2_60",
+              "repeat": 2,
+              "x": 9,
+              "y": 48
+            },
+            {
+              "object": "full_row2x2_00",
+              "repeat": 9,
+              "x": 23,
+              "y": 48
+            },
+            {
+              "height_bits": 0,
+              "object": "solid_area4x4_c0",
+              "width_bits": 1,
+              "x": 53,
+              "y": 48
+            },
+            {
+              "object": "full_column2x2_60",
+              "repeat": 2,
+              "x": 60,
+              "y": 48
+            }
+          ]
+        },
+        {
+          "doors": null,
+          "objects": []
+        },
+        {
+          "doors": [
+            {
+              "direction": "north",
+              "door_type": "regular",
+              "reserved_bits": 0,
+              "slot": 8
+            },
+            {
+              "direction": "north",
+              "door_type": "regular",
+              "reserved_bits": 0,
+              "slot": 6
+            }
+          ],
+          "objects": []
+        }
+      ],
+      "starting_quadrant": 0
+    },
+    "key": "resource-116"
+  },
+  "secrets": {
+    "content": [
+      {
+        "item": 12,
+        "position_word": 1310
+      },
+      {
+        "item": 136,
+        "position_word": 1342
+      },
+      {
+        "item": 12,
+        "position_word": 1374
+      },
+      {
+        "item": 11,
+        "position_word": 2830
+      },
+      {
+        "item": 9,
+        "position_word": 2862
+      },
+      {
+        "item": 9,
+        "position_word": 2894
+      },
+      {
+        "item": 11,
+        "position_word": 2926
+      }
+    ],
+    "key": "resource-068"
+  },
+  "telepathy_message": 180
+}

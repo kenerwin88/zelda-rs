@@ -1,0 +1,328 @@
+{
+  "actors": {
+    "content": {
+      "records": [
+        {
+          "id": "eyegore_84",
+          "kind": "actor",
+          "x": 23,
+          "x_flags": 0,
+          "y": 5,
+          "y_flags": 0
+        },
+        {
+          "id": "eyegore_84",
+          "kind": "actor",
+          "x": 24,
+          "x_flags": 0,
+          "y": 5,
+          "y_flags": 0
+        },
+        {
+          "id": "popo_4f",
+          "kind": "actor",
+          "x": 23,
+          "x_flags": 0,
+          "y": 9,
+          "y_flags": 0
+        },
+        {
+          "id": "popo_4f",
+          "kind": "actor",
+          "x": 24,
+          "x_flags": 0,
+          "y": 9,
+          "y_flags": 0
+        },
+        {
+          "id": "popo_4f",
+          "kind": "actor",
+          "x": 22,
+          "x_flags": 0,
+          "y": 10,
+          "y_flags": 0
+        },
+        {
+          "id": "popo_4f",
+          "kind": "actor",
+          "x": 25,
+          "x_flags": 0,
+          "y": 10,
+          "y_flags": 0
+        },
+        {
+          "id": "popo_4e",
+          "kind": "actor",
+          "x": 22,
+          "x_flags": 0,
+          "y": 11,
+          "y_flags": 0
+        },
+        {
+          "id": "popo_4e",
+          "kind": "actor",
+          "x": 25,
+          "x_flags": 0,
+          "y": 11,
+          "y_flags": 0
+        },
+        {
+          "id": "eyegore_84",
+          "kind": "actor",
+          "x": 23,
+          "x_flags": 0,
+          "y": 20,
+          "y_flags": 0
+        },
+        {
+          "id": "stalfos",
+          "kind": "actor",
+          "x": 24,
+          "x_flags": 0,
+          "y": 22,
+          "y_flags": 0
+        },
+        {
+          "id": "stalfos",
+          "kind": "actor",
+          "x": 24,
+          "x_flags": 0,
+          "y": 27,
+          "y_flags": 0
+        }
+      ],
+      "sorting": 0
+    },
+    "key": "resource-181"
+  },
+  "door_reference": {
+    "content": "last_pass",
+    "key": "resource-216"
+  },
+  "header": {
+    "shared": "resource-189"
+  },
+  "id": 216,
+  "paired_doors": {
+    "east_8": "dungeons/eastern_palace/room_0d9",
+    "north_2": "dungeons/eastern_palace/boss_0c8"
+  },
+  "program": {
+    "content": {
+      "default_layout": 3,
+      "floor_high": 14,
+      "floor_low": 1,
+      "passes": [
+        {
+          "doors": null,
+          "objects": [
+            {
+              "object": "block4x4_00",
+              "x": 42,
+              "y": 4
+            },
+            {
+              "object": "full_column4x2_61",
+              "repeat": 3,
+              "x": 42,
+              "y": 8
+            },
+            {
+              "object": "block4x4_04",
+              "x": 42,
+              "y": 14
+            },
+            {
+              "object": "full_row2x4_01",
+              "repeat": 2,
+              "x": 38,
+              "y": 14
+            },
+            {
+              "object": "block4x4_00",
+              "x": 34,
+              "y": 14
+            },
+            {
+              "object": "block4x4_02",
+              "x": 50,
+              "y": 4
+            },
+            {
+              "object": "full_column4x2_62",
+              "repeat": 3,
+              "x": 50,
+              "y": 8
+            },
+            {
+              "object": "block4x4_06",
+              "x": 50,
+              "y": 14
+            },
+            {
+              "object": "full_row2x4_01",
+              "repeat": 2,
+              "x": 54,
+              "y": 14
+            },
+            {
+              "object": "block4x4_02",
+              "x": 58,
+              "y": 14
+            },
+            {
+              "object": "wide_row4x3_3a",
+              "repeat": 1,
+              "x": 38,
+              "y": 14
+            },
+            {
+              "object": "wide_row4x3_3a",
+              "repeat": 1,
+              "x": 54,
+              "y": 14
+            },
+            {
+              "object": "pot",
+              "x": 37,
+              "y": 17
+            },
+            {
+              "object": "pot",
+              "x": 37,
+              "y": 21
+            },
+            {
+              "object": "pot",
+              "x": 37,
+              "y": 25
+            },
+            {
+              "object": "pot",
+              "x": 57,
+              "y": 21
+            },
+            {
+              "object": "pot",
+              "x": 57,
+              "y": 25
+            },
+            {
+              "object": "pot",
+              "x": 57,
+              "y": 17
+            },
+            {
+              "object": "spaced_row2x4_05",
+              "repeat": 4,
+              "x": 38,
+              "y": 36
+            },
+            {
+              "object": "block8x8",
+              "x": 44,
+              "y": 36
+            },
+            {
+              "object": "spaced_row2x4_06",
+              "repeat": 4,
+              "x": 38,
+              "y": 58
+            },
+            {
+              "object": "pot",
+              "x": 46,
+              "y": 48
+            },
+            {
+              "object": "pot",
+              "x": 48,
+              "y": 48
+            },
+            {
+              "height_bits": 2,
+              "object": "solid_area4x4_c0",
+              "width_bits": 1,
+              "x": 34,
+              "y": 2
+            },
+            {
+              "height_bits": 2,
+              "object": "solid_area4x4_c0",
+              "width_bits": 1,
+              "x": 54,
+              "y": 2
+            }
+          ]
+        },
+        {
+          "doors": null,
+          "objects": []
+        },
+        {
+          "doors": [
+            {
+              "direction": "north",
+              "door_type": "two_way_shutter",
+              "reserved_bits": 0,
+              "slot": 2
+            },
+            {
+              "direction": "north",
+              "door_type": "north_west_shutter",
+              "reserved_bits": 0,
+              "slot": 8
+            },
+            {
+              "direction": "east",
+              "door_type": "regular",
+              "reserved_bits": 0,
+              "slot": 8
+            }
+          ],
+          "objects": []
+        }
+      ],
+      "starting_quadrant": 0
+    },
+    "key": "resource-216"
+  },
+  "secrets": {
+    "content": [
+      {
+        "item": 11,
+        "position_word": 2250
+      },
+      {
+        "item": 9,
+        "position_word": 2290
+      },
+      {
+        "item": 9,
+        "position_word": 2762
+      },
+      {
+        "item": 9,
+        "position_word": 2802
+      },
+      {
+        "item": 9,
+        "position_word": 3274
+      },
+      {
+        "item": 11,
+        "position_word": 3314
+      },
+      {
+        "item": 11,
+        "position_word": 6236
+      },
+      {
+        "item": 9,
+        "position_word": 6240
+      }
+    ],
+    "key": "resource-126"
+  },
+  "telepathy_message": 180
+}

@@ -1,0 +1,271 @@
+{
+  "actors": {
+    "content": {
+      "records": [
+        {
+          "id": "laser_eye_left_97",
+          "kind": "actor",
+          "x": 21,
+          "x_flags": 0,
+          "y": 20,
+          "y_flags": 0
+        },
+        {
+          "id": "laser_eye_left_97",
+          "kind": "actor",
+          "x": 22,
+          "x_flags": 0,
+          "y": 20,
+          "y_flags": 0
+        },
+        {
+          "id": "laser_eye_left_97",
+          "kind": "actor",
+          "x": 23,
+          "x_flags": 0,
+          "y": 20,
+          "y_flags": 0
+        },
+        {
+          "id": "laser_eye_left_97",
+          "kind": "actor",
+          "x": 24,
+          "x_flags": 0,
+          "y": 20,
+          "y_flags": 0
+        },
+        {
+          "id": "laser_eye_left_97",
+          "kind": "actor",
+          "x": 25,
+          "x_flags": 0,
+          "y": 20,
+          "y_flags": 0
+        }
+      ],
+      "sorting": 0
+    },
+    "key": "resource-028"
+  },
+  "door_reference": {
+    "content": "last_pass",
+    "key": "resource-035"
+  },
+  "header": {
+    "content": {
+      "background_mode": 0,
+      "collision_effect": 0,
+      "collision_mode": 0,
+      "dark": false,
+      "palette": 24,
+      "reserved_flag": false,
+      "sprite_graphics": 38,
+      "tags": [
+        "none",
+        "none"
+      ],
+      "tile_theme": 13,
+      "travel_destinations": [
+        "dungeons/ganons_tower/boss_00d",
+        "dungeons/ice_palace/room_01e",
+        "interiors/entrance_000",
+        "interiors/entrance_000",
+        "interiors/entrance_000"
+      ],
+      "travel_plane_reserved": 0,
+      "travel_planes": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "key": "resource-032"
+  },
+  "id": 35,
+  "paired_doors": {
+    "east_8": "dungeons/turtle_rock/entrance_024"
+  },
+  "program": {
+    "content": {
+      "default_layout": 0,
+      "floor_high": 14,
+      "floor_low": 1,
+      "passes": [
+        {
+          "doors": null,
+          "objects": [
+            {
+              "object": "full_row2x4_01",
+              "repeat": 8,
+              "x": 42,
+              "y": 40
+            },
+            {
+              "object": "block4x4_00",
+              "x": 39,
+              "y": 40
+            },
+            {
+              "object": "full_column4x2_61",
+              "repeat": 9,
+              "x": 39,
+              "y": 44
+            },
+            {
+              "object": "block4x4_01",
+              "x": 39,
+              "y": 58
+            },
+            {
+              "object": "block4x4_02",
+              "x": 58,
+              "y": 40
+            },
+            {
+              "object": "full_row2x4_02",
+              "repeat": 1,
+              "x": 57,
+              "y": 50
+            },
+            {
+              "object": "block4x4_03",
+              "x": 58,
+              "y": 50
+            },
+            {
+              "object": "block4x4_07",
+              "x": 53,
+              "y": 50
+            },
+            {
+              "object": "full_column4x2_62",
+              "repeat": 2,
+              "x": 53,
+              "y": 54
+            },
+            {
+              "object": "block4x4_03",
+              "x": 53,
+              "y": 58
+            },
+            {
+              "object": "pot",
+              "x": 43,
+              "y": 52
+            },
+            {
+              "object": "pot",
+              "x": 45,
+              "y": 52
+            },
+            {
+              "object": "pot",
+              "x": 47,
+              "y": 52
+            },
+            {
+              "object": "pot",
+              "x": 49,
+              "y": 52
+            },
+            {
+              "object": "pot",
+              "x": 51,
+              "y": 52
+            },
+            {
+              "object": "full_row2x2_00",
+              "repeat": 14,
+              "x": 34,
+              "y": 36
+            },
+            {
+              "object": "full_row2x2_00",
+              "repeat": 14,
+              "x": 34,
+              "y": 38
+            },
+            {
+              "height_bits": 3,
+              "object": "solid_area4x4_c0",
+              "width_bits": 1,
+              "x": 31,
+              "y": 40
+            },
+            {
+              "height_bits": 1,
+              "object": "solid_area4x4_c0",
+              "width_bits": 1,
+              "x": 31,
+              "y": 56
+            },
+            {
+              "height_bits": 1,
+              "object": "solid_area4x4_c0",
+              "width_bits": 0,
+              "x": 57,
+              "y": 54
+            },
+            {
+              "object": "full_column2x2_60",
+              "repeat": 4,
+              "x": 60,
+              "y": 54
+            }
+          ]
+        },
+        {
+          "doors": null,
+          "objects": []
+        },
+        {
+          "doors": [
+            {
+              "direction": "south",
+              "door_type": 42,
+              "reserved_bits": 0,
+              "slot": 8
+            },
+            {
+              "direction": "east",
+              "door_type": "regular",
+              "reserved_bits": 0,
+              "slot": 8
+            }
+          ],
+          "objects": []
+        }
+      ],
+      "starting_quadrant": 0
+    },
+    "key": "resource-035"
+  },
+  "secrets": {
+    "content": [
+      {
+        "item": 1,
+        "position_word": 6742
+      },
+      {
+        "item": 11,
+        "position_word": 6746
+      },
+      {
+        "item": 1,
+        "position_word": 6750
+      },
+      {
+        "item": 10,
+        "position_word": 6754
+      },
+      {
+        "item": 1,
+        "position_word": 6758
+      }
+    ],
+    "key": "resource-014"
+  },
+  "telepathy_message": 180
+}

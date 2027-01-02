@@ -1,0 +1,45 @@
+{
+  "actors": {
+    "content": {
+      "records": [],
+      "sorting": 1
+    },
+    "key": "resource-116"
+  },
+  "door_reference": {
+    "content": "last_pass",
+    "key": "resource-134"
+  },
+  "header": {
+    "shared": "resource-121"
+  },
+  "id": 134,
+  "paired_doors": {},
+  "program": {
+    "content": {
+      "default_layout": 0,
+      "floor_high": 0,
+      "floor_low": 0,
+      "passes": [
+        {
+          "doors": null,
+          "objects": []
+        },
+        {
+          "doors": null,
+          "objects": []
+        },
+        {
+          "doors": [],
+          "objects": []
+        }
+      ],
+      "starting_quadrant": 0
+    },
+    "key": "resource-134"
+  },
+  "secrets": {
+    "shared": "resource-000"
+  },
+  "telepathy_message": 180
+}

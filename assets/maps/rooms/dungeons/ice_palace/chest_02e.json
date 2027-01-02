@@ -1,0 +1,165 @@
+{
+  "actors": {
+    "content": {
+      "records": [
+        {
+          "id": "pengator",
+          "kind": "actor",
+          "x": 20,
+          "x_flags": 0,
+          "y": 6,
+          "y_flags": 0
+        },
+        {
+          "id": "pengator",
+          "kind": "actor",
+          "x": 28,
+          "x_flags": 0,
+          "y": 6,
+          "y_flags": 0
+        },
+        {
+          "id": "pengator",
+          "kind": "actor",
+          "x": 22,
+          "x_flags": 0,
+          "y": 8,
+          "y_flags": 0
+        },
+        {
+          "id": "pengator",
+          "kind": "actor",
+          "x": 25,
+          "x_flags": 0,
+          "y": 8,
+          "y_flags": 0
+        },
+        {
+          "id": "pengator",
+          "kind": "actor",
+          "x": 20,
+          "x_flags": 0,
+          "y": 11,
+          "y_flags": 0
+        },
+        {
+          "id": "pengator",
+          "kind": "actor",
+          "x": 27,
+          "x_flags": 0,
+          "y": 11,
+          "y_flags": 0
+        }
+      ],
+      "sorting": 0
+    },
+    "key": "resource-037"
+  },
+  "door_reference": {
+    "content": "last_pass",
+    "key": "resource-046"
+  },
+  "header": {
+    "shared": "resource-041"
+  },
+  "id": 46,
+  "paired_doors": {
+    "north_2": "dungeons/ice_palace/room_01e"
+  },
+  "program": {
+    "content": {
+      "default_layout": 0,
+      "floor_high": 14,
+      "floor_low": 1,
+      "passes": [
+        {
+          "doors": null,
+          "objects": [
+            {
+              "height_bits": 3,
+              "object": "floor_blocks_d2",
+              "width_bits": 3,
+              "x": 37,
+              "y": 7
+            },
+            {
+              "height_bits": 3,
+              "object": "floor_blocks_d2",
+              "width_bits": 1,
+              "x": 51,
+              "y": 7
+            },
+            {
+              "height_bits": 0,
+              "object": "floor_blocks_d2",
+              "width_bits": 3,
+              "x": 37,
+              "y": 23
+            },
+            {
+              "height_bits": 0,
+              "object": "floor_blocks_d2",
+              "width_bits": 1,
+              "x": 51,
+              "y": 23
+            },
+            {
+              "object": "chest",
+              "x": 46,
+              "y": 20
+            },
+            {
+              "height_bits": 3,
+              "object": "capped_column2",
+              "width_bits": 0,
+              "x": 37,
+              "y": 7
+            },
+            {
+              "height_bits": 1,
+              "object": "wide_bar",
+              "width_bits": 0,
+              "x": 37,
+              "y": 24
+            },
+            {
+              "height_bits": 1,
+              "object": "wide_bar",
+              "width_bits": 0,
+              "x": 52,
+              "y": 7
+            },
+            {
+              "height_bits": 1,
+              "object": "capped_column2",
+              "width_bits": 0,
+              "x": 57,
+              "y": 20
+            }
+          ]
+        },
+        {
+          "doors": null,
+          "objects": []
+        },
+        {
+          "doors": [
+            {
+              "direction": "north",
+              "door_type": "regular",
+              "reserved_bits": 0,
+              "slot": 2
+            }
+          ],
+          "objects": []
+        }
+      ],
+      "starting_quadrant": 0
+    },
+    "key": "resource-046"
+  },
+  "secrets": {
+    "shared": "resource-000"
+  },
+  "telepathy_message": 180
+}

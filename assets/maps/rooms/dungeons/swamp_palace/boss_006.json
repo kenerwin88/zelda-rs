@@ -1,0 +1,276 @@
+{
+  "actors": {
+    "content": {
+      "records": [
+        {
+          "id": "arrghus",
+          "kind": "actor",
+          "x": 7,
+          "x_flags": 0,
+          "y": 23,
+          "y_flags": 0
+        },
+        {
+          "id": "arrghi",
+          "kind": "actor",
+          "x": 7,
+          "x_flags": 0,
+          "y": 23,
+          "y_flags": 0
+        },
+        {
+          "id": "arrghi",
+          "kind": "actor",
+          "x": 7,
+          "x_flags": 0,
+          "y": 23,
+          "y_flags": 0
+        },
+        {
+          "id": "arrghi",
+          "kind": "actor",
+          "x": 7,
+          "x_flags": 0,
+          "y": 23,
+          "y_flags": 0
+        },
+        {
+          "id": "arrghi",
+          "kind": "actor",
+          "x": 7,
+          "x_flags": 0,
+          "y": 23,
+          "y_flags": 0
+        },
+        {
+          "id": "arrghi",
+          "kind": "actor",
+          "x": 7,
+          "x_flags": 0,
+          "y": 23,
+          "y_flags": 0
+        },
+        {
+          "id": "arrghi",
+          "kind": "actor",
+          "x": 7,
+          "x_flags": 0,
+          "y": 23,
+          "y_flags": 0
+        },
+        {
+          "id": "arrghi",
+          "kind": "actor",
+          "x": 7,
+          "x_flags": 0,
+          "y": 23,
+          "y_flags": 0
+        },
+        {
+          "id": "arrghi",
+          "kind": "actor",
+          "x": 7,
+          "x_flags": 0,
+          "y": 23,
+          "y_flags": 0
+        },
+        {
+          "id": "arrghi",
+          "kind": "actor",
+          "x": 7,
+          "x_flags": 0,
+          "y": 23,
+          "y_flags": 0
+        },
+        {
+          "id": "arrghi",
+          "kind": "actor",
+          "x": 7,
+          "x_flags": 0,
+          "y": 23,
+          "y_flags": 0
+        },
+        {
+          "id": "arrghi",
+          "kind": "actor",
+          "x": 7,
+          "x_flags": 0,
+          "y": 23,
+          "y_flags": 0
+        },
+        {
+          "id": "arrghi",
+          "kind": "actor",
+          "x": 7,
+          "x_flags": 0,
+          "y": 23,
+          "y_flags": 0
+        },
+        {
+          "id": "arrghi",
+          "kind": "actor",
+          "x": 7,
+          "x_flags": 0,
+          "y": 23,
+          "y_flags": 0
+        }
+      ],
+      "sorting": 0
+    },
+    "key": "resource-004"
+  },
+  "door_reference": {
+    "content": "last_pass",
+    "key": "resource-006"
+  },
+  "header": {
+    "shared": "resource-005"
+  },
+  "id": 6,
+  "paired_doors": {
+    "south_6": "dungeons/swamp_palace/chest_016"
+  },
+  "program": {
+    "content": {
+      "default_layout": 0,
+      "floor_high": 14,
+      "floor_low": 1,
+      "passes": [
+        {
+          "doors": null,
+          "objects": [
+            {
+              "height_bits": 3,
+              "object": "floor_blocks_c8",
+              "width_bits": 3,
+              "x": 6,
+              "y": 40
+            },
+            {
+              "height_bits": 3,
+              "object": "floor_blocks_c8",
+              "width_bits": 0,
+              "x": 22,
+              "y": 40
+            },
+            {
+              "height_bits": 0,
+              "object": "floor_blocks_c8",
+              "width_bits": 3,
+              "x": 6,
+              "y": 54
+            },
+            {
+              "height_bits": 0,
+              "object": "floor_blocks_c8",
+              "width_bits": 0,
+              "x": 22,
+              "y": 54
+            },
+            {
+              "height_bits": 3,
+              "object": "ended_row_3f",
+              "width_bits": 3,
+              "x": 5,
+              "y": 39
+            },
+            {
+              "height_bits": 3,
+              "object": "ended_row_3f",
+              "width_bits": 0,
+              "x": 21,
+              "y": 39
+            },
+            {
+              "height_bits": 3,
+              "object": "tile_column_79",
+              "width_bits": 3,
+              "x": 5,
+              "y": 40
+            },
+            {
+              "height_bits": 1,
+              "object": "tile_column_79",
+              "width_bits": 0,
+              "x": 5,
+              "y": 56
+            },
+            {
+              "height_bits": 3,
+              "object": "ended_row_40",
+              "width_bits": 3,
+              "x": 5,
+              "y": 58
+            },
+            {
+              "height_bits": 3,
+              "object": "ended_row_40",
+              "width_bits": 0,
+              "x": 21,
+              "y": 58
+            },
+            {
+              "height_bits": 3,
+              "object": "tile_column_7a",
+              "width_bits": 3,
+              "x": 26,
+              "y": 40
+            },
+            {
+              "height_bits": 1,
+              "object": "tile_column_7a",
+              "width_bits": 0,
+              "x": 26,
+              "y": 56
+            },
+            {
+              "object": "water_barrier_five",
+              "x": 8,
+              "y": 36
+            },
+            {
+              "object": "water_barrier_five",
+              "x": 20,
+              "y": 36
+            },
+            {
+              "height_bits": 1,
+              "object": "distant_column2x4_7f",
+              "width_bits": 0,
+              "x": 3,
+              "y": 41
+            },
+            {
+              "height_bits": 1,
+              "object": "distant_column2x4_80",
+              "width_bits": 0,
+              "x": 27,
+              "y": 41
+            }
+          ]
+        },
+        {
+          "doors": null,
+          "objects": []
+        },
+        {
+          "doors": [
+            {
+              "direction": "south",
+              "door_type": "two_way_shutter",
+              "reserved_bits": 0,
+              "slot": 6
+            }
+          ],
+          "objects": []
+        }
+      ],
+      "starting_quadrant": 0
+    },
+    "key": "resource-006"
+  },
+  "secrets": {
+    "shared": "resource-000"
+  },
+  "telepathy_message": 180
+}

@@ -1,0 +1,196 @@
+{
+  "actors": {
+    "content": {
+      "records": [
+        {
+          "id": "mrs_sahasrahla",
+          "kind": "actor",
+          "x": 6,
+          "x_flags": 0,
+          "y": 20,
+          "y_flags": 0
+        }
+      ],
+      "sorting": 0
+    },
+    "key": "resource-203"
+  },
+  "door_reference": {
+    "content": "last_pass",
+    "key": "resource-243"
+  },
+  "header": {
+    "shared": "resource-208"
+  },
+  "id": 243,
+  "paired_doors": {
+    "south_6": "interiors/entrance_103",
+    "west_2": "interiors/entrance_0f2"
+  },
+  "program": {
+    "content": {
+      "default_layout": 0,
+      "floor_high": 14,
+      "floor_low": 3,
+      "passes": [
+        {
+          "doors": null,
+          "objects": [
+            {
+              "object": "distant_row2x2_3e",
+              "repeat": 2,
+              "x": 8,
+              "y": 36
+            },
+            {
+              "height_bits": 1,
+              "object": "distant_column2x2_78",
+              "width_bits": 0,
+              "x": 2,
+              "y": 41
+            },
+            {
+              "height_bits": 1,
+              "object": "distant_column2x2_7b",
+              "width_bits": 0,
+              "x": 28,
+              "y": 41
+            },
+            {
+              "height_bits": 0,
+              "object": "table",
+              "width_bits": 1,
+              "x": 8,
+              "y": 52
+            },
+            {
+              "object": "block2x2_27",
+              "x": 8,
+              "y": 56
+            },
+            {
+              "object": "block2x2_27",
+              "x": 12,
+              "y": 56
+            },
+            {
+              "height_bits": 3,
+              "object": "floor_blocks_c5",
+              "width_bits": 1,
+              "x": 18,
+              "y": 40
+            },
+            {
+              "height_bits": 0,
+              "object": "floor_blocks_c5",
+              "width_bits": 1,
+              "x": 18,
+              "y": 54
+            },
+            {
+              "height_bits": 2,
+              "object": "plain_column",
+              "width_bits": 3,
+              "x": 18,
+              "y": 40
+            },
+            {
+              "object": "pot",
+              "x": 20,
+              "y": 40
+            },
+            {
+              "object": "pot",
+              "x": 22,
+              "y": 40
+            },
+            {
+              "object": "pot",
+              "x": 24,
+              "y": 40
+            },
+            {
+              "object": "block4x4_29",
+              "x": 14,
+              "y": 36
+            },
+            {
+              "object": "wide_row4x3_3b",
+              "repeat": 1,
+              "x": 22,
+              "y": 59
+            },
+            {
+              "object": "block2x3_21",
+              "x": 6,
+              "y": 40
+            },
+            {
+              "object": "block2x3_21",
+              "x": 6,
+              "y": 42
+            },
+            {
+              "object": "block2x3_21",
+              "x": 8,
+              "y": 40
+            },
+            {
+              "object": "decor3x5_5b",
+              "x": 10,
+              "y": 40
+            },
+            {
+              "object": "water_barrier_two",
+              "x": 9,
+              "y": 52
+            },
+            {
+              "object": "block6x3_5d",
+              "x": 20,
+              "y": 42
+            },
+            {
+              "object": "block6x3_5d",
+              "x": 20,
+              "y": 47
+            }
+          ]
+        },
+        {
+          "doors": null,
+          "objects": []
+        },
+        {
+          "doors": [
+            {
+              "direction": "west",
+              "door_type": "regular",
+              "reserved_bits": 0,
+              "slot": 2
+            },
+            {
+              "direction": "south",
+              "door_type": "regular",
+              "reserved_bits": 0,
+              "slot": 6
+            },
+            {
+              "direction": "south",
+              "door_type": "overworld_exit",
+              "reserved_bits": 0,
+              "slot": 6
+            }
+          ],
+          "objects": []
+        }
+      ],
+      "starting_quadrant": 0
+    },
+    "key": "resource-243"
+  },
+  "secrets": {
+    "shared": "resource-000"
+  },
+  "telepathy_message": 180
+}

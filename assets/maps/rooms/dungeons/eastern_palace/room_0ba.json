@@ -1,0 +1,288 @@
+{
+  "actors": {
+    "content": {
+      "records": [
+        {
+          "id": "stalfos",
+          "kind": "actor",
+          "x": 20,
+          "x_flags": 0,
+          "y": 4,
+          "y_flags": 0
+        },
+        {
+          "id": "antifairy_15",
+          "kind": "actor",
+          "x": 3,
+          "x_flags": 0,
+          "y": 6,
+          "y_flags": 0
+        },
+        {
+          "id": "stalfos",
+          "kind": "actor",
+          "x": 24,
+          "x_flags": 0,
+          "y": 6,
+          "y_flags": 0
+        },
+        {
+          "id": "antifairy_15",
+          "kind": "actor",
+          "x": 3,
+          "x_flags": 0,
+          "y": 9,
+          "y_flags": 0
+        },
+        {
+          "id": "popo_4f",
+          "kind": "actor",
+          "x": 12,
+          "x_flags": 0,
+          "y": 9,
+          "y_flags": 0
+        },
+        {
+          "id": "stalfos",
+          "kind": "actor",
+          "x": 24,
+          "x_flags": 0,
+          "y": 10,
+          "y_flags": 0
+        },
+        {
+          "id": "popo_4f",
+          "kind": "actor",
+          "x": 8,
+          "x_flags": 0,
+          "y": 12,
+          "y_flags": 0
+        }
+      ],
+      "sorting": 0
+    },
+    "key": "resource-159"
+  },
+  "door_reference": {
+    "content": "last_pass",
+    "key": "resource-186"
+  },
+  "header": {
+    "content": {
+      "background_mode": 0,
+      "collision_effect": 0,
+      "collision_mode": 0,
+      "dark": true,
+      "palette": 11,
+      "reserved_flag": false,
+      "sprite_graphics": 8,
+      "tags": [
+        "switch_trigger_toggle_door",
+        "none"
+      ],
+      "tile_theme": 5,
+      "travel_destinations": [
+        "dungeons/palace_of_darkness/chest_00a",
+        "dungeons/palace_of_darkness/room_01b",
+        "interiors/entrance_000",
+        "interiors/entrance_000",
+        "interiors/entrance_000"
+      ],
+      "travel_plane_reserved": 0,
+      "travel_planes": [
+        0,
+        0,
+        0,
+        1,
+        3
+      ]
+    },
+    "key": "resource-166"
+  },
+  "id": 186,
+  "paired_doors": {
+    "north_0": "dungeons/eastern_palace/chest_0aa",
+    "west_0": "dungeons/eastern_palace/chest_0b9"
+  },
+  "program": {
+    "content": {
+      "default_layout": 0,
+      "floor_high": 14,
+      "floor_low": 1,
+      "passes": [
+        {
+          "doors": null,
+          "objects": [
+            {
+              "object": "block4x4_07",
+              "x": 8,
+              "y": 10
+            },
+            {
+              "object": "full_row2x4_02",
+              "repeat": 4,
+              "x": 12,
+              "y": 10
+            },
+            {
+              "object": "block4x4_05",
+              "x": 20,
+              "y": 10
+            },
+            {
+              "object": "full_column4x2_62",
+              "repeat": 3,
+              "x": 8,
+              "y": 14
+            },
+            {
+              "object": "block4x4_06",
+              "x": 8,
+              "y": 20
+            },
+            {
+              "object": "full_row2x4_01",
+              "repeat": 4,
+              "x": 12,
+              "y": 20
+            },
+            {
+              "object": "block4x4_04",
+              "x": 20,
+              "y": 20
+            },
+            {
+              "object": "full_column4x2_61",
+              "repeat": 3,
+              "x": 20,
+              "y": 14
+            },
+            {
+              "object": "extended_block2x2_50",
+              "x": 24,
+              "y": 20
+            },
+            {
+              "object": "pot",
+              "x": 38,
+              "y": 12
+            },
+            {
+              "object": "pot",
+              "x": 38,
+              "y": 20
+            },
+            {
+              "object": "pot",
+              "x": 44,
+              "y": 16
+            },
+            {
+              "object": "pot",
+              "x": 47,
+              "y": 8
+            },
+            {
+              "object": "pot",
+              "x": 47,
+              "y": 24
+            },
+            {
+              "object": "pot",
+              "x": 50,
+              "y": 16
+            },
+            {
+              "object": "pot",
+              "x": 56,
+              "y": 12
+            },
+            {
+              "object": "pot",
+              "x": 56,
+              "y": 20
+            },
+            {
+              "height_bits": 0,
+              "object": "solid_area4x4_c0",
+              "width_bits": 1,
+              "x": 12,
+              "y": 14
+            },
+            {
+              "object": "full_row2x2_00",
+              "repeat": 4,
+              "x": 12,
+              "y": 18
+            }
+          ]
+        },
+        {
+          "doors": null,
+          "objects": [
+            {
+              "object": "lamp_cones",
+              "x": 10,
+              "y": 5
+            }
+          ]
+        },
+        {
+          "doors": [
+            {
+              "direction": "west",
+              "door_type": "small_key",
+              "reserved_bits": 0,
+              "slot": 0
+            },
+            {
+              "direction": "north",
+              "door_type": "two_way_shutter",
+              "reserved_bits": 0,
+              "slot": 0
+            },
+            {
+              "direction": "west",
+              "door_type": "south_east_shutter",
+              "reserved_bits": 0,
+              "slot": 6
+            }
+          ],
+          "objects": []
+        }
+      ],
+      "starting_quadrant": 0
+    },
+    "key": "resource-186"
+  },
+  "secrets": {
+    "content": [
+      {
+        "item": 1,
+        "position_word": 1118
+      },
+      {
+        "item": 11,
+        "position_word": 1612
+      },
+      {
+        "item": 8,
+        "position_word": 1648
+      },
+      {
+        "item": 11,
+        "position_word": 2636
+      },
+      {
+        "item": 12,
+        "position_word": 2672
+      },
+      {
+        "item": 1,
+        "position_word": 3166
+      }
+    ],
+    "key": "resource-110"
+  },
+  "telepathy_message": 180
+}

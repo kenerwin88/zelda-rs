@@ -1,0 +1,842 @@
+[
+  {
+    "big": false,
+    "item": 36,
+    "room": "dungeons/turtle_rock/chest_004"
+  },
+  {
+    "big": false,
+    "item": 40,
+    "room": "unclassified/chest_005"
+  },
+  {
+    "big": false,
+    "item": 36,
+    "room": "dungeons/palace_of_darkness/chest_009"
+  },
+  {
+    "big": false,
+    "item": 36,
+    "room": "dungeons/palace_of_darkness/chest_00a"
+  },
+  {
+    "big": false,
+    "item": 40,
+    "room": "dungeons/sewers/entrance_011"
+  },
+  {
+    "big": false,
+    "item": 70,
+    "room": "dungeons/sewers/entrance_011"
+  },
+  {
+    "big": false,
+    "item": 68,
+    "room": "dungeons/sewers/entrance_011"
+  },
+  {
+    "big": false,
+    "item": 63,
+    "room": "interiors/sanctuary"
+  },
+  {
+    "big": false,
+    "item": 50,
+    "room": "dungeons/turtle_rock/chest_014"
+  },
+  {
+    "big": false,
+    "item": 40,
+    "room": "dungeons/swamp_palace/chest_016"
+  },
+  {
+    "big": false,
+    "item": 37,
+    "room": "dungeons/swamp_palace/chest_016"
+  },
+  {
+    "big": false,
+    "item": 40,
+    "room": "dungeons/palace_of_darkness/chest_019"
+  },
+  {
+    "big": false,
+    "item": 36,
+    "room": "dungeons/palace_of_darkness/chest_019"
+  },
+  {
+    "big": true,
+    "item": 9,
+    "room": "dungeons/palace_of_darkness/big_chest_01a"
+  },
+  {
+    "big": false,
+    "item": 37,
+    "room": "dungeons/palace_of_darkness/big_chest_01a"
+  },
+  {
+    "big": false,
+    "item": 53,
+    "room": "dungeons/palace_of_darkness/big_chest_01a"
+  },
+  {
+    "big": false,
+    "item": 50,
+    "room": "dungeons/ganons_tower/chest_01c"
+  },
+  {
+    "big": false,
+    "item": 68,
+    "room": "dungeons/ganons_tower/chest_01c"
+  },
+  {
+    "big": false,
+    "item": 40,
+    "room": "dungeons/ganons_tower/chest_01c"
+  },
+  {
+    "big": false,
+    "item": 50,
+    "room": "dungeons/ice_palace/chest_01f"
+  },
+  {
+    "big": true,
+    "item": 6,
+    "room": "dungeons/turtle_rock/entrance_024"
+  },
+  {
+    "big": true,
+    "item": 31,
+    "room": "dungeons/tower_of_hera/big_chest_027"
+  },
+  {
+    "big": false,
+    "item": 37,
+    "room": "dungeons/tower_of_hera/big_chest_027"
+  },
+  {
+    "big": false,
+    "item": 36,
+    "room": "dungeons/swamp_palace/entrance_028"
+  },
+  {
+    "big": false,
+    "item": 36,
+    "room": "dungeons/palace_of_darkness/chest_02a"
+  },
+  {
+    "big": false,
+    "item": 36,
+    "room": "dungeons/palace_of_darkness/chest_02a"
+  },
+  {
+    "big": false,
+    "item": 51,
+    "room": "dungeons/palace_of_darkness/chest_02b"
+  },
+  {
+    "big": false,
+    "item": 37,
+    "room": "dungeons/ice_palace/chest_02e"
+  },
+  {
+    "big": false,
+    "item": 23,
+    "room": "caves/entrance_02f"
+  },
+  {
+    "big": false,
+    "item": 54,
+    "room": "caves/entrance_02f"
+  },
+  {
+    "big": false,
+    "item": 54,
+    "room": "caves/entrance_02f"
+  },
+  {
+    "big": false,
+    "item": 54,
+    "room": "caves/entrance_02f"
+  },
+  {
+    "big": false,
+    "item": 40,
+    "room": "caves/entrance_02f"
+  },
+  {
+    "big": false,
+    "item": 36,
+    "room": "dungeons/sewers/chest_032"
+  },
+  {
+    "big": false,
+    "item": 54,
+    "room": "dungeons/swamp_palace/chest_034"
+  },
+  {
+    "big": false,
+    "item": 50,
+    "room": "dungeons/swamp_palace/chest_035"
+  },
+  {
+    "big": true,
+    "item": 10,
+    "room": "dungeons/swamp_palace/big_chest_036"
+  },
+  {
+    "big": false,
+    "item": 51,
+    "room": "dungeons/swamp_palace/chest_037"
+  },
+  {
+    "big": false,
+    "item": 50,
+    "room": "dungeons/palace_of_darkness/chest_03a"
+  },
+  {
+    "big": false,
+    "item": 65,
+    "room": "caves/entrance_03c"
+  },
+  {
+    "big": false,
+    "item": 65,
+    "room": "caves/entrance_03c"
+  },
+  {
+    "big": false,
+    "item": 65,
+    "room": "caves/entrance_03c"
+  },
+  {
+    "big": false,
+    "item": 65,
+    "room": "caves/entrance_03c"
+  },
+  {
+    "big": false,
+    "item": 40,
+    "room": "dungeons/ganons_tower/chest_03d"
+  },
+  {
+    "big": false,
+    "item": 40,
+    "room": "dungeons/ganons_tower/chest_03d"
+  },
+  {
+    "big": false,
+    "item": 36,
+    "room": "dungeons/ganons_tower/chest_03d"
+  },
+  {
+    "big": false,
+    "item": 51,
+    "room": "dungeons/ice_palace/chest_03f"
+  },
+  {
+    "big": true,
+    "item": 28,
+    "room": "dungeons/thieves_town/big_chest_044"
+  },
+  {
+    "big": false,
+    "item": 36,
+    "room": "dungeons/thieves_town/chest_045"
+  },
+  {
+    "big": false,
+    "item": 37,
+    "room": "dungeons/swamp_palace/chest_046"
+  },
+  {
+    "big": false,
+    "item": 54,
+    "room": "dungeons/ganons_tower/chest_04d"
+  },
+  {
+    "big": false,
+    "item": 18,
+    "room": "interiors/entrance_055"
+  },
+  {
+    "big": false,
+    "item": 50,
+    "room": "dungeons/skull_woods/entrance_057"
+  },
+  {
+    "big": false,
+    "item": 36,
+    "room": "dungeons/skull_woods/entrance_057"
+  },
+  {
+    "big": true,
+    "item": 7,
+    "room": "dungeons/skull_woods/entrance_058"
+  },
+  {
+    "big": false,
+    "item": 51,
+    "room": "dungeons/skull_woods/entrance_058"
+  },
+  {
+    "big": false,
+    "item": 36,
+    "room": "dungeons/skull_woods/entrance_059"
+  },
+  {
+    "big": false,
+    "item": 36,
+    "room": "dungeons/ganons_tower/chest_05b"
+  },
+  {
+    "big": false,
+    "item": 36,
+    "room": "dungeons/ice_palace/chest_05f"
+  },
+  {
+    "big": false,
+    "item": 40,
+    "room": "dungeons/thieves_town/chest_065"
+  },
+  {
+    "big": false,
+    "item": 54,
+    "room": "dungeons/swamp_palace/chest_066"
+  },
+  {
+    "big": false,
+    "item": 37,
+    "room": "dungeons/skull_woods/entrance_067"
+  },
+  {
+    "big": false,
+    "item": 36,
+    "room": "dungeons/skull_woods/entrance_068"
+  },
+  {
+    "big": false,
+    "item": 67,
+    "room": "dungeons/palace_of_darkness/chest_06a"
+  },
+  {
+    "big": false,
+    "item": 36,
+    "room": "dungeons/palace_of_darkness/chest_06a"
+  },
+  {
+    "big": false,
+    "item": 12,
+    "room": "dungeons/hyrule_castle/chest_071"
+  },
+  {
+    "big": false,
+    "item": 51,
+    "room": "dungeons/hyrule_castle/chest_072"
+  },
+  {
+    "big": true,
+    "item": 27,
+    "room": "dungeons/desert_palace/big_chest_073"
+  },
+  {
+    "big": false,
+    "item": 51,
+    "room": "dungeons/desert_palace/chest_074"
+  },
+  {
+    "big": false,
+    "item": 50,
+    "room": "dungeons/desert_palace/chest_075"
+  },
+  {
+    "big": false,
+    "item": 54,
+    "room": "dungeons/swamp_palace/chest_076"
+  },
+  {
+    "big": false,
+    "item": 54,
+    "room": "dungeons/swamp_palace/chest_076"
+  },
+  {
+    "big": false,
+    "item": 51,
+    "room": "dungeons/tower_of_hera/entrance_077"
+  },
+  {
+    "big": false,
+    "item": 40,
+    "room": "dungeons/ganons_tower/chest_07b"
+  },
+  {
+    "big": false,
+    "item": 68,
+    "room": "dungeons/ganons_tower/chest_07b"
+  },
+  {
+    "big": false,
+    "item": 54,
+    "room": "dungeons/ganons_tower/chest_07b"
+  },
+  {
+    "big": false,
+    "item": 54,
+    "room": "dungeons/ganons_tower/chest_07b"
+  },
+  {
+    "big": false,
+    "item": 68,
+    "room": "dungeons/ganons_tower/chest_07c"
+  },
+  {
+    "big": false,
+    "item": 68,
+    "room": "dungeons/ganons_tower/chest_07c"
+  },
+  {
+    "big": false,
+    "item": 40,
+    "room": "dungeons/ganons_tower/chest_07c"
+  },
+  {
+    "big": false,
+    "item": 40,
+    "room": "dungeons/ganons_tower/chest_07c"
+  },
+  {
+    "big": false,
+    "item": 36,
+    "room": "dungeons/ganons_tower/chest_07d"
+  },
+  {
+    "big": false,
+    "item": 40,
+    "room": "dungeons/ice_palace/chest_07e"
+  },
+  {
+    "big": false,
+    "item": 36,
+    "room": "dungeons/ice_palace/chest_07e"
+  },
+  {
+    "big": false,
+    "item": 18,
+    "room": "dungeons/hyrule_castle/entrance_080"
+  },
+  {
+    "big": false,
+    "item": 37,
+    "room": "dungeons/desert_palace/entrance_085"
+  },
+  {
+    "big": false,
+    "item": 50,
+    "room": "dungeons/tower_of_hera/chest_087"
+  },
+  {
+    "big": false,
+    "item": 51,
+    "room": "dungeons/ganons_tower/chest_08b"
+  },
+  {
+    "big": true,
+    "item": 35,
+    "room": "dungeons/ganons_tower/big_chest_08c"
+  },
+  {
+    "big": false,
+    "item": 68,
+    "room": "dungeons/ganons_tower/big_chest_08c"
+  },
+  {
+    "big": false,
+    "item": 40,
+    "room": "dungeons/ganons_tower/big_chest_08c"
+  },
+  {
+    "big": false,
+    "item": 68,
+    "room": "dungeons/ganons_tower/big_chest_08c"
+  },
+  {
+    "big": false,
+    "item": 36,
+    "room": "dungeons/ganons_tower/chest_08d"
+  },
+  {
+    "big": false,
+    "item": 37,
+    "room": "dungeons/ganons_tower/chest_09d"
+  },
+  {
+    "big": false,
+    "item": 52,
+    "room": "dungeons/ganons_tower/chest_09d"
+  },
+  {
+    "big": false,
+    "item": 54,
+    "room": "dungeons/ganons_tower/chest_09d"
+  },
+  {
+    "big": false,
+    "item": 68,
+    "room": "dungeons/ganons_tower/chest_09d"
+  },
+  {
+    "big": true,
+    "item": 34,
+    "room": "dungeons/ice_palace/big_chest_09e"
+  },
+  {
+    "big": false,
+    "item": 36,
+    "room": "dungeons/misery_mire/chest_0a2"
+  },
+  {
+    "big": false,
+    "item": 37,
+    "room": "dungeons/eastern_palace/chest_0a8"
+  },
+  {
+    "big": true,
+    "item": 11,
+    "room": "dungeons/eastern_palace/big_chest_0a9"
+  },
+  {
+    "big": false,
+    "item": 51,
+    "room": "dungeons/eastern_palace/chest_0aa"
+  },
+  {
+    "big": false,
+    "item": 36,
+    "room": "dungeons/ice_palace/chest_0ae"
+  },
+  {
+    "big": false,
+    "item": 36,
+    "room": "dungeons/misery_mire/chest_0b3"
+  },
+  {
+    "big": false,
+    "item": 36,
+    "room": "dungeons/misery_mire/chest_0b3"
+  },
+  {
+    "big": false,
+    "item": 36,
+    "room": "dungeons/turtle_rock/chest_0b6"
+  },
+  {
+    "big": false,
+    "item": 51,
+    "room": "dungeons/turtle_rock/chest_0b7"
+  },
+  {
+    "big": false,
+    "item": 36,
+    "room": "dungeons/turtle_rock/chest_0b7"
+  },
+  {
+    "big": false,
+    "item": 50,
+    "room": "dungeons/eastern_palace/chest_0b8"
+  },
+  {
+    "big": false,
+    "item": 64,
+    "room": "dungeons/eastern_palace/chest_0b9"
+  },
+  {
+    "big": false,
+    "item": 37,
+    "room": "dungeons/misery_mire/chest_0c1"
+  },
+  {
+    "big": false,
+    "item": 36,
+    "room": "dungeons/misery_mire/chest_0c2"
+  },
+  {
+    "big": true,
+    "item": 21,
+    "room": "dungeons/misery_mire/big_chest_0c3"
+  },
+  {
+    "big": false,
+    "item": 51,
+    "room": "dungeons/misery_mire/big_chest_0c3"
+  },
+  {
+    "big": false,
+    "item": 54,
+    "room": "dungeons/thieves_town/chest_0cb"
+  },
+  {
+    "big": false,
+    "item": 36,
+    "room": "dungeons/agahnims_tower/chest_0d0"
+  },
+  {
+    "big": false,
+    "item": 50,
+    "room": "dungeons/misery_mire/chest_0d1"
+  },
+  {
+    "big": false,
+    "item": 52,
+    "room": "dungeons/turtle_rock/entrance_0d5"
+  },
+  {
+    "big": false,
+    "item": 53,
+    "room": "dungeons/turtle_rock/entrance_0d5"
+  },
+  {
+    "big": false,
+    "item": 54,
+    "room": "dungeons/turtle_rock/entrance_0d5"
+  },
+  {
+    "big": false,
+    "item": 36,
+    "room": "dungeons/turtle_rock/entrance_0d5"
+  },
+  {
+    "big": false,
+    "item": 37,
+    "room": "dungeons/turtle_rock/entrance_0d6"
+  },
+  {
+    "big": false,
+    "item": 51,
+    "room": "dungeons/thieves_town/entrance_0db"
+  },
+  {
+    "big": false,
+    "item": 50,
+    "room": "dungeons/thieves_town/entrance_0db"
+  },
+  {
+    "big": false,
+    "item": 37,
+    "room": "dungeons/thieves_town/chest_0dc"
+  },
+  {
+    "big": false,
+    "item": 36,
+    "room": "dungeons/agahnims_tower/entrance_0e0"
+  },
+  {
+    "big": false,
+    "item": 54,
+    "room": "caves/entrance_0ef"
+  },
+  {
+    "big": false,
+    "item": 54,
+    "room": "caves/entrance_0ef"
+  },
+  {
+    "big": false,
+    "item": 54,
+    "room": "caves/entrance_0ef"
+  },
+  {
+    "big": false,
+    "item": 54,
+    "room": "caves/entrance_0ef"
+  },
+  {
+    "big": false,
+    "item": 54,
+    "room": "caves/entrance_0ef"
+  },
+  {
+    "big": false,
+    "item": 40,
+    "room": "caves/entrance_0f8"
+  },
+  {
+    "big": false,
+    "item": 54,
+    "room": "caves/entrance_0f8"
+  },
+  {
+    "big": false,
+    "item": 65,
+    "room": "caves/entrance_0fe"
+  },
+  {
+    "big": false,
+    "item": 40,
+    "room": "caves/entrance_0ff"
+  },
+  {
+    "big": false,
+    "item": 68,
+    "room": "caves/entrance_0ff"
+  },
+  {
+    "big": false,
+    "item": 22,
+    "room": "interiors/entrance_103"
+  },
+  {
+    "big": false,
+    "item": 18,
+    "room": "interiors/links_house"
+  },
+  {
+    "big": false,
+    "item": 65,
+    "room": "interiors/entrance_105"
+  },
+  {
+    "big": false,
+    "item": 40,
+    "room": "interiors/entrance_105"
+  },
+  {
+    "big": false,
+    "item": 65,
+    "room": "interiors/entrance_105"
+  },
+  {
+    "big": false,
+    "item": 42,
+    "room": "interiors/entrance_106"
+  },
+  {
+    "big": false,
+    "item": 12,
+    "room": "interiors/entrance_108"
+  },
+  {
+    "big": false,
+    "item": 23,
+    "room": "caves/entrance_10a"
+  },
+  {
+    "big": false,
+    "item": 40,
+    "room": "interiors/entrance_10b"
+  },
+  {
+    "big": false,
+    "item": 23,
+    "room": "caves/entrance_10c"
+  },
+  {
+    "big": false,
+    "item": 23,
+    "room": "interiors/entrance_10d"
+  },
+  {
+    "big": false,
+    "item": 54,
+    "room": "interiors/entrance_10d"
+  },
+  {
+    "big": false,
+    "item": 25,
+    "room": "interiors/entrance_113"
+  },
+  {
+    "big": false,
+    "item": 24,
+    "room": "caves/entrance_117"
+  },
+  {
+    "big": false,
+    "item": 70,
+    "room": "interiors/entrance_11c"
+  },
+  {
+    "big": false,
+    "item": 23,
+    "room": "interiors/chest_11d"
+  },
+  {
+    "big": false,
+    "item": 54,
+    "room": "interiors/chest_11d"
+  },
+  {
+    "big": false,
+    "item": 54,
+    "room": "interiors/chest_11d"
+  },
+  {
+    "big": false,
+    "item": 54,
+    "room": "interiors/chest_11d"
+  },
+  {
+    "big": false,
+    "item": 54,
+    "room": "interiors/chest_11d"
+  },
+  {
+    "big": false,
+    "item": 54,
+    "room": "caves/entrance_11e"
+  },
+  {
+    "big": false,
+    "item": 54,
+    "room": "caves/entrance_11e"
+  },
+  {
+    "big": false,
+    "item": 54,
+    "room": "caves/entrance_11e"
+  },
+  {
+    "big": false,
+    "item": 54,
+    "room": "caves/entrance_11e"
+  },
+  {
+    "big": false,
+    "item": 8,
+    "room": "caves/entrance_120"
+  },
+  {
+    "big": false,
+    "item": 40,
+    "room": "caves/entrance_123"
+  },
+  {
+    "big": false,
+    "item": 54,
+    "room": "caves/entrance_123"
+  },
+  {
+    "big": false,
+    "item": 54,
+    "room": "caves/entrance_123"
+  },
+  {
+    "big": false,
+    "item": 68,
+    "room": "caves/entrance_123"
+  },
+  {
+    "big": false,
+    "item": 23,
+    "room": "caves/entrance_124"
+  },
+  {
+    "big": false,
+    "item": 54,
+    "room": "interiors/chest_12d"
+  },
+  {
+    "big": false,
+    "item": 54,
+    "room": "interiors/chest_13d"
+  }
+]

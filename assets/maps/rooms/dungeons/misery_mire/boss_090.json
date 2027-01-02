@@ -1,0 +1,89 @@
+{
+  "actors": {
+    "content": {
+      "records": [
+        {
+          "id": "vitreous",
+          "kind": "actor",
+          "x": 7,
+          "x_flags": 0,
+          "y": 21,
+          "y_flags": 0
+        }
+      ],
+      "sorting": 0
+    },
+    "key": "resource-123"
+  },
+  "door_reference": {
+    "content": "last_pass",
+    "key": "resource-144"
+  },
+  "header": {
+    "shared": "resource-127"
+  },
+  "id": 144,
+  "paired_doors": {
+    "south_6": "dungeons/misery_mire/room_0a0"
+  },
+  "program": {
+    "content": {
+      "default_layout": 0,
+      "floor_high": 14,
+      "floor_low": 1,
+      "passes": [
+        {
+          "doors": null,
+          "objects": [
+            {
+              "height_bits": 0,
+              "object": "spaced_row4x2_56",
+              "width_bits": 0,
+              "x": 10,
+              "y": 59
+            },
+            {
+              "height_bits": 0,
+              "object": "spaced_row4x2_56",
+              "width_bits": 0,
+              "x": 18,
+              "y": 59
+            },
+            {
+              "object": "vitreous_goo",
+              "x": 6,
+              "y": 40
+            }
+          ]
+        },
+        {
+          "doors": null,
+          "objects": [
+            {
+              "object": "large_bg1_decor",
+              "x": 5,
+              "y": 39
+            }
+          ]
+        },
+        {
+          "doors": [
+            {
+              "direction": "south",
+              "door_type": "two_way_shutter",
+              "reserved_bits": 0,
+              "slot": 6
+            }
+          ],
+          "objects": []
+        }
+      ],
+      "starting_quadrant": 0
+    },
+    "key": "resource-144"
+  },
+  "secrets": {
+    "shared": "resource-000"
+  },
+  "telepathy_message": 180
+}

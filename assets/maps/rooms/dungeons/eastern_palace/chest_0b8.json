@@ -1,0 +1,263 @@
+{
+  "actors": {
+    "content": {
+      "records": [
+        {
+          "id": "popo_4e",
+          "kind": "actor",
+          "x": 21,
+          "x_flags": 0,
+          "y": 11,
+          "y_flags": 0
+        },
+        {
+          "id": "popo_4e",
+          "kind": "actor",
+          "x": 27,
+          "x_flags": 0,
+          "y": 11,
+          "y_flags": 0
+        },
+        {
+          "id": "antifairy_circle",
+          "kind": "actor",
+          "x": 24,
+          "x_flags": 0,
+          "y": 13,
+          "y_flags": 0
+        },
+        {
+          "id": "eyegore_83",
+          "kind": "actor",
+          "x": 24,
+          "x_flags": 0,
+          "y": 19,
+          "y_flags": 0
+        },
+        {
+          "id": "stalfos",
+          "kind": "actor",
+          "x": 20,
+          "x_flags": 0,
+          "y": 22,
+          "y_flags": 0
+        },
+        {
+          "id": "stalfos",
+          "kind": "actor",
+          "x": 28,
+          "x_flags": 0,
+          "y": 22,
+          "y_flags": 0
+        }
+      ],
+      "sorting": 0
+    },
+    "key": "resource-157"
+  },
+  "door_reference": {
+    "content": "last_pass",
+    "key": "resource-184"
+  },
+  "header": {
+    "content": {
+      "background_mode": 0,
+      "collision_effect": 0,
+      "collision_mode": 0,
+      "dark": false,
+      "palette": 11,
+      "reserved_flag": false,
+      "sprite_graphics": 8,
+      "tags": [
+        "trigger_chest",
+        "none"
+      ],
+      "tile_theme": 5,
+      "travel_destinations": [
+        "unclassified/chest_005",
+        "caves/entrance_008",
+        "interiors/entrance_000",
+        "interiors/entrance_000",
+        "interiors/entrance_000"
+      ],
+      "travel_plane_reserved": 0,
+      "travel_planes": [
+        0,
+        0,
+        0,
+        3,
+        3
+      ]
+    },
+    "key": "resource-164"
+  },
+  "id": 184,
+  "paired_doors": {
+    "east_6": "dungeons/eastern_palace/chest_0b9",
+    "north_2": "dungeons/eastern_palace/chest_0a8"
+  },
+  "program": {
+    "content": {
+      "default_layout": 1,
+      "floor_high": 14,
+      "floor_low": 1,
+      "passes": [
+        {
+          "doors": null,
+          "objects": [
+            {
+              "object": "block4x4_00",
+              "x": 36,
+              "y": 4
+            },
+            {
+              "object": "full_column4x2_61",
+              "repeat": 15,
+              "x": 36,
+              "y": 8
+            },
+            {
+              "object": "full_column4x2_61",
+              "repeat": 10,
+              "x": 36,
+              "y": 38
+            },
+            {
+              "object": "block4x4_01",
+              "x": 36,
+              "y": 58
+            },
+            {
+              "object": "spaced_column4x2_65",
+              "repeat": 7,
+              "x": 36,
+              "y": 13
+            },
+            {
+              "object": "spaced_column4x2_66",
+              "repeat": 7,
+              "x": 58,
+              "y": 13
+            },
+            {
+              "height_bits": 1,
+              "object": "framed_area",
+              "width_bits": 0,
+              "x": 42,
+              "y": 12
+            },
+            {
+              "height_bits": 2,
+              "object": "capped_row3",
+              "width_bits": 0,
+              "x": 45,
+              "y": 20
+            },
+            {
+              "height_bits": 2,
+              "object": "capped_column2",
+              "width_bits": 1,
+              "x": 42,
+              "y": 26
+            },
+            {
+              "height_bits": 2,
+              "object": "capped_column2",
+              "width_bits": 1,
+              "x": 54,
+              "y": 26
+            },
+            {
+              "height_bits": 0,
+              "object": "wide_bar",
+              "width_bits": 1,
+              "x": 44,
+              "y": 41
+            },
+            {
+              "height_bits": 0,
+              "object": "capped_column2",
+              "width_bits": 0,
+              "x": 44,
+              "y": 48
+            },
+            {
+              "height_bits": 0,
+              "object": "capped_column2",
+              "width_bits": 0,
+              "x": 52,
+              "y": 48
+            },
+            {
+              "object": "pot",
+              "x": 44,
+              "y": 32
+            },
+            {
+              "object": "pot",
+              "x": 52,
+              "y": 32
+            },
+            {
+              "object": "pot",
+              "x": 48,
+              "y": 26
+            },
+            {
+              "object": "chest",
+              "x": 48,
+              "y": 16
+            },
+            {
+              "object": "full_column2x2_60",
+              "repeat": 32,
+              "x": 34,
+              "y": 0
+            }
+          ]
+        },
+        {
+          "doors": null,
+          "objects": []
+        },
+        {
+          "doors": [
+            {
+              "direction": "north",
+              "door_type": "big_key",
+              "reserved_bits": 0,
+              "slot": 2
+            },
+            {
+              "direction": "east",
+              "door_type": "regular",
+              "reserved_bits": 0,
+              "slot": 6
+            }
+          ],
+          "objects": []
+        }
+      ],
+      "starting_quadrant": 0
+    },
+    "key": "resource-184"
+  },
+  "secrets": {
+    "content": [
+      {
+        "item": 136,
+        "position_word": 3424
+      },
+      {
+        "item": 11,
+        "position_word": 4184
+      },
+      {
+        "item": 11,
+        "position_word": 4200
+      }
+    ],
+    "key": "resource-108"
+  },
+  "telepathy_message": 180
+}

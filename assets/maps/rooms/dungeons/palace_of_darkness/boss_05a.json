@@ -1,0 +1,135 @@
+{
+  "actors": {
+    "content": {
+      "records": [
+        {
+          "id": "helmasaur_king",
+          "kind": "actor",
+          "x": 23,
+          "x_flags": 0,
+          "y": 22,
+          "y_flags": 0
+        }
+      ],
+      "sorting": 0
+    },
+    "key": "resource-078"
+  },
+  "door_reference": {
+    "content": "last_pass",
+    "key": "resource-090"
+  },
+  "header": {
+    "content": {
+      "background_mode": 0,
+      "collision_effect": 0,
+      "collision_mode": 0,
+      "dark": false,
+      "palette": 16,
+      "reserved_flag": false,
+      "sprite_graphics": 21,
+      "tags": [
+        "get_heart_for_prize",
+        "none"
+      ],
+      "tile_theme": 7,
+      "travel_destinations": [
+        "dungeons/ice_palace/entrance_00e",
+        "dungeons/palace_of_darkness/chest_00a",
+        "interiors/entrance_000",
+        "dungeons/tower_of_hera/room_017",
+        "interiors/entrance_000"
+      ],
+      "travel_plane_reserved": 0,
+      "travel_planes": [
+        0,
+        0,
+        0,
+        3,
+        3
+      ]
+    },
+    "key": "resource-083"
+  },
+  "id": 90,
+  "paired_doors": {
+    "south_8": "dungeons/palace_of_darkness/chest_06a"
+  },
+  "program": {
+    "content": {
+      "default_layout": 0,
+      "floor_high": 14,
+      "floor_low": 9,
+      "passes": [
+        {
+          "doors": null,
+          "objects": [
+            {
+              "height_bits": 0,
+              "object": "area2x2",
+              "width_bits": 0,
+              "x": 42,
+              "y": 42
+            },
+            {
+              "height_bits": 0,
+              "object": "area2x2",
+              "width_bits": 0,
+              "x": 44,
+              "y": 40
+            },
+            {
+              "height_bits": 0,
+              "object": "area2x2",
+              "width_bits": 0,
+              "x": 46,
+              "y": 42
+            },
+            {
+              "height_bits": 0,
+              "object": "area2x2",
+              "width_bits": 0,
+              "x": 48,
+              "y": 40
+            },
+            {
+              "height_bits": 0,
+              "object": "area2x2",
+              "width_bits": 0,
+              "x": 50,
+              "y": 42
+            },
+            {
+              "height_bits": 0,
+              "object": "area2x2",
+              "width_bits": 0,
+              "x": 52,
+              "y": 40
+            }
+          ]
+        },
+        {
+          "doors": null,
+          "objects": []
+        },
+        {
+          "doors": [
+            {
+              "direction": "south",
+              "door_type": "two_way_shutter",
+              "reserved_bits": 0,
+              "slot": 8
+            }
+          ],
+          "objects": []
+        }
+      ],
+      "starting_quadrant": 0
+    },
+    "key": "resource-090"
+  },
+  "secrets": {
+    "shared": "resource-000"
+  },
+  "telepathy_message": 180
+}
